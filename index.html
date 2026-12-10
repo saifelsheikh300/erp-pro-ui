@@ -388,11 +388,11 @@ var LIVE={
 customers:{rpc:'rpc_customers_list',args:function(){return {p_search:null,p_page:1,p_size:200}},
 cols:[['اسم العميل',200],['الموبايل',140],['المجموعة',120],['الرصيد',120],['عدد الأوامر',110],['عدد الفواتير',110],['إجمالي المشتريات',150],['حد الائتمان',120]],
 map:function(r){return [r.name||'—',r.phone?'<bdi dir="ltr">'+r.phone+'</bdi>':'—',r.group||'—',MNY(r.balance),NUM(r.orderCount),NUM(r.invoicesCount),MNY(r.totalPurchases),MNY(r.creditLimit)]},
-stats:function(t){return [NUM(t.count),NUM(t.with_orders),NUM(t.without_orders),'—']}},
+stats:function(t){return {'إجمالي العملاء':NUM(t.count)}}},
 suppliers:{rpc:'rpc_suppliers_list',args:function(){return {p_search:null,p_page:1,p_size:200}},
 cols:[['اسم المورد',220],['الموبايل',140],['البريد',180],['المجموعة',120],['الرصيد',120],['أوامر مفتوحة',110],['إجمالي المشتريات',150]],
 map:function(r){return [r.name||'—',r.mobile_no?'<bdi dir="ltr">'+r.mobile_no+'</bdi>':'—',r.email||'—',r.supplier_group||'—',MNY(r.balance),NUM(r.open_orders),MNY(r.total_purchases)]},
-stats:function(t){return [NUM(t.count),NUM(t.with_open_orders),NUM(t.with_balance),NUM(t.without_orders)]}},
+stats:function(t){return {'إجمالي الموردين':NUM(t.count)}}},
 items:{rpc:'rpc_items_list',args:function(){return {p_search:null,p_category_code:null,p_warehouse_id:null,p_status:'active',p_low_stock:false,p_sort:'code',p_dir:'asc',p_page:1,p_size:200}},
 cols:[['الكود',120],['اسم الصنف',220],['المجموعة',140],['الوحدة',90],['الرصيد',100],['سعر البيع',110],['التكلفة',110],['قيمة المخزون',130]],
 map:function(r){return [r.product_code||'—',r.product_name||'—',r.category_name||'—',r.uom||'—',NUM(r.quantity),MNY(r.price),MNY(r.cost),MNY(r.stock_value)]},
@@ -416,9 +416,12 @@ var rows=(typeof A==='function'?A(res):(res&&res.rows))||[];
 if(cfg.cols){L.d.cols=cfg.cols;L.d.pills=null;widths[key]=null}
 L.rows=rows.map(cfg.map);L.page=0;
 var c=document.querySelector('#screen .ptitle .count');if(c)c.textContent=rows.length;
-if(cfg.stats){var bs=[].slice.call(document.querySelectorAll('#screen .stat b'));
-var vals=cfg.stats((res&&res.totals)||{})||[];
-vals.forEach(function(v,i){if(bs[i]){bs[i].textContent=v;bs[i].setAttribute('data-live','1')}})}
+if(cfg.stats){var vals=cfg.stats((res&&res.totals)||{})||{};
+[].slice.call(document.querySelectorAll('#screen .stat')).forEach(function(card){
+  var b=card.querySelector('b');if(!b)return;
+  var lbl=((card.querySelector('.l')||{}).textContent||card.innerText||'').replace(/\s+/g,' ');
+  for(var k in vals){if(vals.hasOwnProperty(k)&&lbl.indexOf(k)>=0&&vals[k]!=null){b.textContent=vals[k];b.setAttribute('data-live','1');break}}
+})}
 table();
 }).catch(function(){_ls[key]=0;try{var h=document.querySelector('#screen .ptitle .count');if(h)h.textContent='—'}catch(x){}});
 }catch(e){_ls[key]=0}
