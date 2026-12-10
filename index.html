@@ -1237,11 +1237,11 @@ P2('prj-config','الإعدادات والبيانات الأساسية',()=>cfg
 P2('mfg-config','الإعدادات والبيانات الأساسية',()=>cfgHub2('factory','التصنيع','إعدادات التصنيع',[['إعدادات الوحدة',1,[['settings','إعدادات التصنيع','تهيئة إعدادات التصنيع لهذه الوحدة.','settings-mfg','إعداد']]],['البيانات الأساسية',9,[['wrench','العمليات','عرض وإدارة العمليات.'],['layers','مراحل التصنيع','عرض وإدارة مراحل التصنيع.'],['workflow','مسارات الإنتاج','عرض وإدارة مسارات الإنتاج.']]]]),{crumb:crumbs(MF,CONFP)});
 Object.assign(LISTS.assets,{pills:['مسودة','معتمد','مهلك جزئياً','مهلك كلياً','مباع','ملغي']});
 rt('نقاط البيع',{'إقفال نقطة البيع':'pos-closing','فواتير نقاط البيع':'pos-invoices','سجل دمج الفواتير':'pos-merge','إعدادات نقاط البيع':'pos-config-hub'});
-P2('invoice-view','ACC-SINV-2026-00032',()=>`<div data-form><div class="phead"><div class="ptitle"><button class="b sq g" data-go="pos-invoices" aria-label="رجوع">${icon('arrow-right',14)}</button><h2>ACC-SINV-2026-00032</h2><span class="badge2 pos">نقطة بيع</span>${tgo('مدفوعة')}</div><div class="acts">${btn('تعديل الحقول (3)','sliders-horizontal','','data-act="unseen"')}${btn('','more-vertical','sq','data-act="unseen" aria-label="المزيد"')}${btn('إلغاء','x','','data-act="unseen" style="color:var(--red);border-color:#f3b4b4"')}${btn('إنشاء إشعار دائن','file-plus','','data-act="unseen" style="background:#2563eb;border-color:#2563eb;color:#fff"')}${btn('عرض المدفوعات','credit-card','','data-act="payments"')}${btn('','eye','sq','data-act="unseen" aria-label="معاينة"')}</div></div><div class="card sec"><b>${icon('paperclip',12)} رفع الفاتورة / الإيصال</b><div class="vis" style="margin-top:10px;padding:28px;border-style:dashed;border-color:var(--pri)">${icon('upload',20)}<br><b style="color:var(--ink)">اسحب وأفلت الملفات هنا، أو انقر للتصفح</b><br><small>Word, Excel, صور, PDF</small></div></div><div class="card sec"><div class="cols" style="--n:4">${field('العميل',input('','شركة النور للتجارة (تجريبي)','disabled'),1)}${field('تاريخ القيد',input('','2026-12-08','disabled'),1)}${field('تاريخ الاستحقاق',input('','2026-12-08','disabled'),1)}${field('العملة',input('','جنيه مصري','disabled'))}${field('المستودع',input('المخازن','','disabled'),1)}</div></div><div class="card sec"><div class="pills">${['خدمة','معدل ضريبة','الخصم','متكرر'].map((x,i)=>`<button class="${i==2?'on':''}">${x}</button>`).join('')}</div><h4>الأصناف</h4><div class="tw"><table style="min-width:640px"><thead><tr><th>الصنف</th><th>وحدة القياس</th><th>الكمية</th><th>السعر</th><th>الخصم</th><th>المبلغ</th></tr></thead><tbody>${[['زيت طعام 5 لتر (تجريبي)',1,185],['أرز مصري 10 كجم (تجريبي)',3,240],['سكر أبيض 5 كجم (تجريبي)',2,95]].map(([n,q,p])=>`<tr><td>${n}</td><td>—</td><td>${q}</td><td>${p}</td><td>0 %</td><td><b>${money(q*p)}</b></td></tr>`).join('')}</tbody></table></div></div></div>`,
+P2('invoice-view','ACC-SINV-2026-00032',()=>`<div data-form><div class="phead"><div class="ptitle"><button class="b sq g" data-go="pos-invoices" aria-label="رجوع">${icon('arrow-right',14)}</button><h2 id="ivTitle">—</h2><span class="badge2 pos">نقطة بيع</span>${tgo('مدفوعة')}</div><div class="acts">${btn('تعديل الحقول (3)','sliders-horizontal','','data-act="unseen"')}${btn('','more-vertical','sq','data-act="unseen" aria-label="المزيد"')}${btn('إلغاء','x','','data-act="unseen" style="color:var(--red);border-color:#f3b4b4"')}${btn('إنشاء إشعار دائن','file-plus','','data-act="unseen" style="background:#2563eb;border-color:#2563eb;color:#fff"')}${btn('عرض المدفوعات','credit-card','','data-act="payments"')}${btn('','eye','sq','data-act="unseen" aria-label="معاينة"')}</div></div><div class="card sec"><b>${icon('paperclip',12)} رفع الفاتورة / الإيصال</b><div class="vis" style="margin-top:10px;padding:28px;border-style:dashed;border-color:var(--pri)">${icon('upload',20)}<br><b style="color:var(--ink)">اسحب وأفلت الملفات هنا، أو انقر للتصفح</b><br><small>Word, Excel, صور, PDF</small></div></div><div class="card sec"><div class="cols" style="--n:4">${field('العميل',input('','شركة النور للتجارة (تجريبي)','disabled'),1)}${field('تاريخ القيد',input('','2026-12-08','disabled'),1)}${field('تاريخ الاستحقاق',input('','2026-12-08','disabled'),1)}${field('العملة',input('','جنيه مصري','disabled'))}${field('المستودع',input('المخازن','','disabled'),1)}</div></div><div class="card sec"><div class="pills">${['خدمة','معدل ضريبة','الخصم','متكرر'].map((x,i)=>`<button class="${i==2?'on':''}">${x}</button>`).join('')}</div><h4>الأصناف</h4><div class="tw"><table style="min-width:640px"><thead><tr><th>الصنف</th><th>وحدة القياس</th><th>الكمية</th><th>السعر</th><th>الخصم</th><th>المبلغ</th></tr></thead><tbody id="ivItems"><tr><td colspan="6" class="mut" style="text-align:center">…</td></tr></tbody></table></div></div></div>`,
 {up:'pos-invoices',crumb:crumbs(['المبيعات'],['فواتير المبيعات','invoices'],'ACC-SINV-2026-00032')});
 ACT.payments=()=>modal('المدفوعات المرتبطة',`<p class="mut">جميع قيود الدفع وقيود اليومية المخصصة لهذه الفاتورة.</p><b style="display:block;margin:10px 0 6px;font-size:10px">المدفوعات المسجلة على هذه الفاتورة</b><div class="card" style="padding:12px;display:flex;justify-content:space-between;align-items:center"><div><b>Cash / نقدي</b><br><small class="mut" dir="ltr">Cash In Hand - ELS - 1110S</small></div><b style="color:var(--pri)">${money(1195)}</b></div>`);
 Object.assign(LISTS.invoices,{open:'invoice-view'});
-document.getElementById('screen').addEventListener('click',e=>{const tr=e.target.closest('tr[data-row]');if(!tr||e.target.closest('input,button,a'))return;const d=LISTS[ROUTE];if(d&&d.open)openRoute(d.open)},true);
+document.getElementById('screen').addEventListener('click',e=>{const tr=e.target.closest('tr[data-row]');if(!tr||e.target.closest('input,button,a'))return;const d=LISTS[ROUTE];if(d&&d.open){try{window.__docNo=(tr.cells[0]?tr.cells[0].textContent:'').trim();window.__docId='';}catch(_){}openRoute(d.open)}},true);
 LISTS.departments.addTo='dept-new';LISTS['job-titles'].addTo='jobtitle-new';LISTS.bom.addTo='bom-new';LISTS['work-orders'].addTo='wo-new';
 P2('dept-new','قسم جديد',()=>frm('قسم جديد',[
 ['المعلومات الأساسية',3,[['الاسم بالإنجليزية',input('الاسم بالإنجليزية'),1],['الاسم بالعربية',input('الاسم بالعربية'),1],['الشركة',sel('اختر...',['*Elsharkawy'])+'<small class="mut">الأقسام خاصة بالشركة.</small>',1],['القسم الرئيسي',sel('اختر...')+'<small class="mut">اتركه فارغاً لجعلها مجموعة رئيسية</small>']]]],
@@ -6701,4 +6701,51 @@ if(typeof _ol==='function'&&!_ol.__liv){var w3=function(r){var ret=_ol.apply(thi
   window.__settingsEngine={load:load,spec:SPEC};
 })();
 </script>
+<script id="ivLoader">(function(){
+function tb(){return document.getElementById('ivItems')}
+function setBody(h){var t=tb();if(t)t.innerHTML=h}
+function fail(){setBody('<tr><td colspan="6" class="mut" style="text-align:center">التفاصيل مش متاحة</td></tr>')}
+function nf(n){if(n==null||n==='')return '—';var v=Number(n);if(!isFinite(v))return '—';return v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function pick(o,keys){for(var i=0;i<keys.length;i++){if(o&&o[keys[i]]!=null&&o[keys[i]]!=='')return o[keys[i]]}return null}
+function itemsOf(res){var it=res&&res.items;if(!it)return [];if(Array.isArray(it))return it;return it.rows||it.lines||it.items||[]}
+function render(res){
+var inv=(res&&res.invoice)||{};
+var t=document.getElementById('ivTitle');
+var no=pick(inv,['invoice_number']);
+if(t&&no)t.textContent=String(no);
+var items=itemsOf(res);
+if(!items.length){setBody('<tr><td colspan="6" class="mut" style="text-align:center">لا توجد بنود</td></tr>');return}
+setBody(items.map(function(it){
+var n=pick(it,['productName'])||'—';
+var q=pick(it,['qty']);
+var p=pick(it,['unitPrice']);
+var amt=pick(it,['lineTotal']);
+if(amt==null&&p!=null&&q!=null)amt=Number(p)*Number(q);
+return '<tr><td>'+n+'</td><td>'+(pick(it,['uom'])||'—')+'</td><td>'+(q==null?'—':q)+'</td><td>'+(p==null?'—':nf(p))+'</td><td>—</td><td><b>'+(amt==null?'—':nf(amt))+'</b></td></tr>';
+}).join(''))}
+async function load(){
+if(typeof ROUTE==='undefined'||ROUTE!=='invoice-view')return;
+setBody('<tr><td colspan="6" class="mut" style="text-align:center">…</td></tr>');
+if(!(window.SB&&typeof SB.rpc==='function')){fail();return}
+try{
+var id=window.__docId||'';
+if(!id){
+var q=window.__docNo||'';
+var lst=await SB.rpc('rpc_invoices_list',{p_search:q||null,p_page:1,p_size:q?5:1});
+var rows=(lst&&lst.rows)||[];
+if(q){for(var i=0;i<rows.length;i++){var r=rows[i];var d=String(pick(r,['invoice_number'])||'');if(d&&d.indexOf(q)>-1){id=r.id;break}}}
+if(!id&&rows[0])id=rows[0].id;
+}
+if(!id){fail();return}
+var res=await SB.rpc('rpc_get_invoice_details',{p_invoice_id:id});
+render(res||{});
+}catch(e){fail()}
+}
+var _o=window.openRoute;
+if(typeof _o==='function'&&!_o.__ivwired){
+window.openRoute=function(r){var ret=_o.apply(this,arguments);if(r==='invoice-view'){setTimeout(load,80);setTimeout(load,1200)}return ret};
+try{_o.__ivwired=1}catch(e){}
+}
+if(typeof ROUTE!=='undefined'&&ROUTE==='invoice-view')setTimeout(load,400);
+})();</script>
 </body></html>
