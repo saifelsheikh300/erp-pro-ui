@@ -5673,7 +5673,8 @@ setOp('\u0637\u0644\u0628\u0627\u062a \u0627\u0644\u0645\u0648\u0627\u062f',cnt(
 
 }catch(e){
 var m=(e&&e.message)?String(e.message).slice(0,140):'خطأ غير معروف';
-if(typeof toast==='function')toast('تعذر تحميل بيانات لوحة التحكم');
+var _ss=null;try{_ss=(window.SB&&typeof SB.session==='function')?SB.session():null}catch(_e2){}
+if(_ss&&_ss.user&&typeof toast==='function')toast('تعذر تحميل بيانات لوحة التحكم');
 ['إجمالي المبيعات','تكلفة البضاعة المباعة','مجمل الربح','المصروفات التشغيلية'].forEach(function(l){setFin(l,null)});
 ['الإيرادات','المصروفات','صافي الدخل','المستحقات القائمة','الذمم الدائنة','طلبات مفتوحة','فواتير متأخرة','مشتريات متأخرة'].forEach(function(l){setKpi(l,null)});
 zeroOp();clearHomeLists();
@@ -6432,6 +6433,16 @@ if(typeof _ol==='function'&&!_ol.__liv){var w3=function(r){var ret=_ol.apply(thi
     }
   }catch(e){}
   window.__authWatch=function(){lastUid=null;sawNull=0;tick()};
+  try{
+    var _dl0=window.__dashLoad;
+    if(typeof _dl0==='function'){
+      window.__dashLoad=function(){
+        var s=null;try{s=(window.SB&&typeof SB.session==='function')?SB.session():null}catch(e){}
+        if(!s||!s.user)return;
+        return _dl0.apply(this,arguments);
+      };
+    }
+  }catch(e){}
 })();
 </script>
 </body></html>
