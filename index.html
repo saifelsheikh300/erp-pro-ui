@@ -389,9 +389,17 @@ var _ls={};
 window.__liveList=function(key,q,pg){
 var cfg=LIVE[key];if(!cfg||!L||L.key!==key)return;
 if(_ls[key])return;_ls[key]=1;
+var _Ld=L.d,_eh0=_Ld.emptyHTML,_first=(pg==null&&q==null);
+function _rest(){if(_Ld.__ldEh&&_Ld.emptyHTML===_Ld.__ldEh){if(_eh0)_Ld.emptyHTML=_eh0;else delete _Ld.emptyHTML}_Ld.__ldEh=null}
+if(_first){try{
+_Ld.emptyHTML=_Ld.__ldEh=function(){return '<div class="card sec" style="margin:14px 0;text-align:center;padding:30px 16px"><div style="font-weight:700;margin-bottom:6px">جاري التحميل…</div></div>'};
+L.rows=[];table();
+var _c0=document.querySelector('#screen .ptitle .count');if(_c0)_c0.textContent='…';
+[].slice.call(document.querySelectorAll('#screen .stat')).forEach(function(card){var b=card.querySelector('b');if(b)b.textContent='…'});
+}catch(_e){}}
 try{
 SB.rpc(cfg.rpc,cfg.args(q,pg)).then(function(res){
-_ls[key]=0;
+_ls[key]=0;_rest();
 if(!L||L.key!==key)return;
 var rows=(typeof A==='function'?A(res):(res&&res.rows))||[];
 if(cfg.cols){L.d.cols=cfg.cols;L.d.pills=null;widths[key]=null}
@@ -411,7 +419,7 @@ if(cfg.stats){var vals=cfg.stats((res&&res.totals)||{})||{};
 })}
 table();
 try{window.__fixPager(key)}catch(e){}
-}).catch(function(){_ls[key]=0;try{var h=document.querySelector('#screen .ptitle .count');if(h)h.textContent='—'}catch(x){}});
+}).catch(function(){_ls[key]=0;_rest();try{if(L&&L.key===key){L.rows=[];table()}var h=document.querySelector('#screen .ptitle .count');if(h)h.textContent='—'}catch(x){}});
 }catch(e){_ls[key]=0}
 };
 window.__fixPager=function(key){
@@ -2944,7 +2952,7 @@ clearStats();
 function emptyCard(text) {
 return `<div class="card sec" style="margin:14px 0;text-align:center;padding:30px 16px"><div style="font-weight:700;margin-bottom:6px">${text}</div></div>`;
 }
-window.__lstGo = function (route, sp, where) { var st = state[route]; if (!st) return; st.spage = Math.max(0, sp); st.after = where; loadList(route, true); };
+window.__lstGo = function (route, sp, where) { var st = state[route]; if (!st) return; st.nav = 1; st.spage = Math.max(0, sp); st.after = where; loadList(route, true); };
 window.__exportRoute = async function (route, opt) {
 opt = opt || {};
 var cfg = LISTS[route];
@@ -3007,7 +3015,22 @@ if ('p_search' in args) args.p_search = q || null;
 if ('p_page' in args) args.p_page = (st.spage || 0) + 1;
 st.size = (typeof args.p_size === 'number') ? args.p_size : null;
 st.paged = ('p_page' in args);
-const res = await SB.rpc(cfg.rpc, args);
+const _Ld = L.d, _eh0 = _Ld.emptyHTML, _nav = st.nav; st.nav = 0;
+const _restoreEh = function () { if (_Ld.emptyHTML && _Ld.__ldEh === _Ld.emptyHTML) { if (_eh0) _Ld.emptyHTML = _eh0; else delete _Ld.emptyHTML; } _Ld.__ldEh = null; };
+if (!_nav && !(opts && typeof opts.q === 'string') && ROUTE === route) {
+_Ld.emptyHTML = _Ld.__ldEh = () => emptyCard('جاري التحميل…');
+try {
+L.rows = []; table();
+const _c0 = document.querySelector('#screen .ptitle .count'); if (_c0) _c0.textContent = '…';
+document.querySelectorAll('#screen .stats .stat').forEach(function (c) {
+const ne = [].slice.call(c.querySelectorAll('*')).find(function (e) { return e.children.length === 0 && /^[\d,\.\(\)\-\u2014]+$/.test(e.textContent.trim()); });
+if (ne) ne.textContent = '…';
+});
+} catch (_) {}
+}
+let res;
+try { res = await SB.rpc(cfg.rpc, args); } catch (e0) { _restoreEh(); throw e0; }
+_restoreEh();
 st.loading = false; st.done = true;
 if (ROUTE !== route) return;
 const rows = A(res);
@@ -7074,29 +7097,30 @@ if(typeof _o==='function'&&!_o.__pgwired){
 })();</script>
 <script>(function(){
 var cache={};
-async function lst(key,rpc,args){if(cache[key])return cache[key];try{var r=await SB.rpc(rpc,args);var rows=Array.isArray(r)?r:((r&&r.rows)||[]);var tot=(r&&typeof r.total==='number')?r.total:null;cache[key]={rows:rows,partial:(tot!=null&&tot>rows.length)};}catch(e){return {rows:[],partial:false,err:1}}return cache[key]}
+async function lst(key,rpc,args){if(cache[key])return cache[key];try{var r=await SB.rpc(rpc,args);var rows=Array.isArray(r)?r:((r&&r.rows)||[]);var tot=(r&&typeof r.total==='number')?r.total:null;cache[key]={rows:rows,partial:(tot!=null&&tot>rows.length),total:tot};}catch(e){return {rows:[],partial:false,err:1}}return cache[key]}
 function fld(label){var fs=document.querySelectorAll('#screen .field2');for(var i=0;i<fs.length;i++){var lb=fs[i].querySelector('label');var t=((lb?lb.textContent:fs[i].textContent)||'').trim();if(t.indexOf(label)===0)return fs[i].querySelector('select')}return null}
-function fill(label,items,curId,curName){
+function fill(label,items,curId,curName,meta){
   var s=fld(label);if(!s||s.getAttribute('data-filled'))return;
   s.setAttribute('data-filled','1');
+  if(meta&&meta.partial&&s.parentNode&&!s.parentNode.querySelector('[data-partial]')){var nt=document.createElement('small');nt.setAttribute('data-partial','1');nt.style.cssText='display:block;margin-top:4px;opacity:.75';nt.textContent='القايمة مش كاملة: ظاهر '+meta.rows.length+' من '+meta.total;s.parentNode.appendChild(nt)}
   var seen={};
   items.forEach(function(x){if(!x||!x.id||seen[x.id])return;seen[x.id]=1;var o=document.createElement('option');o.value=String(x.id);o.textContent=String(x.name==null?'':x.name);s.appendChild(o)});
   if(curId){if(!seen[curId]){var o=document.createElement('option');o.value=String(curId);o.textContent=String(curName||'—');s.appendChild(o)}s.value=String(curId)}
 }
-async function drivers(){var r=await lst('drv','rpc_vehicle_drivers_list',{});return r.rows}
+async function drivers(){return await lst('drv','rpc_vehicle_drivers_list',{})}
 async function runVeh(){
   if(ROUTE!=='vehicle-view')return;var v=window.__veh||{};
-  fill('السائق',await drivers(),v.driverId,v.driverName);
+  var dr=await drivers();fill('السائق',dr.rows,v.driverId,v.driverName,dr);
 }
-async function runTrip(){if(ROUTE!=='trip-new')return;fill('السائق',await drivers(),null,null)}
+async function runTrip(){if(ROUTE!=='trip-new')return;var dr=await drivers();fill('السائق',dr.rows,null,null,dr)}
 async function runEmp(){
   if(ROUTE!=='employee-view')return;var v=window.__emp||{};
   var d=await lst('dep','rpc_hr_departments_list',{p_search:null,p_page:1,p_size:200});
   var g=await lst('gr','rpc_hr_grades_list',{p_search:null,p_page:1,p_size:200});
   var l=await lst('lv','rpc_hr_leave_types_list',{p_search:null,p_page:1,p_size:500});
-  fill('القسم',d.rows,v.departmentId,v.departmentName);
-  fill('الدرجة الوظيفية',g.rows,v.gradeId,v.gradeName);
-  fill('نوع الإجازة',l.rows.filter(function(x){return x&&x.isActive===true}),v.leaveTypeId,v.leaveTypeName);
+  fill('القسم',d.rows,v.departmentId,v.departmentName,d);
+  fill('الدرجة الوظيفية',g.rows,v.gradeId,v.gradeName,g);
+  fill('نوع الإجازة',l.rows.filter(function(x){return x&&x.isActive===true}),v.leaveTypeId,v.leaveTypeName,l);
   window.__empPartial=!!(d.partial||g.partial||l.partial);
 }
 var _o=window.openRoute;
