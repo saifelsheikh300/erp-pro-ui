@@ -952,7 +952,7 @@ window.__b2={AD,tgo,em2,L2,P2,rt,crumbs,HR,MF,PJ,AS,CR,MD,frm,hub,cfgHub,dt,sel,
 const {AD,tgo,em2,L2,P2,rt,crumbs,HR,MF,PJ,AS,CR,MD,frm,hub,cfgHub,dt,sel,badge,noteBox,setPage}=window.__b2;
 const CONFP=['الإعدادات والبيانات الأساسية'];
 const prj=[['PROJ-0002','مشروع تجريبي 2 - تطوير مستودع','15 نوفمبر 2026','31 يناير 2027'],['PROJ-0001','مشروع تجريبي 1 - تركيب أنظمة','1 نوفمبر 2026','28 فبراير 2027']];
-L2('projects',{t:'المشاريع',count:2,add:'مشروع جديد',addTo:'project-new',date:1,pills:['مفتوح','مكتمل','ملغي'],pillCol:2,open:'project-detail',crumb:crumbs(PJ,'المشاريع'),
+L2('projects',{t:'المشاريع',count:2,add:'مشروع جديد',addTo:'project-new',date:1,pills:['قيد التنفيذ','مخطط','معلق','منتهي'],pillCol:2,open:'project-detail',crumb:crumbs(PJ,'المشاريع'),
 stats:[['users','violet',2,'إجمالي المشاريع'],['clock','orange',2,'مفتوح'],['circle-check','green',0,'مكتمل'],['ban','',0,'ملغي']],
 cols:[['المعرف',130],['الاسم',230],['الحالة',100],['تاريخ البداية',130],['تاريخ النهاية',130],['التقدم',90]]},
 prj.map(([a,b,c,d])=>[a,b,tgo('مفتوح','blue'),AD(c),AD(d),'0%']));
@@ -1388,7 +1388,7 @@ cols: [['الكود', 120], ['اسم الصنف', 220], ['المجموعة', 140
 }, D.items);
 B.L2('material-requests', {
 t: 'طلبات المواد', nocount: 1, add: 'طلب مواد جديد', addTo: 'material-request-new', date: 1,
-pills: ['مسودة', 'معتمد', 'ملغي'], pillCol: 4, crumb: cr('طلبات المواد'),
+pills: ['مسودة', 'مرسل', 'معتمد', 'ملغي'], pillCol: 4, crumb: cr('طلبات المواد'),
 cols: [['المعرف', 130], ['التاريخ', 120], ['المستودع', 200], ['الغرض', 180], ['الحالة', 110]]
 }, D.requests);
 B.L2('driver-load', {
@@ -2738,7 +2738,7 @@ window.__sbReady = true;
 </script><script>
 (function () {
 if (!window.SB) { console.warn('[wire] SB layer missing'); return; }
-const CONNECTED = new Set(['items', 'customers', 'stock-alerts', 'bank-accounts', 'pos-screen', 'cash-invoice', 'invoices', 'warehouses', 'reconciliation', 'bank-recon', 'journal-entries', 'employee-custody', 'chart-of-accounts', 'suppliers', 'beneficiaries', 'payment-orders', 'purchase-orders', 'receipts', 'delivery-notes', 'pos-invoices', 'quotations', 'credit-notes', 'debit-notes']);window.__CONNECTED=CONNECTED;
+const CONNECTED = new Set(['items', 'customers', 'stock-alerts', 'bank-accounts', 'pos-screen', 'cash-invoice', 'invoices', 'warehouses', 'reconciliation', 'bank-recon', 'journal-entries', 'employee-custody', 'chart-of-accounts', 'suppliers', 'beneficiaries', 'payment-orders', 'purchase-orders', 'receipts', 'delivery-notes', 'pos-invoices', 'quotations', 'credit-notes', 'debit-notes', 'projects', 'material-requests', 'bom', 'pos-closing']);window.__CONNECTED=CONNECTED;
 const A = p => Array.isArray(p) ? p : ((p && (p.rows || p.data || p.items || p.results || p.notes)) || []);
 const TX = v => v == null ? '' : String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const isNum = v => v != null && v !== '' && !isNaN(Number(v));
@@ -2772,15 +2772,31 @@ if (isNaN(d.getTime())) return String(v);
 return d.getDate() + ' ' + AR_MON[d.getMonth()] + ' ' + d.getFullYear();
 };
 const MONEYEGP = v => isNum(v) ? MONEY(v) + ' ج.م' : '—';
+var TOTMAP={'projects':{'إجمالي المشاريع':'projects'},'bom':{'قائمة المواد':'boms'},'material-requests':{'إجمالي الطلبات':'count'},'pos-closing':{'إجمالي الجلسات':'closings','إجمالي الإيرادات':'__none__'}};
 const RULES = [
 
-{ re: /^الاسم$/, k: r => r.doc_no || r.order_number || r.receipt_number || r.note_number || r.invoiceNumber || r.saleNumber || r.number || null, t: 'text' },
+{ re: /^تاريخ\s*البداية$/, k: r => fmtDate(r.startDate || r.start_date), t: 'text' },
+{ re: /^تاريخ\s*النهاية$/, k: r => fmtDate(r.endDate || r.end_date), t: 'text' },
+{ re: /^التقدم$/, k: r => (r.progressPct != null ? (Math.round(Number(r.progressPct)) + '%') : null), t: 'text' },
+{ re: /^الغرض$/, k: r => r.notes || r.note || r.purpose || null, t: 'text' },
+{ re: /^نشط$/, k: r => (r.active === true ? 'نشط' : (r.active === false ? 'غير نشط' : null)), t: 'text' },
+{ re: /^الافتراضي$/, k: () => null, t: 'text' },
+{ re: /^المعرف$/, k: r => r.code || r.ref || r.order_number || r.receipt_number || r.note_number || r.requestNo || null, t: 'text' },
+{ re: /^رقم العرض$/, k: r => r.doc_no || r.number || null, t: 'text' },
+{ re: /^رقم الإشعار$/, k: r => r.doc_no || r.number || null, t: 'text' },
+{ re: /^رقم الفاتورة$/, k: r => r.invoice_number || r.doc_no || null, t: 'text' },
+{ re: /^مرتجع مقابل$/, k: r => r.invoice_number || r.invoice_id || null, t: 'text' },
+{ re: /^صالح حتى$/, k: r => fmtDate(r.valid_till), t: 'text' },
+{ re: /^الإجمالي$/, k: r => MONEYEGP(r.total != null ? r.total : (r.total_net != null ? r.total_net : r.total_base)), t: 'html' },
+{ re: /^الحالة$/, k: r => { var v = (r.voided || r.isVoided) ? 'void' : (r.doc_status || r.status || null); if (v == null) return null; var m = { posted: 'مرحّل', draft: 'مسودة', void: 'ملغية', voided: 'ملغية', submitted: 'معتمد', approved: 'معتمد', delivered: 'تم التسليم', completed: 'مكتمل', paid: 'مدفوعة', cancelled: 'ملغي', canceled: 'ملغي', open: 'مفتوح', closed: 'مقفل' }; var k = String(v).toLowerCase(); return m[k] || v; }, t: 'text' },
+{ re: /^الاسم$/, k: r => r.doc_no || r.invoiceNumber || r.saleNumber || r.note_number || r.receipt_number || r.order_number || r.number || r.name || null, t: 'text' },
 { re: /^رقم المستند$/, k: r => r.doc_no || r.order_number || r.receipt_number || r.note_number || r.invoiceNumber || r.saleNumber || r.number || null, t: 'text' },
-{ re: /^التاريخ$/, k: r => fmtDate(r.order_date || r.receipt_date || r.note_date || r.quotation_date || r.saleDate || r.invoice_date || r.date || r.entry_date), t: 'text' },
+{ re: /^التاريخ$/, k: r => fmtDate(r.order_date || r.receipt_date || r.note_date || r.quotation_date || r.saleDate || r.invoice_date || r.requestDate || r.request_date || r.date || r.entry_date), t: 'text' },
 { re: /^المجموع الإجمالي$/, k: r => MONEYEGP(r.total != null ? r.total : (r.total_net != null ? r.total_net : r.total_base)), t: 'html' },
 { re: /^العميل$/, k: r => r.customer_name || r.customerName || r.party_name, t: 'text' },
 { re: /^ملف نقطة البيع$/, k: r => r.terminalName || null, t: 'text' },
-{ re: /^نسبة الفوترة$|^% مستلم$/, k: () => null, t: 'text' },{ re: /رقم\s*القيد|رقم\s*الإشعار/, k: r => r.number || r.entry_no || r.doc_number, t: 'text' },
+{ re: /^%\s*مستلم$/, k: r => (Number(r.qty_total) > 0 && r.received_qty != null) ? (Math.round(Number(r.received_qty) / Number(r.qty_total) * 100) + '%') : null, t: 'text' },
+{ re: /^نسبة الفوترة$/, k: () => null, t: 'text' },{ re: /رقم\s*القيد|رقم\s*الإشعار/, k: r => r.number || r.entry_no || r.doc_number, t: 'text' },
 { re: /إجمالي\s*المدين/, k: r => MONEYEGP(r.totalDebit != null ? r.totalDebit : r.total_debit), t: 'html' },
 { re: /إجمالي\s*الدائن/, k: r => MONEYEGP(r.totalCredit != null ? r.totalCredit : r.total_credit), t: 'html' },
 { re: /رقم\s*المرجع/, k: r => r.reference, t: 'text' },
@@ -2884,6 +2900,10 @@ const LISTS = {
 'journal-entries': { rpc: 'rpc_journals_list', args: () => ({ p_search: null, p_from: null, p_to: null, p_source: null, p_page: 1, p_size: 200 }) },
 'employee-custody': { rpc: 'rpc_employee_custody_list', args: () => ({ p_employee_id: null, p_search: null, p_page: 1, p_size: 200 }) },
 'reconciliation': { rpc: 'rpc_stock_adjustments_list', args: () => ({ p_search: null, p_page: 1, p_size: 200 }) },
+'projects': { rpc: 'rpc_projects_list', args: () => ({ p_search: null, p_status: null, p_customer_id: null, p_page: 1, p_size: 200 }) },
+'material-requests': { rpc: 'rpc_material_requests_list', args: () => ({ p_search: null, p_status: null, p_from: null, p_to: null, p_page: 1, p_size: 200 }) },
+'bom': { rpc: 'rpc_bom_list', args: () => ({ p_search: null, p_active: null, p_page: 1, p_size: 200 }) },
+'pos-closing': { rpc: 'rpc_shift_closings_list', args: () => ({ p_from: null, p_to: null, p_terminal_id: null, p_page: 1, p_size: 200 }) },
 'payment-orders': { rpc: 'rpc_payment_orders_list', args: () => ({ p_search: null, p_status: null, p_from: null, p_to: null, p_page: 1, p_size: 200 }) }
 };
 function arType(t) {
@@ -2978,15 +2998,17 @@ if (cnt) cnt.textContent = String(st.total);
 const env = (res && res.total && typeof res.total === 'object') ? res.total : null;
 document.querySelectorAll('#screen .stats .stat').forEach(function (c) {
 const lab = c.innerText || '';
-const numEl = [].slice.call(c.querySelectorAll('*')).find(function (e) { return e.children.length === 0 && /^[\d,\.\(\)\-]+$/.test(e.textContent.trim()); });
+const numEl = [].slice.call(c.querySelectorAll('*')).find(function (e) { return e.children.length === 0 && /^[\d,\.\(\)\-\u2014]+$/.test(e.textContent.trim()); });
 if (!numEl) return;
-let val = null;
-if (env) {
+let val = null, _hit = false;
+var _tm = TOTMAP[route];
+if (_tm) { for (var _tk in _tm) { if (lab.indexOf(_tk) >= 0) { _hit = true; var _tv = (res && res.totals) ? res.totals[_tm[_tk]] : null; val = (_tv == null) ? null : String(_tv); break; } } }
+if (!_hit && val == null && env) {
 if (/إيرادات|إجمالي/.test(lab)) val = MONEY(env.total);
 else if (/محصل/.test(lab)) val = MONEY(env.paid);
 else if (/متأخر|متبقي/.test(lab)) val = MONEY(env.remaining);
 else if (/مرتجع/.test(lab)) val = MONEY(env.credits_total);
-} else if (/إجمالي/.test(lab)) val = String(st.total);
+} else if (!_hit && /إجمالي/.test(lab)) val = String(st.total);
 numEl.innerHTML = val == null ? '—' : val;
 [].slice.call(c.querySelectorAll('*')).forEach(function (e) {
 if (e !== numEl && e.children.length === 0 && /^\s*ج\.?م\.?\s*$/.test(e.textContent || '')) e.style.display = val == null ? 'none' : '';
