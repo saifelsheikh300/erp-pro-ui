@@ -7116,9 +7116,9 @@ function cnt(p){var t=(p&&p.tables&&typeof p.tables==='object')?p.tables:null;if
 function pad(n){return String(n).padStart(2,'0')}
 function stamp(){var d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'-'+pad(d.getHours())+pad(d.getMinutes())}
 function panel(){
-  var c1='<div class="card sec"><h4>تنزيل نسخة احتياطية</h4><p class="mut" style="margin-bottom:12px">ينزّل ملف بكل بيانات الشركة الحالية.</p>'+(ST.sum?'<p data-bk-sum style="margin-bottom:12px"><b>'+E(ST.sum)+'</b></p>':'')+btn('تنزيل نسخة احتياطية','download','p','data-bk="export"'+(ST.busy?' disabled':''))+'</div>';
+  var c1='<div class="card sec"><h4>تنزيل نسخة احتياطية</h4><p class="mut" style="margin-bottom:12px">ينزّل ملف بكل بيانات الشركة الحالية.</p>'+(ST.sum?'<p data-bk-sum style="margin-bottom:12px"><b>'+E(ST.sum)+'</b></p>':'')+btn('تنزيل نسخة احتياطية','download','p','data-bk="export"'+(ST.busy?' disabled':''))+(ST.busy&&ST.what==='export'?' <span class="mut" data-bk-busy style="margin-inline-start:10px">جاري تجهيز النسخة…</span>':'')+'</div>';
   var c2='<div class="card sec"><h4>استرجاع من ملف</h4><p class="mut" style="margin-bottom:12px">اختر ملف نسخة احتياطية سبق تنزيله.</p>';
-  if(ST.pend){var c=ST.pend.c;c2+='<div style="border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px"><p style="margin-bottom:12px">الملف فيه <b>'+N(c.t)+'</b> جدول و<b>'+N(c.r)+'</b> صف. الاسترجاع هيمسح البيانات الحالية ويحل محلها، ومفيش رجوع بعد التأكيد.</p><div class="acts">'+btn('إلغاء','','g','data-bk="rcancel"')+btn('استرجاع','upload','p','data-bk="rconfirm"'+(ST.busy?' disabled':''))+'</div></div>'}
+  if(ST.pend){var c=ST.pend.c;c2+='<div style="border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px"><p style="margin-bottom:12px">الملف فيه <b>'+N(c.t)+'</b> جدول و<b>'+N(c.r)+'</b> صف. الاسترجاع هيمسح البيانات الحالية ويحل محلها، ومفيش رجوع بعد التأكيد.</p><div class="acts">'+btn('إلغاء','','g','data-bk="rcancel"')+btn('استرجاع','upload','p','data-bk="rconfirm"'+(ST.busy?' disabled':''))+(ST.busy&&ST.what==='restore'?' <span class="mut" data-bk-busy style="margin-inline-start:10px">جاري الاسترجاع…</span>':'')+'</div></div>'}
   else c2+=btn('استرجاع من ملف','upload','g','data-bk="pick"');
   c2+='<input type="file" accept=".json,application/json" data-bk-file hidden></div>';
   var c3='<div class="card sec" style="border-color:var(--red)"><h4 style="color:var(--red)">تصفير البيانات</h4><p class="mut" style="margin-bottom:12px">يمسح كل بيانات الشركة. اكتب FORMAT في الخانة لتفعيل الزر.</p>';
@@ -7137,7 +7137,7 @@ function inject(){
 }
 function msg(e){return E((e&&e.message)||'مفيش رد من الخادم')}
 async function doExport(){
-  ST.busy=true;ST.res='';render();
+  ST.busy=true;ST.what='export';ST.res='';render();
   try{var r=await SB.rpc('rpc_backup_export',{});
     var c=cnt(r);var tc=(r&&typeof r.tables_count==='number')?r.tables_count:(c?c.t:null);
     var rows=c?c.r:null;
@@ -7152,7 +7152,7 @@ function onFile(f){
   rd.onerror=function(){ST.res='مقدرتش أقرأ الملف.';render()};rd.readAsText(f);
 }
 async function doRestore(){
-  var p=ST.pend&&ST.pend.p;if(!p)return;ST.busy=true;render();
+  var p=ST.pend&&ST.pend.p;if(!p)return;ST.busy=true;ST.what='restore';render();
   try{var r=await SB.rpc('rpc_backup_restore',{p_payload:p});
     var t=(r&&r.tables_count!=null)?N(r.tables_count):'—',n=(r&&r.total_rows!=null)?N(r.total_rows):'—';
     ST.res='تم الاسترجاع: '+t+' جدول، '+n+' صف.'+((r&&r.warning)?'<br>'+E(typeof r.warning==='string'?r.warning:JSON.stringify(r.warning)):'');ST.pend=null;
