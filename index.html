@@ -1305,7 +1305,7 @@ document.addEventListener('click',e=>{const r=e.target.closest('[data-rmrow]');i
 if(LISTS['journal-entries'])LISTS['journal-entries'].addTo='journal-new';
 P3('cost-center-new','مركز تكلفة جديد',()=>frm('مركز تكلفة جديد',[['المعلومات الأساسية',3,[['الاسم بالإنجليزية',input('','Demo Cost Center — Delete Me'),1],['الاسم بالعربية',input('','مركز تكلفة تجريبي — امسحني'),1],['رقم مركز التكلفة',input('اختياري')],['مركز التكلفة الرئيسي',sel('اختياري')],['الشركة',sel('اختر...',['*Elsharkawy'])]]]],{top:''})+toggleRow('يمكن أن تحتوي على مجموعات فرعية','فعّل هذا الخيار إذا كان مركز التكلفة هذا سيحتوي على مراكز فرعية. لا يمكن تخصيص التكاليف مباشرة لمركز تكلفة مجموعة.'),{up:'cost-centers',crumb:crumbs(FIN,['مراكز التكلفة','cost-centers'],'جديد')});
 if(PAGES['cost-centers']){const o=PAGES['cost-centers'].html;PAGES['cost-centers'].html=(...a)=>String(o(...a)).replace(/data-act="unseen"([^>]*>(?:(?!<\/button>)[\s\S])*?مركز تكلفة جديد)/,'data-go="cost-center-new"$1'.replace('$1','$1'))}
-const coa=[['1','الأصول','أصول','r1','0.00',''],['1.1','أصول متداولة','أصول · مجموعة','r2','0.00',''],['1.1.001','الخزينة','أصول','','316,273.00','مدين'],['1.1.002','العملاء (مدينون)','أصول','','0.00',''],['1.1.003','العهدة','أصول','','0.00',''],['1.1.004','المخزون','أصول','','0.00',''],['1.1.005','إنتاج تحت التشغيل','أصول','','0.00',''],['1.1.006','سلف الموظفين','أصول','','0.00',''],['1.1.007','ضريبة القيمة المضافة — مدخلات','أصول','','0.00',''],['1.1.008','البنك','أصول','','0.00',''],['1.1.009','شيكات تحصيل','أصول','','0.00',''],['1.2','أصول ثابتة','أصول · مجموعة','r2','0.00',''],['2','الخصوم','خصوم','r2','0.00',''],['2.1','خصوم متداولة','خصوم · مجموعة','r2','0.00',''],['2.1.001','الموردون','خصوم','','59,750.00','دائن'],['2.1.002','ضريبة القيمة المضافة — مخرجات','خصوم','','0.00',''],['2.1.003','دفعات مقدمة من العملاء','خصوم','','0.00',''],['2.1.004','بضاعة مستلمة غير مفوترة','خصوم','','0.00',''],['2.1.005','أجور ومصاريف صناعية مستحقة','خصوم','','0.00',''],['2.1.006','أجور مستحقة الدفع','خصوم','','0.00',''],['2.1.007','تأمينات مستحقة','خصوم','','0.00',''],['2.1.008','ضريبة دخل مستحقة','خصوم','','0.00',''],['2.1.009','دائنون آخرون','خصوم','','0.00',''],['2.1.010','شيكات دفع','خصوم','','0.00',''],['2.1.011','مستحقات إدارة','خصوم','','0.00',''],['2.2','خصوم طويلة الأجل','خصوم · مجموعة','r2','0.00',''],['2.2.001','قروض','خصوم','','0.00',''],['3','حقوق الملكية','حقوق ملكية','r3','0.00',''],['3.001','رأس المال','حقوق ملكية','','0.00',''],['3.002','أرباح محتجزة','حقوق ملكية','','0.00',''],['4','الإيرادات','إيرادات','r4','0.00',''],['4.001','المبيعات','إيرادات','','0.00',''],['4.002','إيرادات أخرى','إيرادات','','0.00',''],['4.003','فروقات خزينة (زيادة)','إيرادات','','0.00',''],['4.004','أرباح استبعاد أصول','إيرادات','','0.00',''],['4.005','إيرادات الشحن','إيرادات','','0.00',''],['5','المصروفات','مصروفات','r5','0.00',''],['5.001','تكلفة البضاعة المباعة','مصروفات','','0.00',''],['5.002','فروقات خزينة (عجز)','مصروفات','','0.00',''],['5.003','تكلفة البضاعة — فروقات جرد','مصروفات','','0.00',''],['5.004','فروقات أسعار شراء','مصروفات','','0.00',''],['5.005','المرتبات','مصروفات','','0.00',''],['5.006','خسائر استبعاد أصول','مصروفات','','0.00',''],['5.007','تكاليف محمّلة على التقييم','مصروفات','','0.00',''],['5.008','إيجار','مصروفات','','0.00',''],['5.009','كهرباء ومياه','مصروفات','','0.00',''],['5.010','تليفون وإنترنت','مصروفات','','0.00',''],['5.011','تسويق وإعلان','مصروفات','','0.00',''],['5.012','شحن وتوصيل','مصروفات','','0.00',''],['5.013','عمولات بيع','مصروفات','','0.00',''],['5.014','مصروفات إدارية ومكتبية','مصروفات','','0.00',''],['5.015','صيانة وإصلاحات','مصروفات','','0.00',''],['5.016','مصروفات نثرية','مصروفات','','0.00',''],['5.017','مصروفات متنوعة','مصروفات','','0.00',''],['5.018','تسويات مخزون','مصروفات','','0.00',''],['OUT','حسابات خارج الشجرة','حسابات مش مربوطة بشجرة','r0','0.00',''],['AS-FIX','الأصول الثابتة','أصول','','0.00',''],['AS-DEP','مجمع إهلاك الأصول','أصول','','0.00',''],['EQ-OB','رصيد افتتاحي','حقوق ملكية','','0.00','']];
+const coa=[];
 try{window.__coa=coa;}catch(_){}
 const coaRows=(()=>{const out=[];let parent=null;coa.forEach(([c,n,t,k,b,d])=>{const grp=!!k&&k[0]==='r';const ps=String(c).split('.');let par=ps.length===1?null:ps.slice(0,-1).join('.');if(par===null&&c!=='OUT'&&!/^\d/.test(String(c)))par='OUT';out.push({c,n,t,k,b,d,grp,parent:par});});const par3=new Set(out.map(o=>o.parent).filter(Boolean));out.forEach(o=>{o.hasKids=!!(o.grp&&par3.has(o.c));});return out;})();
 const coaRow=r=>{const lv=r.lv||String(r.c).split('.').length;const top=r.grp&&lv===1;const root=top&&r.c!=='OUT';const pad=lv===1?'':(lv===2?'padding-inline-start:30px':'padding-inline-start:60px');const ic=(r.grp&&!top)?icon('folder-kanban',13)+' ':'';const ck=r.grp;const chev=ck?`<span class="coa-chev" aria-hidden="true">${icon('chevron-down',13)}</span>`:'';const hid=(r.grp&&lv===1)?'':' hidden';return `<tr class="${root?'coa-'+r.k+' ':''}${ck?'coa-grp':'coa-c'}"${ck?` data-coa-g="${r.c}" aria-expanded="false" tabindex="0" role="button"${r.hasKids?'':' data-coa-empty="1"'}`:''}${r.parent?` data-coa-parent="${r.parent}"`:''}${hid}><td dir="ltr" style="text-align:end">${r.c}</td><td style="${top?'font-weight:600':pad}">${chev}${ic}${r.n}</td><td class="mut">${r.t}</td><td>${r.b?`<b>${r.b} ج.م</b><small style="color:var(--${r.d=='مدين'?'green':'red'})">${r.d}</small>`:''}</td><td></td></tr>`;};
@@ -2267,6 +2267,7 @@ schedule();
 })();
 </script><script>
 (() => {
+const build=() => {
 const COA = (window.__coa || []).filter(r => r[0] !== 'OUT');
 const isGrp = r => !!(r[3] && String(r[3])[0] === 'r');
 const grpName = {};
@@ -2298,6 +2299,15 @@ const _o = window.openRoute;
 if (typeof _o === 'function') window.openRoute = function () { const r = _o.apply(this, arguments); sched(); return r; };
 new MutationObserver(sched).observe(document.body, { childList: true, subtree: true });
 sched();
+};
+if (window.__coa && window.__coa.length) { build(); return; }
+if (window.SB && typeof SB.rpc === 'function') {
+SB.rpc('rpc_accounts_tree', { p_search: null, p_include_zero: true, p_as_of: null }).then(function (res) {
+var rows = (res && res.rows) || [];
+window.__coa = rows.map(function (r) { return [String(r.code == null ? '' : r.code), r.name || '', r.type || '', r.isGroup ? 'r0' : '', '', '']; });
+build();
+}).catch(function () { build(); });
+} else { build(); }
 })();
 </script><script>
 (() => {
@@ -5811,7 +5821,7 @@ if((ev.metaKey||ev.ctrlKey)&&k==='k'){ev.preventDefault();ev.stopPropagation();o
 if(k==='/'&&!OPEN&&!/input|textarea|select/i.test((document.activeElement&&document.activeElement.tagName)||'')){ev.preventDefault();open()}
 },true);
 })();</script><script>(function(){
-function paintCoa(){
+function paintCoa(){if(!(window.__coa&&window.__coa.length))return;
 try{
 var tb=document.querySelector('#screen table.coa tbody');if(!tb)return;
 var rows=[].slice.call(tb.rows);
