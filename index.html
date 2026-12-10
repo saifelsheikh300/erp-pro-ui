@@ -7171,4 +7171,91 @@ console.error('[wire] set_default_price_list',e);
 })();
 </script>
 
+
+<script>
+/* ---- v139: fill form dropdowns from verified live RPCs ---- */
+(function(){
+if(window.__fillWired)return; window.__fillWired=1;
+function esc(v){return v==null?'':String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function norm(t){return String(t||'').replace(/[\s*:]+$/,'').trim()}
+var SRC={
+ wh:{rpc:'rpc_warehouses_select_list',v:function(r){return r.id},t:function(r){return r.name||r.code}},
+ items:{rpc:'rpc_items_list',v:function(r){return r.id||r.product_code},t:function(r){return (r.product_name||r.name||'')+(r.product_code?' — '+r.product_code:'')}},
+ cust:{rpc:'rpc_customers_list',v:function(r){return r.id},t:function(r){return r.name}},
+ sup:{rpc:'rpc_suppliers_list',v:function(r){return r.id},t:function(r){return r.name}},
+ proj:{rpc:'rpc_projects_list',v:function(r){return r.id},t:function(r){return r.name}},
+ acc:{rpc:'rpc_accounts_picker',v:function(r){return r.id},t:function(r){return (r.code?r.code+' — ':'')+(r.name||'')}},
+ jrn:{rpc:'rpc_journals_list',v:function(r){return r.id},t:function(r){return r.name||r.number||r.code||r.id}},
+ term:{rpc:'rpc_pos_terminals_list',v:function(r){return r.id},t:function(r){return r.name||r.code||r.id}},
+ usr:{rpc:'rpc_users_list',v:function(r){return r.id},t:function(r){return r.name||r.email||r.id}},
+ tax:{rpc:'rpc_tax_definitions_list',v:function(r){return r.id},t:function(r){return r.name||r.code}},
+ tre:{rpc:'rpc_treasury_accounts_list',v:function(r){return r.id},t:function(r){return r.name}}
+};
+var MAP={
+ 'item-new':[['المستودع','wh']],
+ 'material-request-new':[['المستودع','wh'],['الصنف','items']],
+ 'wo-new':[['الصنف','items'],['مستودع المواد الخام','wh'],['مستودع تحت التشغيل','wh'],['مستودع المنتجات التامة','wh']],
+ 'prod-order-new':[['الصنف','items'],['المستودع','wh']],
+ 'rework-new':[['الصنف','items']],
+ 'veh-stock-new':[['الصنف','items'],['المستودع','wh']],
+ 'asset-new':[['رمز الصنف','items'],['المورد','sup']],
+ 'project-new':[['العميل','cust']],
+ 'project-detail':[['العميل','cust']],
+ 'crm-call-new':[['العميل','cust']],
+ 'payment-new':[['مورد','sup']],
+ 'task-new':[['المشروع','proj']],
+ 'budget-new':[['المشروع','proj'],['الحساب','acc']],
+ 'pos-opening-new':[['ملف نقطة البيع','term'],['أمين الصندوق','usr']],
+ 'pos-closing-new':[['ملف نقطة البيع','term'],['أمين الصندوق','usr'],['قيد الافتتاح','jrn']],
+ 'tax-new':[['فئة الضريبة','tax']],
+ 'payment-recon':[['حساب المدينون','acc']],
+ 'custody-cash-new':[['الخزينة المستلمة','tre']]
+};
+var CACHE={};
+function fieldByLabel(lab){
+var want=norm(lab),hit=null;
+document.querySelectorAll('#screen .field2 label, #screen label').forEach(function(l){
+if(hit)return;
+var t=norm(l.textContent);
+if(t===want||t.indexOf(want)===0){
+var host=l.closest('.field2')||l.parentElement;
+if(host&&host.querySelector('select'))hit=host;
+}
+});
+return hit;
+}
+async function rows(key){
+if(CACHE[key])return CACHE[key];
+var src=SRC[key],r=await SB.rpc(src.rpc,{});
+var list=Array.isArray(r)?r:(r&&(r.rows||r.data||r.orders))||[];
+CACHE[key]=list;return list;
+}
+async function fillRoute(){
+var r=(typeof ROUTE!=='undefined')?ROUTE:'';
+var map=MAP[r];if(!map)return;
+for(var i=0;i<map.length;i++){
+ var lab=map[i][0],key=map[i][1];
+ var f=fieldByLabel(lab);if(!f)continue;
+ var sel=f.querySelector('select');if(!sel)continue;
+ if(sel.getAttribute('data-fill')==='done')continue;
+ var list;
+ try{list=await rows(key)}catch(e){console.warn('[fill]',key,e);continue}
+ if(!list.length)continue;
+ var cur=sel.value;
+ sel.innerHTML='<option value="">اختر...</option>'+list.map(function(o){
+   var v=SRC[key].v(o);return '<option value="'+esc(v)+'">'+esc(SRC[key].t(o))+'</option>';
+ }).join('');
+ if(cur)sel.value=cur;
+ sel.setAttribute('data-fill','done');
+}
+}
+var _o=window.openRoute;
+if(typeof _o==='function'&&!_o.__fillwired){
+var w=function(r){var ret=_o.apply(this,arguments);if(r&&MAP[r]){setTimeout(fillRoute,120);setTimeout(fillRoute,1400)}return ret};
+w.__fillwired=1;window.openRoute=w;
+}
+if(typeof ROUTE!=='undefined'&&MAP[ROUTE])setTimeout(fillRoute,200);
+})();
+</script>
+
 </body></html>
