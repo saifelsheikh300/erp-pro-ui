@@ -7107,4 +7107,74 @@ if(typeof _o==='function'&&!_o.__selwired){
   try{window.openRoute.__selwired=1}catch(e){}
 }
 })();</script>
+<script>(function(){
+if(window.__bkwired)return;window.__bkwired=1;
+var ST={sum:'',res:'',pend:null,busy:false};
+function E(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function N(v){return Number(v).toLocaleString('en-US')}
+function cnt(p){var t=(p&&p.tables&&typeof p.tables==='object')?p.tables:null;if(!t)return null;var k=Object.keys(t),r=0;k.forEach(function(x){if(Array.isArray(t[x]))r+=t[x].length});return{t:k.length,r:r}}
+function pad(n){return String(n).padStart(2,'0')}
+function stamp(){var d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'-'+pad(d.getHours())+pad(d.getMinutes())}
+function panel(){
+  var c1='<div class="card sec"><h4>تنزيل نسخة احتياطية</h4><p class="mut" style="margin-bottom:12px">ينزّل ملف بكل بيانات الشركة الحالية.</p>'+(ST.sum?'<p data-bk-sum style="margin-bottom:12px"><b>'+E(ST.sum)+'</b></p>':'')+btn('تنزيل نسخة احتياطية','download','p','data-bk="export"'+(ST.busy?' disabled':''))+'</div>';
+  var c2='<div class="card sec"><h4>استرجاع من ملف</h4><p class="mut" style="margin-bottom:12px">اختر ملف نسخة احتياطية سبق تنزيله.</p>';
+  if(ST.pend){var c=ST.pend.c;c2+='<div style="border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px"><p style="margin-bottom:12px">الملف فيه <b>'+N(c.t)+'</b> جدول و<b>'+N(c.r)+'</b> صف. الاسترجاع هيمسح البيانات الحالية ويحل محلها، ومفيش رجوع بعد التأكيد.</p><div class="acts">'+btn('إلغاء','','g','data-bk="rcancel"')+btn('استرجاع','upload','p','data-bk="rconfirm"'+(ST.busy?' disabled':''))+'</div></div>'}
+  else c2+=btn('استرجاع من ملف','upload','g','data-bk="pick"');
+  c2+='<input type="file" accept=".json,application/json" data-bk-file hidden></div>';
+  var c3='<div class="card sec" style="border-color:var(--red)"><h4 style="color:var(--red)">تصفير البيانات</h4><p class="mut" style="margin-bottom:12px">يمسح كل بيانات الشركة. اكتب FORMAT في الخانة لتفعيل الزر.</p>';
+  if(ST.fconf){c3+='<div style="border:1px solid var(--red);border-radius:10px;padding:14px;margin-bottom:12px"><p style="margin-bottom:12px">كل البيانات هتتمسح ومفيش رجوع. متأكد؟</p><div class="acts">'+btn('إلغاء','','g','data-bk="fcancel"')+btn('تأكيد التصفير','trash-2','','data-bk="fconfirm" style="color:var(--red);border-color:var(--red)"'+(ST.busy?' disabled':''))+'</div></div>'}
+  else c3+='<div class="acts"><input class="ctl" data-bk-fin placeholder="FORMAT" autocomplete="off" style="max-width:220px"> '+btn('تصفير البيانات','trash-2','','data-bk="fstart" disabled style="color:var(--red);border-color:var(--red)"')+'</div>';
+  c3+='</div>';
+  var res=ST.res?'<div class="card sec" data-bk-res><p>'+ST.res+'</p></div>':'';
+  return '<div class="card sec"><h4>النسخ الاحتياطي</h4><p class="mut">نزّل نسخة من البيانات أو استرجعها من ملف.</p></div>'+res+c1+c2+c3;
+}
+function body(){var s=document.getElementById('screen');if(!s)return null;var sp=s.querySelector('.split');return sp&&sp.children[1]}
+function render(){var b=body();if(b&&b.getAttribute('data-bk-on')){b.innerHTML=panel()}}
+function inject(){
+  var s=document.getElementById('screen');if(!s)return;var side=s.querySelector('.side2');
+  if(!side||side.querySelector('[data-bk-tab]'))return;
+  var b=document.createElement('button');b.setAttribute('data-bk-tab','1');b.innerHTML=icon('database',13)+'النسخ الاحتياطي';side.appendChild(b);
+}
+function msg(e){return E((e&&e.message)||'مفيش رد من الخادم')}
+async function doExport(){
+  ST.busy=true;ST.res='';render();
+  try{var r=await SB.rpc('rpc_backup_export',{});
+    var c=cnt(r);var tc=(r&&typeof r.tables_count==='number')?r.tables_count:(c?c.t:null);
+    var rows=c?c.r:null;
+    ST.sum=(tc==null?'—':N(tc))+' جدول، '+(rows==null?'—':N(rows))+' صف';
+    var blob=new Blob([JSON.stringify(r)],{type:'application/json'});var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='backup-'+stamp()+'.json';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1000);
+  }catch(e){ST.sum='';ST.res=msg(e)}
+  ST.busy=false;render();
+}
+function onFile(f){
+  if(!f)return;var rd=new FileReader();
+  rd.onload=function(){try{var p=JSON.parse(rd.result);var c=cnt(p);if(!c)throw 0;ST.pend={p:p,c:c};ST.res=''}catch(e){ST.pend=null;ST.res='الملف مش نسخة احتياطية صالحة.'}render()};
+  rd.onerror=function(){ST.res='مقدرتش أقرأ الملف.';render()};rd.readAsText(f);
+}
+async function doRestore(){
+  var p=ST.pend&&ST.pend.p;if(!p)return;ST.busy=true;render();
+  try{var r=await SB.rpc('rpc_backup_restore',{p_payload:p});
+    var t=(r&&r.tables_count!=null)?N(r.tables_count):'—',n=(r&&r.total_rows!=null)?N(r.total_rows):'—';
+    ST.res='تم الاسترجاع: '+t+' جدول، '+n+' صف.'+((r&&r.warning)?'<br>'+E(typeof r.warning==='string'?r.warning:JSON.stringify(r.warning)):'');ST.pend=null;
+  }catch(e){ST.res=msg(e)}
+  ST.busy=false;render();
+}
+async function doFormat(){
+  ST.busy=true;render();
+  try{await SB.rpc('rpc_backup_format',{p_confirm:'FORMAT'});ST.res='تم تصفير البيانات.'}catch(e){ST.res=msg(e)}
+  ST.fconf=false;ST.busy=false;render();
+}
+document.addEventListener('click',function(e){
+  var s=document.getElementById('screen');if(!s||!e.target.closest)return;var t=e.target.closest('[data-bk-tab]');
+  if(t&&s.contains(t)){e.stopPropagation();e.preventDefault();var b=body();if(!b)return;s.querySelectorAll('.side2 button').forEach(function(x){x.classList.toggle('on',x===t)});b.setAttribute('data-bk-on','1');ST={sum:'',res:'',pend:null,busy:false};render();return}
+  var a=e.target.closest('[data-bk]');if(!a||!s.contains(a)||a.disabled)return;var k=a.getAttribute('data-bk');
+  if(k==='export')doExport();else if(k==='pick'){var f=s.querySelector('[data-bk-file]');if(f)f.click()}
+  else if(k==='rcancel'){ST.pend=null;render()}else if(k==='rconfirm')doRestore();
+  else if(k==='fstart'){ST.fconf=true;render()}else if(k==='fcancel'){ST.fconf=false;render()}else if(k==='fconfirm')doFormat();
+},true);
+document.addEventListener('change',function(e){var f=e.target;if(f&&f.hasAttribute&&f.hasAttribute('data-bk-file')){onFile(f.files&&f.files[0]);f.value=''}});
+document.addEventListener('input',function(e){var i=e.target;if(i&&i.hasAttribute&&i.hasAttribute('data-bk-fin')){var b=i.parentNode.querySelector('[data-bk="fstart"]');if(b)b.disabled=(i.value!=='FORMAT')}});
+var _o=window.openRoute;
+if(typeof _o==='function'&&!_o.__bkwired){window.openRoute=function(r){var ret=_o.apply(this,arguments);if(r==='settings'){[200,900,2000].forEach(function(d){setTimeout(inject,d)})}return ret};try{window.openRoute.__bkwired=1}catch(e){}}
+})();</script>
 </body></html>
