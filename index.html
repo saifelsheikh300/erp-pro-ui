@@ -253,11 +253,11 @@ stats:[['users','violet',1,'إجمالي مناديب المبيعات'],['circl
 cols:[['المعرف',180],['مندوب المبيعات',180],['الفريق',150],['نوع المندوب',140],['مفعّل',100]],rows:()=>[]},
 'customer-groups':{t:'مجموعات العملاء',master:1,add:'مجموعة عملاء جديدة',
 cols:[['المعرف',200],['الاسم',200],['مجموعة',100],['قائمة الأسعار الافتراضية',200]],
-rows:()=>[['Government','حكومي'],['Commercial','تجاري'],['Individual','أفراد'],['All Customer Groups','كافة مجموعات العملاء',1],['VIP','عملاء مميزون'],['Online','إلكتروني'],['Retail','تجزئة'],['Wholesale','جملة'],['Contractor','مقاول']].map(([a,b,g])=>[a,b,g?'✓':'○',''])},
+rows:()=>[].map(([a,b,g])=>[a,b,g?'✓':'○',''])},
 territories:{t:'مناطق المبيعات',master:1,add:'منطقة جديدة',cols:[['المعرف',200],['الاسم',220],['مجموعة',100],['المنطقة الأم',200]],
 rows:()=>[['Egypt','مصر'],['Saudi Arabia','السعودية'],['Jordan','الأردن'],['Oman','عُمان'],['Mali','مالي'],['Peru','بيرو'],['Togo','توغو'],['Chile','تشيلي'],['China','الصين'],['Benin','بنين']].map(([a,b])=>[a,b,'○','كافة المناطق'])},
 'payment-term-rules':{t:'قواعد شروط الدفع',master:1,add:'شرط دفع جديد',cols:[['المعرف',130],['اسم / رمز شرط الدفع',180],['نسبة الفاتورة',110],['أيام الائتمان',110],['أشهر الائتمان',110],['الوصف',220]],
-rows:()=>[['COD','الدفع عند التسليم',100,0,0,'الدفع عند التسليم'],['Net 15','صافي 15 يوم',100,15,0,'يستحق الدفع خلال 15 يوماً'],['Net 30','صافي 30 يوم',100,30,0,'يستحق الدفع خلال 30 يوماً'],['Net 60','صافي 60 يوم',100,60,0,'يستحق الدفع خلال 60 يوماً']]},
+rows:()=>[]},
 'loyalty-programs':{t:'برامج الولاء',master:1,add:'برنامج ولاء جديد',addTo:'loyalty-programs/new',cols:[['المعرف',160],['المعرّف',150],['اسم البرنامج',170],['نوع البرنامج',140],['من تاريخ',120],['إلى تاريخ',120]],rows:()=>[]}
 };
 const ROUTES2={},CFG2={};
@@ -2826,12 +2826,8 @@ if (ph && ph.parentNode === s && ph.nextSibling) s.insertBefore(d, ph.nextSiblin
 else s.insertBefore(d, s.firstChild);
 }
 const LISTS = {
-'items': { rpc: 'rpc_items_list', args: () => ({ p_search: null, p_category_code: null, p_warehouse_id: null, p_status: null, p_low_stock: false, p_sort: null, p_dir: null, p_page: 1, p_size: 200, p_supplier_id: null, p_code: null, p_after_code: null }) },
 'stock-alerts': { rpc: 'rpc_stock_levels', args: () => ({ p_search: null, p_warehouse_id: null, p_filter: 'all', p_page: 1, p_size: 200 }) },
-'customers': { rpc: 'rpc_customers_list', args: () => ({ p_search: null, p_page: 1, p_size: 200 }) },
-'invoices': { rpc: 'rpc_invoices_list', args: () => ({ p_search: null, p_status: null, p_from: null, p_to: null, p_only_open: false, p_page: 1, p_size: 200 }) },
 'warehouses': { rpc: 'rpc_warehouses_list', args: () => ({ p_search: null, p_page: 1, p_size: 200 }) },
-'suppliers': { rpc: 'rpc_suppliers_list', args: () => ({ p_search: null, p_page: 1, p_size: 200 }) },
 'beneficiaries': { rpc: 'rpc_beneficiaries_list', args: () => ({ p_search: null, p_page: 1, p_size: 200 }) },
 'journal-entries': { rpc: 'rpc_journals_list', args: () => ({ p_search: null, p_from: null, p_to: null, p_source: null, p_page: 1, p_size: 200 }) },
 'employee-custody': { rpc: 'rpc_employee_custody_list', args: () => ({ p_employee_id: null, p_search: null, p_page: 1, p_size: 200 }) },
