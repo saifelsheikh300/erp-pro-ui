@@ -449,7 +449,7 @@ return `${formHead(g(n.note_number||window.__docNo)+' '+tg('يدوي'),st(g(n.st
 <div class="card sec"><div class="cols" style="--n:3">${field('العميل',input('',g(n.customer_name),'readonly'),1)}${field('تاريخ القيد',input('',n.note_date?fmtDate(n.note_date):'—','readonly'),1)}${field('المستودع',input('','—','readonly'),1)}${field('العملة',input('','—','readonly'))}</div></div><div class="card sec"><h4>الأصناف</h4>${rows}</div><div class="card sec"><h4>المستندات المرتبطة</h4><div class="cols"><div><p class="mut">أوامر البيع المصدر</p>${tg(g(n.sales_order_number),'violet')}</div><div><p class="mut">فواتير المبيعات المرتبطة</p>${tg('—','violet')}</div></div></div><div class="grid g2"><div class="card sec"><h4>ملاحظات</h4><textarea class="ctl" readonly>${(n.notes||'')}</textarea></div><div class="card sec">${[['المجموع الفرعي','—'],['الضرائب / التسويات','—'],['الإجمالي','—']].map(([a,b],i)=>`<div class="row" style="${i===2?'font-weight:700;font-size:13px':''}"><span>${a}</span><b>${b}</b></div>`).join('')}</div></div>`}},
 'cash-invoice':{t:'فاتورة نقدية',html:()=>`<div style="width:min(480px,100%);margin:0 auto;display:flex;flex-direction:column;gap:14px">${formHead('فاتورة نقدية','','بيع سريع — مدفوع فوراً')}
 <div class="card sec" style="display:flex;flex-direction:column;gap:14px">${field('المبلغ',`<div class="phone"><span>EGP</span>${input('0.00','','inputmode="decimal" style="font-size:15px;font-weight:700"')}</div>`,1)}
-<div class="cols">${field('حساب الدخل',select2(['إيرادات مبيعات المنتجات','إيرادات الخدمات'],'اختر حساباً...'),1)}${field('تم الاستلام في',select2(['النقد في الصندوق','البنك'],'اختر حساباً...'),1)}${field('التاريخ',input('','2026-12-08','type="date"'),1)}${field('العميل',select2(names,'اختياري'))}</div>
+<div class="cols">${field('حساب الدخل',select2(['إيرادات مبيعات المنتجات','إيرادات الخدمات'],'اختر حساباً...'),1)}${field('تم الاستلام في',select2(['النقد في الصندوق','البنك'],'اختر حساباً...'),1)}${field('التاريخ',input('','','type="date"'),1)}${field('العميل',select2(names,'اختياري'))}</div>
 ${field('طريقة الدفع',select2(['أبل باي','مسودة بنكية','تحويل بنكي','*نقدي','شيك','بطاقة ائتمان']))}${field('الوصف','<textarea class="ctl" placeholder="مثلاً: مستلزمات مكتب، مواصلات..."></textarea>')}
 <div>${btn('إنشاء الفاتورة','zap','p','data-act="cash"')}</div></div></div>`},
 'sales-teams':{t:'فرق المبيعات',html:()=>`<div class="phead"><div class="ptitle"><h2>فرق المبيعات</h2></div>${btn('فريق جديد','plus','p','data-modal="team"')}</div><div class="note">الفريق يجمع المناديب. لكل فريق قائد أو أكثر من الموظفين، ويرى القائد سجلات مناديب فريقه والفرق التي تحته.</div><div class="card sec"><div class="tw"><table style="min-width:520px"><thead><tr><th>الفريق</th><th>قادة الفريق</th><th>المناديب</th><th style="width:110px"></th></tr></thead><tbody><tr><td class="k">Sales Team<small>الفريق الرئيسي</small></td><td class="mut">لا يوجد قائد</td><td>—</td><td>${btn('تعديل','pencil','','data-modal="team"')}</td></tr></tbody></table></div></div>`},
@@ -462,7 +462,7 @@ ${field('طريقة الدفع',select2(['أبل باي','مسودة بنكية'
 'templates/new':{t:'قالب طباعة جديد',up:'templates',html:()=>`${formHead('قالب طباعة جديد',btn('حفظ','save','p','data-act="save"'))}
 <div class="grid g2"><div style="display:flex;flex-direction:column;gap:14px"><div class="card sec"><h4>الأصناف</h4><div class="cols">${ck('إظهار رمز الصنف',1)}${ck('إظهار صورة الصنف')}${ck('إظهار وصف الصنف',1)}${ck('إظهار وحدة القياس',1)}${ck('خصومات الأصناف',1)}${ck('عمود ضريبة الصنف')}</div></div><div class="card sec"><h4>الإجماليات</h4><div class="cols">${ck('إظهار تفاصيل الضرائب',1)}${ck('إظهار المبلغ كتابة')}</div></div><div class="card sec"><h4>التذييل</h4><div class="cols">${ck('إظهار الشروط والأحكام')}${ck('إظهار خانات التوقيع')}</div><div style="margin-top:12px">${field('عناوين التوقيعات','<textarea class="ctl" placeholder="عنوان في كل سطر، أربعة كحد أقصى"></textarea>')}</div></div></div><div class="card sheet"><div class="phead"><div><h3>Sales Order</h3><h3>أمر بيع</h3></div><span class="stamp">مكتمل</span></div><div class="meta"><div>العميل<b>—</b></div><div>رقم أمر البيع<b>—</b></div><div>المبلغ الإجمالي<b style="font-size:16px">—</b></div></div><table><thead><tr><th>الصنف</th><th>الكمية</th><th>السعر</th><th>المجموع</th></tr></thead><tbody><tr><td class="k">—</td><td>—</td><td>—</td><td>—</td></tr></tbody></table></div></div>`},
 'loyalty-programs/new':{t:'برنامج ولاء جديد',up:'loyalty-programs',html:()=>`${formHead('برنامج ولاء جديد',btn('حفظ','save','p','data-act="save"'))}
-<div class="card sec"><div class="cols">${field('اسم البرنامج',input('اسم البرنامج'),1)}${field('من تاريخ',input('','2026-12-08','type="date"'),1)}${field('مجموعة العملاء',select2(['تجاري','فردي']))}${field('منطقة العميل',select2(['مصر'],'بحث...'))}</div><p style="margin-top:14px">${sw('تسجيل جميع العملاء المطابقين تلقائياً')}</p></div><div class="card sec"><div class="top"><h4>قواعد جمع النقاط</h4>${btn('إضافة مستوى','plus','','data-act="level"')}</div><div id="levels">${level()}</div></div>`}
+<div class="card sec"><div class="cols">${field('اسم البرنامج',input('اسم البرنامج'),1)}${field('من تاريخ',input('','','type="date"'),1)}${field('مجموعة العملاء',select2(['تجاري','فردي']))}${field('منطقة العميل',select2(['مصر'],'بحث...'))}</div><p style="margin-top:14px">${sw('تسجيل جميع العملاء المطابقين تلقائياً')}</p></div><div class="card sec"><div class="top"><h4>قواعد جمع النقاط</h4>${btn('إضافة مستوى','plus','','data-act="level"')}</div><div id="levels">${level()}</div></div>`}
 };
 const level=()=>`<div class="fline" style="grid-template-columns:2fr 1fr 1fr auto">${input('اسم المستوى','Default')}${input('الحد الأدنى للإنفاق','0','inputmode="numeric"')}${input('الإنفاق مقابل نقطة','1','inputmode="numeric"')}<button class="b sq d" data-act="rm" aria-label="حذف المستوى">✕</button></div>`;
 let TPL='قوالب أوامر البيع';
@@ -661,7 +661,7 @@ ${fold('العنوان','اختياري',`<div class="cols">${field('العنو�
 <div class="card sec"><h4>الضريبة والدفع</h4><div class="cols" style="--n:3">${field('الرقم الضريبي',input('رقم التعريف الضريبي'))}${field('شروط الدفع',select2(['الدفع عند التسليم','صافي 15 يوم','صافي 30 يوم']))}</div></div>`};
 PAGES['cash-expense']={t:'مصروفات نقدية',back:'suppliers',sec:SEC,html:()=>`<div style="width:min(480px,100%);margin:0 auto;display:flex;flex-direction:column;gap:14px">${formHead('مصروف نقدي','','مصروف سريع — مدفوع فوراً')}
 <div class="card sec" style="display:flex;flex-direction:column;gap:14px">${field('المبلغ',`<div class="phone"><span>EGP</span>${input('0.00','','inputmode="decimal" style="font-size:15px;font-weight:700"')}</div>`,1)}
-<div class="cols">${field('حساب المصروف',select2(['إيجار','مرافق','مستلزمات مكتبية','مواصلات'],'اختر حساباً...'),1)}${field('تم الدفع من',select2(['النقد في الصندوق','البنك'],'اختر حساباً...'),1)}${field('التاريخ',input('','2026-12-08','type="date"'),1)}${field('المورد',select2(vendors,'اختياري'))}</div>
+<div class="cols">${field('حساب المصروف',select2(['إيجار','مرافق','مستلزمات مكتبية','مواصلات'],'اختر حساباً...'),1)}${field('تم الدفع من',select2(['النقد في الصندوق','البنك'],'اختر حساباً...'),1)}${field('التاريخ',input('','','type="date"'),1)}${field('المورد',select2(vendors,'اختياري'))}</div>
 ${field('طريقة الدفع',select2(['*نقدي','تحويل بنكي','شيك']))}${field('الوصف','<textarea class="ctl" placeholder="مثلاً: مستلزمات مكتب، مواصلات..."></textarea>')}
 <div>${btn('تسجيل المصروف','zap','p','data-act="expense"')}</div></div></div>`};
 ACT.expense=()=>{if(validate(scr()))toast('الزرار ده لسه مش متاح')};
@@ -717,7 +717,7 @@ emptyHTML:()=>`<div class="empty2"><span class="chip">${icon('building-2',18)}</
 R(S.fin,'payment-orders',{t:'أوامر الدفع',add:'أمر دفع جديد',cols:[['الاسم',160],['التاريخ',120],['نوع أمر الدفع',150],['الشركة',150],['الحساب البنكي للشركة',200]]},[]);
 R(S.fin,'employee-custody',{t:'عهد الموظفين',add:'إضافة عهدة',pills:['مسودة','غير مسدد','مدفوعة','مطالب به','قيادة','مسوّاة جزئياً ومعادة','ملغي'],pillCol:6,cols:[['كود العهدة',130],['الموظف',150],['نوع العهدة',130],['المبلغ',120],['التاريخ',120],['تاريخ الاستحقاق المتوقع',170],['الحالة',100]]},[]);
 P(S.fin,'bank-recon','التسوية البنكية',()=>`<div class="phead"><div class="ptitle"><div><h2>مطابقة الحسابات البنكية</h2><small>تسوية حركات كشف الحساب مع قيود المحاسبة</small></div></div></div><div class="card sec" style="margin:14px 0"><div class="cols" style="--n:3">${field('الحساب البنكي',sel('بحث...'))}${field('من تاريخ',dt('2026-11-30'))}${field('إلى تاريخ',dt('2026-12-08'))}</div><div style="margin-top:14px">${btn('استرجاع الحركات','search','p','data-act="unseen"')}</div></div><div class="empty2"><span class="chip">${icon('rotate-ccw',18)}</span>اختر حساباً بنكياً لبدء المطابقة.<div style="margin-top:12px">${btn('حساب بنكي جديد','','','data-act="unseen"')}</div></div>`);
-P(S.fin,'payment-recon','تسوية المدفوعات',()=>`<div class="phead"><div class="ptitle"><div><h2>تسوية المدفوعات</h2><small>تخصيص المدفوعات المعلقة مقابل الفواتير المستحقة</small></div></div></div><div class="card sec" style="margin:14px 0"><div class="cols" style="--n:4">${field('الشركة',sel('بحث...',[]),1)}${field('نوع الطرف',sel('اختر...',['عميل','مورد']),1)}${field('الطرف',sel('بحث...',[]),1)}${field('حساب المدينون',sel('بحث...',['11201 المدينون','11202 أوراق قبض']),1)}${field('من تاريخ',dt('2026-11-30'),1)}${field('إلى تاريخ',dt('2026-12-08'))}</div><div style="margin-top:14px">${btn('استرجاع القيود غير المسواة','search','p','data-act="unseen"')}</div></div><div class="empty2"><span class="chip">${icon('arrow-up-down',18)}</span>اختر الشركة ونوع الطرف والطرف لاسترجاع القيود.</div>`);
+P(S.fin,'payment-recon','تسوية المدفوعات',()=>`<div class="phead"><div class="ptitle"><div><h2>تسوية المدفوعات</h2><small>تخصيص المدفوعات المعلقة مقابل الفواتير المستحقة</small></div></div></div><div class="card sec" style="margin:14px 0"><div class="cols" style="--n:4">${field('الشركة',sel('بحث...',[]),1)}${field('نوع الطرف',sel('اختر...',['عميل','مورد']),1)}${field('الطرف',sel('بحث...',[]),1)}${field('حساب المدينون',sel('بحث...',[]),1)}${field('من تاريخ',dt('2026-11-30'),1)}${field('إلى تاريخ',dt('2026-12-08'))}</div><div style="margin-top:14px">${btn('استرجاع القيود غير المسواة','search','p','data-act="unseen"')}</div></div><div class="empty2"><span class="chip">${icon('arrow-up-down',18)}</span>اختر الشركة ونوع الطرف والطرف لاسترجاع القيود.</div>`);
 route(S.fin,{'الحسابات البنكية والخزائن':'bank-accounts','المستفيدون':'beneficiaries','أوامر الدفع':'payment-orders','عهد الموظفين':'employee-custody','التسوية البنكية':'bank-recon','تسوية المدفوعات':'payment-recon'});
 const pr=[];
 R(S.pos,'pos-opening',{t:'قيود فتح نقطة البيع',add:'إنشاء قيود فتح نقطة البيع جديد',io:1,pills:['مفتوح','مغلق','ملغي'],pillCol:1,
@@ -1400,7 +1400,7 @@ B.P2('material-request-new', 'طلب مواد جديد', () => B.frm('طلب م�
 ['المستودع', B.sel('اختر...', []), 1],
 ['الصنف', B.sel('اختر...', []), 1],
 ['الكمية', inp('f-qty2', '0', ''), 1],
-['تاريخ الطلب', B.dt('2026-12-10'), 1],
+['تاريخ الطلب', B.dt(), 1],
 ['الغرض', inp('f-why', 'سبب الصرف', ''), 1],
 ['ملاحظات', inp('f-note', 'اختياري', '')]
 ]]
@@ -1471,7 +1471,7 @@ B.P2('custody-cash-new', 'تسليم نقدية', () => B.frm('تسليم نقد
 ['بيانات التسليم', 3, [
 ['المندوب', B.sel('اختر...', []), 1],
 ['المبلغ', `<input class="ctl" id="f-amount" placeholder="0.00" value="">`, 1],
-['تاريخ التسليم', B.dt('2026-12-10'), 1],
+['تاريخ التسليم', B.dt(), 1],
 ['الخزينة المستلمة', B.sel('اختر...', []), 1],
 ['طريقة التسليم', B.sel('اختر...', ['*نقدي']), 1],
 ['ملاحظات', `<input class="ctl" id="f-note" placeholder="اختياري" value="">`]
@@ -1527,7 +1527,7 @@ B.P2('deduction-new', 'خصم جديد', () => B.frm('خصم أو جزاء جد�
 ['الموظف', B.sel('اختر...', []), 1],
 ['نوع الخصم', B.sel('اختر...', ['*تأخير', 'جزاء إداري', 'غياب']), 1],
 ['المبلغ', `<input class="ctl" id="f-amt" placeholder="0.00" value="">`, 1],
-['التاريخ', B.dt('2026-12-10'), 1],
+['التاريخ', B.dt(), 1],
 ['السبب', `<input class="ctl" id="f-why" placeholder="سبب الخصم" value="">`, 1]
 ]]
 ], { pre: btn('حفظ الخصم', 'save', 'p', 'data-act="saveDed"'), crumb: B.crumbs(hr, ['الخصومات والجزاءات', 'deductions'], 'خصم جديد') }), { sec: 'الموارد البشرية' });
@@ -1629,7 +1629,7 @@ F('offer-new', 'عرض عمل جديد', B.crumbs(hr, ['عروض العمل', 'o
 ['المتقدم', B.sel('اختر...', []), 1],
 ['الوظيفة', B.sel('اختر...', []), 1],
 ['الراتب المعروض', inp('0.00'), 1],
-['تاريخ العرض', B.dt('2026-12-10'), 1]
+['تاريخ العرض', B.dt(), 1]
 ], 'offers', v => [code('HR-OFF-2026-', D.offers.length + 1), v[0], v[1], num(v[2]), v[3], 'مسودة'],
 'العرض بيتسجل كمسودة — مفيش أي أثر على الرواتب قبل الاعتماد.');
 F('join-new', 'تعيين جديد', B.crumbs(hr, ['التعيين', 'onboarding'], 'تعيين جديد'), [
@@ -1637,7 +1637,7 @@ F('join-new', 'تعيين جديد', B.crumbs(hr, ['التعيين', 'onboarding
 ['القسم', B.sel('اختر...', []), 1],
 ['المسمى الوظيفي', B.sel('اختر...', []), 1],
 ['الدرجة', B.sel('اختر...', []), 1],
-['تاريخ المباشرة', B.dt('2026-12-15'), 1]
+['تاريخ المباشرة', B.dt(), 1]
 ], 'onboarding', v => [code('HR-JOIN-2026-', D.onboarding.length + 1), v[0], v[1], v[2], v[4], 'مسودة']);
 F('template-new', 'قالب تهيئة جديد', B.crumbs(hr, ['قوالب تهيئة الموظفين', 'onboarding-tpl'], 'قالب جديد'), [
 ['اسم القالب', inp('مثال: تهيئة المخازن'), 1],
@@ -1648,20 +1648,20 @@ F('transfer-new', 'تنقل جديد', B.crumbs(hr, ['التنقلات', 'transf
 ['الموظف', B.sel('اختر...', []), 1],
 ['من قسم', B.sel('اختر...', []), 1],
 ['إلى قسم', B.sel('اختر...', []), 1],
-['تاريخ السريان', B.dt('2026-12-20'), 1]
+['تاريخ السريان', B.dt(), 1]
 ], 'transfers', v => [code('HR-TRF-2026-', D.transfers.length + 1), v[0], v[1], v[2], v[3], 'مسودة'],
 'مسودة بلا أثر: التنقل بيتحفظ كمسودة ومش بيلمس الراتب ولا القسم الحالي قبل الاعتماد.');
 F('promotion-new', 'ترقية جديدة', B.crumbs(hr, ['الترقيات', 'promotions'], 'ترقية جديدة'), [
 ['الموظف', B.sel('اختر...', []), 1],
 ['من مسمى', B.sel('اختر...', []), 1],
 ['إلى مسمى', B.sel('اختر...', []), 1],
-['تاريخ السريان', B.dt('2026-12-20'), 1]
+['تاريخ السريان', B.dt(), 1]
 ], 'promotions', v => [code('HR-PRM-2026-', D.promotions.length + 1), v[0], v[1], v[2], v[3], 'مسودة'],
 'مسودة بلا أثر: الترقية مش بتغيّر الراتب قبل الاعتماد.');
 F('exit-new', 'إنهاء خدمة', B.crumbs(hr, ['إنهاء الخدمة', 'exits'], 'إنهاء خدمة'), [
 ['الموظف', B.sel('اختر...', []), 1],
 ['نوع الإنهاء', B.sel('اختر...', ['*استقالة', 'إنهاء من الشركة', 'انتهاء عقد']), 1],
-['آخر يوم عمل', B.dt('2026-12-31'), 1],
+['آخر يوم عمل', B.dt(), 1],
 ['السبب', inp('اختياري')]
 ], 'exits', v => [code('HR-EXT-2026-', D.exits.length + 1), v[0], v[1], v[2], 'مسودة']);
 F('appraisal-new', 'تقييم جديد', B.crumbs(hr, ['التقييمات', 'appraisals'], 'تقييم جديد'), [
@@ -1672,8 +1672,8 @@ F('appraisal-new', 'تقييم جديد', B.crumbs(hr, ['التقييمات', 'a
 F('training-new', 'دورة جديدة', B.crumbs(hr, ['الدورات التدريبية', 'trainings'], 'دورة جديدة'), [
 ['اسم الدورة', inp('مثال: السلامة في المخازن'), 1],
 ['المدرب', B.sel('اختر...', []), 1],
-['من تاريخ', B.dt('2026-12-10'), 1],
-['إلى تاريخ', B.dt('2026-12-12'), 1],
+['من تاريخ', B.dt(), 1],
+['إلى تاريخ', B.dt(), 1],
 ['عدد المشاركين', inp('0'), 1]
 ], 'trainings', v => [code('HR-TRN-2026-', D.trainings.length + 1), v[0], v[1], v[2], v[3], v[4]]);
 {
@@ -1775,20 +1775,20 @@ F('prod-order-new', 'أمر تشغيل جديد', B.crumbs(mf, ['أوامر ال
 ['الصنف', B.sel('اختر...', []), 1],
 ['المستودع', B.sel('اختر...', []), 1],
 ['الكمية', numIn('0'), 1],
-['تاريخ البدء', B.dt('2026-12-10'), 1]
+['تاريخ البدء', B.dt(), 1]
 ], 'prodOrders', (v, check) => {
 if (check) {
 const q = Number(v[2]);
-if (!q || q <= 0) return `حقل «الكمية» لازم يكون أكبر من صفر`; if (q % PACK !== 0) { const near = Math.max(PACK, Math.round(q / PACK) * PACK); return `حقل «الكمية» لازم يكون مضاعف حزمة الصنف (${PACK} وحدة) — أقرب قيمة صحيحة: ${near}`; } return null; } return [code('MFG-ORD-2026-', D.prodOrders.length + 3), v[0], v[1], v[2], 'مخطط']; }, `حزمة الصنف = ${PACK} وحدة. الكمية لازم تكون مضاعف ${PACK} (12 · 24 · 36 …).`); F('plan-new', 'خطة إنتاج جديدة', B.crumbs(mf, ['خطط الإنتاج', 'prod-plans'], 'خطة جديدة'), [ ['اسم الخطة', inp('مثال: خطة ديسمبر'), 1], ['من تاريخ', B.dt('2026-12-01'), 1], ['إلى تاريخ', B.dt('2026-12-31'), 1], ['عدد الأوامر', numIn('0'), 1] ], 'plans', v => [code('MFG-PLN-2026-', D.plans.length + 1), v[0], v[1], v[2], v[3] + ' أوامر', 'مسودة']);
+if (!q || q <= 0) return `حقل «الكمية» لازم يكون أكبر من صفر`; if (q % PACK !== 0) { const near = Math.max(PACK, Math.round(q / PACK) * PACK); return `حقل «الكمية» لازم يكون مضاعف حزمة الصنف (${PACK} وحدة) — أقرب قيمة صحيحة: ${near}`; } return null; } return [code('MFG-ORD-2026-', D.prodOrders.length + 3), v[0], v[1], v[2], 'مخطط']; }, `حزمة الصنف = ${PACK} وحدة. الكمية لازم تكون مضاعف ${PACK} (12 · 24 · 36 …).`); F('plan-new', 'خطة إنتاج جديدة', B.crumbs(mf, ['خطط الإنتاج', 'prod-plans'], 'خطة جديدة'), [ ['اسم الخطة', inp('مثال: خطة ديسمبر'), 1], ['من تاريخ', B.dt(), 1], ['إلى تاريخ', B.dt(), 1], ['عدد الأوامر', numIn('0'), 1] ], 'plans', v => [code('MFG-PLN-2026-', D.plans.length + 1), v[0], v[1], v[2], v[3] + ' أوامر', 'مسودة']);
 F('maint-sched-new', 'جدول صيانة جديد', B.crumbs(mf, ['جداول الصيانة', 'maint-sched'], 'جدول جديد'), [
 ['الماكينة', B.sel('اختر...', ['*خط الإنتاج ١', 'خط الإنتاج ٢', 'ماكينة التعبئة']), 1],
 ['التكرار', B.sel('اختر...', ['*كل ٣٠ يوم', 'كل ٩٠ يوم', 'كل ٦ أشهر']), 1],
-['الموعد القادم', B.dt('2026-12-20'), 1]
+['الموعد القادم', B.dt(), 1]
 ], 'maintSched', v => [code('MFG-MS-2026-', D.maintSched.length + 1), v[0], v[1], v[2], 'مجدول']);
 F('maint-log-new', 'سجل صيانة', B.crumbs(mf, ['سجلات الصيانة', 'maint-logs'], 'سجل جديد'), [
 ['الماكينة', B.sel('اختر...', ['*خط الإنتاج ١', 'خط الإنتاج ٢']), 1],
 ['نوع الصيانة', B.sel('اختر...', ['*وقائية', 'علاجية', 'طارئة']), 1],
-['التاريخ', B.dt('2026-12-10'), 1],
+['التاريخ', B.dt(), 1],
 ['التكلفة', numIn('0')]
 ], 'maintLogs', v => [code('MFG-ML-2026-', D.maintLogs.length + 1), v[0], v[1], v[2], 'مكتمل']);
 F('rework-new', 'أمر إعادة تصنيع', B.crumbs(mf, ['أوامر إعادة التصنيع', 'rework'], 'أمر جديد'), [
@@ -1798,7 +1798,7 @@ F('rework-new', 'أمر إعادة تصنيع', B.crumbs(mf, ['أوامر إعا
 ], 'rework', v => [code('MFG-RW-2026-', D.rework.length + 1), v[0], v[2], v[1], 'مسودة']);
 F('downtime-new', 'سجل توقف', B.crumbs(mf, ['سجلات التوقف', 'downtime'], 'سجل جديد'), [
 ['الماكينة', B.sel('اختر...', ['*خط الإنتاج ١', 'خط الإنتاج ٢']), 1],
-['التاريخ', B.dt('2026-12-10'), 1],
+['التاريخ', B.dt(), 1],
 ['المدة (دقيقة)', numIn('0'), 1],
 ['السبب', inp('عطل ميكانيكي'), 1]
 ], 'downtime', v => [code('MFG-DT-2026-', D.downtime.length + 1), v[0], v[1], v[2] + ' دقيقة', v[3]]);
@@ -1883,7 +1883,7 @@ F('crm-team-new', 'عضو فريق جديد', B.crumbs(['إدارة العملا
 F('crm-note-new', 'ملاحظة جديدة', B.crumbs(['إدارة العملاء', 'crm-dashboard'], ['الملاحظات', 'crm-notes'], 'ملاحظة جديدة'), [
 ['الموضوع', inp('مثال: متابعة عرض السعر'), 1],
 ['مرتبط بـ', B.sel('اختر...', []), 1],
-['التاريخ', B.dt('2026-12-10'), 1],
+['التاريخ', B.dt(), 1],
 ['نص الملاحظة', inp('اكتب الملاحظة'), 1],
 ['الحالة', B.sel('اختر...', ['*مفتوحة', 'مغلقة']), 1]
 ], 'notes', v => [code('CRM-NT-2026-', D.notes.length + 1), v[0], v[1], v[2], v[4]]);
@@ -1891,12 +1891,12 @@ F('crm-call-new', 'تسجيل مكالمة', B.crumbs(['إدارة العملا�
 ['العميل', B.sel('اختر...', []), 1],
 ['النوع', B.sel('اختر...', ['*صادرة', 'واردة']), 1],
 ['المدة (دقيقة)', numIn('0'), 1],
-['التاريخ', B.dt('2026-12-10'), 1],
+['التاريخ', B.dt(), 1],
 ['النتيجة', B.sel('اختر...', ['*تم التواصل', 'لم يرد', 'متابعة لاحقة']), 1]
 ], 'calls', (v, check) => {
 if (check) {
 const m = Number(v[2]);
-if (!m || m <= 0) return `حقل «المدة (دقيقة)» لازم يكون أكبر من صفر`; return null; } return [code('CRM-CL-2026-', D.calls.length + 1), v[0], v[1], v[2] + ' دقيقة', v[3], v[4]]; }); F('crm-act-new', 'نشاط جديد', B.crumbs(['إدارة العملاء', 'crm-dashboard'], ['التقويم', 'crm-calendar'], 'نشاط جديد'), [ ['النوع', B.sel('اختر...', ['*مكالمة', 'اجتماع', 'مهمة', 'متابعة']), 1], ['التاريخ', B.dt('2026-12-10'), 1], ['المسؤول', B.sel('اختر...', []), 1] ], 'acts', (v, check) => {
+if (!m || m <= 0) return `حقل «المدة (دقيقة)» لازم يكون أكبر من صفر`; return null; } return [code('CRM-CL-2026-', D.calls.length + 1), v[0], v[1], v[2] + ' دقيقة', v[3], v[4]]; }); F('crm-act-new', 'نشاط جديد', B.crumbs(['إدارة العملاء', 'crm-dashboard'], ['التقويم', 'crm-calendar'], 'نشاط جديد'), [ ['النوع', B.sel('اختر...', ['*مكالمة', 'اجتماع', 'مهمة', 'متابعة']), 1], ['التاريخ', B.dt(), 1], ['المسؤول', B.sel('اختر...', []), 1] ], 'acts', (v, check) => {
 if (check) return null;
 return [v[2], v[0], v[1]];
 }, 'النشاط بيظهر على اليوم اللي تختاره في التقويم فورًا بعد الحفظ.');
@@ -1953,11 +1953,11 @@ F('veh-stock-new', 'تحميل مخزون المركبة', B.crumbs(['إدارة
 ['الصنف', B.sel('اختر...', []), 1],
 ['المستودع', B.sel('اختر...', []), 1],
 ['الكمية', numIn('0'), 1],
-['التاريخ', B.dt('2026-12-10'), 1]
+['التاريخ', B.dt(), 1]
 ], 'vehStock', (v, check) => {
 if (check) {
 const q = Number(v[3]);
-if (!q || q <= 0) return `حقل «الكمية» لازم يكون أكبر من صفر`; return null; } return [code('FLT-VS-2026-', D.vehStock.length + 1), v[0], v[1], v[3], v[4], 'مسودة']; }, null, 'إدارة الأسطول'); F('trip-settle-new', 'تسوية رحلة', B.crumbs(['إدارة الأسطول', 'vehicles'], ['تسوية الرحلات', 'trip-settle'], 'تسوية جديدة'), [ ['الرحلة', B.sel('اختر...', ['*TRP-2026-00007', 'TRP-2026-00008', 'TRP-2026-00009']), 1], ['السائق', B.sel('اختر...', []), 1], ['النقدية المسلَّمة', numIn('0'), 1], ['المصروف', numIn('0')], ['التاريخ', B.dt('2026-12-10'), 1] ], 'tripSettle', (v, check) => {
+if (!q || q <= 0) return `حقل «الكمية» لازم يكون أكبر من صفر`; return null; } return [code('FLT-VS-2026-', D.vehStock.length + 1), v[0], v[1], v[3], v[4], 'مسودة']; }, null, 'إدارة الأسطول'); F('trip-settle-new', 'تسوية رحلة', B.crumbs(['إدارة الأسطول', 'vehicles'], ['تسوية الرحلات', 'trip-settle'], 'تسوية جديدة'), [ ['الرحلة', B.sel('اختر...', []), 1], ['السائق', B.sel('اختر...', []), 1], ['النقدية المسلَّمة', numIn(''), 1], ['المصروف', numIn('')], ['التاريخ', B.dt(), 1] ], 'tripSettle', (v, check) => {
 const cash = Number(v[2] || 0), exp = Number(v[3] || 0);
 if (check) {
 if (!cash || cash <= 0) return `حقل «النقدية المسلَّمة» لازم يكون أكبر من صفر`; if (exp > cash) return `حقل «المصروف» أكبر من النقدية المسلَّمة (${num(cash)}) — الصافي مش ينفع يكون سالب`;
@@ -1969,7 +1969,7 @@ F('carrier-settle-new', 'تسوية ناقل', B.crumbs(['إدارة الأسط�
 ['الناقل', B.sel('اختر...', []), 1],
 ['عدد الرحلات', numIn('0'), 1],
 ['المبلغ', numIn('0'), 1],
-['التاريخ', B.dt('2026-12-10'), 1]
+['التاريخ', B.dt(), 1]
 ], 'carrierSettle', (v, check) => {
 if (check) {
 if (!Number(v[1])) return `حقل «عدد الرحلات» لازم يكون أكبر من صفر`;
@@ -1983,7 +1983,7 @@ F('asset-reval-new', 'تعديل قيمة أصل', B.crumbs(['الأصول', 'as
 ['القيمة الدفترية', numIn('0'), 1],
 ['القيمة الجديدة', numIn('0'), 1],
 ['سبب التعديل', B.sel('اختر...', ['*إعادة تقييم', 'هبوط قيمة', 'تحسين'], ), 1],
-['التاريخ', B.dt('2026-12-10'), 1]
+['التاريخ', B.dt(), 1]
 ], 'reval', (v, check) => {
 const oldV = Number(v[1] || 0), newV = Number(v[2] || 0);
 if (check) {
@@ -2049,8 +2049,8 @@ document.addEventListener('click', () => setTimeout(() => fix(document.getElemen
 const B = window.__b2;
 const nf = v => Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2 });
 const PD = {
-profit: 250000,
-retained: 128400,
+profit: '',
+retained: '',
 partners: [],
 paid: [0, 0, 0],
 log: []
@@ -2066,7 +2066,7 @@ return `<tr><td>${n}</td><td>${p}%</td><td><b>${nf(sh)}</b></td><td><input class
 const logRows = PD.log.length
 ? PD.log.map(l => `<tr><td>${l[0]}</td><td>${l[1]}</td><td><b>${nf(l[2])}</b></td></tr>`).join('')
 : `<tr><td colspan="3" class="mut">لسه مفيش توزيعات مسجّلة.</td></tr>`;
-return `<div class="phead"><div class="ptitle"><h2>توزيع الأرباح</h2><small>أرباح الفترة، نصيب كل شريك، التوزيع، والرصيد المتبقي.</small></div><div class="acts">${btn('توزيع الكل', 'check', '', 'data-act="pdall"')}${btn('توزيع الأرباح', 'save', 'p', 'data-act="pdsave"')}</div></div><div class="card sec" style="margin-bottom:14px"><h4>أرباح الفترة</h4><div class="cols" style="--n:3"><div><label style="font-size:12px;color:var(--mut)">ربح الفترة (ج.م)</label><input class="ctl" id="pd-profit" type="text" inputmode="decimal" value="${PD.profit}" placeholder="0.00"></div><div><label style="font-size:12px;color:var(--mut)">أرباح محتجزة سابقة (ج.م)</label><input class="ctl" id="pd-retained" type="text" inputmode="decimal" value="${PD.retained}" placeholder="0.00"></div><div><label style="font-size:12px;color:var(--mut)">إجمالي المتاح للتوزيع</label><div id="pd-avail" style="font-weight:700;padding-top:10px">${nf(avail())}</div><div id="pd-avail-note" style="font-size:11px;color:var(--mut);margin-top:2px">ربح الفترة ${nf(PD.profit)} + أرباح محتجزة ${nf(PD.retained)}</div></div></div></div><div class="tw"><table style="min-width:820px"><thead><tr><th>الشريك</th><th style="width:120px">نسبة الملكية</th><th style="width:150px">النصيب من الأرباح</th><th style="width:170px">الموزَّع</th><th style="width:150px">المتبقي</th></tr></thead><tbody>${rows}</tbody><tfoot><tr style="background:#f7f9fd"><td colspan="2"><b>الإجمالي</b></td><td><b>${nf(tot('share'))}</b></td><td><b id="pd-totpaid">${nf(tot('paid'))}</b></td><td><b id="pd-totleft">${nf(tot('share') - tot('paid'))}</b></td></tr></tfoot></table></div><div class="card sec" style="margin-top:14px"><h4>سجل التوزيعات</h4><div class="tw"><table style="min-width:520px"><thead><tr><th style="width:140px">التاريخ</th><th>الشريك</th><th style="width:160px">المبلغ</th></tr></thead><tbody>${logRows}</tbody></table></div></div>`;
+return `<div class="phead"><div class="ptitle"><h2>توزيع الأرباح</h2><small>أرباح الفترة، نصيب كل شريك، التوزيع، والرصيد المتبقي.</small></div><div class="acts">${btn('توزيع الكل', 'check', '', 'data-act="pdall"')}${btn('توزيع الأرباح', 'save', 'p', 'data-act="pdsave"')}</div></div><div class="card sec" style="margin-bottom:14px"><h4>أرباح الفترة</h4><div class="cols" style="--n:3"><div><label style="font-size:12px;color:var(--mut)">ربح الفترة (ج.م)</label><input class="ctl" id="pd-profit" type="text" inputmode="decimal" value="${PD.profit}" placeholder="0.00"></div><div><label style="font-size:12px;color:var(--mut)">أرباح محتجزة سابقة (ج.م)</label><input class="ctl" id="pd-retained" type="text" inputmode="decimal" value="${PD.retained}" placeholder="0.00"></div><div><label style="font-size:12px;color:var(--mut)">إجمالي المتاح للتوزيع</label><div id="pd-avail" style="font-weight:700;padding-top:10px">${(PD.profit===''&&PD.retained==='')?'—':nf(avail())}</div><div id="pd-avail-note" style="font-size:11px;color:var(--mut);margin-top:2px">ربح الفترة ${PD.profit===''?'—':nf(PD.profit)} + أرباح محتجزة ${PD.retained===''?'—':nf(PD.retained)}</div></div></div></div><div class="tw"><table style="min-width:820px"><thead><tr><th>الشريك</th><th style="width:120px">نسبة الملكية</th><th style="width:150px">النصيب من الأرباح</th><th style="width:170px">الموزَّع</th><th style="width:150px">المتبقي</th></tr></thead><tbody>${rows}</tbody><tfoot><tr style="background:#f7f9fd"><td colspan="2"><b>الإجمالي</b></td><td><b>${nf(tot('share'))}</b></td><td><b id="pd-totpaid">${nf(tot('paid'))}</b></td><td><b id="pd-totleft">${nf(tot('share') - tot('paid'))}</b></td></tr></tfoot></table></div><div class="card sec" style="margin-top:14px"><h4>سجل التوزيعات</h4><div class="tw"><table style="min-width:520px"><thead><tr><th style="width:140px">التاريخ</th><th>الشريك</th><th style="width:160px">المبلغ</th></tr></thead><tbody>${logRows}</tbody></table></div></div>`;
 };
 B.P2('profit-dist', 'توزيع الأرباح', () => pdHTML(), { sec: 'المالية', crumb: B.crumbs(['المالية', 'custody-cash'], 'توزيع الأرباح') });
 B.rt('المالية', {
