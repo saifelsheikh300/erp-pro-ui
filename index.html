@@ -1154,21 +1154,22 @@ window.__pickDone=it=>{if(ROUTE==='item-cost'){IC=it;icDraw();return true}return
 const {AD,tgo,em2,L2,P2,rt,crumbs,HR,MF,PJ,AS,MD,frm,dt,sel,badge,noteBox}=window.__b2;
 const POS=['نقاط البيع','pos-screen'];
 const CONFP='الإعدادات والبيانات الأساسية';
-const PRODS=[];
+let POS_ITEMS=[];
 let CART=[],PQ='';
 const money=n=>egp(n).replace(' ج.م',' ج.م.');
 const lineT=x=>x.p*x.q*(1-x.d/100);
 const totals=()=>({sub:CART.reduce((s,x)=>s+x.p*x.q,0),tot:CART.reduce((s,x)=>s+lineT(x),0)});
-const drawProds=()=>{const q=PQ.trim();$('#pg2').innerHTML=PRODS.filter(x=>!q||x[1].includes(q)||x[0].includes(q)).map(x=>`<button class="pc ${CART.some(c=>c.id===x[0])?'on':''}" data-padd="${x[0]}"><span class="sk ${x[3]===0?'z':x[3]<20?'lo':''}">${x[3]}</span><span class="pic">${icon('package',22)}</span><span class="n">${x[1]}</span><b>${money(x[2])}</b></button>`).join('')};
+const drawProds=()=>{const q=PQ.trim();$('#pg2').innerHTML=POS_ITEMS.filter(x=>!q||x[1].includes(q)||x[0].includes(q)).map(x=>`<button class="pc ${CART.some(c=>c.id===x[0])?'on':''}" data-padd="${x[0]}"><span class="sk ${x[3]===0?'z':x[3]<20?'lo':''}">${x[3]}</span><span class="pic">${icon('package',22)}</span><span class="n">${x[1]}</span><b>${money(x[2])}</b></button>`).join('')};
 const drawCart=()=>{const t=totals(),dis=t.sub-t.tot;
 $('#cl2').innerHTML=CART.length?CART.map((x,i)=>`<div class="cit"><div class="r1"><button class="x" data-prm="${i}" aria-label="حذف">${icon('x',12)}</button><b>${x.n}</b><span>${money(lineT(x))}</span></div><div class="r2"><span class="dc"><input value="${x.d}" inputmode="decimal" data-pd="${i}" aria-label="خصم"><span>%</span></span><span class="qty"><button data-pq="${i}|1" aria-label="زيادة">+</button><b style="min-width:14px;text-align:center">${x.q}</b><button data-pq="${i}|-1" aria-label="إنقاص">−</button></span><span class="u">${money(x.p)}</span></div></div>`).join(''):'<div class="empty">أضف أصنافاً لبدء البيع</div>';
 $('#psub').innerHTML=money(t.sub);$('#ptot').innerHTML=money(t.tot);$('#pdis').innerHTML=dis>0?`<span>خصومات الأصناف</span><b style="color:var(--green)">-${money(dis)}</b>`:'';
 $('#ppay').disabled=!CART.length;$('#ppay').style.opacity=CART.length?1:.5;drawProds()};
+window.__pos={get PRODS(){return POS_ITEMS},get CART(){return CART},redraw:drawProds,clear:function(){CART.length=0;drawCart()},totals:totals};
 P2('pos-screen','شاشة البيع',()=>{CART=[];PQ='';return `<div class="phead"><div class="ptitle"><button class="b sq g" data-go="pos-opening" aria-label="رجوع">${icon('arrow-right',14)}</button><h2>شاشة البيع</h2></div><div class="acts"><span class="mut" dir="ltr">2026/12/08, 9:04 م</span>${btn('مرتجع','rotate-ccw','','data-act="unseen" style="color:#d97706;border-color:#f6d9a8"')}${btn('إغلاق الوردية','shield','','data-go="pos-closing-new"')}${btn('قفل شاشة البيع','lock','','data-act="unseen"')}</div></div><div class="pos2"><div><div class="bar2" style="margin:10px 0"><div class="sbox">${icon('search',14)}<input id="posq2" placeholder="ابحث عن الأصناف..." aria-label="بحث"></div><div style="flex:1;max-width:260px">${sel('اختر العميل')}</div>${btn('','user-plus','sq','data-act="unseen" aria-label="عميل جديد"')}</div><div class="mut" style="margin-bottom:6px">التصنيفات</div><div class="pills" style="margin-bottom:12px"><button class="on">الكل</button></div><div class="pg" id="pg2"></div></div><aside class="cartp2"><h4>السلة</h4><div class="cl" id="cl2"></div><details class="rc2"><summary>${icon('clipboard-list',13)}الطلبات الأخيرة${icon('chevron-down',13)}</summary><div class="mut" style="padding:10px 2px;font-size:12px">مفيش طلبات مسجّلة</div></details><div class="tt"><div><span>المجموع الفرعي</span><b id="psub"></b></div><div><span>الضريبة</span><small class="mut">— لم يتم تعيين قالب ضريبة</small></div><div id="pdis"></div><div class="gt"><span>المجموع الإجمالي</span><b id="ptot"></b></div></div><div class="bt"><button class="b" data-act="unseen">${icon('clock',13)}تعليق</button><button class="b p" id="ppay" data-act="pay2">ادفع الآن</button></div></aside></div>`},
 {crumb:crumbs(POS,'شاشة البيع'),after:()=>{drawCart();$('#posq2').addEventListener('input',e=>{PQ=e.target.value;drawProds()})}});
 document.getElementById('screen').addEventListener('click',e=>{
 const a=e.target.closest('[data-padd]'),r=e.target.closest('[data-prm]'),q=e.target.closest('[data-pq]');
-if(a){const x=PRODS.find(p=>p[0]===a.dataset.padd),f=CART.find(c=>c.id===x[0]);f?f.q++:CART.push({id:x[0],n:x[1],p:x[2],q:1,d:0});drawCart()}
+if(a){const x=POS_ITEMS.find(p=>p[0]===a.dataset.padd),f=CART.find(c=>c.id===x[0]);f?f.q++:CART.push({id:x[0],n:x[1],p:x[2],q:1,d:0});drawCart()}
 if(r){CART.splice(+r.dataset.prm,1);drawCart()}
 if(q){const [i,d]=q.dataset.pq.split('|').map(Number);CART[i].q=Math.max(1,CART[i].q+d);drawCart()}});
 document.getElementById('screen').addEventListener('change',e=>{const d=e.target.closest('[data-pd]');if(d){CART[+d.dataset.pd].d=Math.min(100,Math.max(0,+d.value||0));setTimeout(drawCart,0)}});
@@ -1188,7 +1189,7 @@ P2('pos-opening-new','قيد فتح نقطة بيع جديد',()=>frm('قيد ف
 ['تفاصيل الرصيد الافتتاحي',1,[['',`<div class="tw"><table><thead><tr><th>طريقة الدفع</th><th>المبلغ الافتتاحي</th></tr></thead><tbody><tr><td>Cash / نقدي</td><td>${input('','0')}</td></tr></tbody></table></div>`]]]]),
 {up:'pos-opening',crumb:crumbs(POS,['فتح نقطة البيع','pos-opening'],'قيد فتح نقطة بيع جديد')});
 P2('pos-closing-new','قيد إقفال نقطة بيع جديد',()=>frm('قيد إقفال نقطة بيع جديد',[
-['عام',3,[['قيد الافتتاح',sel('اختر...'),1],['ملف نقطة البيع',sel('اختر...').replace('<select','<select disabled'),1],['بداية الفترة',input('','','type="datetime-local" disabled'),1],['نهاية الفترة',input('','','type="datetime-local"'),1],['أمين الصندوق',sel('اختر...').replace('<select','<select disabled'),1],['تاريخ القيد',dt(),1],['وقت القيد',input('','21:11:41','type="time" step="1"'),1]]],
+['عام',3,[['قيد الافتتاح',sel('اختر...'),1],['ملف نقطة البيع',sel('اختر...').replace('<select','<select disabled'),1],['بداية الفترة',input('','','type="datetime-local" disabled'),1],['نهاية الفترة',input('','','type="datetime-local"'),1],['أمين الصندوق',sel('اختر...').replace('<select','<select disabled'),1],['تاريخ القيد',dt(),1],['وقت القيد',input('','21:11:41','type="time" step="1"'),1],['الرصيد المعدود',input('0.00','','inputmode="decimal" id="posCounted"'),1]]],
 ['تسوية المدفوعات',1,[['',`<div class="tw"><table><thead><tr><th>طريقة الدفع</th><th>المبلغ الافتتاحي</th><th>المتوقع</th><th>الإغلاق</th><th>الفرق</th></tr></thead><tbody><tr><td colspan="5" class="mut" style="text-align:center">لا توجد صفوف</td></tr></tbody></table></div>`]]]],{badge:false}),
 {up:'pos-closing',crumb:crumbs(POS,['إقفال نقطة البيع','pos-closing'],'قيد إقفال نقطة بيع جديد')});
 L2('pos-invoices',{t:'فواتير نقاط البيع',count:1,nocount:0,date:1,pills:['مسودة','مدفوعة','مرتجع','ملغي'],pillCol:2,open:'invoice-view',crumb:crumbs(POS,'فواتير نقاط البيع'),
@@ -7273,6 +7274,186 @@ if(typeof ROUTE!=='undefined'&&MAP[ROUTE])setTimeout(fillRoute,200);
 if(typeof ROUTE!=='undefined'&&ROUTE==='budget-new'){document.addEventListener('click',function(ev){var b=ev.target&&ev.target.closest?ev.target.closest('#screen button'):null;if(!b)return;if(!/حفظ/.test((b.textContent||'').trim()))return;ev.preventDefault();ev.stopPropagation();toast('الزرار ده لسه مش متاح');},true);}
 
 setTimeout(fillStatic,150);setTimeout(fillStatic,1200);
+})();
+</script>
+
+
+<script>
+/* ---- v145: POS through the shift (rpc_shift_current / rpc_shift_open / rpc_pos_sale / rpc_shift_close) ---- */
+(function(){
+if(window.__posV145)return; window.__posV145=1;
+var WH=null, TRE=null, SHIFT=undefined;
+function say2(msg,isErr){try{if(typeof banner==='function')banner(msg,isErr?'err':'ok')}catch(e){}try{toast(msg)}catch(e){}}
+function route(){try{return ROUTE}catch(e){return null}}
+async function whId(){
+ if(WH)return WH;
+ var st=await SB.table('settings','select=key,value&key=eq.pos_default_warehouse_id&limit=1');
+ WH=(st&&st[0]&&st[0].value)?st[0].value:null;
+ return WH;
+}
+async function treasuryId(){
+ if(TRE)return TRE;
+ var st=await SB.table('settings','select=key,value&key=eq.pos_default_treasury_id&limit=1');
+ TRE=(st&&st[0]&&st[0].value)?st[0].value:null;
+ return TRE;
+}
+async function shiftCurrent(force){
+ if(SHIFT!==undefined&&!force)return SHIFT;
+ try{var r=await SB.rpc('rpc_shift_current',{});SHIFT=(r&&r.open)?r:null;}catch(e){SHIFT=undefined;throw e}
+ return SHIFT;
+}
+async function loadProds(){
+ var P=window.__pos; if(!P)return;
+ if(route()!=='pos-screen')return;
+ try{
+  var wh=await whId();
+  if(!wh){say2('مفيش مستودع افتراضي مضبوط لنقطة البيع — اضبطه من إعدادات نقطة البيع.',true);return}
+  var r=await SB.rpc('rpc_items_list',{p_warehouse_id:wh,p_size:200,p_status:'active'});
+  var rows=(r&&r.rows)||[];
+  P.PRODS.length=0;
+  rows.forEach(function(x){
+   if(!x||!x.variant_code)return;
+   var nm=(x.product_name||'')+(x.variant_label?(' — '+x.variant_label):'');
+   var pr=(x.price!=null?Number(x.price):(x.item_price!=null?Number(x.item_price):0));
+   P.PRODS.push([x.variant_code,nm,pr,Number(x.quantity||0),x.uom||'']);
+  });
+  P.redraw();
+ }catch(e){console.warn('[pos] load',e);say2('مش قادر أجيب أصناف المخزن: '+(e&&e.message?e.message:'خطأ'),true)}
+}
+async function countedHint(){
+ var c=document.querySelector('#posCounted');
+ if(!c)return;
+ try{var s=await shiftCurrent(true);if(s)c.placeholder='المتوقع '+(Number(s.expectedCash||0)).toFixed(2);}catch(e){console.warn('[pos] countedHint',e)}
+}
+async function shiftBanner(){
+ if(route()!=='pos-screen')return;
+ try{
+  var s=await shiftCurrent(true);
+  if(!s)say2('مفيش وردية مفتوحة على نقطة البيع — افتح وردية من «فتح نقطة البيع» الأول، والبيع مقفول لحد ما تفتح.',true);
+  else say2('وردية مفتوحة '+(s.shiftNo||'')+' — خزنة '+(s.treasuryName||''));
+ }catch(e){console.warn('[pos] shift',e);say2('مش قادر أقرأ حالة الوردية: '+(e&&e.message?e.message:'خطأ'),true)}
+}
+var RCPT='';
+function receiptRows(res){
+ var cur=res.currency||'';
+ return [['رقم البيع',res.saleNumber||''],['الوردية',res.shiftNo||''],['الإجمالي',(Number(res.total||0)).toFixed(2)+(cur?(' '+cur):'')]];
+}
+function receipt(res){
+ try{
+  var rows=receiptRows(res);
+  RCPT='<div style="font-family:inherit;direction:rtl"><h3 style="margin:0 0 10px">إيصال البيع</h3><table style="width:100%;border-collapse:collapse">'+rows.map(function(r){return '<tr><td style="padding:6px 0;border-bottom:1px solid #ccc;color:#666">'+r[0]+'</td><td style="padding:6px 0;border-bottom:1px solid #ccc;text-align:left;font-weight:700" dir="auto">'+String(r[1])+'</td></tr>'}).join('')+'</table></div>';
+  var html=RCPT+'<div style="margin-top:12px"><button type="button" class="b g" data-print-receipt="1" style="width:100%;justify-content:center">طباعة الإيصال</button></div>';
+  if(typeof modal==='function')modal('إيصال البيع',html);
+ }catch(e){console.warn('[pos] receipt',e)}
+}
+function printReceipt(){
+ if(!RCPT){say2('مفيش إيصال للطباعة',true);return}
+ try{
+  var f=document.createElement('iframe');
+  f.setAttribute('aria-hidden','true');
+  f.style.cssText='position:fixed;left:-9999px;top:0;width:320px;height:600px;border:0';
+  document.body.appendChild(f);
+  var d=f.contentWindow.document;
+  d.open();
+  d.write('<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>إيصال البيع</title><style>body{font-family:Arial,sans-serif;padding:12px;font-size:13px;color:#000;background:#fff}table{width:100%;border-collapse:collapse}td{padding:6px 0;border-bottom:1px solid #ccc}h3{margin:0 0 10px;font-size:16px}</style></head><body>'+RCPT+'</body></html>');
+  d.close();
+  setTimeout(function(){try{f.contentWindow.focus();f.contentWindow.print()}catch(e){console.warn('[pos] print',e)};setTimeout(function(){try{f.parentNode.removeChild(f)}catch(e){}},60000)},150);
+ }catch(e){console.warn('[pos] printReceipt',e);say2('الطباعة مش متاحة هنا',true)}
+}
+var _o=window.openRoute;
+if(typeof _o==='function'&&!_o.__posw145){
+ var w=function(r){var ret=_o.apply(this,arguments);if(r==='pos-screen'){SHIFT=undefined;setTimeout(loadProds,150);setTimeout(loadProds,1500);setTimeout(shiftBanner,900)}if(r==='pos-closing-new'){setTimeout(countedHint,400)}return ret};
+ w.__posw145=1;window.openRoute=w;
+}
+window.addEventListener('click',async function(ev){
+ if(!ev.target||!ev.target.closest)return;
+
+ /* --- sale --- */
+ var ok=ev.target.closest('.over [data-ok]');
+ if(ok){
+  if(route()!=='pos-screen')return;
+  var ttl=(document.querySelector('.over .modal header h4')||{}).textContent||'';
+  if(ttl.indexOf('الدفع')<0)return;
+  var P=window.__pos;if(!P)return;
+  var cart=P.CART;
+  if(!cart.length)return;
+  ev.preventDefault();ev.stopPropagation();
+  if(cart.some(function(c){return Number(c.d||0)>0})){say2('خصم السطر مش مدعوم في البيع لحد ما يتضاف من الـDB. شيل خصم السطر واستخدم خصم الفاتورة.',true);return}
+  var pmSel=document.querySelector('.over select');
+  var pmLbl=pmSel?String(pmSel.value||''):'نقدي';
+  if(pmLbl.indexOf('نقدي')<0){say2('نقطة البيع بتقبل دفع «كاش» بس — الطريقة المختارة ('+pmLbl+') هترفض من الحي. اختار نقدي.',true);return}
+  var phIn=document.querySelector('.over input[inputmode="tel"]');
+  var phone=phIn?String(phIn.value||'').trim():'';
+  var items=cart.map(function(c){var o={variant_code:c.id,qty:c.q,price:c.p};if(c.u)o.uom=c.u;return o});
+  ok.disabled=true;
+  try{
+   var sh=await shiftCurrent(true);
+   if(!sh){ok.disabled=false;say2('مفيش وردية مفتوحة على نقطة البيع — افتح وردية من «فتح نقطة البيع» الأول.',true);return}
+   var wh=await whId();
+   var params={p_items:items,p_payment_method:'كاش',p_discount:0};
+   if(wh)params.p_warehouse_id=wh;
+   if(phone)params.p_customer_phone=phone;
+   var res=await SB.rpc('rpc_pos_sale',params);
+   var row=(Array.isArray(res)?res[0]:res)||{};
+   try{closeModal()}catch(e){}
+   P.clear();
+   SHIFT=undefined;
+   say2('تم البيع '+(row.saleNumber||'')+' — '+(Number(row.total||0)).toFixed(2)+(row.currency?(' '+row.currency):''));
+   if(row.printReceipt)receipt(row);
+   loadProds();
+  }catch(e){
+   ok.disabled=false;
+   say2('الحي رفض البيع: '+(e&&e.message?e.message:'خطأ'),true);
+   console.error('[pos] pos_sale',e);
+  }
+  return;
+ }
+
+ /* --- receipt print --- */
+ if(ev.target.closest('[data-print-receipt]')){ev.preventDefault();ev.stopPropagation();printReceipt();return}
+
+ /* --- shift open / close forms: Saif's own save button --- */
+ var sb=ev.target.closest('#screen button');
+ if(!sb)return;
+ if(!/حفظ/.test((sb.textContent||'').trim()))return;
+ var r=route();
+ if(r==='pos-opening-new'){
+  ev.preventDefault();ev.stopPropagation();
+  var tre=await treasuryId();
+  if(!tre){say2('الخزينة الافتراضية مش متظبطة في الإعدادات — اضبطها من إعدادات نقطة البيع قبل فتح الوردية.',true);return}
+  var ins=[].slice.call(document.querySelectorAll('#screen input')).filter(function(i){return !i.disabled&&i.type!=='hidden'});
+  var bal=ins.length?Number(String(ins[0].value||'0').replace(/,/g,'')):0;
+  if(isNaN(bal))bal=0;
+  sb.disabled=true;
+  try{
+   var ro=await SB.rpc('rpc_shift_open',{p_treasury_account_id:tre,p_opening_balance:bal,p_notes:'فتح وردية من شاشة نقطة البيع'});
+   var rr=(Array.isArray(ro)?ro[0]:ro)||{};
+   SHIFT=undefined;
+   say2('تم فتح الوردية '+(rr.shiftNo||'')+' برصيد افتتاحي '+bal.toFixed(2));
+   try{if(typeof openRoute==='function')openRoute('pos-screen')}catch(e){}
+  }catch(e){sb.disabled=false;say2('الحي رفض فتح الوردية: '+(e&&e.message?e.message:'خطأ'),true);console.error('[pos] shift_open',e)}
+  return;
+ }
+ if(r==='pos-closing-new'){
+  ev.preventDefault();ev.stopPropagation();
+  sb.disabled=true;
+  try{
+   var sh2=await shiftCurrent(true);
+   if(!sh2){sb.disabled=false;say2('مفيش وردية مفتوحة عشان تتقفل.',true);return}
+   var cnt=document.querySelector('#posCounted');
+   var raw=cnt?String(cnt.value||'').trim():'';
+   if(!raw){sb.disabled=false;say2('اكتب الرصيد المعدود اللي عدّه الكاشير قبل الإقفال.',true);if(cnt)cnt.focus();return}
+   var closeBal=Number(raw.replace(/,/g,''));
+   if(isNaN(closeBal)){sb.disabled=false;say2('الرصيد المعدود لازم يكون رقم.',true);if(cnt)cnt.focus();return}
+   var exp=Number(sh2.expectedCash||0);
+   var rc=await SB.rpc('rpc_shift_close',{p_shift_id:sh2.id,p_closing_balance:closeBal,p_notes:'إقفال من شاشة نقطة البيع'});
+   SHIFT=undefined;
+   say2('تم إقفال الوردية '+(sh2.shiftNo||'')+' على '+closeBal.toFixed(2)+' — المتوقع '+exp.toFixed(2)+' — الفرق '+(closeBal-exp).toFixed(2));
+   try{if(typeof openRoute==='function')openRoute('pos-closing')}catch(e){}
+  }catch(e){sb.disabled=false;say2('الحي رفض إقفال الوردية: '+(e&&e.message?e.message:'خطأ'),true);console.error('[pos] shift_close',e)}
+ }
+},true);
+if(route()==='pos-screen'){setTimeout(loadProds,300);setTimeout(shiftBanner,1200)}
 })();
 </script>
 
