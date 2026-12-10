@@ -774,10 +774,10 @@ route(S.fleet,{'السائقين':'driver-new','إعدادات الأسطول':'
 route(S.hr,{'الموظفون':'employee-new'});route(S.md,{'المسميات الوظيفية':'job-titles'});
 route(S.mfg,{'تكلفة الصنف':'item-cost'});route(S.prj,{'المشاريع':'project-new'});route(S.ast,{'الأصول':'asset-new'});
 {const D=LISTS['purchase-orders'];
-const rows=[['PUR-ORD-2026-00004','مؤسسة القاهرة للورق','للاستلام والفوترة',6000,'1 ديسمبر 2026','0%'],['PUR-ORD-2026-00003','شركة أكتوبر للمعادن','للاستلام والفوترة',8400,'16 نوفمبر 2026','0%'],['PUR-ORD-2026-00002','شركة الشرق للتوريدات','للاستلام والفوترة',15800,'6 نوفمبر 2026','0%'],['PUR-ORD-2026-00001','شركة مورد تجريبي 1<small><bdi dir="ltr">+201000000002</bdi></small>','مكتمل',2280,'7 ديسمبر 2026','100%']].map(([a,b,s,v,d,p])=>[a,b,st(s),egp(v),d,p]);
+const rows=[];
 Object.assign(D,{addTo:'purchase-orders/new',cols:[['المعرف',180],['المورد',200],['الحالة',150],['الإجمالي',130],['التاريخ',130],['% مستلم',100]],rows:()=>[],
 stats:[['banknote','violet',egp(32480),'الإجمالي'],['package','orange',3,'للاستلام'],['file-text','red',3,'للفوترة'],['circle-check','green',1,'مكتمل']]});
-const E=LISTS['receipts'],rr=[['MAT-PRE-2026-00001','شركة مورد تجريبي 1<small><bdi dir="ltr">+201000000002</bdi></small>','مكتمل','7 ديسمبر 2026',2280,'100%'],['MAT-PRE-2026-00003','شركة سيناء للنقل','للفوترة','21 نوفمبر 2026',2700,'0%'],['MAT-PRE-2026-00002','شركة الشرق للتوريدات','للفوترة','8 نوفمبر 2026',6000,'0%']].map(([a,b,s,d,v,p])=>[a,b,st(s),d,egp(v),p]);
+const E=LISTS['receipts'],rr=[];
 Object.assign(E,{cols:[['الاسم',180],['المورد',200],['الحالة',110],['التاريخ',130],['الإجمالي',130],['نسبة الفوترة',100]],rows:()=>[],stats:[['banknote','violet',egp(10980),'الإجمالي'],['file-text','red',2,'للفوترة'],['circle-check','green',1,'مكتمل']]});
 P(S.buy,'purchase-orders/new','أمر شراء جديد',()=>form('أمر شراء جديد','',S.buy,[['',3,[['المورد',sel('ابحث عن مورد...'),1],['التاريخ',dt('2026-12-08'),1],['التاريخ المطلوب',dt(),1],['العملة',sel('اختر...',['*جنيه مصري'])]]]],{pre:btn('تعديل الحقول','sliders-horizontal','','data-act="unseen"'),save:'حفظ'})+`<div class="note" style="margin-bottom:14px">احفظ الفاتورة لإرفاق المستندات الداعمة.</div><div class="pills" style="margin-bottom:6px"><button disabled style="opacity:.55">خدمة</button><button class="on" disabled style="opacity:.55">معدل ضريبي: خال من الضريبة</button><button disabled style="opacity:.55">الخصم</button></div><div class="mut" style="font-size:11.5px;margin-bottom:14px">الضريبة والخصم مش مدعومين في دالة أمر الشراء — مش متاح، قيد التفعيل. مش هيتحفظوا.</div><div class="card sec"><h4>الأصناف</h4><div class="tw"><table style="min-width:640px"><thead><tr><th>الصنف</th><th>وحدة القياس</th><th>الكمية</th><th>السعر</th><th>المستودع</th><th>المبلغ</th></tr></thead><tbody><tr><td>${sel('اختر صنف...')}</td><td></td><td>${input('مطلوب')}</td><td>${input('مطلوب')}</td><td><span class="mut">مش متاح — بيتحدد عند الاستلام</span></td><td>${egp(0)}</td></tr></tbody></table></div><div class="acts" style="margin-top:10px">${btn('إضافة صنف','plus','g','data-act="poAddLine"')}${btn('مسح','x','g','data-act="poClearLines"')}</div></div>`,{up:'purchase-orders'});
 }
@@ -1186,7 +1186,7 @@ const drawCart=()=>{const t=totals(),dis=t.sub-t.tot;
 $('#cl2').innerHTML=CART.length?CART.map((x,i)=>`<div class="cit"><div class="r1"><button class="x" data-prm="${i}" aria-label="حذف">${icon('x',12)}</button><b>${x.n}</b><span>${money(lineT(x))}</span></div><div class="r2"><span class="dc"><input value="${x.d}" inputmode="decimal" data-pd="${i}" aria-label="خصم"><span>%</span></span><span class="qty"><button data-pq="${i}|1" aria-label="زيادة">+</button><b style="min-width:14px;text-align:center">${x.q}</b><button data-pq="${i}|-1" aria-label="إنقاص">−</button></span><span class="u">${money(x.p)}</span></div></div>`).join(''):'<div class="empty">أضف أصنافاً لبدء البيع</div>';
 $('#psub').innerHTML=money(t.sub);$('#ptot').innerHTML=money(t.tot);$('#pdis').innerHTML=dis>0?`<span>خصومات الأصناف</span><b style="color:var(--green)">-${money(dis)}</b>`:'';
 $('#ppay').disabled=!CART.length;$('#ppay').style.opacity=CART.length?1:.5;drawProds()};
-P2('pos-screen','شاشة البيع',()=>{CART=[];PQ='';return `<div class="phead"><div class="ptitle"><button class="b sq g" data-go="pos-opening" aria-label="رجوع">${icon('arrow-right',14)}</button><h2>شاشة البيع</h2>${tg('نقطة بيع تجريبية - القاهرة','violet')}</div><div class="acts"><span class="mut" dir="ltr">2026/12/08, 9:04 م</span>${btn('مرتجع','rotate-ccw','','data-act="unseen" style="color:#d97706;border-color:#f6d9a8"')}${btn('إغلاق الوردية','shield','','data-go="pos-closing-new"')}${btn('قفل شاشة البيع','lock','','data-act="unseen"')}</div></div><div class="pos2"><div><div class="bar2" style="margin:10px 0"><div class="sbox">${icon('search',14)}<input id="posq2" placeholder="ابحث عن الأصناف..." aria-label="بحث"></div><div style="flex:1;max-width:260px">${sel('اختر العميل')}</div>${btn('','user-plus','sq','data-act="unseen" aria-label="عميل جديد"')}</div><div class="mut" style="margin-bottom:6px">التصنيفات</div><div class="pills" style="margin-bottom:12px"><button class="on">الكل</button></div><div class="pg" id="pg2"></div></div><aside class="cartp2"><h4>السلة</h4><div class="cl" id="cl2"></div><details class="rc2"><summary>${icon('clipboard-list',13)}الطلبات الأخيرة (1)${icon('chevron-down',13)}</summary><div class="ro">${btn('','printer','sq','data-act="unseen" aria-label="طباعة"')}<b>${money(1195)}</b><span style="margin-inline-start:auto;text-align:end"><button data-go="invoice-view" style="color:var(--pri);font-weight:700;padding:0;background:none;border:0;cursor:pointer">ACC-SINV-2026-00032</button><br><small class="mut">شركة النور للتجارة (تجريبي)</small></span></div></details><div class="tt"><div><span>المجموع الفرعي</span><b id="psub"></b></div><div><span>الضريبة</span><small class="mut">— لم يتم تعيين قالب ضريبة</small></div><div id="pdis"></div><div class="gt"><span>المجموع الإجمالي</span><b id="ptot"></b></div></div><div class="bt"><button class="b" data-act="unseen">${icon('clock',13)}تعليق</button><button class="b p" id="ppay" data-act="pay2">ادفع الآن</button></div></aside></div>`},
+P2('pos-screen','شاشة البيع',()=>{CART=[];PQ='';return `<div class="phead"><div class="ptitle"><button class="b sq g" data-go="pos-opening" aria-label="رجوع">${icon('arrow-right',14)}</button><h2>شاشة البيع</h2>${tg('نقطة بيع تجريبية - القاهرة','violet')}</div><div class="acts"><span class="mut" dir="ltr">2026/12/08, 9:04 م</span>${btn('مرتجع','rotate-ccw','','data-act="unseen" style="color:#d97706;border-color:#f6d9a8"')}${btn('إغلاق الوردية','shield','','data-go="pos-closing-new"')}${btn('قفل شاشة البيع','lock','','data-act="unseen"')}</div></div><div class="pos2"><div><div class="bar2" style="margin:10px 0"><div class="sbox">${icon('search',14)}<input id="posq2" placeholder="ابحث عن الأصناف..." aria-label="بحث"></div><div style="flex:1;max-width:260px">${sel('اختر العميل')}</div>${btn('','user-plus','sq','data-act="unseen" aria-label="عميل جديد"')}</div><div class="mut" style="margin-bottom:6px">التصنيفات</div><div class="pills" style="margin-bottom:12px"><button class="on">الكل</button></div><div class="pg" id="pg2"></div></div><aside class="cartp2"><h4>السلة</h4><div class="cl" id="cl2"></div><details class="rc2"><summary>${icon('clipboard-list',13)}الطلبات الأخيرة${icon('chevron-down',13)}</summary><div class="mut" style="padding:10px 2px;font-size:12px">مفيش طلبات مسجّلة</div></details><div class="tt"><div><span>المجموع الفرعي</span><b id="psub"></b></div><div><span>الضريبة</span><small class="mut">— لم يتم تعيين قالب ضريبة</small></div><div id="pdis"></div><div class="gt"><span>المجموع الإجمالي</span><b id="ptot"></b></div></div><div class="bt"><button class="b" data-act="unseen">${icon('clock',13)}تعليق</button><button class="b p" id="ppay" data-act="pay2">ادفع الآن</button></div></aside></div>`},
 {crumb:crumbs(POS,'شاشة البيع'),after:()=>{drawCart();$('#posq2').addEventListener('input',e=>{PQ=e.target.value;drawProds()})}});
 document.getElementById('screen').addEventListener('click',e=>{
 const a=e.target.closest('[data-padd]'),r=e.target.closest('[data-prm]'),q=e.target.closest('[data-pq]');
@@ -1217,7 +1217,7 @@ L2('pos-invoices',{t:'فواتير نقاط البيع',count:1,nocount:0,date:1
 stats:[['file-text','violet',1,'إجمالي الجلسات'],['circle-check','green',1,'مدفوعة'],['rotate-ccw','orange',0,'مرتجع'],['banknote','violet','1,195.00 ج.م.','إجمالي الإيرادات']],
 cols:[['الاسم',170],['العميل',200],['الحالة',100],['ملف نقطة البيع',180],['التاريخ',110],['المجموع الإجمالي',130]],
 pre:`<div class="tabsw" style="max-width:340px;margin-bottom:12px"><button class="on">فاتورة مبيعات</button><button data-act="unseen">فاتورة نقطة البيع</button></div>`},
-[['ACC-SINV-2026-00032','شركة النور للتجارة (تجريبي)',tgo('مدفوعة'),'نقطة بيع تجريبية - القاهرة',AD('8 ديسمبر 2026'),'1,195.00 ج.م.']]);
+[]);
 L2('pos-merge',{t:'سجل دمج الفواتير',count:0,pills:['مسودة','معتمد','ملغي'],pillCol:3,crumb:crumbs(POS,'سجل دمج الفواتير'),cols:[['الاسم',160],['قيد الإغلاق',150],['التاريخ',110],['الحالة',100],['العميل',140],['الدمج بناءً على',150]],noadd:1},[]);
 L2('pos-profiles',{t:'ملفات نقاط البيع',count:1,add:'إنشاء ملف جديد',addTo:'pos-profile-new',io:1,pills:['نشطة','معطلة'],pillCol:2,crumb:crumbs(POS,[CONFP,'pos-config-hub'],'ملفات نقاط البيع'),
 stats:[['store','violet',1,'إجمالي الملفات'],['circle-check','green',1,'نشطة'],['ban','',0,'معطلة']],
@@ -2738,8 +2738,8 @@ window.__sbReady = true;
 </script><script>
 (function () {
 if (!window.SB) { console.warn('[wire] SB layer missing'); return; }
-const CONNECTED = new Set(['items', 'customers', 'stock-alerts', 'bank-accounts', 'pos-screen', 'cash-invoice', 'invoices', 'warehouses', 'reconciliation', 'bank-recon', 'journal-entries', 'employee-custody', 'chart-of-accounts', 'suppliers', 'beneficiaries', 'payment-orders']);window.__CONNECTED=CONNECTED;
-const A = p => Array.isArray(p) ? p : ((p && (p.rows || p.data || p.items || p.results)) || []);
+const CONNECTED = new Set(['items', 'customers', 'stock-alerts', 'bank-accounts', 'pos-screen', 'cash-invoice', 'invoices', 'warehouses', 'reconciliation', 'bank-recon', 'journal-entries', 'employee-custody', 'chart-of-accounts', 'suppliers', 'beneficiaries', 'payment-orders', 'purchase-orders', 'receipts', 'delivery-notes', 'pos-invoices', 'quotations', 'credit-notes', 'debit-notes']);window.__CONNECTED=CONNECTED;
+const A = p => Array.isArray(p) ? p : ((p && (p.rows || p.data || p.items || p.results || p.notes)) || []);
 const TX = v => v == null ? '' : String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const isNum = v => v != null && v !== '' && !isNaN(Number(v));
 const MONEY = v => isNum(v) ? `<bdi dir="ltr">${Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</bdi>` : '—';
@@ -2773,7 +2773,14 @@ return d.getDate() + ' ' + AR_MON[d.getMonth()] + ' ' + d.getFullYear();
 };
 const MONEYEGP = v => isNum(v) ? MONEY(v) + ' ج.م' : '—';
 const RULES = [
-{ re: /رقم\s*القيد|رقم\s*الإشعار/, k: r => r.number || r.entry_no || r.doc_number, t: 'text' },
+
+{ re: /^الاسم$/, k: r => r.doc_no || r.order_number || r.receipt_number || r.note_number || r.invoiceNumber || r.saleNumber || r.number || null, t: 'text' },
+{ re: /^رقم المستند$/, k: r => r.doc_no || r.order_number || r.receipt_number || r.note_number || r.invoiceNumber || r.saleNumber || r.number || null, t: 'text' },
+{ re: /^التاريخ$/, k: r => fmtDate(r.order_date || r.receipt_date || r.note_date || r.quotation_date || r.saleDate || r.invoice_date || r.date || r.entry_date), t: 'text' },
+{ re: /^المجموع الإجمالي$/, k: r => MONEYEGP(r.total != null ? r.total : (r.total_net != null ? r.total_net : r.total_base)), t: 'html' },
+{ re: /^العميل$/, k: r => r.customer_name || r.customerName || r.party_name, t: 'text' },
+{ re: /^ملف نقطة البيع$/, k: r => r.terminalName || null, t: 'text' },
+{ re: /^نسبة الفوترة$|^% مستلم$/, k: () => null, t: 'text' },{ re: /رقم\s*القيد|رقم\s*الإشعار/, k: r => r.number || r.entry_no || r.doc_number, t: 'text' },
 { re: /إجمالي\s*المدين/, k: r => MONEYEGP(r.totalDebit != null ? r.totalDebit : r.total_debit), t: 'html' },
 { re: /إجمالي\s*الدائن/, k: r => MONEYEGP(r.totalCredit != null ? r.totalCredit : r.total_credit), t: 'html' },
 { re: /رقم\s*المرجع/, k: r => r.reference, t: 'text' },
@@ -2864,6 +2871,13 @@ if (ph && ph.parentNode === s && ph.nextSibling) s.insertBefore(d, ph.nextSiblin
 else s.insertBefore(d, s.firstChild);
 }
 const LISTS = {
+'purchase-orders': { rpc: 'rpc_purchase_orders_list', args: () => ({ p_search: null, p_supplier_id: null, p_doc_status: null, p_from: null, p_to: null, p_page: 1, p_size: 200 }) },
+'receipts': { rpc: 'rpc_purchase_receipts_list', args: () => ({ p_search: null, p_supplier_id: null, p_doc_status: null, p_from: null, p_to: null, p_page: 1, p_size: 200 }) },
+'delivery-notes': { rpc: 'rpc_delivery_notes_list', args: () => ({ p_status: null, p_limit: 200, p_offset: 0 }) },
+'pos-invoices': { rpc: 'rpc_pos_invoices_list', args: () => ({ p_terminal_id: null, p_shift_id: null, p_from: null, p_to: null, p_payment_method: null, p_page: 1, p_size: 200 }) },
+'quotations': { rpc: 'rpc_quotations_list', args: () => ({ p_search: null, p_page: 1, p_size: 200 }) },
+'credit-notes': { rpc: 'rpc_credit_notes_list', args: () => ({ p_search: null, p_page: 1, p_size: 200 }) },
+'debit-notes': { rpc: 'rpc_debit_notes_list', args: () => ({ p_search: null, p_page: 1, p_size: 200 }) },
 'stock-alerts': { rpc: 'rpc_stock_levels', args: () => ({ p_search: null, p_warehouse_id: null, p_filter: 'all', p_page: 1, p_size: 200 }) },
 'warehouses': { rpc: 'rpc_warehouses_list', args: () => ({ p_search: null, p_page: 1, p_size: 200 }) },
 'beneficiaries': { rpc: 'rpc_beneficiaries_list', args: () => ({ p_search: null, p_page: 1, p_size: 200 }) },
