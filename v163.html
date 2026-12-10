@@ -7770,10 +7770,10 @@ function setNote(txt){var f=fb('القسم');if(!f)return;var old=f.querySelecto
 /* ===== ١) قائمة الأصول على الحي ===== */
 try{
  if(typeof LIVE!=='undefined'&&LIVE&&!LIVE.assets){
-  LIVE.assets={rpc:'rpc_assets_list',
+  LIVE.assets={rpc:'rpc_assets_list',pillCol:3,
    args:function(q,pg){return {p_search:q||null,p_page:pg||1,p_size:20}},
-   cols:[['المعرف',130],['اسم الأصل',180],['رمز الصنف',130],['الموقع',130],['الحالة',110],['مبلغ الشراء الإجمالي',160]],
-   map:function(r){return [E(pick(r,ASSET_FIELDS.code)||'—'),E(pick(r,ASSET_FIELDS.name)||'—'),E(pick(r,ASSET_FIELDS.item)||'—'),E(pick(r,ASSET_FIELDS.location)||'—'),E(pick(r,ASSET_FIELDS.status)||'—'),M(pick(r,ASSET_FIELDS.amount))]},
+   cols:[['المعرف',130],['اسم الأصل',200],['الموقع',140],['الحالة',120],['مبلغ الشراء الإجمالي',170]],
+   map:function(r){return [E(pick(r,ASSET_FIELDS.code)||'—'),E(pick(r,ASSET_FIELDS.name)||'—'),E(pick(r,ASSET_FIELDS.location)||'—'),E(pick(r,ASSET_FIELDS.status)||'—'),M(pick(r,ASSET_FIELDS.amount))]},
    stats:null};
  }
 }catch(e){console.warn('[ast] live',e)}
@@ -7781,6 +7781,7 @@ try{
 /* ===== ١ب) شرائح «الأصول» من الحالات الحقيقية ===== */
 var RAWA=[];
 try{
+ try{if(typeof LISTS!=='undefined'&&LISTS&&LISTS['assets'])LISTS['assets'].pillCol=3}catch(e){}
  if(typeof LIVE!=='undefined'&&LIVE&&LIVE.assets&&!LIVE.assets.__raw){
   var _am=LIVE.assets.map;
   LIVE.assets.map=function(r,i){if(i===0)RAWA.length=0;RAWA[i]=r;return _am.apply(this,arguments)};
