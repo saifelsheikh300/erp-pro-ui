@@ -966,9 +966,9 @@ const prjFields=(v={})=>[['',4,[['اسم المشروع',input('اسم المش�
 P2('project-new','مشروع جديد',()=>frm('مشروع جديد',prjFields(),{badge:false,note:'حدّد العميل والمواعيد وهدف التسليم. نظّم المراحل بمهام مجمّعة ثم أضف أعمالاً قابلة للإسناد. يناسب المشاريع الخدمية والإنشائية والداخلية.',mid:stepper(0)}),{up:'projects',crumb:crumbs(PJ,['المشاريع','projects'],'مشروع'),
 after:()=>{$('[data-pname]').addEventListener('input',e=>{$('#pstep').outerHTML=stepper(e.target.value.trim()?1:0)})}});
 const kpi=(ic,c,v,l)=>`<div class="card stat"><span class="chip ${c}">${icon(ic,13)}</span><b>${v}</b><span class="l">${l}</span></div>`;
-P2('project-detail','مشروع',()=>`<div data-form>${formHead('مشروع تجريبي 2 - تطوير مستودع '+tgo('مفتوح','blue'),btn('طباعة ملخص المشروع','file-text','','data-act="export"')+btn('إنشاء مقايسة للعميل','refresh-cw','','data-act="unseen"')+btn('تحديث','refresh-cw','','data-act="refresh"')+btn('حفظ','save','p','data-act="save"'))}
-<div class="stats" style="padding:0;margin-bottom:14px">${kpi('shopping-cart','violet','—','أوامر البيع')}${kpi('file-text','green','—','إجمالي الفواتير')}${kpi('box','orange','—','المشتريات')}${kpi('clock','violet','—','سجلات الوقت (0 ساعات)')}</div><div class="card sec"><div class="top"><h4>المعلومات الأساسية</h4></div><div class="cols" style="--n:4">${prjFields({n:'مشروع تجريبي 2 - تطوير مستودع',s:'2026-11-15',e:'2027-01-31'})[0][2].map(([l,c,r])=>field(l,c,r)).join('')}</div></div></div>`,
-{up:'projects',crumb:crumbs(['PROJ-0002'],PJ,'مشروع تجريبي 2 - تطوير مستودع')});
+P2('project-detail','مشروع',()=>`<div data-form>${formHead(((window.__prj&&window.__prj.name)||'—')+(window.__prj&&window.__prj.status?' '+tgo(window.__prj.status,'blue'):''),btn('طباعة ملخص المشروع','file-text','','data-act="export"')+btn('إنشاء مقايسة للعميل','refresh-cw','','data-act="unseen"')+btn('تحديث','refresh-cw','','data-act="refresh"')+btn('حفظ','save','p','data-act="save"'))}
+<div class="stats" style="padding:0;margin-bottom:14px">${kpi('shopping-cart','violet','—','أوامر البيع')}${kpi('file-text','green','—','إجمالي الفواتير')}${kpi('box','orange','—','المشتريات')}${kpi('clock','violet','—','سجلات الوقت (0 ساعات)')}</div><div class="card sec"><div class="top"><h4>المعلومات الأساسية</h4></div><div class="cols" style="--n:4">${prjFields({n:(window.__prj&&window.__prj.name)||'',s:(window.__prj&&window.__prj.startDate)||'',e:(window.__prj&&window.__prj.endDate)||''})[0][2].map(([l,c,r])=>field(l,c,r)).join('')}</div></div></div>`,
+{up:'projects',crumb:crumbs(['—'],PJ,'—')});
 P2('task-new','مهمة جديدة',()=>frm('مهمة جديدة',[
 ['نقطة التسليم',1,[['',sel('اختر...',['*تنفيذ'])]]],
 ['المعلومات الأساسية',3,[['الموضوع',input('','','data-tsub'),1],['المشروع',sel('اختر...',prj.map(p=>p[1]+' — '+p[0])),1],['نوع المهمة',sel('اختر...',['محطة رئيسية','مهمة مجمعة (مرحلة أو حزمة عمل)','مهمة قالب'])],['الحالة',sel('اختر...',['*مفتوح'])]],`<div class="pills"><button data-kind>محطة رئيسية</button><button data-kind>مهمة مجمعة (مرحلة أو حزمة عمل)</button><button data-kind>مهمة قالب</button></div>`]],
@@ -6836,5 +6836,53 @@ if(typeof _o==='function'&&!_o.__dnwired){
   try{_o.__dnwired=1}catch(e){}
 }
 if(typeof ROUTE!=='undefined'&&ROUTE==='delivery-notes/view')setTimeout(dnLoad,400);
+})();</script>
+<script>(function(){
+function selByLabel(label,val){
+  try{
+    var fs=document.querySelectorAll('#screen .field2');
+    for(var i=0;i<fs.length;i++){
+      var f=fs[i];var lb=f.querySelector('label');
+      var t=((lb?lb.textContent:f.textContent)||'').trim();
+      if(t.indexOf(label)===0){
+        var s=f.querySelector('select');
+        if(s&&val!=null&&val!==''){var o=document.createElement('option');o.value=String(val);o.textContent=String(val);s.appendChild(o);s.value=String(val);}
+        var inp=f.querySelector('input,textarea');
+        if(inp&&val!=null){inp.value=String(val)}
+        return;
+      }
+    }
+  }catch(e){}
+}
+function fillProject(){
+  var p=window.__prj||{};
+  selByLabel('العميل',p.customerName||null);
+  selByLabel('الحالة',p.status||null);
+  try{
+    var cards=document.querySelectorAll('#screen .stat');
+    for(var i=0;i<cards.length;i++){
+      var l=((cards[i].querySelector('.l')||{}).textContent||'');
+      var b=cards[i].querySelector('b');
+      if(!b)continue;
+      if(l.indexOf('سجلات الوقت')>=0){b.textContent=(p.hoursTotal==null?'—':String(p.hoursTotal));if(p.hoursTotal!=null)l=l.replace(/\([^)]*\)/,'('+p.hoursTotal+' ساعة)'),(cards[i].querySelector('.l')||{}).textContent=l;}
+    }
+  }catch(e){}
+}
+async function prjLoad(){
+  if(typeof ROUTE==='undefined'||ROUTE!=='project-detail')return;
+  var id=window.__docId||'';
+  if(!id){window.__prj={};return}
+  if(window.__prjFor===id){fillProject();return}
+  window.__prjFor=id;
+  try{var d=await SB.rpc('rpc_project_get',{p_project_id:id});window.__prj=d||{}}catch(e){window.__prj={}}
+  try{openRoute('project-detail')}catch(e){}
+  setTimeout(fillProject,120);
+}
+var _o=window.openRoute;
+if(typeof _o==='function'&&!_o.__prjwired){
+  window.openRoute=function(r){var ret=_o.apply(this,arguments);if(r==='project-detail'){setTimeout(prjLoad,80);setTimeout(prjLoad,1400)}return ret};
+  try{_o.__prjwired=1}catch(e){}
+}
+if(typeof ROUTE!=='undefined'&&ROUTE==='project-detail')setTimeout(prjLoad,400);
 })();</script>
 </body></html>
