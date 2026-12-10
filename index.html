@@ -284,10 +284,6 @@ const hit=map.find(([needle])=>k.includes(needle));
 return FAKE[hit?hit[1]:'generic'];
 };
 const field=(label,ctl,req)=>{
-if(/<select/.test(ctl)&&(ctl.match(/<option/g)||[]).length<2){
-const opts=fakeFor(label);
-ctl=ctl.replace(/<\/select>(?![\s\S]*<\/select>)/,opts.map(o=>'<option>'+o+'</option>').join('')+'</select>');
-}
 return `<div class="field2" ${req?'data-req':''}><label>${label}${req?' *':''}</label>${ctl}<span class="err">هذا الحقل مطلوب</span></div>`;
 };
 const input=(ph='',val='',extra='')=>`<input class="ctl" placeholder="${ph}" value="${val}" ${extra}>`;
@@ -1421,14 +1417,14 @@ cols: [['الصنف', 200], ['المستودع', 200], ['الرصيد', 100], ['
 }, D.alerts);
 B.P2('inv-config', 'إعدادات المخزون', () => B.frm('إعدادات المخزون', [
 ['', 2, [
-['طريقة التقييم', B.sel('اختر...', ['*المتوسط المرجح', 'الوارد أولاً صادر أولاً']), 1],
+['طريقة التقييم', B.sel('اختر...', ['*الوارد أولاً صادر أولاً', 'المتوسط المرجح']), 1],
 ['السماح بالرصيد السالب', B.sel('اختر...', ['*لا', 'نعم']), 1],
 ['مستودع الصرف الافتراضي', B.sel('اختر...', ['*تجريبي — المخزن الرئيسي', 'تجريبي — مخزن الفروع']), 1],
 ['مستودع الاستلام الافتراضي', B.sel('اختر...', ['*تجريبي — المخزن الرئيسي', 'تجريبي — مخزن الفروع']), 1],
 ['الحد الأدنى للتنبيه', '<input class="ctl" type="number" value="50">', 1],
 ['مدة صلاحية التشغيلة (يوم)', '<input class="ctl" type="number" value="180">', 1]
 ]]
-], { note: 'إعدادات وهمية للعرض — لا تُحفظ في أي داتابيز.', crumb: cr('إعدادات المخزون') }), { sec: 'المخزون' });
+], { note: 'طريقة التقييم والحد الأدنى للتنبيه بيتحفظوا في إعدادات الشركة. مستودعات الصرف والاستلام ومدة صلاحية التشغيلة لسه مش مفعّلة.', crumb: cr('إعدادات المخزون') }), { sec: 'المخزون' });
 const f = (l, c, r) => field(l, c, r);
 const inp = (id, ph, val) => `<input class="ctl" id="${id}" placeholder="${ph}" value="${val || ''}">`;
 B.P2('item-new', 'صنف جديد', () => B.frm('صنف جديد', [
@@ -6443,6 +6439,138 @@ if(typeof _ol==='function'&&!_ol.__liv){var w3=function(r){var ret=_ol.apply(thi
       };
     }
   }catch(e){}
+})();
+</script>
+
+<script>
+/* ---- settings engine: real load + real save + read-back verify ---- */
+(function(){
+  var SPEC={
+    'inv-config':[
+      {label:'طريقة التقييم', key:'inventoryValuationMethod', kind:'sel',
+       opts:[['FIFO','الوارد أولاً صادر أولاً (FIFO)'],['AVG','المتوسط المرجح']]},
+      {label:'الحد الأدنى للتنبيه', key:'lowStockThresholdDefault', kind:'num'}
+    ]
+  };
+  var cache=null, wired={}, lastRoute=null;
+
+  function say(msg,isErr){
+    try{
+      if(isErr){ if(typeof banner==='function'){banner(msg,'err');return} }
+      if(typeof toast==='function'){toast(msg);return}
+      if(typeof banner==='function'){banner(msg,isErr?'err':'ok');return}
+    }catch(e){}
+  }
+  async function load(force){
+    if(cache&&!force)return cache;
+    var rows=await SB.table('settings','select=key,value&limit=500');
+    var m={};(rows||[]).forEach(function(r){if(r&&r.key!=null)m[r.key]=r.value});
+    cache=m;return m;
+  }
+  function norm(t){return String(t||'').replace(/\s*\*+\s*$/,'').trim()}
+  function fieldByLabel(lab){
+    var hit=null;
+    document.querySelectorAll('#screen .field2').forEach(function(f){
+      if(hit)return;
+      var l=f.querySelector('label');
+      if(l&&norm(l.textContent)===lab)hit=f;
+    });
+    return hit;
+  }
+  async function wire(){
+    var route=(typeof ROUTE!=='undefined')?ROUTE:'';
+    var spec=SPEC[route];if(!spec)return;
+    if(wired[route])return;
+    var st;try{st=await load()}catch(e){return}
+    var done=0;
+    spec.forEach(function(sp){
+      var f=fieldByLabel(sp.label);if(!f)return;
+      var ctl=f.querySelector('input,select,textarea');if(!ctl)return;
+      ctl.setAttribute('data-set-key',sp.key);
+      ctl.removeAttribute('data-inv-key');
+      if(sp.kind==='sel'){
+        var cur=st[sp.key]==null?'':String(st[sp.key]);
+        ctl.innerHTML=sp.opts.map(function(o){
+          return '<option value="'+o[0]+'"'+(o[0]===cur?' selected':'')+'>'+o[1]+'</option>';
+        }).join('');
+        if(!ctl.value&&sp.opts.length)ctl.value=sp.opts[0][0];
+      }else{
+        var v=st[sp.key];
+        ctl.value=(v===undefined||v===null)?'':String(v);
+      }
+      ctl.setAttribute('data-orig',ctl.value==null?'':String(ctl.value));
+      done++;
+    });
+    if(done){
+      wired[route]=1;
+      document.querySelectorAll('#screen [data-act="save"]').forEach(function(b){
+        var c=b.cloneNode(true);
+        c.setAttribute('data-act','set-save');
+        b.parentNode.replaceChild(c,b);
+      });
+    }
+  }
+  var saving=false;
+  async function save(b){
+    if(saving)return;
+    saving=true;
+    setTimeout(function(){saving=false},900);
+    var pairs=[],seen={};
+    document.querySelectorAll('#screen [data-set-key]').forEach(function(c){
+      var k=c.getAttribute('data-set-key');var v=(c.value==null?'':String(c.value)).trim();
+      if(v==='')return;
+      if(v===c.getAttribute('data-orig'))return;
+      if(seen[k])return;
+      seen[k]=1;
+      pairs.push({key:k,value:v,el:c});
+    });
+    if(!pairs.length){say('مفيش أي قيمة متغيّرة تحفظها');return}
+    b.disabled=true;
+    var okKeys=[],failMsg=null;
+    try{
+      for(var i=0;i<pairs.length;i++){
+        await SB.rpc('rpc_set_setting',{p_key:pairs[i].key,p_value:String(pairs[i].value)});
+      }
+      var after=await load(true);
+      var bad=pairs.filter(function(x){return String(after[x.key])!==String(x.value)});
+      if(bad.length)failMsg='الحفظ لم يتأكد من الداتابيز: '+bad.map(function(x){return x.key}).join('، ');
+      else{
+        pairs.forEach(function(x){x.el.setAttribute('data-orig',String(x.value))});
+        okKeys=pairs.map(function(x){return x.key});
+      }
+    }catch(e){
+      failMsg='الحفظ فشل: '+((e&&e.message)?e.message:e);
+    }finally{
+      b.disabled=false;
+    }
+    if(failMsg)say(failMsg,true);
+    else say('اتحفظ واتأكد بالقراءة: '+okKeys.join('، '));
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target&&e.target.closest?e.target.closest('[data-act="set-save"]'):null;
+    if(!b||!b.closest('#screen'))return;
+    var route=(typeof ROUTE!=='undefined')?ROUTE:'';
+    if(!SPEC[route])return;
+    e.preventDefault();e.stopPropagation();
+    save(b);
+  },true);
+
+  var t=null;
+  function tick(){
+    var route=(typeof ROUTE!=='undefined')?ROUTE:'';
+    if(route!==lastRoute){lastRoute=route;wired={}}
+    wire();
+    /* dead nav fix: «العملاء» sub-item must open the customers screen */
+    document.querySelectorAll('#nav .sub button[data-todo]').forEach(function(x){
+      if(norm(x.textContent)==='العملاء'){
+        x.removeAttribute('data-todo');
+        x.onclick=function(ev){ev.preventDefault();ev.stopPropagation();try{openRoute('customers')}catch(e){}};
+      }
+    });
+    t=setTimeout(tick,700);
+  }
+  setTimeout(tick,900);
+  window.__settingsEngine={load:load,spec:SPEC};
 })();
 </script>
 </body></html>
