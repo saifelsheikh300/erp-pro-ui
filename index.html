@@ -5524,4 +5524,150 @@ if(document.getElementById('acctMenu')){closeMenu();return}
 openMenu();},true)}
 document.addEventListener('click',function(ev){var m=document.getElementById('acctMenu');if(m&&!m.contains(ev.target)&&ev.target!==ACC)closeMenu()},true);
 document.addEventListener('keydown',function(ev){if(ev.key==='Escape')closeMenu()},true);
+})();</script><script>(function(){
+function fmtN(v){if(v===null||v===undefined||v==='')return null;var n=Number(v);if(!isFinite(n))return null;return n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function setKpi(label,val){
+var cards=[].slice.call(document.querySelectorAll('#home .kpi'));
+for(var i=0;i<cards.length;i++){
+var sp=cards[i].querySelector('span');
+if(!sp||sp.textContent.trim()!==label)continue;
+var b=cards[i].querySelector('b');
+if(!b)return;
+var f=fmtN(val);
+if(f===null){b.innerHTML='<bdi dir="ltr">\u2014</bdi>';b.title='الدالة مش بترجع الرقم ده';}
+else{b.innerHTML='<bdi dir="ltr">'+f+'</bdi> \u062c.\u0645';b.removeAttribute('title')}
+return}}
+function setFin(label,val){
+var cards=[].slice.call(document.querySelectorAll('#home .fin'));
+for(var i=0;i<cards.length;i++){
+var sp=cards[i].querySelector('.top span');
+if(!sp||sp.textContent.trim()!==label)continue;
+var v=cards[i].querySelector('.val');if(!v)return;
+var f=fmtN(val);
+if(f===null){v.innerHTML='<bdi dir="ltr">\u2014</bdi>';v.title='الدالة مش بترجع الرقم ده';}
+else{v.innerHTML='<bdi dir="ltr">'+f+'</bdi> \u062c.\u0645';v.removeAttribute('title')}
+return}}
+function numEl(card){
+var tag=card.querySelector('[data-opnum]');if(tag)return tag;
+var best=null;
+[].slice.call(card.querySelectorAll('*')).forEach(function(e){
+if(e.children.length)return;
+var t=(e.textContent||'').trim();
+if(/^[0-9\u0660-\u0669][0-9\u0660-\u0669,\.]*$/.test(t))best=e;});
+return best}
+function setOp(label,val){
+var cards=[].slice.call(document.querySelectorAll('#home .op'));
+for(var i=0;i<cards.length;i++){
+var t=(cards[i].textContent||'').replace(/\s+/g,' ').trim();
+if(t.indexOf(label)!==0)continue;
+var el=numEl(cards[i]);if(!el)return;
+var f=(val===null||val===undefined||val==='')?null:(isFinite(Number(val))?Number(val).toLocaleString('en-US',{maximumFractionDigits:0}):null);
+if(f===null){el.textContent='\u2014';el.title='الدالة مش بترجع العدد ده';}
+else{el.textContent=f;el.removeAttribute('title')}
+return}}
+function zeroOp(){
+[].slice.call(document.querySelectorAll('#home .op')).forEach(function(c){
+[].slice.call(c.querySelectorAll('*')).forEach(function(e){
+if(!e.children.length&&/^[0-9\u0660-\u0669][0-9\u0660-\u0669,\\.]*$/.test((e.textContent||'').trim())){e.textContent='\u2014';e.title='الدالة مش بترجع العدد ده';e.setAttribute('data-opnum','1')}});});}
+function clearHomeLists(){
+[].slice.call(document.querySelectorAll('#home .list')).forEach(function(l){
+if(l.getAttribute('data-aging')==='1')return;
+if(l.querySelector('.home-note'))return;
+l.innerHTML='';
+var d=document.createElement('div');d.className='home-note';
+d.style.cssText='padding:14px 4px;font-size:12px;opacity:.7';
+d.textContent='مفيش مصدر للأرقام دي في رد الدالة — مش هعرض أرقام من عندي';
+l.appendChild(d);});}
+function homeBanner(msg,kind){
+var h=document.getElementById('home');if(!h)return;
+var b=document.getElementById('homeBanner');
+if(!b){b=document.createElement('div');b.id='homeBanner';b.style.cssText='margin:10px 0;padding:10px 12px;border-radius:8px;font-size:12.5px;font-weight:600';var host=h.querySelector('.hello');if(host&&host.parentNode===h)h.insertBefore(b,host.nextSibling);else h.insertBefore(b,h.firstChild)}
+if(!msg){b.remove();return}
+b.textContent=msg;
+b.style.background=kind==='err'?'rgba(220,38,38,.08)':'rgba(22,163,74,.08)';
+b.style.borderInlineStart='3px solid '+(kind==='err'?'#dc2626':'#16a34a');
+b.style.color=kind==='err'?'#b42318':'#166534';
+}
+async function loadHome(){
+if(typeof ROUTE!=='undefined'&&ROUTE&&ROUTE!=='home')return;
+try{
+var d=await SB.rpc('rpc_get_dashboard_data',{});
+if(typeof ROUTE!=='undefined'&&ROUTE&&ROUTE!=='home')return;
+if(!d||typeof d!=='object')throw new Error('الرد مش كائن');
+var sales=d.sales||{},profit=d.profit||{},exp=d.expenses||{};
+setFin('إجمالي المبيعات',sales.total);
+setFin('تكلفة البضاعة المباعة',exp.cogs);
+setFin('مجمل الربح',profit.grossProfit);
+setFin('المصروفات التشغيلية',exp.total);
+var under=document.querySelector('#home .fin .under');
+if(under&&profit.gpMargin!==null&&profit.gpMargin!==undefined){var g=Number(profit.gpMargin);if(isFinite(g))under.textContent=(Math.round(g*10)/10)+'% هامش مجمل الربح'}
+setKpi('الإيرادات',sales.total);
+setKpi('المصروفات',exp.total);
+setKpi('صافي الدخل',profit.netProfit);
+setKpi('المستحقات القائمة',d.receivables);
+setKpi('الذمم الدائنة',d.payables);
+setKpi('طلبات مفتوحة',null);setKpi('فواتير متأخرة',null);setKpi('مشتريات متأخرة',null);
+zeroOp();clearHomeLists();
+var ex=await Promise.all([
+SB.rpc('rpc_customers_list',{p_search:null,p_page:1,p_size:1}).catch(function(){return null}),
+SB.rpc('rpc_suppliers_list',{p_search:null,p_page:1,p_size:1}).catch(function(){return null}),
+SB.rpc('rpc_items_list',{p_search:null,p_category_code:null,p_warehouse_id:null,p_status:'active',p_low_stock:false,p_sort:'code',p_dir:'asc',p_page:1,p_size:1,p_supplier_id:null,p_code:null,p_after_code:null}).catch(function(){return null}),
+SB.rpc('rpc_material_requests_list',{p_search:null,p_status:'\u0645\u0633\u0648\u062f\u0629',p_from:null,p_to:null,p_page:1,p_size:1}).catch(function(){return null})
+]);
+function cnt(o){if(!o||typeof o!=='object')return null;if(o.totals&&o.totals.count!=null)return o.totals.count;if(o.total!=null)return o.total;return null}
+if(typeof ROUTE!=='undefined'&&ROUTE&&ROUTE!=='home')return;
+setOp('\u0627\u0644\u0639\u0645\u0644\u0627\u0621',cnt(ex[0]));
+setOp('\u0627\u0644\u0645\u0648\u0631\u062f\u0648\u0646',cnt(ex[1]));
+setOp('\u0627\u0644\u0623\u0635\u0646\u0627\u0641 \u0627\u0644\u0646\u0634\u0637\u0629',cnt(ex[2]));
+setOp('\u0637\u0644\u0628\u0627\u062a \u0627\u0644\u0645\u0648\u0627\u062f',cnt(ex[3]));
+homeBanner('أرقام لوحة التحكم من rpc_get_dashboard_data على الحي. اللي مكتوب جنبه «—» الدالة مش بترجعه.','ok');
+}catch(e){
+var m=(e&&e.message)?String(e.message).slice(0,140):'خطأ غير معروف';
+homeBanner('مش قادر أجيب أرقام لوحة التحكم: '+m,'err');
+['إجمالي المبيعات','تكلفة البضاعة المباعة','مجمل الربح','المصروفات التشغيلية'].forEach(function(l){setFin(l,null)});
+['الإيرادات','المصروفات','صافي الدخل','المستحقات القائمة','الذمم الدائنة','طلبات مفتوحة','فواتير متأخرة','مشتريات متأخرة'].forEach(function(l){setKpi(l,null)});
+zeroOp();clearHomeLists();
+}}
+function homeVisible(){var h=document.getElementById('home');if(!h)return false;if(h.hidden)return false;return !!h.offsetParent||h.getClientRects().length>0}
+function maybeHome(){try{if(typeof ROUTE!=='undefined'&&ROUTE&&ROUTE!=='home')return;if(!homeVisible())return;loadHome()}catch(e){}}
+var _o=window.openRoute;
+if(typeof _o==='function'&&!_o.__homewired){
+var w=function(r){var ret=_o.apply(this,arguments);[250,800,1800].forEach(function(t){setTimeout(maybeHome,t)});return ret};
+w.__homewired=1;window.openRoute=w;}
+[200,700,1500,3000].forEach(function(t){setTimeout(maybeHome,t)});
+window.__loadHome=loadHome;
+})();</script><script>(function(){
+function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function fmt(v){var n=Number(v);if(!isFinite(n))return null;return n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function bucket(a){if(!a||typeof a!=='object')return 'مفيش تفاصيل أعمار';var o=Number(a.over_90)||0,d=Number(a.d61_90)||0,t=Number(a.d31_60)||0,s=Number(a.d0_30)||0;
+if(o>0)return 'أكثر من ٩٠ يوم';if(d>0)return '٦١–٩٠ يوم';if(t>0)return '٣١–٦٠ يوم';if(s>0)return '٠–٣٠ يوم';return 'مفيش تأخير'}
+function homeUp(){var h=document.getElementById('home');if(!h||h.hidden)return false;return !!h.offsetParent||h.getClientRects().length>0}
+async function loadAging(){
+if(typeof ROUTE!=='undefined'&&ROUTE&&ROUTE!=='home')return;
+if(!homeUp())return;
+var lists=document.querySelectorAll('#home .list');var L=lists[0];if(!L)return;
+if(L.getAttribute('data-aging')==='1')return;
+try{
+var cl=await SB.rpc('rpc_customers_list',{p_search:null,p_page:1,p_size:50});
+var rows=((cl&&cl.rows)||[]).filter(function(r){return Number(r.balance)>0});
+rows.sort(function(a,b){return Number(b.balance)-Number(a.balance)});
+rows=rows.slice(0,5);
+if(typeof ROUTE!=='undefined'&&ROUTE&&ROUTE!=='home')return;
+if(!rows.length){L.setAttribute('data-aging','1');L.innerHTML='<div style="padding:14px 4px;font-size:12px;opacity:.7">مفيش عملاء عليهم رصيد مستحق على الحي دلوقتي</div>';return}
+var out=[];
+for(var i=0;i<rows.length;i++){
+var r=rows[i],sub='رصيد مستحق';
+try{var ag=await SB.rpc('rpc_customer_aging',{p_customer_phone:r.phone||null,p_customer_name:r.name||null});if(ag&&typeof ag==='object')sub=bucket(ag.aging)}catch(e){sub='أعمار الديون مش متاحة'}
+out.push('<div class="row"><div>'+esc(r.name||'—')+'<small>'+esc(sub)+'</small></div><b><bdi dir="ltr">'+(fmt(r.balance)||'—')+'</bdi> ج.م</b></div>');
+}
+L.setAttribute('data-aging','1');L.innerHTML=out.join('');
+}catch(e){
+L.innerHTML='<div style="padding:14px 4px;font-size:12px;opacity:.7">مش قادر أجيب أعمار الديون: '+esc(String((e&&e.message)||e).slice(0,90))+'</div>';
+}}
+var _o=window.openRoute;
+if(typeof _o==='function'&&!_o.__agingwired){
+var w=function(){var ret=_o.apply(this,arguments);try{var L=document.querySelector('#home .list');if(L)L.removeAttribute('data-aging')}catch(e){}[400,1200,2600].forEach(function(t){setTimeout(loadAging,t)});return ret};
+w.__agingwired=1;window.openRoute=w;}
+[400,1200,2600,4000].forEach(function(t){setTimeout(loadAging,t)});
+window.__loadAging=loadAging;
 })();</script></body></html>
