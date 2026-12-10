@@ -2774,7 +2774,7 @@ if (!v) return '';
 const d = new Date(v);
 if (isNaN(d.getTime())) return String(v);
 return d.getDate() + ' ' + AR_MON[d.getMonth()] + ' ' + d.getFullYear();
-};
+};window.fmtDate=fmtDate;
 const MONEYEGP = v => isNum(v) ? MONEY(v) + ' ج.م' : '—';
 var TOTMAP={'projects':{'إجمالي المشاريع':'projects'},'bom':{'قائمة المواد':'boms'},'material-requests':{'إجمالي الطلبات':'count'},'pos-closing':{'إجمالي الجلسات':'closings','إجمالي الإيرادات':'__none__'}};
 const RULES = [
@@ -6768,7 +6768,7 @@ var inv=(res&&res.invoice)||{};
 try{window.__ivInv=inv}catch(e){}
 fillIvField('العميل',inv.customer_name);fillIvField('تاريخ القيد',inv.invoice_date?fmtDate(inv.invoice_date):null);
 fillIvField('تاريخ الاستحقاق',inv.due_date?fmtDate(inv.due_date):null);fillIvField('العملة',inv.currency_code);fillIvField('المستودع',null);
-var t=document.getElementById('ivTitle');
+var t=document.getElementById('ivTitle');try{var _h=t&&t.parentElement;if(_h){var _pb=_h.querySelector('.badge2.pos');if(_pb)_pb.style.display='none';var _tg=_h.querySelector('.tgo');var _stv=pick(inv,['status']);if(_tg)_tg.textContent=(_stv==null?'—':String(_stv))}}catch(e){}
 var no=pick(inv,['invoice_number']);
 if(t&&no)t.textContent=String(no);
 var items=itemsOf(res);
@@ -6846,7 +6846,7 @@ function selByLabel(label,val){
       var t=((lb?lb.textContent:f.textContent)||'').trim();
       if(t.indexOf(label)===0){
         var s=f.querySelector('select');
-        if(s&&val!=null&&val!==''){var o=document.createElement('option');o.value=String(val);o.textContent=String(val);s.appendChild(o);s.value=String(val);}
+        if(s&&val!=null&&val!==''){var _ex=[].slice.call(s.options).filter(function(x){return x.value===String(val)||x.textContent.trim()===String(val)})[0];if(_ex){s.value=_ex.value}else{var o=document.createElement('option');o.value=String(val);o.textContent=String(val);s.appendChild(o);s.value=String(val);}}
         var inp=f.querySelector('input,textarea');
         if(inp&&val!=null){inp.value=String(val)}
         return;
