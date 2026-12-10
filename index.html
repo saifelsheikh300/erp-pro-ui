@@ -222,7 +222,7 @@ new ResizeObserver(([r])=>{const w=Math.round(r.contentRect.width);if(w===lastW)
 show(current);
 document.fonts.ready.then(draw);
 </script><script>
-const egp=v=>`<bdi dir="ltr">${v.toLocaleString('en-US',{minimumFractionDigits:2})}</bdi> ج.م`;
+const egp=v=>`<bdi dir="ltr">${v.toLocaleString('en-US',{minimumFractionDigits:2})}</bdi>`+'\u00A0'+'<span dir="rtl" style="unicode-bidi:isolate">ج.م</span>';
 const tg=(t,c='')=>`<span class="tag2 ${c}">${t}</span>`;
 const STATUS={'غير مسدد':'orange','متأخر السداد':'red','مرتجع':'red','فاتورة مرتجعة':'orange','مدفوعة':'green','مكتمل':'green','مطلوبة':'blue','مفوتر جزئياً':'','مسودة':'orange','مفعّل':'green','معتمد':'green'};
 const st=s=>tg(s,STATUS[s]);
@@ -406,7 +406,7 @@ stats:null},
 invoices:{rpc:'rpc_invoices_list',args:function(q){return {p_search:q||null,p_page:1,p_size:200}},
 cols:[['رقم الفاتورة',170],['العميل',160],['الحالة',110],['القناة',100],['التاريخ',120],['الاستحقاق',120],['المبلغ',120],['المتبقي',120]],
 map:function(r){return [r.invoice_number||'—',r.customer_name||'—',r.status||'—',r.channel||'—',DT(r.invoice_date),DT(r.due_date),MNY(r.total),MNY(r.remaining)]},
-stats:null}}
+stats:function(t){return {'إجمالي الإيرادات':MNY(t.total),'المحصل':MNY(t.paid),'المرتجع':MNY(t.credits_total),'المتبقي':MNY(t.remaining)}}}}
 function NUM(v){return (v==null||v==='')?'—':(typeof v==='number'?v.toLocaleString('en-US'):String(v))}
 function MNY(v){return (v==null)?'—':(typeof egp==='function'?egp(Number(v)):NUM(v))}
 function DT(v){if(!v)return '—';try{var d=new Date(v);if(isNaN(d.getTime()))return '—';return '<bdi dir="ltr">'+d.toLocaleDateString('en-GB')+'</bdi>'}catch(e){return '—'}}
@@ -427,6 +427,10 @@ if(cfg.stats){var vals=cfg.stats((res&&res.totals)||{})||{};
   var b=card.querySelector('b');if(!b)return;
   var lbl=((card.querySelector('.l')||{}).textContent||card.innerText||'').replace(/\s+/g,' ');
   for(var k in vals){if(vals.hasOwnProperty(k)&&lbl.indexOf(k)>=0&&vals[k]!=null){b.textContent=vals[k];b.setAttribute('data-live','1');break}}
+});
+[].slice.call(document.querySelectorAll('#screen .stat')).forEach(function(card){
+  var b=card.querySelector('b');if(!b)return;
+  if(b.getAttribute('data-live')!=='1')b.textContent='—';
 })}
 table();
 }).catch(function(){_ls[key]=0;try{var h=document.querySelector('#screen .ptitle .count');if(h)h.textContent='—'}catch(x){}});
@@ -6003,6 +6007,7 @@ window.__dashLoad=function(kind){
     if(!d)return;
     __bindMetrics();
     window.__lastDash=d;
+    __watchPane();
     __applyDash(d);
     [400,1200,2400].forEach(function(ms){setTimeout(function(){__applyDash(window.__lastDash)},ms)});
   }).catch(function(e){
@@ -6026,6 +6031,27 @@ if(typeof _od==='function'&&!_od.__dsh){
   w4.__dsh=1;window.openRoute=w4;
 }
 window.__dashBlank=function(){__bindMetrics();__blankUnbound()};
+var __mo=null;
+function __watchPane(){
+  try{
+    if(__mo)__mo.disconnect();
+    var pane=document.getElementById('pane');if(!pane)return;
+    var t=null;
+    __mo=new MutationObserver(function(){
+      if(!window.__lastDash)return;
+      clearTimeout(t);
+      t=setTimeout(function(){__applyDash(window.__lastDash)},120);
+    });
+    __mo.observe(pane,{childList:true});
+  }catch(e){}
+}
+document.addEventListener('click',function(e){
+  var tb=e.target.closest?e.target.closest('.tab'):null;
+  if(!tb)return;
+  setTimeout(__watchPane,60);
+  setTimeout(function(){__applyDash(window.__lastDash)},320);
+  setTimeout(function(){__applyDash(window.__lastDash)},1200);
+},true);
 var _ol=window.openRoute;
 if(typeof _ol==='function'&&!_ol.__liv){var w3=function(r){var ret=_ol.apply(this,arguments);if(window.__liveList){setTimeout(function(){window.__liveList(r)},80)}return ret};w3.__liv=1;window.openRoute=w3;}
 })();</script></body></html>
