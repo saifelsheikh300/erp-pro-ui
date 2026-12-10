@@ -6446,33 +6446,35 @@ if(typeof _ol==='function'&&!_ol.__liv){var w3=function(r){var ret=_ol.apply(thi
 /* ---- settings engine: real load + real save + read-back verify ---- */
 (function(){
   var POS_FIELDS=[
-    {label:'عملة نقطة البيع', key:'pos_currency', kind:'txt'},
-    {label:'المستودع الافتراضي لنقطة البيع', key:'pos_default_warehouse_id', kind:'wh'},
-    {label:'السماح بالبيع الآجل', key:'pos_allow_credit_sales', kind:'bool'},
-    {label:'طباعة الإيصال', key:'pos_print_receipt', kind:'bool'},
-    {label:'تقريب النقدية', key:'pos_cash_rounding', kind:'num'},
-    {label:'بادئة رقم الفاتورة', key:'pos_invoice_prefix', kind:'txt'}
+    {label:'عملة نقطة البيع', key:'pos_currency', kind:'txt', hint:'العملة اللي بتتحسب بيها مبيعات نقطة البيع.'},
+    {label:'المستودع الافتراضي لنقطة البيع', key:'pos_default_warehouse_id', kind:'wh', hint:'المخزن اللي منه بتتصرف مبيعات نقطة البيع.'},
+    {label:'السماح بالبيع الآجل', key:'pos_allow_credit_sales', kind:'bool', hint:'لو «نعم» تقدر تبيع بالآجل من شاشة البيع.'},
+    {label:'طباعة الإيصال', key:'pos_print_receipt', kind:'bool', hint:'لو «نعم» الإيصال بيتطبع بعد كل عملية بيع.'},
+    {label:'تقريب النقدية', key:'pos_cash_rounding', kind:'num', hint:'أقرب فئة بيتم تقريب الإجمالي النقدي عليها (مثال 0.25).'},
+    {label:'بادئة رقم الفاتورة', key:'pos_invoice_prefix', kind:'txt', hint:'أول جزء من رقم فاتورة نقطة البيع.'}
   ];
   var FIN_FIELDS=[
-    {label:'ضريبة القيمة المضافة مفعّلة', key:'vatEnabled', kind:'bool'},
-    {label:'نسبة ضريبة القيمة المضافة', key:'vatDefaultRate', kind:'num'},
-    {label:'طريقة حساب الضريبة', key:'vatMode', kind:'sel', opts:[['exclusive','غير شاملة (تتضاف على السعر)'],['inclusive','شاملة (داخل السعر)']]},
-    {label:'الضريبة العامة مفعّلة', key:'taxEnabled', kind:'bool'},
-    {label:'نسبة الضريبة العامة', key:'taxRate', kind:'num'},
-    {label:'رسم إداري على الفواتير', key:'adminFeeEnabled', kind:'bool'}
+    {label:'ضريبة القيمة المضافة مفعّلة', key:'vatEnabled', kind:'bool', hint:'بتتحكم في حساب ضريبة القيمة المضافة على الفواتير ومرتجعات الموردين.'},
+    {label:'نسبة ضريبة القيمة المضافة', key:'vatDefaultRate', kind:'num', hint:'النسبة الافتراضية اللي بتتطبق على سطور الفاتورة.'},
+    {label:'طريقة حساب الضريبة', key:'vatMode', kind:'sel', opts:[['exclusive','غير شاملة (تتضاف على السعر)'],['inclusive','شاملة (داخل السعر)']], hint:'هل الضريبة بتتضاف على السعر ولا داخل فيه.'},
+    {label:'الضريبة العامة مفعّلة', key:'taxEnabled', kind:'bool', hint:'بتتحكم في الضريبة على الفواتير وقائمة الدخل والإشعارات.'},
+    {label:'نسبة الضريبة العامة', key:'taxRate', kind:'num', hint:'النسبة اللي بتتطبق على الفواتير لما الضريبة العامة مفعّلة.'},
+    {label:'رسم إداري على الفواتير', key:'adminFeeEnabled', kind:'bool', hint:'بيشغّل الرسم الإداري الشهري على الفواتير.'}
   ];
   var SALES_FIELDS=[
-    {label:'مدة السماح بالسداد (أيام)', key:'terms_days', kind:'num'},
-    {label:'صلاحية عرض السعر (أيام)', key:'quotationValidityDays', kind:'num'}
+    {label:'مدة السماح بالسداد (أيام)', key:'terms_days', kind:'num', hint:'بتحدد تاريخ استحقاق الفواتير الجديدة وتقارير الأعمار.'},
+    {label:'صلاحية عرض السعر (أيام)', key:'quotationValidityDays', kind:'num', hint:'بتحدد آخر يوم يقبل فيه عرض السعر قبل ما ينتهي.'}
   ];
   var SPEC={
     'configuration':SALES_FIELDS,
     'fin-settings':FIN_FIELDS,
     'pos-config':POS_FIELDS,
     'inv-config':[
-      {label:'طريقة التقييم', key:'inventoryValuationMethod', kind:'sel',
-       opts:[['FIFO','الوارد أولاً صادر أولاً (FIFO)'],['AVG','المتوسط المرجح']]},
-      {label:'الحد الأدنى للتنبيه', key:'lowStockThresholdDefault', kind:'num'}
+      {label:'طريقة التقييم', key:'inventoryValuationMethod', kind:'ro',
+       opts:[['FIFO','الوارد أولاً صادر أولاً (FIFO)'],['AVG','المتوسط المرجح']],
+       hint:'للعرض فقط — التقييم بيتم بطريقة الوارد أولاً صادر أولاً، ومفيش مفتاح بيغيّرها.'},
+      {label:'الحد الأدنى للتنبيه', key:'lowStockThresholdDefault', kind:'num',
+       hint:'حد التنبيه الافتراضي اللي بيتطبق على الأصناف اللي ملهاش حد خاص.'}
     ]
   };
   var cache=null, wired={}, lastRoute=null;
@@ -6500,6 +6502,9 @@ if(typeof _ol==='function'&&!_ol.__liv){var w3=function(r){var ret=_ol.apply(thi
     });
     return hit;
   }
+  function hintHTML(sp){
+    return sp.hint?'<span class="mut setHint" style="display:block;font-size:11px;margin-top:5px;line-height:1.5">'+sp.hint+'</span>':'';
+  }
   function fieldHTML(sp){
     var ctl='';
     if(sp.kind==='bool'){
@@ -6511,7 +6516,7 @@ if(typeof _ol==='function'&&!_ol.__liv){var w3=function(r){var ret=_ol.apply(thi
     }else{
       ctl='<input class="ctl" type="text">';
     }
-    return '<div class="field2"><label>'+sp.label+'</label>'+ctl+'<span class="err">هذا الحقل مطلوب</span></div>';
+    return '<div class="field2"><label>'+sp.label+'</label>'+ctl+hintHTML(sp)+'<span class="err">هذا الحقل مطلوب</span></div>';
   }
   function cardFor(id,title,fields,withSave){
     var card=document.createElement('div');
@@ -6574,10 +6579,25 @@ if(typeof _ol==='function'&&!_ol.__liv){var w3=function(r){var ret=_ol.apply(thi
       var sp=spec[i];
       var f=fieldByLabel(sp.label);if(!f)continue;
       var ctl=f.querySelector('input,select,textarea');if(!ctl)continue;
+      if(!f.querySelector('.setHint')&&sp.hint){
+        var hs=document.createElement('span');
+        hs.className='mut setHint';
+        hs.style.cssText='display:block;font-size:11px;margin-top:5px;line-height:1.5';
+        hs.textContent=sp.hint;
+        ctl.parentNode.insertBefore(hs,ctl.nextSibling);
+      }
+      if(sp.kind==='ro'){
+        ctl.setAttribute('disabled','disabled');
+        ctl.removeAttribute('data-set-key');
+        ctl.removeAttribute('data-inv-key');
+        ctl.title='للعرض فقط';
+        done++;
+        continue;
+      }
       ctl.setAttribute('data-set-key',sp.key);
       ctl.removeAttribute('data-inv-key');
       var cur=(st[sp.key]==null)?'':String(st[sp.key]);
-      if(sp.kind==='sel'){
+      if(sp.kind==='sel'||sp.kind==='ro'){
         ctl.innerHTML=sp.opts.map(function(o){
           return '<option value="'+o[0]+'"'+(o[0]===cur?' selected':'')+'>'+o[1]+'</option>';
         }).join('');
