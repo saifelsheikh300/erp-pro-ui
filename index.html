@@ -89,13 +89,13 @@ return `<div class="card hero"><div><p class="kicker">ابدأ من هنا</p><h
 ${head('العمليات اليومية','حركة الأعمال','السجلات الحالية والأعمال التي تنتظر فريقك.')}
 <div class="grid g6">${ops.map(([i,a,v,b])=>`<div class="card op"><div><span class="chip">${icon(i,12)}</span><span>${a}<b><bdi dir="ltr">—</bdi></b></span></div><p>${b}</p></div>`).join('')}</div>
 ${summary()}
-${kpis([['الإيرادات'],['المصروفات'],['صافي الدخل'],['طلبات مفتوحة'],['المستحقات القائمة'],['الذمم الدائنة'],['فواتير متأخرة'],['مشتريات متأخرة']])}
+${kpis([['الإيرادات'],['المصروفات'],['صافي الدخل'],['أوامر بيع مفتوحة'],['المستحقات القائمة'],['الذمم الدائنة'],['فواتير متأخرة'],['مشتريات متأخرة']])}
 ${reports()}
 ${chartCard('اتجاه الأعمال','حركة المبيعات والمشتريات خلال الفترة المحددة.',lineChart,{},[])}
 <div class="grid g2">${profit()}${capital()}</div><div class="grid g2">${list('مبيعات متأخرة',[])}${list('مشتريات متأخرة',[])}</div>`;
 }],
 sales:['المبيعات','chart-line',()=>`${head('ذكاء الأعمال','أداء المبيعات','تابع الإيرادات والمستحقات وفواتير المبيعات.')}
-${kpis([['الإيرادات'],['المستحقات القائمة'],['فواتير متأخرة'],['طلبات مفتوحة']])}
+${kpis([['الإيرادات'],['المستحقات القائمة'],['فواتير متأخرة'],['أوامر بيع مفتوحة']])}
 ${reports()}
 ${chartCard('اتجاه المبيعات','إيرادات فواتير المبيعات المعتمدة حسب الفترة.',lineChart,{},[])}
 <div class="grid g2">${chartCard('أفضل العملاء','العملاء الأعلى تحقيقاً لإيرادات الفواتير.',barChart,{},[])}${chartCard('المبيعات حسب مجموعة الصنف','توزيع إيرادات الفواتير على مجموعات المنتجات.',barChart,{},[])}</div><div class="grid g2">${aging('أعمار المدينين','أرصدة العملاء المستحقة حسب أيام التأخير.')}${chartCard('حالة أوامر البيع','الأوامر المعتمدة حسب حالة التنفيذ.',donut,{},[])}</div>
@@ -265,7 +265,7 @@ bank:['تجريبي — البنك الأهلي المصري','تجريبي — 
 currency:['EGP جنيه مصري','USD دولار أمريكي'],
 tax:['تجريبي — ضريبة قيمة مضافة 14%','تجريبي — معفاة'],
 pay:['نقدي','تجريبي — تحويل بنكي','شيك'],
-vehicle:['TRB-001','TRB-002'],
+vehicle:[],
 user:['تجريبي — مستخدم المبيعات','تجريبي — مستخدم المخزون'],
 branch:['تجريبي — الفرع الرئيسي','تجريبي — فرع الإسكندرية'],
 dept:['تجريبي — المبيعات','تجريبي — المخازن','تجريبي — الحسابات','تجريبي — الموارد البشرية'],
@@ -1290,9 +1290,9 @@ cols:[['ID',200],['الاسم الكامل',190],['الحالة',100],['النا
 [['محمود تجريبي — امسحني','محمود تجريبي — امسحني','DRV-LIC-002'],['سيد تجريبي — امسحني','سيد تجريبي — امسحني','DRV-LIC-001']].map(([a,b,c])=>[a,b,ok('نشط'),'','',c,AD('30 د')]));
 L3('vehicles',{t:'المركبات',count:1,add:'جديد',crumb:crumbs(FL,'المركبات'),cols:[['لوحة السيارة',150],['الحالة',100],['العلامة التجارية',150],['الموديل',150],['السائق',150]]},
 []);
-P3('vehicle-view','مركبة',()=>{const v=(window.__veh||{});return frm(v.plate||v.code||'—',[['المعلومات الأساسية',3,[['الكود',input('',(v.code)==null||(v.code)===''?'':String(v.code),'readonly'),1],['لوحة السيارة',input('',(v.plate)==null||(v.plate)===''?'':String(v.plate),'readonly'),1],['الحالة',input('',(v.status)==null||(v.status)===''?'':String(v.status),'readonly'),1],['النوع',input('',(v.type)==null||(v.type)===''?'':String(v.type),'readonly'),1],['العلامة التجارية',input('',(v.make)==null||(v.make)===''?'':String(v.make),'readonly'),1],['الموديل',input('',(v.model)==null||(v.model)===''?'':String(v.model),'readonly'),1],['سنة الصنع',input('',(v.year)==null||(v.year)===''?'':String(v.year),'readonly'),1],['السعة (طن)',input('',(v.capacityTons)==null||(v.capacityTons)===''?'':String(v.capacityTons),'readonly'),1],['السائق',input('',(v.driverName)==null||(v.driverName)===''?'':String(v.driverName),'readonly'),1],['هاتف السائق',input('',(v.driverPhone)==null||(v.driverPhone)===''?'':String(v.driverPhone),'readonly'),1],['آخر صيانة',input('',(v.lastMaintenanceOn?fmtDate(v.lastMaintenanceOn):null)==null||(v.lastMaintenanceOn?fmtDate(v.lastMaintenanceOn):null)===''?'':String(v.lastMaintenanceOn?fmtDate(v.lastMaintenanceOn):null),'readonly'),1],['ملاحظات',input('',(v.notes)==null||(v.notes)===''?'':String(v.notes),'readonly'),1]]]],{del:0,note:'',top:`<div class="grid g4" style="margin-bottom:14px">${[['settings','violet',(v.tripsCount)==null?'—':String(v.tripsCount),'إجمالي الرحلات'],['truck','blue',(v.openTrips)==null?'—':String(v.openTrips),'رحلات مفتوحة'],['clock','orange',(v.lastTripDate?fmtDate(v.lastTripDate):null)==null?'—':String(v.lastTripDate?fmtDate(v.lastTripDate):null),'آخر رحلة'],['settings','green',(v.lastMaintenanceOn?fmtDate(v.lastMaintenanceOn):null)==null?'—':String(v.lastMaintenanceOn?fmtDate(v.lastMaintenanceOn):null),'آخر صيانة']].map(([i,c,v2,l])=>`<div class="card kcrm"><span class="chip ${c}">${icon(i,15)}</span><b style="font-size:15px">${v2}</b><span class="mut">${l}</span></div>`).join('')}</div>`})},{up:'vehicles',crumb:crumbs(FL,['المركبات','vehicles'],'مركبة')});
-P3('trip-new','رحلة توصيل جديدة',()=>frm('رحلة توصيل جديدة',[['التفاصيل',3,[['الشركة',sel('اختر...',['*Elsharkawy']),1],['الحالة',sel('اختر...',['*مسودة']),1],['وقت المغادرة',input('وقت المغادرة','','type="datetime-local"'),1],['موعد العودة المخطط',input('موعد العودة المخطط','','type="datetime-local"')]]],['تفاصيل الإرسال',2,[['السائق',sel('اختر...',['سيد تجريبي — امسحني']),1],['المركبة',sel('اختر...',['TRB-001']),1]]]],{note:'خطط المسار واعتمد الرحلة، ثم سلّم العهدة بشكل مستقل.'}),{up:'drivers',crumb:crumbs(FL,['رحلات التوصيل','drivers'],'جديد')});
-rt(FL,{'السائقين':'drivers','المركبات':'vehicles','رحلات التوصيل':'trip-new'});try{Object.assign(LISTS.vehicles,{open:'vehicle-view'})}catch(e){}
+P3('vehicle-view','مركبة',()=>{const v=(window.__veh||{});return frm(v.plate||v.code||'مركبة جديدة',[['المعلومات الأساسية',3,[['الكود',input('مطلوب',(v.code)==null?'':String(v.code).replace(/"/g,'&quot;'),''),1],['لوحة السيارة',input('مطلوب',(v.plate)==null?'':String(v.plate).replace(/"/g,'&quot;'),''),1],['الحالة',sel('اختر...',['متاحة','في رحلة','صيانة','موقوفة'].map(x=>(v.status===x?'*':'')+x)),1],['النوع',input('النوع',(v.type)==null?'':String(v.type).replace(/"/g,'&quot;'),''),1],['العلامة التجارية',input('العلامة التجارية',(v.make)==null?'':String(v.make).replace(/"/g,'&quot;'),''),1],['الموديل',input('الموديل',(v.model)==null?'':String(v.model).replace(/"/g,'&quot;'),''),1],['سنة الصنع',input('سنة الصنع',(v.year)==null?'':String(v.year).replace(/"/g,'&quot;'),'inputmode="numeric"'),1],['السعة (طن)',input('السعة (طن)',(v.capacityTons)==null?'':String(v.capacityTons).replace(/"/g,'&quot;'),'inputmode="decimal"'),1],['آخر صيانة',input('',v.lastMaintenanceOn?String(v.lastMaintenanceOn).slice(0,10):'','type="date"'),1],['السائق',input('يتحدد من السائقين',(v.driverName)==null?'':String(v.driverName).replace(/"/g,'&quot;'),'readonly'),1],['هاتف السائق',input('هاتف السائق',(v.driverPhone)==null?'':String(v.driverPhone).replace(/"/g,'&quot;'),'readonly'),1],['ملاحظات',input('ملاحظات',(v.notes)==null?'':String(v.notes).replace(/"/g,'&quot;'),''),1]]]],{del:0,note:'',top:`<div class="grid g4" style="margin-bottom:14px">${[['settings','violet',v.tripsCount==null?'—':String(v.tripsCount),'إجمالي الرحلات'],['chart-line','blue',v.openTrips==null?'—':String(v.openTrips),'رحلات مفتوحة'],['clock','orange',v.lastTripDate&&window.fmtDate?window.fmtDate(v.lastTripDate):'—','آخر رحلة'],['settings','green',v.lastMaintenanceOn&&window.fmtDate?window.fmtDate(v.lastMaintenanceOn):'—','آخر صيانة']].map(([i,c,v2,l])=>`<div class="card kcrm"><span class="chip ${c}">${icon(i,15)}</span><b style="font-size:15px">${v2}</b><span class="mut">${l}</span></div>`).join('')}</div>`})},{up:'vehicles',crumb:crumbs(FL,['المركبات','vehicles'],'مركبة')});
+P3('trip-new','رحلة توصيل جديدة',()=>frm('رحلة توصيل جديدة',[['التفاصيل',3,[['الشركة',sel('اختر...',['*Elsharkawy']),1],['الحالة',sel('اختر...',['*مسودة']),1],['وقت المغادرة',input('وقت المغادرة','','type="datetime-local"'),1],['موعد العودة المخطط',input('موعد العودة المخطط','','type="datetime-local"')]]],['تفاصيل الإرسال',2,[['السائق',sel('اختر...',[]),1],['المركبة',sel('اختر...',[]),1]]]],{note:'خطط المسار واعتمد الرحلة، ثم سلّم العهدة بشكل مستقل.'}),{up:'drivers',crumb:crumbs(FL,['رحلات التوصيل','drivers'],'جديد')});
+rt(FL,{'السائقين':'drivers','المركبات':'vehicles','رحلات التوصيل':'trip-new'});try{Object.assign(LISTS.vehicles,{open:'vehicle-view',addTo:'vehicle-view'})}catch(e){}
 {const E=LISTS['employees'];if(E){const r=[['سيف تجريبي امسحني','تجريبي — الموارد البشرية','تجريبي — مدير موارد بشرية','10 ديسمبر 2026'],['موظف تجريبي ٤','تجريبي — المخازن','تجريبي — أمين مخزن','1 فبراير 2026'],['موظف تجريبي ٣','تجريبي — الحسابات','تجريبي — محاسب','10 سبتمبر 2024'],['موظف تجريبي ٢','تجريبي — المبيعات','تجريبي — مندوب مبيعات','1 يونيو 2025'],['موظف تجريبي ١','تجريبي — المبيعات','تجريبي — مشرف مبيعات','15 يناير 2020']].map(([n,d,t,x])=>[n,n,d,t,ok('نشط'),AD(x)]);
 Object.assign(E,{rows:()=>[],stats:[['users','violet',5,'إجمالي الموظفين'],['user-check','green',5,'نشط'],['ban','orange',0,'غير نشط'],['circle-x','red',0,'غادر']]})}}
 const qa=[['خطاب استلام العمل'],['شهادة تعريف بالعمل'],['شهادة تعريف بالراتب'],['شهادة خبرة'],['إضافة حساب مستفيد'],['تعيين كمندوب مبيعات']];
@@ -2960,7 +2960,7 @@ st.total = (res && typeof res.total === 'number') ? res.total
 : (res && res.total && typeof res.total.count === 'number') ? res.total.count
 : rows.length;
 st.rows = rows.length;
-st.raw = rows;
+st.raw = rows; st.res = res;
 if (!L.d.emptyHTML) L.d.emptyHTML = () => emptyCard('مفيش سجلات في «' + (L.d.t || route) + '» لسه');
 if (route === 'customers' && L.d && L.d.cols && !L.d.__colsFixed) {
 const drop = ['اسم المالك', 'البريد الإلكتروني', 'النوع', 'قناة البيع'];
@@ -5726,7 +5726,7 @@ var m=(e&&e.message)?String(e.message).slice(0,140):'خطأ غير معروف';
 var _ss=null;try{_ss=(window.SB&&typeof SB.session==='function')?SB.session():null}catch(_e2){}
 if(_ss&&_ss.user&&typeof toast==='function')toast('تعذر تحميل بيانات لوحة التحكم');
 ['إجمالي المبيعات','تكلفة البضاعة المباعة','مجمل الربح','المصروفات التشغيلية'].forEach(function(l){setFin(l,null)});
-['الإيرادات','المصروفات','صافي الدخل','المستحقات القائمة','الذمم الدائنة','طلبات مفتوحة','فواتير متأخرة','مشتريات متأخرة'].forEach(function(l){setKpi(l,null)});
+['الإيرادات','المصروفات','صافي الدخل','المستحقات القائمة','الذمم الدائنة','أوامر بيع مفتوحة','فواتير متأخرة','مشتريات متأخرة'].forEach(function(l){setKpi(l,null)});
 zeroOp();clearHomeLists();
 }}
 function homeVisible(){var h=document.getElementById('home');if(!h)return false;if(h.hidden)return false;return !!h.offsetParent||h.getClientRects().length>0}
@@ -5976,7 +5976,7 @@ var __METRICS=[
   ['المشتريات','purchase_orders.total','money'],
   ['المصروفات','expenses.total','money'],
   ['الذمم الدائنة','payables.total','money'],
-  ['طلبات مفتوحة','sales_orders.open','int'],
+  ['أوامر بيع مفتوحة','sales_orders.open','int'],
   ['إجمالي الأصناف','items.products','int'],
   ['أقل من حد الطلب','items.low_stock','int'],
   ['أصناف بدون مخزون','items.out_of_stock','int'],
@@ -6891,20 +6891,74 @@ if(typeof _o==='function'&&!_o.__prjwired){
 if(typeof ROUTE!=='undefined'&&ROUTE==='project-detail')setTimeout(prjLoad,400);
 })();</script>
 <script>(function(){
+function msg(t,ok){try{var sc=document.getElementById('screen');if(!sc)return;var o=sc.querySelector('[data-vmsg]');if(o)o.remove();var d=document.createElement('div');d.setAttribute('data-vmsg','1');d.className='card sec';d.style.cssText='margin:12px 0;padding:12px 14px;border-inline-start:4px solid '+(ok?'#15803d':'#b91c1c');d.textContent=t;var h=sc.querySelector('.phead');if(h&&h.parentNode===sc)sc.insertBefore(d,h.nextSibling);else sc.insertBefore(d,sc.firstChild)}catch(e){}}
 async function vehLoad(){
-  if(typeof ROUTE==='undefined'||ROUTE!=='vehicle-view')return;
+  if(typeof ROUTE==='undefined'||ROUTE!=='vehicle-view'){return}
   var id=window.__docId||'';
-  if(!id){return}
+  if(!id){clean();return}
   if(window.__vehFor===id){clean();return}
   window.__vehFor=id;
   try{var d=await SB.rpc('rpc_vehicle_get',{p_id:id});window.__veh=d||{}}catch(e){window.__veh={}}
   try{openRoute('vehicle-view')}catch(e){}
   setTimeout(clean,120);
 }
-function clean(){try{document.querySelectorAll('#screen [data-act="save"],#screen [data-act="unseen"]').forEach(function(b){if(/حفظ|حذف/.test(b.textContent||''))b.style.display='none'})}catch(e){}}
+function clean(){try{document.querySelectorAll('#screen .phead [data-act="unseen"]').forEach(function(b){if(/حذف/.test(b.textContent||''))b.style.display='none'})}catch(e){}}
+function val(label){var fs=document.querySelectorAll('#screen .field2');for(var i=0;i<fs.length;i++){var lb=fs[i].querySelector('label');var t=((lb?lb.textContent:fs[i].textContent)||'').trim();if(t.indexOf(label)===0){var c=fs[i].querySelector('input,select,textarea');return c?String(c.value||'').trim():''}}return ''}
+var ST=['متاحة','في رحلة','صيانة','موقوفة'];
+async function saveVeh(b){
+  var code=val('الكود'),plate=val('لوحة السيارة'),st=val('الحالة');
+  if(!code){msg('الكود مطلوب',0);return}
+  if(!plate){msg('لوحة السيارة مطلوبة',0);return}
+  if(st&&ST.indexOf(st)<0){msg('الحالة لازم تكون واحدة من: '+ST.join(' · '),0);return}
+  var yr=val('سنة الصنع'),cap=val('السعة');
+  var y=yr===''?null:parseInt(yr,10),c=cap===''?null:parseFloat(cap);
+  if(yr!==''&&!isFinite(y)){msg('سنة الصنع لازم تكون رقم',0);return}
+  if(cap!==''&&!isFinite(c)){msg('السعة لازم تكون رقم',0);return}
+  var cur=window.__veh||{};
+  var args={p_id:cur.id||null,p_code:code,p_plate:plate,p_vehicle_type:val('النوع')||null,p_make:val('العلامة التجارية')||null,p_model:val('الموديل')||null,p_model_year:y,p_capacity_tons:c,p_driver_id:cur.driverId||null,p_status:st||'متاحة',p_last_maintenance_on:val('آخر صيانة')||null,p_notes:val('ملاحظات')||null};
+  b.disabled=true;
+  try{
+    var r=await SB.rpc('rpc_vehicle_save',args);
+    window.__veh=r||{};if(r&&r.id){window.__docId=r.id;window.__vehFor=r.id}
+    try{openRoute('vehicle-view')}catch(e){}
+    setTimeout(function(){clean();msg('تم حفظ المركبة',1)},150);
+    try{if(window.__LST&&window.__LST.vehicles)window.__LST.vehicles.done=false}catch(e){}
+  }catch(e){b.disabled=false;msg('الحفظ اترفض: '+String((e&&e.message)||e),0)}
+}
+document.addEventListener('click',function(e){
+  if(typeof ROUTE==='undefined')return;
+  var t=e.target&&e.target.closest?e.target.closest('[data-act]'):null;if(!t)return;
+  if(ROUTE==='vehicles'&&t.getAttribute('data-act')==='add'){window.__veh=null;window.__docId='';window.__vehFor=null;return}
+  if(ROUTE==='vehicle-view'&&t.getAttribute('data-act')==='save'){e.preventDefault();e.stopPropagation();saveVeh(t)}
+},true);
+async function unreg(){
+  if(typeof ROUTE==='undefined'||ROUTE!=='vehicles')return;
+  var st=window.__LST&&window.__LST.vehicles;
+  for(var i=0;i<14&&!(st&&st.done&&st.res);i++){await new Promise(function(r){setTimeout(r,500)});st=window.__LST&&window.__LST.vehicles}
+  if(ROUTE!=='vehicles'||!st||!st.res)return;
+  var sc=document.getElementById('screen');if(!sc)return;
+  var o=sc.querySelector('[data-unreg]');if(o)o.remove();
+  var a=st.res.unregisteredVehicles||[];
+  var d=document.createElement('div');d.setAttribute('data-unreg','1');d.className='card sec';d.style.cssText='margin-top:14px';
+  var h='<h4>مركبات غير مسجلة</h4>';
+  function esc(x){return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+  if(!a.length){h+='<p class="mut">مفيش مركبات غير مسجلة</p>'}
+  else{h+='<table class="tbl"><thead><tr><th>الاسم</th><th>عدد الرحلات</th><th>آخر رحلة</th></tr></thead><tbody>'+a.map(function(x){return '<tr><td>'+esc(x.name||x.label)+'</td><td>'+esc(x.tripsCount)+'</td><td>'+esc(x.lastTripDate&&window.fmtDate?window.fmtDate(x.lastTripDate):'—')+'</td></tr>'}).join('')+'</tbody></table>'}
+  d.innerHTML=h;sc.appendChild(d);
+}
+async function tripSel(){
+  if(typeof ROUTE==='undefined'||ROUTE!=='trip-new')return;
+  try{
+    var r=await SB.rpc('rpc_vehicles_list',{p_search:null,p_page:1,p_size:50});
+    var rows=(r&&r.rows)||[];
+    var fs=document.querySelectorAll('#screen .field2');
+    for(var i=0;i<fs.length;i++){var lb=fs[i].querySelector('label');var t=((lb?lb.textContent:fs[i].textContent)||'').trim();
+      if(t.indexOf('المركبة')===0){var s=fs[i].querySelector('select');if(s&&s.options.length<=1){rows.forEach(function(v){var o=document.createElement('option');o.value=v.id;o.textContent=v.plate||v.code||v.label||'';s.appendChild(o)})}}}
+  }catch(e){}
+}
 var _o=window.openRoute;
 if(typeof _o==='function'&&!_o.__vehwired){
-  window.openRoute=function(r){var ret=_o.apply(this,arguments);if(r==='vehicle-view'){setTimeout(vehLoad,80);setTimeout(vehLoad,1400)}return ret};
+  window.openRoute=function(r){var ret=_o.apply(this,arguments);if(r==='vehicle-view'){setTimeout(vehLoad,80);setTimeout(vehLoad,1400)}if(r==='vehicles')setTimeout(unreg,100);if(r==='trip-new')setTimeout(tripSel,150);return ret};
   try{_o.__vehwired=1}catch(e){}
 }
 })();</script>
