@@ -6445,7 +6445,30 @@ if(typeof _ol==='function'&&!_ol.__liv){var w3=function(r){var ret=_ol.apply(thi
 <script>
 /* ---- settings engine: real load + real save + read-back verify ---- */
 (function(){
+  var POS_FIELDS=[
+    {label:'عملة نقطة البيع', key:'pos_currency', kind:'txt'},
+    {label:'المستودع الافتراضي لنقطة البيع', key:'pos_default_warehouse_id', kind:'wh'},
+    {label:'السماح بالبيع الآجل', key:'pos_allow_credit_sales', kind:'bool'},
+    {label:'طباعة الإيصال', key:'pos_print_receipt', kind:'bool'},
+    {label:'تقريب النقدية', key:'pos_cash_rounding', kind:'num'},
+    {label:'بادئة رقم الفاتورة', key:'pos_invoice_prefix', kind:'txt'}
+  ];
+  var FIN_FIELDS=[
+    {label:'ضريبة القيمة المضافة مفعّلة', key:'vatEnabled', kind:'bool'},
+    {label:'نسبة ضريبة القيمة المضافة', key:'vatDefaultRate', kind:'num'},
+    {label:'طريقة حساب الضريبة', key:'vatMode', kind:'sel', opts:[['exclusive','غير شاملة (تتضاف على السعر)'],['inclusive','شاملة (داخل السعر)']]},
+    {label:'الضريبة العامة مفعّلة', key:'taxEnabled', kind:'bool'},
+    {label:'نسبة الضريبة العامة', key:'taxRate', kind:'num'},
+    {label:'رسم إداري على الفواتير', key:'adminFeeEnabled', kind:'bool'}
+  ];
+  var SALES_FIELDS=[
+    {label:'مدة السماح بالسداد (أيام)', key:'terms_days', kind:'num'},
+    {label:'صلاحية عرض السعر (أيام)', key:'quotationValidityDays', kind:'num'}
+  ];
   var SPEC={
+    'configuration':SALES_FIELDS,
+    'fin-settings':FIN_FIELDS,
+    'pos-config':POS_FIELDS,
     'inv-config':[
       {label:'طريقة التقييم', key:'inventoryValuationMethod', kind:'sel',
        opts:[['FIFO','الوارد أولاً صادر أولاً (FIFO)'],['AVG','المتوسط المرجح']]},
@@ -6477,30 +6500,105 @@ if(typeof _ol==='function'&&!_ol.__liv){var w3=function(r){var ret=_ol.apply(thi
     });
     return hit;
   }
+  function fieldHTML(sp){
+    var ctl='';
+    if(sp.kind==='bool'){
+      ctl='<select class="ctl"><option value="true">نعم</option><option value="false">لا</option></select>';
+    }else if(sp.kind==='wh'){
+      ctl='<select class="ctl"><option value="">—</option></select>';
+    }else if(sp.kind==='num'){
+      ctl='<input class="ctl" type="number" step="0.01">';
+    }else{
+      ctl='<input class="ctl" type="text">';
+    }
+    return '<div class="field2"><label>'+sp.label+'</label>'+ctl+'<span class="err">هذا الحقل مطلوب</span></div>';
+  }
+  function cardFor(id,title,fields,withSave){
+    var card=document.createElement('div');
+    card.id=id;card.className='card sec';card.style.marginBottom='14px';
+    card.innerHTML='<div class="top"><h4>'+title+'</h4></div>'+
+      '<div class="cols" style="--n:3">'+fields.map(fieldHTML).join('')+'</div>'+
+      (withSave?'<div style="display:flex;justify-content:flex-end;margin-top:12px"><button class="b p" data-act="set-save">حفظ</button></div>':'');
+    return card;
+  }
+  var INJECT={
+    'configuration':function(){
+      if(document.getElementById('salesKeysCard'))return;
+      var host=document.querySelector('#screen')||document.body;
+      var hasSave=host.querySelector('[data-act="save"],[data-act="set-save"]');
+      var card=cardFor('salesKeysCard','شروط السداد وصلاحية العروض',SALES_FIELDS,!hasSave);
+      var last=null;host.querySelectorAll('.card.sec').forEach(function(x){last=x});
+      if(last&&last.parentNode)last.parentNode.insertBefore(card,last.nextSibling);
+      else host.appendChild(card);
+    },
+    'fin-settings':function(){
+      if(document.getElementById('finKeysCard'))return;
+      var host=document.querySelector('#screen')||document.body;
+      var hasSave=host.querySelector('[data-act="save"],[data-act="set-save"]');
+      var card=cardFor('finKeysCard','إعدادات الضريبة والرسوم المحفوظة',FIN_FIELDS,!hasSave);
+      var last=null;host.querySelectorAll('.card.sec').forEach(function(x){last=x});
+      if(last&&last.parentNode)last.parentNode.insertBefore(card,last.nextSibling);
+      else host.appendChild(card);
+    },
+    'pos-config':function(){
+      if(document.getElementById('posKeysCard'))return;
+      var host=document.querySelector('#screen [data-form]')||document.getElementById('screen');
+      if(!host)return;
+      var card=document.createElement('div');
+      card.id='posKeysCard';
+      card.className='card sec';
+      card.style.marginBottom='14px';
+      card.innerHTML='<div class="top"><h4>إعدادات نقاط البيع المحفوظة</h4></div>'+
+        '<div class="cols" style="--n:3">'+POS_FIELDS.map(fieldHTML).join('')+'</div>';
+      var last=null;host.querySelectorAll('.card.sec').forEach(function(x){last=x});
+      if(last&&last.parentNode)last.parentNode.insertBefore(card,last.nextSibling);
+      else host.appendChild(card);
+    }
+  };
+  async function whOptions(){
+    try{
+      var r=await SB.rpc('rpc_warehouses_select_list',{});
+      var rows=(r&&r.rows)||[];
+      return rows.map(function(x){return [x.id,(x.name||x.code||'')]});
+    }catch(e){return []}
+  }
   async function wire(){
     var route=(typeof ROUTE!=='undefined')?ROUTE:'';
     var spec=SPEC[route];if(!spec)return;
     if(wired[route])return;
+    if(INJECT[route])INJECT[route]();
     var st;try{st=await load()}catch(e){return}
+    var whs=null;
     var done=0;
-    spec.forEach(function(sp){
-      var f=fieldByLabel(sp.label);if(!f)return;
-      var ctl=f.querySelector('input,select,textarea');if(!ctl)return;
+    for(var i=0;i<spec.length;i++){
+      var sp=spec[i];
+      var f=fieldByLabel(sp.label);if(!f)continue;
+      var ctl=f.querySelector('input,select,textarea');if(!ctl)continue;
       ctl.setAttribute('data-set-key',sp.key);
       ctl.removeAttribute('data-inv-key');
+      var cur=(st[sp.key]==null)?'':String(st[sp.key]);
       if(sp.kind==='sel'){
-        var cur=st[sp.key]==null?'':String(st[sp.key]);
         ctl.innerHTML=sp.opts.map(function(o){
           return '<option value="'+o[0]+'"'+(o[0]===cur?' selected':'')+'>'+o[1]+'</option>';
         }).join('');
         if(!ctl.value&&sp.opts.length)ctl.value=sp.opts[0][0];
+      }else if(sp.kind==='wh'){
+        if(!whs)whs=await whOptions();
+        ctl.innerHTML='<option value="">—</option>'+whs.map(function(o){
+          return '<option value="'+o[0]+'"'+(o[0]===cur?' selected':'')+'>'+o[1]+'</option>';
+        }).join('');
+        ctl.value=cur;
+      }else if(sp.kind==='bool'){
+        var bv=(cur==='true'||cur==='1')?'true':'false';
+        if(cur==='')bv='';
+        ctl.innerHTML='<option value="">—</option><option value="true"'+(bv==='true'?' selected':'')+'>نعم</option><option value="false"'+(bv==='false'?' selected':'')+'>لا</option>';
+        ctl.value=bv;
       }else{
-        var v=st[sp.key];
-        ctl.value=(v===undefined||v===null)?'':String(v);
+        ctl.value=cur;
       }
       ctl.setAttribute('data-orig',ctl.value==null?'':String(ctl.value));
       done++;
-    });
+    }
     if(done){
       wired[route]=1;
       document.querySelectorAll('#screen [data-act="save"]').forEach(function(b){
