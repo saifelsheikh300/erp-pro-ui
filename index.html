@@ -1245,7 +1245,7 @@ P2('invoice-view','فاتورة مبيعات',()=>`<div data-form><div class="ph
 {up:'pos-invoices',crumb:crumbs(['المبيعات'],['فواتير المبيعات','invoices'],'—')});
 ACT.payments=()=>modal('المدفوعات المرتبطة',`<p class="mut">جميع قيود الدفع وقيود اليومية المخصصة لهذه الفاتورة.</p><b style="display:block;margin:10px 0 6px;font-size:10px">المدفوعات المسجلة على هذه الفاتورة</b><div class="card" style="padding:12px;display:flex;justify-content:space-between;align-items:center"><div><b>—</b><br><small class="mut" dir="ltr">—</small></div><b style="color:var(--pri)">${(window.__ivInv&&window.__ivInv.paid!=null)?money(window.__ivInv.paid):'—'}</b></div>`);
 Object.assign(LISTS.invoices,{open:'invoice-view'});
-document.getElementById('screen').addEventListener('click',e=>{const tr=e.target.closest('tr[data-row]');if(!tr||e.target.closest('input,button,a'))return;const d=LISTS[ROUTE];if(d&&d.open){try{window.__docNo=(tr.cells[0]?tr.cells[0].textContent:'').trim();window.__docId='';try{var _st=state[ROUTE],_rw=_st&&_st.raw&&_st.raw[Number(tr.getAttribute('data-row'))];if(_rw&&_rw.id)window.__docId=_rw.id;window.__dnvFor=null}catch(_){}}catch(_){}openRoute(d.open)}},true);
+document.getElementById('screen').addEventListener('click',e=>{const tr=e.target.closest('tr[data-row]');if(!tr||e.target.closest('input,button,a'))return;const d=LISTS[ROUTE];if(d&&d.open){try{window.__docNo=(tr.cells[0]?tr.cells[0].textContent:'').trim();window.__docId='';try{var _st=window.__LST&&window.__LST[ROUTE],_rw=_st&&_st.raw&&_st.raw[Number(tr.getAttribute('data-row'))];if(_rw&&_rw.id)window.__docId=_rw.id;window.__dnvFor=null}catch(_){}}catch(_){}openRoute(d.open)}},true);
 LISTS.departments.addTo='dept-new';LISTS['job-titles'].addTo='jobtitle-new';LISTS.bom.addTo='bom-new';LISTS['work-orders'].addTo='wo-new';
 P2('dept-new','قسم جديد',()=>frm('قسم جديد',[
 ['المعلومات الأساسية',3,[['الاسم بالإنجليزية',input('الاسم بالإنجليزية'),1],['الاسم بالعربية',input('الاسم بالعربية'),1],['الشركة',sel('اختر...',['*Elsharkawy'])+'<small class="mut">الأقسام خاصة بالشركة.</small>',1],['القسم الرئيسي',sel('اختر...')+'<small class="mut">اتركه فارغاً لجعلها مجموعة رئيسية</small>']]]],
@@ -2876,7 +2876,7 @@ function cellsFor(row) {
 const cols = (L && L.d && L.d.cols) || [];
 return cols.map(c => cellFor(String(c[0] || ''), row));
 }
-const state = {};
+const state = {};window.__LST=state;
 function banner(msg, kind) {
 const s = document.getElementById('screen'); if (!s) return;
 const old = s.querySelector('[data-wire]'); if (old) old.remove();
@@ -6810,7 +6810,7 @@ if(typeof ROUTE!=='undefined'&&ROUTE==='invoice-view')setTimeout(load,400);
 function pickId(tr){
   try{
     var tds=[].slice.call(tr.cells).map(function(c){return (c.textContent||'').trim()});
-    var rows=(typeof state!=='undefined'&&state[ROUTE]&&state[ROUTE].raw)||[];
+    var rows=(window.__LST&&window.__LST[ROUTE]&&window.__LST[ROUTE].raw)||[];
     var keys=['note_number','doc_no','invoice_number','invoiceNumber','saleNumber','order_number','receipt_number','code','requestNo','name'];
     for(var i=0;i<rows.length;i++){var r=rows[i];for(var j=0;j<keys.length;j++){var v=r[keys[j]];if(v&&tds.indexOf(String(v))>=0)return r.id||''}}
   }catch(e){}
