@@ -953,7 +953,7 @@ cols:[['المعرف',140],['الاسم',160],['إجمالي الساعات',120
 emptyHTML:()=>em2('timer','لا توجد جداول زمنية بعد','سجل الوقت المستغرق في المهام والمشاريع.')},[]);
 P2('timelog-new','سجل وقت جديد',()=>frm('سجل وقت جديد',[
 ['المعلومات الأساسية',2,[['الموظف',sel('اختر...',[]),1],['شركة',sel('اختر...',['*Elsharkawy']),1]]],
-['سجلات الوقت',3,[['نوع النشاط',sel('اختر...')],['من وقت',input('','','type="time"')],['إلى وقت',input('','','type="time"')]],btn('إدارة أنواع النشاط','','g','data-act="unseen"')+'']],
+['سجلات الوقت',3,[['نوع النشاط',sel('اختر...',['تركيب','تنفيذ','فحص'])],['نوع النشاط (لو مش في القايمة)',input('اكتب نوع النشاط')],['من وقت',input('','','type="time"')],['إلى وقت',input('','','type="time"')]],btn('إدارة أنواع النشاط','','g','data-act="unseen"')+'']],
 {note:'سجل العمل الفعلي على المشروع ومهمة تنفيذ بصنف مستقل لكل مشروع ومهمة وناشط. الوقت القابل للفوترة مؤهل لفاتورة العميل، حفظته ولا اعتماده لا ينتج فاتورة.'}),{up:'timesheets',crumb:crumbs(PJ,['سجلات الوقت','timesheets'],'سجل وقت جديد')});
 L2('budgets',{t:'الميزانيات',count:0,add:'إنشاء ميزانية',addTo:'budget-new',date:1,crumb:crumbs(PJ,'الميزانيات'),
 stats:[['users','violet',0,'إجمالي الميزانيات'],['file-text','',0,'مسودة'],['circle-check','green',0,'معتمد']],
@@ -961,7 +961,7 @@ cols:[['المعرف',140],['الميزانية مقابل',140],['المشرو�
 P2('budget-new','إنشاء ميزانية',()=>frm('إنشاء ميزانية',[
 ['المعلومات الأساسية',3,[['شركة',sel('اختر...',['*Elsharkawy']),1],['السنة المالية',sel('اختر...'),1],['الميزانية مقابل',sel('اختر...',['*المشروع','مركز التكلفة']),1],['المشروع',sel('اختر...'),1],['الحساب',sel('اختر الحساب...'),1],['مبلغ الميزانية (EGP)',input('','150000','inputmode="decimal"'),1]]],
 ['قواعد ومحددات الميزانية',2,[['الإجراء عند تجاوز الميزانية السنوية',sel('اختر...')],['الإجراء عند تجاوز الميزانية الشهرية',sel('اختر...')]],'<span class="tag2 violet">'+sw2()+'</span>']],
-{note:'حدّد الإغلاق والمشروع والحساب والسنة. راجع قواعد التحكم أو المنع ثم اعتمد الميزانية. المسودة لا تفرض شروط الإنفاق.'}),{up:'budgets',crumb:crumbs(PJ,['الميزانيات','budgets'],'إنشاء ميزانية')});
+{note:'حدّد الإغلاق والمشروع والحساب والسنة. راجع قواعد التحكم أو المنع ثم اعتمد الميزانية. المسودة لا تفرض شروط الإنفاق. <b>الميزانيات لسه مش متاحة في النسخة الحالية — البند مؤجل.</b>'}),{up:'budgets',crumb:crumbs(PJ,['الميزانيات','budgets'],'إنشاء ميزانية')});
 function sw2(){return 'تطبيق الرقابة على المصروفات الفعلية'}
 L2('project-types',{t:'أنواع المشاريع',count:0,add:'نوع مشروع جديد',tail:[['تحديث','refresh-cw','g','data-act="refresh"']],crumb:crumbs(PJ,CONFP.concat('prj-config'),'أنواع المشاريع'),
 cols:[['المعرف',150],['نوع المشروع',170],['الوصف',300]]},[['Other','أخرى',''],['External','خارجي',''],['Internal','داخلي','']]);
@@ -7191,6 +7191,20 @@ var SRC={
  tax:{rpc:'rpc_tax_definitions_list',v:function(r){return r.id},t:function(r){return r.name||r.code}},
  tre:{rpc:'rpc_treasury_accounts_list',v:function(r){return r.id},t:function(r){return r.name}}
 };
+var STATIC={
+ 'الإجراء عند تجاوز الميزانية السنوية':['تحذير فقط','منع الحفظ'],
+ 'الإجراء عند تجاوز الميزانية الشهرية':['تحذير فقط','منع الحفظ']
+};
+function fillStatic(){
+document.querySelectorAll('#screen .field2').forEach(function(f){
+var l=f.querySelector('label');if(!l)return;
+var t=String(l.textContent||'').replace(/[\s*:]+$/,'').trim();
+var opts=STATIC[t];if(!opts)return;
+var sel=f.querySelector('select');if(!sel||sel.getAttribute('data-fs')==='1')return;
+sel.innerHTML='<option value="">اختر...</option>'+opts.map(function(o){return '<option value="'+esc(o)+'">'+esc(o)+'</option>'}).join('');
+sel.setAttribute('data-fs','1');
+});
+}
 var MAP={
  'item-new':[['المستودع','wh']],
  'material-request-new':[['المستودع','wh'],['الصنف','items']],
@@ -7251,10 +7265,14 @@ for(var i=0;i<map.length;i++){
 }
 var _o=window.openRoute;
 if(typeof _o==='function'&&!_o.__fillwired){
-var w=function(r){var ret=_o.apply(this,arguments);if(r&&MAP[r]){setTimeout(fillRoute,120);setTimeout(fillRoute,1400)}return ret};
+var w=function(r){var ret=_o.apply(this,arguments);if(r&&MAP[r]){setTimeout(fillRoute,120);setTimeout(fillRoute,1400)}setTimeout(fillStatic,120);setTimeout(fillStatic,900);return ret};
 w.__fillwired=1;window.openRoute=w;
 }
 if(typeof ROUTE!=='undefined'&&MAP[ROUTE])setTimeout(fillRoute,200);
+
+if(typeof ROUTE!=='undefined'&&ROUTE==='budget-new'){document.addEventListener('click',function(ev){var b=ev.target&&ev.target.closest?ev.target.closest('#screen button'):null;if(!b)return;if(!/حفظ/.test((b.textContent||'').trim()))return;ev.preventDefault();ev.stopPropagation();toast('الزرار ده لسه مش متاح');},true);}
+
+setTimeout(fillStatic,150);setTimeout(fillStatic,1200);
 })();
 </script>
 
