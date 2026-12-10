@@ -6023,7 +6023,8 @@ window.__dashLoad=function(kind){
     window.__lastDash=d;
     __watchPane();
     __applyDash(d);
-    [400,1200,2400].forEach(function(ms){setTimeout(function(){__applyDash(window.__lastDash)},ms)});
+    try{if(window.__loadCharts)window.__loadCharts()}catch(e){}
+    [400,1200,2400].forEach(function(ms){setTimeout(function(){__applyDash(window.__lastDash);try{if(window.__loadCharts)window.__loadCharts()}catch(e){}},ms)});
   }).catch(function(e){
     try{var m=(e&&e.message)?String(e.message):'';if(m&&typeof window.toast==='function')window.toast(m)}catch(x){}
   });
@@ -6108,7 +6109,21 @@ if(typeof _ol==='function'&&!_ol.__liv){var w3=function(r){var ret=_ol.apply(thi
       if(b)b.click();
     },true);
   }
-  function go(){wireOrg();identity()}
+  var tries=0,compDone=false,iv=null;
+  function retry(){
+    tries++;
+    try{identity()}catch(e){}
+    if(!compDone&&window.SB&&typeof SB.rpc==='function'){
+      try{
+        SB.rpc('rpc_company_get').then(function(d){
+          var c=document.querySelector('[data-var="user.company"]');
+          if(c&&d&&d.name){c.textContent=d.name;compDone=true}
+        }).catch(function(){});
+      }catch(e){}
+    }
+    if(compDone||tries>45)clearInterval(iv);
+  }
+  function go(){wireOrg();identity();if(!iv)iv=setInterval(retry,700)}
   setTimeout(go,500);setTimeout(go,1500);setTimeout(go,3000);
   document.addEventListener('click',function(e){
     var t=e.target;
