@@ -853,10 +853,10 @@ if(d&&d.after)d.after();
 };
 ACT.refresh=()=>toast('تم التحديث (تجريبي)');
 const emps0=[['موظفة تجريبية 4','1 فبراير 2026'],['موظف تجريبي 3','10 سبتمبر 2024'],['موظفة تجريبية 2','1 يونيو 2025'],['موظف تجريبي 1','15 يناير 2025']];
-L2('employees',{t:'الموظفون',nocount:1,add:'موظف جديد',addTo:'employee-new',pills:['نشط','غير نشط','غادر'],pillCol:4,crumb:crumbs(HR,'الموظفون'),
-stats:[['users','violet',4,'إجمالي الموظفين'],['user-check','green',4,'نشط'],['ban','orange',0,'غير نشط'],['circle-x','red',0,'غادر']],
-cols:[['المعرف',170],['الاسم',170],['القسم',130],['التسمية',130],['الحالة',100],['تاريخ الالتحاق',130]]},
-emps0.map(([n,d])=>[AD(n),AD(n),'','',tgo('نشط'),AD(d)]));
+L2('employees',{t:'الموظفون',nocount:1,add:'موظف جديد',addTo:'employee-new',pills:['نشط','غير نشط','غادر'],pillCol:3,crumb:crumbs(HR,'الموظفون'),
+stats:[['users','violet','—','إجمالي الموظفين'],['user-check','green','—','نشط'],['ban','orange','—','غير نشط'],['circle-x','red','—','غادر']],
+cols:[['الاسم',170],['القسم',130],['التسمية',130],['الحالة',100],['تاريخ الالتحاق',130]]},
+[]);
 L2('salary-slips',{t:'كشوف الرواتب',nocount:1,add:'كشف رواتب جديد',tail:[['صرف الرواتب','banknote','g']],pills:['مسودة','معتمد','ملغي'],pillCol:5,crumb:crumbs(HR,'كشوف الرواتب'),
 cols:[['المعرف',150],['التاريخ',120],['الشركة',130],['دورة صرف الرواتب',160],['تاريخ البداية',120],['تاريخ النهاية',120]],
 emptyHTML:()=>em2('dollar-sign','لا توجد قيود رواتب بعد','عالج كشوف الرواتب.')},[]);
@@ -1245,7 +1245,7 @@ P2('invoice-view','فاتورة مبيعات',()=>`<div data-form><div class="ph
 {up:'pos-invoices',crumb:crumbs(['المبيعات'],['فواتير المبيعات','invoices'],'—')});
 ACT.payments=()=>modal('المدفوعات المرتبطة',`<p class="mut">جميع قيود الدفع وقيود اليومية المخصصة لهذه الفاتورة.</p><b style="display:block;margin:10px 0 6px;font-size:10px">المدفوعات المسجلة على هذه الفاتورة</b><div class="card" style="padding:12px;display:flex;justify-content:space-between;align-items:center"><div><b>—</b><br><small class="mut" dir="ltr">—</small></div><b style="color:var(--pri)">${(window.__ivInv&&window.__ivInv.paid!=null)?money(window.__ivInv.paid):'—'}</b></div>`);
 Object.assign(LISTS.invoices,{open:'invoice-view'});
-document.getElementById('screen').addEventListener('click',e=>{const tr=e.target.closest('tr[data-row]');if(!tr||e.target.closest('input,button,a'))return;const d=LISTS[ROUTE];if(d&&d.open){try{window.__docNo=(tr.cells[0]?tr.cells[0].textContent:'').trim();window.__docId='';try{var _st=window.__LST&&window.__LST[ROUTE],_rw=_st&&_st.raw&&_st.raw[Number(tr.getAttribute('data-row'))];if(_rw&&_rw.id)window.__docId=_rw.id;window.__dnvFor=null;window.__veh=null;window.__vehFor=null;window.__ivDone=null;window.__ivBusy=null}catch(_){}}catch(_){}openRoute(d.open)}},true);
+document.getElementById('screen').addEventListener('click',e=>{const tr=e.target.closest('tr[data-row]');if(!tr||e.target.closest('input,button,a'))return;const d=LISTS[ROUTE];if(d&&d.open){try{window.__docNo=(tr.cells[0]?tr.cells[0].textContent:'').trim();window.__docId='';try{var _st=window.__LST&&window.__LST[ROUTE],_rw=_st&&_st.raw&&_st.raw[Number(tr.getAttribute('data-row'))];if(_rw&&_rw.id)window.__docId=_rw.id;window.__dnvFor=null;window.__veh=null;window.__vehFor=null;window.__emp=null;window.__empFor=null;window.__ivDone=null;window.__ivBusy=null}catch(_){}}catch(_){}openRoute(d.open)}},true);
 LISTS.departments.addTo='dept-new';LISTS['job-titles'].addTo='jobtitle-new';LISTS.bom.addTo='bom-new';LISTS['work-orders'].addTo='wo-new';
 P2('dept-new','قسم جديد',()=>frm('قسم جديد',[
 ['المعلومات الأساسية',3,[['الاسم بالإنجليزية',input('الاسم بالإنجليزية'),1],['الاسم بالعربية',input('الاسم بالعربية'),1],['الشركة',sel('اختر...',['*Elsharkawy'])+'<small class="mut">الأقسام خاصة بالشركة.</small>',1],['القسم الرئيسي',sel('اختر...')+'<small class="mut">اتركه فارغاً لجعلها مجموعة رئيسية</small>']]]],
@@ -1292,12 +1292,11 @@ L3('vehicles',{t:'المركبات',count:1,add:'جديد',crumb:crumbs(FL,'ال
 []);
 P3('vehicle-view','مركبة',()=>{const v=(window.__veh||{});return frm(v.plate||v.code||'مركبة جديدة',[['المعلومات الأساسية',3,[['الكود',input('مطلوب',(v.code)==null?'':String(v.code).replace(/"/g,'&quot;'),''),1],['لوحة السيارة',input('مطلوب',(v.plate)==null?'':String(v.plate).replace(/"/g,'&quot;'),''),1],['الحالة',sel('اختر...',['متاحة','في رحلة','صيانة','موقوفة'].map(x=>(v.status===x?'*':'')+x)),1],['النوع',input('النوع',(v.type)==null?'':String(v.type).replace(/"/g,'&quot;'),''),1],['العلامة التجارية',input('العلامة التجارية',(v.make)==null?'':String(v.make).replace(/"/g,'&quot;'),''),1],['الموديل',input('الموديل',(v.model)==null?'':String(v.model).replace(/"/g,'&quot;'),''),1],['سنة الصنع',input('سنة الصنع',(v.year)==null?'':String(v.year).replace(/"/g,'&quot;'),'inputmode="numeric"'),1],['السعة (طن)',input('السعة (طن)',(v.capacityTons)==null?'':String(v.capacityTons).replace(/"/g,'&quot;'),'inputmode="decimal"'),1],['آخر صيانة',input('',v.lastMaintenanceOn?String(v.lastMaintenanceOn).slice(0,10):'','type="date"'),1],['السائق',input('يتحدد من السائقين',(v.driverName)==null?'':String(v.driverName).replace(/"/g,'&quot;'),'readonly'),1],['هاتف السائق',input('هاتف السائق',(v.driverPhone)==null?'':String(v.driverPhone).replace(/"/g,'&quot;'),'readonly'),1],['ملاحظات',input('ملاحظات',(v.notes)==null?'':String(v.notes).replace(/"/g,'&quot;'),''),1]]]],{del:0,note:'',top:`<div class="grid g4" style="margin-bottom:14px">${[['settings','violet',v.tripsCount==null?'—':String(v.tripsCount),'إجمالي الرحلات'],['chart-line','blue',v.openTrips==null?'—':String(v.openTrips),'رحلات مفتوحة'],['clock','orange',v.lastTripDate&&window.fmtDate?window.fmtDate(v.lastTripDate):'—','آخر رحلة'],['settings','green',v.lastMaintenanceOn&&window.fmtDate?window.fmtDate(v.lastMaintenanceOn):'—','آخر صيانة']].map(([i,c,v2,l])=>`<div class="card kcrm"><span class="chip ${c}">${icon(i,15)}</span><b style="font-size:15px">${v2}</b><span class="mut">${l}</span></div>`).join('')}</div>`})},{up:'vehicles',crumb:crumbs(FL,['المركبات','vehicles'],'مركبة')});
 P3('trip-new','رحلة توصيل جديدة',()=>frm('رحلة توصيل جديدة',[['التفاصيل',3,[['الشركة',sel('اختر...',['*Elsharkawy']),1],['الحالة',sel('اختر...',['*مسودة']),1],['وقت المغادرة',input('وقت المغادرة','','type="datetime-local"'),1],['موعد العودة المخطط',input('موعد العودة المخطط','','type="datetime-local"')]]],['تفاصيل الإرسال',2,[['السائق',sel('اختر...',[]),1],['المركبة',sel('اختر...',[]),1]]]],{note:'خطط المسار واعتمد الرحلة، ثم سلّم العهدة بشكل مستقل.'}),{up:'drivers',crumb:crumbs(FL,['رحلات التوصيل','drivers'],'جديد')});
-rt(FL,{'السائقين':'drivers','المركبات':'vehicles','رحلات التوصيل':'trip-new'});try{Object.assign(LISTS.vehicles,{open:'vehicle-view',addTo:'vehicle-view'})}catch(e){}
+rt(FL,{'السائقين':'drivers','المركبات':'vehicles','رحلات التوصيل':'trip-new'});try{Object.assign(LISTS.employees,{open:'employee-view'})}catch(e){}try{Object.assign(LISTS.vehicles,{open:'vehicle-view',addTo:'vehicle-view'})}catch(e){}
 {const E=LISTS['employees'];if(E){const r=[['سيف تجريبي امسحني','تجريبي — الموارد البشرية','تجريبي — مدير موارد بشرية','10 ديسمبر 2026'],['موظف تجريبي ٤','تجريبي — المخازن','تجريبي — أمين مخزن','1 فبراير 2026'],['موظف تجريبي ٣','تجريبي — الحسابات','تجريبي — محاسب','10 سبتمبر 2024'],['موظف تجريبي ٢','تجريبي — المبيعات','تجريبي — مندوب مبيعات','1 يونيو 2025'],['موظف تجريبي ١','تجريبي — المبيعات','تجريبي — مشرف مبيعات','15 يناير 2020']].map(([n,d,t,x])=>[n,n,d,t,ok('نشط'),AD(x)]);
 Object.assign(E,{rows:()=>[],stats:[['users','violet',5,'إجمالي الموظفين'],['user-check','green',5,'نشط'],['ban','orange',0,'غير نشط'],['circle-x','red',0,'غادر']]})}}
 const qa=[['خطاب استلام العمل'],['شهادة تعريف بالعمل'],['شهادة تعريف بالراتب'],['شهادة خبرة'],['إضافة حساب مستفيد'],['تعيين كمندوب مبيعات']];
-P3('employee-view','سيف تجريبي امسحني',()=>`<div data-form>${formHead('سيف تجريبي امسحني',bdg+ok('نشط')+btn('حفظ','save','p','data-act="save"'))}
-<div class="card sec" style="margin-bottom:14px"><h4>إجراءات سريعة</h4><div class="grid g4">${qa.map(([x])=>`<button class="b g" style="border-style:dashed;justify-content:center" data-act="unseen">${icon('file-text',13)} ${x}</button>`).join('')}</div></div><div class="card sec"><h4>المعلومات الأساسية</h4><div class="cols" style="--n:3">${field('الاسم الأول',input('','سيف تجريبي'),1)}${field('اسم العائلة',input('','امسحني'))}${field('الجنس',sel('اختر...',['*ذكر']),1)}${field('تاريخ الميلاد',dt('1995-04-15'),1)}</div></div></div>`,{up:'employees',crumb:crumbs(HRs,['الموظفون','employees'],'HR-EMP-00005')});
+P3('employee-view','موظف',()=>{const v=(window.__emp||{});return frm(v.name||'—',[['المعلومات الأساسية',3,[['الاسم',input('',(v.name)==null||(v.name)===''?'':String(v.name).replace(/"/g,'&quot;'),'readonly'),1],['المسمى الوظيفي',input('',(v.jobTitle)==null||(v.jobTitle)===''?'':String(v.jobTitle).replace(/"/g,'&quot;'),'readonly'),1],['القسم',input('',(v.departmentName)==null||(v.departmentName)===''?'':String(v.departmentName).replace(/"/g,'&quot;'),'readonly'),1],['الدرجة الوظيفية',input('',(v.gradeName)==null||(v.gradeName)===''?'':String(v.gradeName).replace(/"/g,'&quot;'),'readonly'),1],['الراتب الأساسي',input('',((v.baseSalary==null?null:Number(v.baseSalary).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+' ج.م'))==null||((v.baseSalary==null?null:Number(v.baseSalary).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+' ج.م'))===''?'':String((v.baseSalary==null?null:Number(v.baseSalary).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+' ج.م')).replace(/"/g,'&quot;'),'readonly'),1],['الحالة',input('',(v.status)==null||(v.status)===''?'':String(v.status).replace(/"/g,'&quot;'),'readonly'),1],['تاريخ الالتحاق',input('',((v.hiredAt?window.fmtDate(v.hiredAt):null))==null||((v.hiredAt?window.fmtDate(v.hiredAt):null))===''?'':String((v.hiredAt?window.fmtDate(v.hiredAt):null)).replace(/"/g,'&quot;'),'readonly'),1],['نوع الإجازة',input('',(v.leaveTypeName)==null||(v.leaveTypeName)===''?'':String(v.leaveTypeName).replace(/"/g,'&quot;'),'readonly'),1],['بيانات الملف',input('',((v.profileComplete===true?'مكتمل':(v.profileComplete===false?'ناقص':null)))==null||((v.profileComplete===true?'مكتمل':(v.profileComplete===false?'ناقص':null)))===''?'':String((v.profileComplete===true?'مكتمل':(v.profileComplete===false?'ناقص':null))).replace(/"/g,'&quot;'),'readonly'),1]]],['البيانات الشخصية',3,[['الرقم القومي',input('',(v.nationalId)==null||(v.nationalId)===''?'':String(v.nationalId).replace(/"/g,'&quot;'),'readonly'),1],['تاريخ الميلاد',input('',((v.birthDate?window.fmtDate(v.birthDate):null))==null||((v.birthDate?window.fmtDate(v.birthDate):null))===''?'':String((v.birthDate?window.fmtDate(v.birthDate):null)).replace(/"/g,'&quot;'),'readonly'),1],['الحالة الاجتماعية',input('',(v.maritalStatus)==null||(v.maritalStatus)===''?'':String(v.maritalStatus).replace(/"/g,'&quot;'),'readonly'),1],['المؤهل',input('',(v.qualification)==null||(v.qualification)===''?'':String(v.qualification).replace(/"/g,'&quot;'),'readonly'),1],['الهاتف',input('',(v.phone)==null||(v.phone)===''?'':String(v.phone).replace(/"/g,'&quot;'),'readonly'),1],['البريد الإلكتروني',input('',(v.email)==null||(v.email)===''?'':String(v.email).replace(/"/g,'&quot;'),'readonly'),1],['العنوان',input('',(v.address)==null||(v.address)===''?'':String(v.address).replace(/"/g,'&quot;'),'readonly'),1]]],['التأمين والبنك',3,[['رقم التأمين',input('',(v.insuranceNo)==null||(v.insuranceNo)===''?'':String(v.insuranceNo).replace(/"/g,'&quot;'),'readonly'),1],['بداية التأمين',input('',((v.insuranceStart?window.fmtDate(v.insuranceStart):null))==null||((v.insuranceStart?window.fmtDate(v.insuranceStart):null))===''?'':String((v.insuranceStart?window.fmtDate(v.insuranceStart):null)).replace(/"/g,'&quot;'),'readonly'),1],['البنك',input('',(v.bankName)==null||(v.bankName)===''?'':String(v.bankName).replace(/"/g,'&quot;'),'readonly'),1],['الفرع',input('',(v.bankBranch)==null||(v.bankBranch)===''?'':String(v.bankBranch).replace(/"/g,'&quot;'),'readonly'),1],['رقم الحساب',input('',(v.bankAccount)==null||(v.bankAccount)===''?'':String(v.bankAccount).replace(/"/g,'&quot;'),'readonly'),1]]],['جهة الاتصال في الطوارئ',3,[['اسم جهة الطوارئ',input('',(v.emergencyName)==null||(v.emergencyName)===''?'':String(v.emergencyName).replace(/"/g,'&quot;'),'readonly'),1],['هاتف الطوارئ',input('',(v.emergencyPhone)==null||(v.emergencyPhone)===''?'':String(v.emergencyPhone).replace(/"/g,'&quot;'),'readonly'),1],['صلة القرابة',input('',(v.emergencyRelation)==null||(v.emergencyRelation)===''?'':String(v.emergencyRelation).replace(/"/g,'&quot;'),'readonly'),1]]]],{del:0,note:''})},{up:'employees',crumb:crumbs(HRs,['الموظفون','employees'],'موظف')});
 P3('job-opening','الوظيفة',()=>frm('الوظيفة',[['',2,[['عنوان الوظيفة المعلن',input('','محاسب أول — تجريبي امسحني'),1],['القسم',sel('اختر...',['*الموارد البشرية'])],['المسمى الوظيفي المعتمد',sel('اختر...',['*مدير الموارد البشرية']),1],['الشركة',sel('اختر...',['*Elsharkawy'])],['الحالة',input('','Open')],['الوصف',`<textarea class="ctl" rows="4">وظيفة تجريبية للعرض — امسحني</textarea>`]]]],{pre:ok('مفتوح')}),{up:'employees',crumb:crumbs(HRs,'الوظائف المتاحة','—')});
 document.addEventListener('click',e=>{const td=e.target.closest('#screen td.k, #screen td:first-child');if(td&&typeof ROUTE!=='undefined'&&ROUTE==='employees'&&td.textContent.includes('سيف تجريبي'))openRoute('employee-view');const a=e.target.closest('[data-go="vehicle-view"]');});
 const lines=n=>Array.from({length:n},()=>`<tr><td>${sel('اسم الحساب')}</td><td>${sel('مركز التكلفة')}</td><td>${sel('حساب الضريبة')}</td><td>${input('','0','disabled')}</td><td>${sel('',['*جنيه مصري'])}</td><td>${input('','0.00','inputmode="decimal"')}</td><td>${input('','0.00','inputmode="decimal"')}</td><td>${input('الوصف...')}</td><td><button class="b sq g" data-rmrow aria-label="حذف">${icon('x',12)}</button></td></tr>`).join('');
@@ -2741,7 +2740,7 @@ window.__sbReady = true;
 </script><script>
 (function () {
 if (!window.SB) { console.warn('[wire] SB layer missing'); return; }
-const CONNECTED = new Set(['items', 'customers', 'stock-alerts', 'bank-accounts', 'pos-screen', 'cash-invoice', 'invoices', 'warehouses', 'reconciliation', 'bank-recon', 'journal-entries', 'employee-custody', 'chart-of-accounts', 'suppliers', 'beneficiaries', 'payment-orders', 'purchase-orders', 'receipts', 'delivery-notes', 'pos-invoices', 'quotations', 'credit-notes', 'debit-notes', 'projects', 'material-requests', 'bom', 'pos-closing', 'vehicles']);window.__CONNECTED=CONNECTED;
+const CONNECTED = new Set(['items', 'customers', 'stock-alerts', 'bank-accounts', 'pos-screen', 'cash-invoice', 'invoices', 'warehouses', 'reconciliation', 'bank-recon', 'journal-entries', 'employee-custody', 'chart-of-accounts', 'suppliers', 'beneficiaries', 'payment-orders', 'purchase-orders', 'receipts', 'delivery-notes', 'pos-invoices', 'quotations', 'credit-notes', 'debit-notes', 'projects', 'material-requests', 'bom', 'pos-closing', 'vehicles', 'employees']);window.__CONNECTED=CONNECTED;
 const A = p => Array.isArray(p) ? p : ((p && (p.rows || p.data || p.items || p.results || p.notes)) || []);
 const TX = v => v == null ? '' : String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const isNum = v => v != null && v !== '' && !isNaN(Number(v));
@@ -2775,7 +2774,7 @@ if (isNaN(d.getTime())) return String(v);
 return d.getDate() + ' ' + AR_MON[d.getMonth()] + ' ' + d.getFullYear();
 };window.fmtDate=fmtDate;
 const MONEYEGP = v => isNum(v) ? MONEY(v) + ' ج.م' : '—';
-var TOTMAP={'projects':{'إجمالي المشاريع':'projects'},'bom':{'قائمة المواد':'boms'},'material-requests':{'إجمالي الطلبات':'count'},'pos-closing':{'إجمالي الجلسات':'closings','إجمالي الإيرادات':'__none__'}};
+var TOTMAP={'employees':{'غير نشط':'__none__','غادر':'__none__','إجمالي الموظفين':'employees','نشط':'active'},'projects':{'إجمالي المشاريع':'projects'},'bom':{'قائمة المواد':'boms'},'material-requests':{'إجمالي الطلبات':'count'},'pos-closing':{'إجمالي الجلسات':'closings','إجمالي الإيرادات':'__none__'}};
 const RULES = [
 
 { re: /^تاريخ\s*البداية$/, k: r => fmtDate(r.startDate || r.start_date), t: 'text' },
@@ -2784,6 +2783,9 @@ const RULES = [
 { re: /^العلامة التجارية$/, k: r => r.make || null, t: 'text' },
 { re: /^الموديل$/, k: r => r.model || null, t: 'text' },
 { re: /^السائق$/, k: r => r.driverName || null, t: 'text' },
+{ re: /^القسم$/, k: r => r.departmentName || null, t: 'text' },
+{ re: /^التسمية$/, k: r => r.jobTitle || null, t: 'text' },
+{ re: /^تاريخ الالتحاق$/, k: r => fmtDate(r.hiredAt), t: 'text' },
 { re: /^التقدم$/, k: r => (r.progressPct != null ? (Math.round(Number(r.progressPct)) + '%') : null), t: 'text' },
 { re: /^الغرض$/, k: r => r.notes || r.note || r.purpose || null, t: 'text' },
 { re: /^نشط$/, k: r => (r.active === true ? 'نشط' : (r.active === false ? 'غير نشط' : null)), t: 'text' },
@@ -2908,6 +2910,7 @@ const LISTS = {
 'employee-custody': { rpc: 'rpc_employee_custody_list', args: () => ({ p_employee_id: null, p_search: null, p_page: 1, p_size: 200 }) },
 'reconciliation': { rpc: 'rpc_stock_adjustments_list', args: () => ({ p_search: null, p_page: 1, p_size: 200 }) },
 'vehicles': { rpc: 'rpc_vehicles_list', args: () => ({ p_search: null, p_page: 1, p_size: 50 }) },
+'employees': { rpc: 'rpc_employees_list', args: () => ({ p_search: null, p_department_id: null, p_grade_id: null, p_status: null, p_page: 1, p_size: 200 }) },
 'projects': { rpc: 'rpc_projects_list', args: () => ({ p_search: null, p_status: null, p_customer_id: null, p_page: 1, p_size: 200 }) },
 'material-requests': { rpc: 'rpc_material_requests_list', args: () => ({ p_search: null, p_status: null, p_from: null, p_to: null, p_page: 1, p_size: 200 }) },
 'bom': { rpc: 'rpc_bom_list', args: () => ({ p_search: null, p_active: null, p_page: 1, p_size: 200 }) },
@@ -2961,6 +2964,7 @@ st.total = (res && typeof res.total === 'number') ? res.total
 : rows.length;
 st.rows = rows.length;
 st.raw = rows; st.res = res;
+if (route === 'employees') L.d.emptyHTML = () => emptyCard('مفيش موظفين مسجلين');
 if (!L.d.emptyHTML) L.d.emptyHTML = () => emptyCard('مفيش سجلات في «' + (L.d.t || route) + '» لسه');
 if (route === 'customers' && L.d && L.d.cols && !L.d.__colsFixed) {
 const drop = ['اسم المالك', 'البريد الإلكتروني', 'النوع', 'قناة البيع'];
@@ -6960,6 +6964,24 @@ var _o=window.openRoute;
 if(typeof _o==='function'&&!_o.__vehwired){
   window.openRoute=function(r){var ret=_o.apply(this,arguments);if(r==='vehicle-view'){setTimeout(vehLoad,80);setTimeout(vehLoad,1400)}if(r==='vehicles')setTimeout(unreg,100);if(r==='trip-new')setTimeout(tripSel,150);return ret};
   try{_o.__vehwired=1}catch(e){}
+}
+})();</script>
+<script>(function(){
+async function empLoad(){
+  if(typeof ROUTE==='undefined'||ROUTE!=='employee-view')return;
+  var id=window.__docId||'';
+  if(!id){clean();return}
+  if(window.__empFor===id){clean();return}
+  window.__empFor=id;
+  try{var d=await SB.rpc('rpc_employee_get',{p_id:id});window.__emp=d||{}}catch(e){window.__emp={}}
+  try{openRoute('employee-view')}catch(e){}
+  setTimeout(clean,120);
+}
+function clean(){try{document.querySelectorAll('#screen .phead [data-act="save"]').forEach(function(b){b.style.display='none'})}catch(e){}}
+var _o=window.openRoute;
+if(typeof _o==='function'&&!_o.__empwired){
+  window.openRoute=function(r){var ret=_o.apply(this,arguments);if(r==='employee-view'){setTimeout(empLoad,80);setTimeout(empLoad,1400)}return ret};
+  try{_o.__empwired=1}catch(e){}
 }
 })();</script>
 </body></html>
