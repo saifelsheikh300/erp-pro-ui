@@ -5880,6 +5880,48 @@ window.__blankStats=blankStats;
 var _or=window.openRoute;
 if(typeof _or==='function'&&!_or.__bst){var w2=function(){var ret=_or.apply(this,arguments);setTimeout(blankStats,30);setTimeout(blankStats,400);return ret};w2.__bst=1;window.openRoute=w2;}
 setTimeout(blankStats,1500);
+function __d2(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function __range(kind){
+  var now=new Date(); var y=now.getFullYear(); var to=__d2(now);
+  if(kind==='month')return {p_from:y+'-'+String(now.getMonth()+1).padStart(2,'0')+'-01',p_to:to};
+  if(kind==='quarter'){var q=Math.floor(now.getMonth()/3)*3;return {p_from:y+'-'+String(q+1).padStart(2,'0')+'-01',p_to:to}}
+  if(kind==='year')return {p_from:y+'-01-01',p_to:to};
+  return {p_from:null,p_to:null};
+}
+function __setCard(card,val){
+  try{
+    var els=[].slice.call(card.querySelectorAll('*')).filter(function(e){return e.children.length===0&&(e.textContent||'').trim()==='—'});
+    if(els.length){els[0].textContent=val;els[0].setAttribute('data-live','1')}
+  }catch(e){}
+}
+window.__dashLoad=function(kind){
+  if(!(window.SB&&typeof SB.rpc==='function'))return;
+  var r=__range(kind||'month');
+  SB.rpc('rpc_dashboard_counts_range',{p_from:r.p_from,p_to:r.p_to}).then(function(d){
+    if(!d)return;
+    var map=[['العملاء',d.customers&&d.customers.total],
+             ['الموردون',d.suppliers&&d.suppliers.total],
+             ['الأصناف النشطة',d.items&&d.items.active],
+             ['إجمالي المبيعات',d.sales&&d.sales.total]];
+    [].slice.call(document.querySelectorAll('#pane .card')).forEach(function(c){
+      var t=(c.innerText||'').replace(/\s+/g,' ').trim();
+      for(var i=0;i<map.length;i++){
+        if(map[i][1]!=null&&t.indexOf(map[i][0])===0){__setCard(c,String(map[i][1]));break}
+      }
+    });
+  }).catch(function(e){
+    try{var m=(e&&e.message)?String(e.message):'';if(m&&typeof window.toast==='function')window.toast(m)}catch(x){}
+  });
+};
+document.addEventListener('click',function(e){
+  var b=e.target.closest?e.target.closest('#seg button'):null;
+  if(!b)return;
+  var t=(b.textContent||'').trim();
+  var kind=/شهر/.test(t)?'month':(/ربع/.test(t)?'quarter':(/عام|سنة/.test(t)?'year':'all'));
+  setTimeout(function(){window.__dashLoad(kind)},120);
+},true);
+var _od=window.openRoute;
+if(typeof _od==='function'&&!_od.__dsh){var w4=function(rt){var ret=_od.apply(this,arguments);if(rt==='dashboard'){setTimeout(function(){window.__dashLoad('month')},150);setTimeout(function(){window.__dashLoad('month')},700)}return ret};w4.__dsh=1;window.openRoute=w4;}
 var _ol=window.openRoute;
 if(typeof _ol==='function'&&!_ol.__liv){var w3=function(r){var ret=_ol.apply(this,arguments);if(window.__liveList){setTimeout(function(){window.__liveList(r)},80)}return ret};w3.__liv=1;window.openRoute=w3;}
 })();</script></body></html>
