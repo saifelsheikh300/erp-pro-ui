@@ -7491,7 +7491,7 @@ if(route()==='pos-screen'){setTimeout(loadProds,300);setTimeout(shiftBanner,1200
 /* ---- v158: شاشة مرتجع نقطة البيع — السطور من rpc_sale_returnable، الهيدر من rpc_get_invoice_details ---- */
 (function(){
 if(window.__posRet)return; window.__posRet=1;
-var SALES=[], SALE=null, LINES=[], INV=null, INV_ERR='', TRE=null, BUSY=false, HAS_STATUS=false;
+var SALES=[], SALE=null, LINES=[], INV=null, INV_ERR='', TRE=null, BUSY=false;
 var STATUS_LBL={posted:'مرحّل',draft:'مسودة',void:'ملغية',voided:'ملغية',submitted:'معتمد',approved:'معتمد',delivered:'تم التسليم',completed:'مكتمل',paid:'مدفوعة',cancelled:'ملغي',canceled:'ملغي',open:'مفتوح',closed:'مقفل'};
 function say(m,e){try{if(typeof banner==='function')banner(m,e?'err':'ok')}catch(x){}try{if(typeof toast==='function')toast(m)}catch(x){}}
 function money(v){var n=Number(v||0);return n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
@@ -7513,11 +7513,10 @@ function salesTable(){
   var voided=(s.voided===true)||String(s.doc_status||'')==='voided';
   var st,why='',can=false;
   if(voided){st='<span class="mut">بيعة ملغاة</span>';why='<div class="mut" style="font-size:11px">البيعة دي ملغاة، مفيش مرتجع عليها.</div>'}
-  else{st=esc(lbl(s.doc_status));can=true}
-  var stCell=HAS_STATUS?'<td>'+esc(s.status==null?'—':lbl(s.status))+'</td>':'';
-  return '<tr><td dir="ltr">'+esc(s.sale_number)+'</td><td dir="ltr">'+(s.invoice_number?esc(s.invoice_number):'—')+'</td><td>'+esc(s.customer_name||'—')+'</td><td dir="ltr">'+money(s.total)+'</td>'+stCell+'<td>'+st+why+'</td><td>'+(can?btn('اختيار','check','','data-ret-pick="'+esc(s.id)+'"'):'—')+'</td></tr>';
+  else{st=esc(lbl((s.status!=null&&s.status!=='')?s.status:s.doc_status));can=true}
+  return '<tr><td dir="ltr">'+esc(s.sale_number)+'</td><td dir="ltr">'+(s.invoice_number?esc(s.invoice_number):'—')+'</td><td>'+esc(s.customer_name||'—')+'</td><td dir="ltr">'+money(s.total)+'</td><td>'+st+why+'</td><td>'+(can?btn('اختيار','check','','data-ret-pick="'+esc(s.id)+'"'):'—')+'</td></tr>';
  }).join('');
- return '<div class="card sec"><h4>اختر البيعة</h4><div class="tw"><table><thead><tr><th>رقم البيع</th><th>الفاتورة</th><th>العميل</th><th>الإجمالي</th>'+(HAS_STATUS?'<th>الحالة</th>':'')+'<th>حالة المستند</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+ return '<div class="card sec"><h4>اختر البيعة</h4><div class="tw"><table><thead><tr><th>رقم البيع</th><th>الفاتورة</th><th>العميل</th><th>الإجمالي</th><th>الحالة</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
   (SALES.length?'':'<div class="mut" style="padding:10px">مفيش بيعات في الفترة الأخيرة.</div>')+'</div>';
 }
 function dash(){return '<bdi dir="ltr">—</bdi>'}
@@ -7567,7 +7566,6 @@ async function loadSales(){
  try{
   var res=await SB.rpc('rpc_sales_list',{p_page:1,p_size:50});
   SALES=rowsOf(res);
-  HAS_STATUS=SALES.some(function(x){return x&&x.status!=null});
   w.innerHTML=salesTable();
  }catch(e){w.innerHTML='<div class="card blank"><h3>مش قادر أجيب البيعات</h3><p>'+esc(e&&e.message?e.message:'خطأ')+'</p></div>';console.warn('[ret] sales',e)}
 }
