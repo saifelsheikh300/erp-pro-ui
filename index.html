@@ -13817,4 +13817,142 @@ window.addEventListener('load',function(){setTimeout(hint,150)});
 if(document.readyState==='complete')setTimeout(hint,150);
 })();
 </script>
+
+<style id="nav315">
+#nav .sub button.current{background:var(--active-bg)!important;color:var(--pri)!important;font-weight:700!important;box-shadow:inset -3px 0 0 var(--pri);border-radius:8px}
+#nav .sub button.current svg{color:var(--pri)}
+#nav .sub button:hover{background:rgba(127,127,127,.10)}
+</style>
+<script>
+/* v315: إصلاح القايمة (مجموعات فاضية · مكررين · اسم = عنوان · عناوين ناقصة) + هايلايت بالبادئة */
+(function(){
+var MAP={"العملاء": "customers", "عروض الأسعار": "quotations", "أوامر البيع": "orders", "إذونات التسليم": "delivery-notes", "فواتير المبيعات": "invoices", "إشعارات دائنة": "credit-notes", "فاتورة نقدية": "cash-invoice", "مناديب المبيعات": "sales-persons", "فرق المبيعات": "sales-teams", "مصروفات المناديب": "rep-expenses", "إعدادات المبيعات": "settings", "الموردون": "suppliers", "أوامر الشراء": "purchase-orders", "إذونات الاستلام": "receipts", "فواتير المشتريات": "purchase-invoices", "إشعارات مدينة": "debit-notes", "مصروفات نقدية": "cash-expense", "إعدادات المشتريات": "buy-config", "الأصناف": "items", "رصيد افتتاحي للمخزون": "opening-inventory", "طلبات المواد": "material-request-new", "الأذون المخزنية": "stock-entries", "الجرد": "stock-count", "تحميل المندوب": "driver-load", "تسوية عهدة المندوبين": "custody-settle", "تسوية المخزون": "reconciliation", "المستودعات": "warehouses", "السيريالات": "serials", "التشغيلات": "lots", "تنبيهات المخزون": "stock-alerts", "إعدادات المخزون": "inv-config", "السائقين": "drivers", "المركبات": "vehicles", "رحلات التوصيل": "trip-new", "تحميل مخزون المركبة": "veh-stock-load", "تسوية الرحلات": "trip-settle", "تسوية الناقل": "carrier-settle", "إعدادات الأسطول": "fleet-config", "شاشة البيع": "pos-screen", "فتح نقطة البيع": "pos-opening-new", "إقفال نقطة البيع": "pos-closing-new", "فواتير نقاط البيع": "pos-invoices", "سجل دمج الفواتير": "pos-merge", "إعدادات نقاط البيع": "pos-config", "أرصدة أول المدة": "opening-balances", "سندات القبض والصرف": "payment-new", "الحسابات البنكية والخزائن": "bank-accounts", "المستفيدون": "beneficiaries", "أوامر الدفع": "payment-orders", "عهد الموظفين": "employee-custody", "تسليم نقدية المناديب": "custody-cash", "التسوية البنكية": "bank-recon", "تسوية المدفوعات": "payment-recon", "إلغاء التسوية": "settlement-cancel", "حقوق الملكية وتوزيع الأرباح": "equity-dist", "إعدادات المالية": "fin-settings", "قيود اليومية": "journal-entries", "شجرة الحسابات": "chart-of-accounts", "مراكز التكلفة": "cost-centers", "خطابات المطالبة": "dunning", "إعدادات المحاسبة": "acc-settings", "لوحة التحكم": "crm-dashboard", "العملاء المحتملين": "leads", "الصفقات": "deals", "المنتجات والخدمات": "crm-products", "جهات الاتصال": "addresses", "أعضاء الفريق": "crm-team", "الحسابات": "accounts", "المهام": "tasks", "الملاحظات": "crm-notes", "سجل المكالمات": "crm-calls", "التقويم": "crm-calendar", "إعدادات إدارة العملاء": "crm-settings", "الموظفون": "employees", "الإجازات والحضور": "leave-hub", "مسيرات الرواتب": "salary-slips", "صرف الرواتب": "payroll", "الخصومات والجزاءات": "deductions", "طلبات الموظفين": "emp-requests", "المتقدمون": "applicants", "عروض العمل": "offers", "التعيين": "onboarding", "قوالب تهيئة الموظفين": "onboarding-tpl", "التنقلات": "transfers", "الترقيات": "promotions", "إنهاء الخدمة": "exits", "التقييمات": "appraisals", "الدورات التدريبية": "trainings", "إعدادات الموارد البشرية": "hr-config", "تكلفة الصنف": "item-costs", "بدء التشغيل": "start-production", "أوامر التشغيل المرحلية": "prod-orders", "أوامر التشغيل": "work-orders", "منصة ورشة العمل": "workshop", "قائمة المواد": "bom", "خطط الإنتاج": "prod-plans", "بطاقات العمل": "job-cards", "جداول الصيانة": "maint-sched", "سجلات الصيانة": "maint-logs", "أوامر إعادة التصنيع": "rework", "سجلات التوقف": "downtime", "إعدادات التصنيع": "mfg-config", "المشاريع": "projects", "سجلات الوقت": "timesheets", "الميزانيات": "budgets", "إعدادات المشاريع": "prj-config", "الأصول": "assets", "حركة الأصول": "asset-moves", "إصلاحات الأصول": "asset-repairs", "صيانة الأصول": "asset-maint", "تعديل قيمة الأصول": "asset-reval", "رسملة الأصول": "asset-cap", "إعدادات الأصول": "assets-config", "العناوين": "addresses", "الدول والمدن": "countries", "المسميات الوظيفية": "job-titles", "الأقسام": "departments", "إعدادات الحسابات": "acc-settings", "التقارير": "reports", "ربط المتجر: إيزي أوردرز": "eo-store", "مصروف نقدي": "cash-expense", "طلب مواد جديد": "material-request-new", "جرد المخزون": "stock-count", "تحميل مندوب": "driver-load", "اللوطات": "lots", "رحلة توصيل جديدة": "trip-new", "قيد فتح نقطة بيع جديد": "pos-opening-new", "قيد إقفال نقطة بيع جديد": "pos-closing-new", "إعدادات نقطة البيع": "pos-config", "دفعة جديدة": "payment-new", "مراجعة كشف البنك": "bank-recon", "كشوف الرواتب": "salary-slips", "تكامل المتاجر الإلكترونية": "stores", "ربط متجر": "store-link", "مركز التقارير": "reports", "سجل المبيعات": "report-sales", "سجل الحضور الشهري": "report-attendance", "رصيد إجازات الموظفين": "report-leave-balance", "الجودة": "quality", "دفتر الأستاذ": "account-ledger"};
+var GROUPNAMES=['المبيعات','المشتريات','المخزون','إدارة الأسطول','نقاط البيع','المالية','المحاسبة','إدارة العملاء','الموارد البشرية','التصنيع','المشاريع','الأصول','الجودة','الربط مع المتاجر','التقارير','بيانات رئيسية'];
+var EXTRA={
+ 'التقارير':[['مركز التقارير','reports'],['سجل المبيعات','report-sales'],['سجل الحضور الشهري','report-attendance'],['رصيد إجازات الموظفين','report-leave-balance']],
+ 'الجودة':[['الجودة','quality']],
+ 'الربط مع المتاجر':[['تكامل المتاجر الإلكترونية','stores'],['ربط متجر','store-link'],['ربط المتجر: إيزي أوردرز','eo-store']]
+};
+var RENAME={'مصروفات نقدية':'مصروف نقدي','طلبات المواد':'طلب مواد جديد','الجرد':'جرد المخزون','تحميل المندوب':'تحميل مندوب','التشغيلات':'اللوطات','رحلات التوصيل':'رحلة توصيل جديدة','إعدادات الأسطول':'إعدادات الأسطول','فتح نقطة البيع':'قيد فتح نقطة بيع جديد','إقفال نقطة البيع':'قيد إقفال نقطة بيع جديد','إعدادات نقاط البيع':'إعدادات نقطة البيع','سندات القبض والصرف':'دفعة جديدة','التسوية البنكية':'مراجعة كشف البنك','إعدادات المحاسبة':'إعدادات المحاسبة','مسيرات الرواتب':'كشوف الرواتب','العناوين':'العناوين','المنتجات والخدمات':'المنتجات'};
+var DROP={'إدارة العملاء':['المهام'],'الأصول':['سجلات الصيانة']};
+var TITLE={'addresses':'العناوين','fleet-config':'إعدادات الأسطول','acc-settings':'إعدادات المحاسبة','settings':'إعدادات المبيعات','crm-calendar':'التقويم'};
+var SUBS={'customers/new':'customers','item-new':'items','item-add':'items','item-categories':'items','invoice-view':'invoices','purchase-invoices-new':'purchase-invoices','import':'customers','templates/new':'templates','cost-center-new':'cost-centers','pos-opening':'pos-opening-new','pos-profile-new':'pos-config','vehicle-view':'vehicles','att-calendar':'leave-hub','tax-new':'acc-settings','store-link':'stores'};
+function norm(t){return String(t||'').replace(/\s+/g,' ').trim()}
+function itemsAll(){return [].slice.call(document.querySelectorAll('#nav .sub button'))}
+
+function buildNav(){
+  var nav=document.getElementById('nav');if(!nav)return;
+  if(nav.getAttribute('data-v315')==='1')return;
+  var groups=[],cur=null;
+  [].slice.call(nav.children).forEach(function(el){
+    if(el.tagName==='BUTTON'&&el.hasAttribute('data-home'))return;
+    if(el.tagName==='BUTTON'&&el.classList.contains('item')){
+      var t=norm(el.textContent);
+      if(el.hasAttribute('aria-expanded')||GROUPNAMES.indexOf(t)>=0){cur={btn:el,name:t,items:[],sub:null};groups.push(cur)}
+      else if(cur){cur.items.push(el)}
+      return;
+    }
+    if(el.classList&&el.classList.contains('sub')&&cur){cur.sub=el;[].slice.call(el.querySelectorAll('button')).forEach(function(b){cur.items.push(b)})}
+  });
+  // شيل البند المكرر
+  groups.forEach(function(g){
+    var d=DROP[g.name]||[];
+    g.items=g.items.filter(function(b){var t=norm(b.textContent);return d.indexOf(t)<0});
+  });
+  // أضف بنود المجموعات الفاضية
+  groups.forEach(function(g){
+    var ex=EXTRA[g.name];if(!ex)return;
+    ex.forEach(function(p){
+      var has=g.items.some(function(b){return (b.getAttribute('data-r')||'')===p[1]});
+      if(has)return;
+      var b=document.createElement('button');b.textContent=p[0];b.setAttribute('data-r',p[1]);
+      g.items.push(b);
+    });
+  });
+  // اسم البند = عنوان الشاشة + data-r
+  groups.forEach(function(g){
+    g.items.forEach(function(b){
+      var t=norm(b.textContent);
+      if(!b.getAttribute('data-orig'))b.setAttribute('data-orig',t);
+      if(!b.getAttribute('data-r')){var r=MAP[b.getAttribute('data-orig')]||MAP[t];if(r)b.setAttribute('data-r',r)}
+      var nl=RENAME[b.getAttribute('data-orig')];
+      if(nl&&norm(b.textContent)!==nl)b.textContent=nl;
+    });
+  });
+  // أعِد الرسم (بدون تغيير ترتيب المجموعات)
+  groups.forEach(function(g){
+    if(!g.btn.hasAttribute('aria-expanded'))g.btn.setAttribute('aria-expanded','false');
+    g.btn.removeAttribute('data-todo');
+    nav.appendChild(g.btn);
+    if(!g.sub){g.sub=document.createElement('div');g.sub.className='sub';g.sub.innerHTML='<div></div>'}
+    var inner=g.sub.querySelector('div')||g.sub;inner.innerHTML='';
+    g.items.forEach(function(b){inner.appendChild(b)});
+    nav.appendChild(g.sub);
+  });
+  nav.setAttribute('data-v315','1');
+  normalize();
+}
+function normalize(){
+  var nav=document.getElementById('nav');if(!nav)return;
+  [].slice.call(nav.querySelectorAll('.sub button')).forEach(function(b){
+    if(b.getAttribute('data-r'))return;
+    var r=MAP[norm(b.textContent)];if(r)b.setAttribute('data-r',r);
+  });
+  var seen={};
+  [].slice.call(nav.querySelectorAll('.sub button')).forEach(function(b){
+    var r=b.getAttribute('data-r');if(!r)return;
+    if(seen[r]){try{b.remove()}catch(e){}}else{seen[r]=1}
+  });
+}
+function mark(){
+  var r='';try{r=(typeof ROUTE!=='undefined')?String(ROUTE):''}catch(e){}
+  if(!r)return;
+  var target=SUBS[r]||r;
+  var best=null,bestLen=-1;
+  itemsAll().forEach(function(b){
+    var br=b.getAttribute('data-r');if(!br)return;
+    if(br===target){if(br.length>bestLen){best=b;bestLen=br.length}return}
+    if(target.indexOf(br+'/')===0||target.indexOf(br+'-')===0||br.indexOf(target+'/')===0){if(br.length>bestLen){best=b;bestLen=br.length}}
+  });
+  document.querySelectorAll('#nav .sub button.current,#nav .sub button[aria-current]').forEach(function(b){if(b!==best){b.classList.remove('current');b.removeAttribute('aria-current')}});
+  if(best){best.classList.add('current');best.setAttribute('aria-current','page');
+    var sub=best.closest('.sub');var btn=sub?sub.previousElementSibling:null;
+    if(btn&&btn.getAttribute('aria-expanded')!=='true'){document.querySelectorAll('#nav .item[aria-expanded]').forEach(function(x){if(x!==btn)x.setAttribute('aria-expanded','false')});btn.setAttribute('aria-expanded','true')}
+  }
+}
+function fixTitle(){
+  var r='';try{r=(typeof ROUTE!=='undefined')?String(ROUTE):''}catch(e){}
+  var want=TITLE[r];if(!want)return;
+  var scr=document.getElementById('screen');if(!scr)return;
+  var h2=scr.querySelector('h2');
+  if(!h2){
+    var host=scr.querySelector('.ptitle');
+    h2=document.createElement('h2');h2.textContent=want;
+    if(host){host.insertBefore(h2,host.firstChild)}
+    else{var ph=document.createElement('div');ph.className='phead';var pt=document.createElement('div');pt.className='ptitle';pt.appendChild(h2);ph.appendChild(pt);scr.insertBefore(ph,scr.firstChild)}
+    return}
+  if(norm(h2.textContent)!==want)h2.textContent=want;
+}
+document.addEventListener('click',function(e){
+  var b=e.target&&e.target.closest?e.target.closest('#nav button'):null;if(!b)return;
+  if(b.hasAttribute('aria-expanded')){
+    e.preventDefault();e.stopPropagation();
+    var open=b.getAttribute('aria-expanded')!=='true';
+    document.querySelectorAll('#nav .item[aria-expanded]').forEach(function(x){x.setAttribute('aria-expanded','false')});
+    b.setAttribute('aria-expanded',open?'true':'false');
+    return;
+  }
+  var r=b.getAttribute('data-r');
+  if(r){e.preventDefault();e.stopPropagation();try{window.openRoute(r)}catch(err){};setTimeout(mark,60)}
+},true);
+var _o=window.openRoute;
+if(typeof _o==='function'&&!_o.__v315){
+  window.openRoute=function(){var ret=_o.apply(this,arguments);setTimeout(function(){try{buildNav();normalize();fixTitle();mark()}catch(e){}},80);setTimeout(function(){try{fixTitle();mark()}catch(e){}},420);return ret};
+  window.openRoute.__v315=1;
+}
+function boot(){try{buildNav()}catch(e){}try{normalize()}catch(e){}try{fixTitle()}catch(e){}try{mark()}catch(e){}}
+window.addEventListener('load',function(){setTimeout(boot,80);setTimeout(boot,900);setTimeout(boot,2000)});
+if(document.readyState==='complete')setTimeout(boot,80);
+})();
+</script>
 </body></html>
