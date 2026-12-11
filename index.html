@@ -13983,4 +13983,96 @@ window.toast=function(m){
 };
 })();
 </script>
+
+<script>
+/* v317: توصيل الحفظ — مورد · موظف · مخزن جديد (شاشة جديدة) */
+(function(){
+function norm(t){return String(t||'').replace(/\s+/g,' ').trim()}
+function say(m){try{toast(m)}catch(e){}}
+function fieldBox(labelStart){
+  var labs=[].slice.call(document.querySelectorAll('#screen label'));
+  var l=labs.filter(function(x){return norm(x.textContent).indexOf(labelStart)===0})[0];
+  if(!l)return null;
+  return l.closest('.field2')||l.parentNode;
+}
+function val(labelStart){
+  var b=fieldBox(labelStart);if(!b)return '';
+  var el=b.querySelector('input,select,textarea');
+  return el?String(el.value||'').trim():'';
+}
+function numv(labelStart){var v=val(labelStart).replace(/,/g,'');var n=Number(v);return (v!==''&&isFinite(n))?n:null}
+function msg(e){return (e&&(e.message||e.details||e.hint))||'مش قادر أحفظ'}
+function reload(){var r=String(ROUTE||'');try{window.openRoute(r)}catch(e){}}
+
+var SAVERS={
+ 'suppliers/new':function(btn){
+   var name=val('اسم الشركة')||val('الاسم الأول');
+   if(!name){say('اسم المورد مطلوب');return}
+   var contact=[val('الاسم الأول'),val('اسم العائلة')].filter(Boolean).join(' ');
+   var args={p_name:name,p_contact:contact||null,p_supplier_group:val('مجموعة الموردين')||null,
+             p_supplier_type:'شركة',p_country:val('الدولة')||null,
+             p_email:val('البريد الإلكتروني')||null,p_mobile_no:val('رقم الموبايل')||null};
+   btn.disabled=true;
+   SB.rpc('rpc_add_supplier',args).then(function(){
+     btn.disabled=false;say('اتضاف المورد: '+name);
+     try{window.openRoute('suppliers')}catch(e){}
+   }).catch(function(e){btn.disabled=false;say(msg(e))});
+ },
+ 'employee-new':function(btn){
+   var name=[val('الاسم الأول'),val('اسم العائلة')].filter(Boolean).join(' ');
+   if(!name){say('اسم الموظف مطلوب');return}
+   btn.disabled=true;
+   SB.rpc('rpc_add_employee',{p_name:name,p_job_title:val('التسمية')||null,p_base_salary:numv('المرتب')||null,p_phone:val('الموبايل')||val('الهاتف')||null})
+    .then(function(){btn.disabled=false;say('اتضاف الموظف: '+name);try{window.openRoute('employees')}catch(e){}})
+    .catch(function(e){btn.disabled=false;say(msg(e))});
+ },
+ 'warehouse-new':function(btn){
+   var name=val('اسم المخزن');
+   if(!name){say('اسم المخزن مطلوب');return}
+   var chk=document.querySelector('#whDefault');
+   btn.disabled=true;
+   SB.rpc('rpc_add_warehouse',{p_name:name,p_description:val('الوصف')||null,p_location:val('الموقع')||null,p_is_default_online:!!(chk&&chk.checked)})
+    .then(function(){btn.disabled=false;say('اتضاف المخزن: '+name);try{window.openRoute('warehouses')}catch(e){}})
+    .catch(function(e){btn.disabled=false;say(msg(e))});
+ }
+};
+
+// شاشة «مخزن جديد»
+PAGES['warehouse-new']={t:'مخزن جديد',sec:'المخزون',up:'warehouses',html:function(){
+ return '<div class="phead"><div class="ptitle"><h2>مخزن جديد</h2></div><div class="acts"><button class="b g" data-go="warehouses">رجوع للمستودعات</button></div></div>'+
+ '<div class="card sec" style="max-width:820px;margin-inline:auto"><div class="cols" style="--n:2">'+
+ '<div class="field2"><label>اسم المخزن *</label><input class="ctl" id="whName" placeholder="مثلاً: المخزن الرئيسي"></div>'+
+ '<div class="field2"><label>الموقع</label><input class="ctl" id="whLoc" placeholder="المدينة أو الفرع"></div>'+
+ '</div><div class="field2" style="margin-top:10px"><label>الوصف</label><input class="ctl" id="whDesc"></div>'+
+ '<label style="display:inline-flex;align-items:center;gap:8px;margin-top:12px;font-size:12.5px"><input type="checkbox" id="whDefault"> مخزن افتراضى للمتاجر الإلكترونية</label>'+
+ '</div><div class="acts" style="max-width:820px;margin:10px auto 0"><button class="b p" data-act="save" type="button">حفظ</button></div>';
+}};
+
+document.addEventListener('click',function(e){
+  var b=e.target&&e.target.closest?e.target.closest('[data-act="save"]'):null;
+  if(!b)return;
+  var r='';try{r=String(ROUTE||'')}catch(err){}
+  var f=SAVERS[r];if(!f)return;
+  e.preventDefault();e.stopImmediatePropagation();
+  f(b);
+},true);
+
+// زرار «مستودع جديد» فى شاشة المستودعات
+var _o=window.openRoute;
+if(typeof _o==='function'&&!_o.__v317){
+  window.openRoute=function(){var ret=_o.apply(this,arguments);
+    setTimeout(function(){
+      try{
+        var r=String(ROUTE||'');
+        if(r==='warehouses'){
+          var b=[].slice.call(document.querySelectorAll('#screen button')).filter(function(x){return norm(x.textContent)==='مستودع جديد'})[0];
+          if(b&&b.getAttribute('data-v317')!=='1'){b.setAttribute('data-v317','1');b.addEventListener('click',function(ev){ev.preventDefault();ev.stopPropagation();window.openRoute('warehouse-new')},true)}
+        }
+      }catch(e){}
+    },90);
+    return ret};
+  window.openRoute.__v317=1;
+}
+})();
+</script>
 </body></html>
