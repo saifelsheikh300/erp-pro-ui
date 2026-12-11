@@ -580,7 +580,7 @@ back:()=>openRoute(PAGES[ROUTE]?.up||PAGES[ROUTE]?.back||'customers'),
 export:()=>toast('الزرار ده لسه مش متاح'),
 unseen:()=>{},done:()=>toast('الزرار ده لسه مش متاح'),make:()=>openRoute('invoices'),
 cancel:()=>modal('إلغاء المستند','<p>هل تريد إلغاء هذا المستند؟</p>','تأكيد'),
-save:()=>{if(validate(scr()))toast('الزرار ده لسه مش متاح')},
+save:()=>{if(validate(scr()))toast('الحفظ مش متاح فى الشاشة دى لسه')},
 cash:()=>{if(validate(scr()))toast('الزرار ده لسه مش متاح')},
 fold:b=>{const o=b.parentElement.classList.toggle('open');b.setAttribute('aria-expanded',o)},
 level:()=>$('#levels').insertAdjacentHTML('beforeend',level()),rm:b=>b.parentElement.remove(),
@@ -13333,6 +13333,8 @@ function rowsOf(r){return Array.isArray(r)?r:((r&&(r.rows||r.data))||[])}
 function codeOf(g){return String((g&&(g.code||g.group_code))||'')}
 function nameOf(g){return String((g&&(g.name||g.group_name))||'')}
 function parentOf(g){return String((g&&(g.parentCode||g.parent_code||g.parent))||'')}
+function parentIdOf(g){return String((g&&(g.parentId||g.parent_id||''))||'')}
+function idOf(g){return String((g&&g.id)||'')}
 
 PAGES['item-categories']={t:'تصنيفات الأصناف',sec:'المخزون',up:'items',html:function(){
 return '<div class="phead"><div class="ptitle"><h2>تصنيفات الأصناف</h2><small id="icCount">بيتم التحميل…</small></div>'+
@@ -13345,7 +13347,11 @@ return '<div class="phead"><div class="ptitle"><h2>تصنيفات الأصناف
 var ROOTS=[],SUBS=[];
 function rowHtml(g,depth,isRoot){
   var code=codeOf(g),nm=nameOf(g);
-  var kids=SUBS.filter(function(x){return parentOf(x)===code});
+  var kids=SUBS.filter(function(x){
+    var pid=parentIdOf(x);
+    if(pid&&idOf(g))return pid===idOf(g);
+    return parentOf(x)===code;
+  });
   var pad=depth*18;
   var out='<div style="padding-inline-start:'+pad+'px;border-bottom:1px solid #eef2f7">'+
    '<div class="list-item" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 4px">'+
@@ -13953,6 +13959,28 @@ if(typeof _o==='function'&&!_o.__v315){
 function boot(){try{buildNav()}catch(e){}try{normalize()}catch(e){}try{fixTitle()}catch(e){}try{mark()}catch(e){}}
 window.addEventListener('load',function(){setTimeout(boot,80);setTimeout(boot,900);setTimeout(boot,2000)});
 if(document.readyState==='complete')setTimeout(boot,80);
+})();
+</script>
+
+<script>
+/* v316: رسالة أوضح لزرار الحفظ اللى مش متوصّل */
+(function(){
+if(typeof window.toast!=='function')return;
+var _t=window.toast;
+window.__lastBtn=null;
+document.addEventListener('click',function(e){
+  var b=e.target&&e.target.closest?e.target.closest('button'):null;
+  if(b)window.__lastBtn=b;
+},true);
+window.toast=function(m){
+  try{
+    if(String(m)==='الزرار ده لسه مش متاح'){
+      var b=window.__lastBtn;
+      if(b&&/حفظ/.test(b.textContent||''))m='الحفظ مش متاح فى الشاشة دى لسه';
+    }
+  }catch(e){}
+  return _t.call(window,m);
+};
 })();
 </script>
 </body></html>
