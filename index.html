@@ -880,6 +880,11 @@ tb.insertAdjacentHTML('beforeend', '<tr>' +
 '<td><input class="ctl" data-pr-cost type="number" min="0" step="0.01" placeholder="سعر بند الأمر" disabled></td>' +
 '</tr>');
 }
+function emptyState(msg) {
+const tb = document.getElementById('prLines');
+if (tb) tb.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:18px;line-height:1.8">' + esc(msg) + '</td></tr>';
+recalc();
+}
 function recalc() {
 let totalQty = 0, totalBase = 0;
 [].slice.call(document.querySelectorAll('#prLines tr')).forEach(function (tr) {
@@ -921,7 +926,7 @@ return;
 if (tok !== TOK) return;
 LINES.length = 0;
 rows.forEach(function (r) { LINES.push(r); });
-if (!LINES.length) { if (tb) tb.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:16px">أمر الشراء مالوش بنود مسجلة</td></tr>'; recalc(); return; }
+if (!LINES.length) { emptyState('أمر الشراء مالوش بنود مسجلة.'); return; }
 if (tb) tb.innerHTML = '';
 LINES.forEach(function (r) {
 addRow();
@@ -1021,8 +1026,12 @@ const whSel = document.getElementById('prWh');
 const saveBtn = document.getElementById('prSave');
 if (!sel || !whSel || !saveBtn) return;
 saveBtn.addEventListener('click', save);
-sel.addEventListener('change', function () { loadOrder(sel.value); });
-if (!document.querySelector('#prLines tr')) { addRow(); }
+saveBtn.disabled = true;
+sel.addEventListener('change', function () {
+saveBtn.disabled = !sel.value;
+loadOrder(sel.value);
+});
+emptyState('اختار أمر شراء مرحّل عشان تظهر بنوده.');
 sel.innerHTML = '<option value="">جاري التحميل…</option>';
 whSel.innerHTML = '<option value="">جاري التحميل…</option>';
 let poErr = '', whErr = '';
@@ -1038,6 +1047,7 @@ WH.length = 0;
 rowsOf(res2).forEach(function (x) { if (x) WH.push(x); });
 } catch (e) { whErr = errText(e); console.error('[pr] warehouses', e); }
 if (tok !== TOK) return;
+saveBtn.disabled = true;
 if (poErr) sel.innerHTML = '<option value="">تعذّر تحميل أوامر الشراء</option>';
 else if (!POs.length) sel.innerHTML = '<option value="">مفيش أوامر شراء مرحّلة</option>';
 else sel.innerHTML = '<option value="">اختر أمر الشراء</option>' + POs.map(function (x, i) {
@@ -1070,6 +1080,198 @@ field('المستودع', '<select class="ctl" id="prWh"><option value="">الم
 '<div class="mut" id="prErr" style="color:var(--red);min-height:18px;margin-top:8px"></div>' +
 '</div><div id="prOut"></div></div>',
 after: after };
+})();
+
+/* ---- إذن استلام: عرض + إلغاء (نفس بلوك المشتريات، نفس المالك) ---- */
+(() => {
+/* شكل سطور rpc_purchase_receipt_get — مستنى تأكيد الداتابيز، مفيش تخمين */
+const LINE_MAP = { qty: 'qty', cost: 'unit_cost', total: 'amount_base', uom: 'uom' };
+const NAMES = {};
+const DOC = { row: null, id: '' };
+let busy = false, TOK = 0;
+const esc = v => v == null ? '' : String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const rowsOf = r => Array.isArray(r) ? r : ((r && (r.rows || r.data)) || []);
+const isNum = v => v != null && String(v).trim() !== '' && isFinite(Number(v));
+const money = v => isNum(v) ? '<bdi dir="ltr">' + Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</bdi>' : 'لم يُسجَّل';
+const qty = v => isNum(v) ? '<bdi dir="ltr">' + Number(v).toLocaleString('en-US', { maximumFractionDigits: 3 }) + '</bdi>' : 'لم يُسجَّل';
+const txt = v => (v == null || String(v).trim() === '') ? 'لم يُسجَّل' : esc(v);
+const say = t => { try { toast(t); } catch (e) {} };
+function rawErr(e) { return (e && e.message) ? String(e.message) : String(e || ''); }
+function errText(e) {
+const raw = rawErr(e);
+if (/does not exist|PGRST202|schema cache|42883/i.test(raw)) return 'دالة الإلغاء مش موجودة على قاعدة البيانات';
+if (/permission denied|42501/i.test(raw)) return 'مش عندك صلاحية إلغاء إذن الاستلام';
+if (/Failed to fetch|network|timeout/i.test(raw)) return 'الاتصال بقاعدة البيانات اتقطع، جرّب تاني';
+return raw || 'خطأ غير متوقع';
+}
+const ST = { posted: 'مرحّل', draft: 'مسودة', cancelled: 'ملغى', canceled: 'ملغى', void: 'ملغى', voided: 'ملغى' };
+const statusLbl = r => {
+if (r && r.voided === true) return 'ملغى';
+const v = String((r && r.doc_status) || '').toLowerCase();
+return ST[v] || (v ? String(r.doc_status) : 'لم يُسجَّل');
+};
+function fail(msg) {
+const el = document.getElementById('rvErr');
+if (el) el.textContent = msg;
+say(msg);
+}
+function kvRow(k, v) { return '<div class="row"><span>' + k + '</span><b>' + v + '</b></div>'; }
+function renderHeader(r) {
+const host = document.getElementById('rvHead');
+if (!host) return;
+if (!r) { host.innerHTML = '<div class="card sec">تعذّر تحميل إذن الاستلام — جرّب تفتحه من القائمة تانى.</div>'; return; }
+host.innerHTML = '<div class="card sec" style="margin-bottom:14px"><div class="cols" style="--n:4">' +
+'<div class="field2"><label>رقم الإذن</label><input class="ctl" readonly value="' + txt(r.receipt_number) + '"></div>' +
+'<div class="field2"><label>التاريخ</label><input class="ctl" type="date" readonly value="' + (r.receipt_date ? String(r.receipt_date).slice(0, 10) : '') + '"></div>' +
+'<div class="field2"><label>المورد</label><input class="ctl" readonly value="' + txt(r.supplier_name) + '"></div>' +
+'<div class="field2"><label>أمر الشراء</label><input class="ctl" readonly value="' + txt(r.order_number) + '"></div>' +
+'<div class="field2"><label>المخزن</label><input class="ctl" readonly value="' + txt(r.warehouse_name) + '"></div>' +
+'<div class="field2"><label>الحالة</label><input class="ctl" readonly value="' + txt(statusLbl(r)) + '"></div>' +
+'<div class="field2"><label>إجمالى الكمية</label><input class="ctl" readonly value="' + (isNum(r.total_qty) ? String(r.total_qty) : 'لم يُسجَّل') + '"></div>' +
+'<div class="field2"><label>إجمالى القيمة</label><input class="ctl" readonly value="' + (isNum(r.total_base) ? String(r.total_base) : 'لم يُسجَّل') + '"></div>' +
+'</div>' + (r.notes ? '<div class="mut" style="font-size:12px;margin-top:10px">ملاحظات: ' + esc(r.notes) + '</div>' : '') + '</div>';
+const title = document.getElementById('rvTitle');
+if (title) title.textContent = r.receipt_number ? String(r.receipt_number) : 'إذن استلام';
+const badge = document.getElementById('rvBadge');
+if (badge) { badge.textContent = statusLbl(r); badge.className = 'tag2 ' + ((r.voided === true) ? 'red' : 'green'); }
+const vbtn = document.getElementById('rvVoid');
+if (vbtn) vbtn.hidden = (r.voided === true);
+}
+function renderLines(doc) {
+const tb = document.getElementById('rvLines');
+if (!tb) return;
+if (!LINE_MAP) {
+tb.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:16px;line-height:1.8">سطور الإذن مش بتتعرض لحد ما يتأكد شكل رد <bdi dir="ltr">rpc_purchase_receipt_get</bdi> من قاعدة البيانات. الهيدر فوق مقروء من رد القائمة.</td></tr>';
+return;
+}
+const items = (doc && doc.items) || [];
+if (!items.length) { tb.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:16px">الإذن مالوش سطور مسجلة</td></tr>'; return; }
+tb.innerHTML = items.map(function (it) {
+const get = k => (LINE_MAP[k] ? it[LINE_MAP[k]] : null);
+const nm = NAMES[String(it.order_item_id || '')] || {};
+return '<tr><td>' + txt(nm.code) + '</td><td>' + txt(nm.name) + '</td><td>' + txt(get('uom')) + '</td>' +
+'<td>' + qty(get('qty')) + '</td><td>' + money(get('cost')) + '</td><td>' + money(get('total')) + '</td></tr>';
+}).join('');
+}
+function voidModal() {
+const r = DOC.row || {};
+if (!r || r.voided === true) return;
+const old = document.getElementById('rvVoidBox'); if (old) old.remove();
+const w = document.createElement('div'); w.id = 'rvVoidBox';
+w.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:flex-start;justify-content:center;z-index:9999;overflow:auto;padding:24px 12px';
+w.innerHTML = '<div class="card sec" style="background:var(--card,#fff);border-radius:14px;padding:18px 20px;width:min(560px,96vw)">' +
+'<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px"><b style="font-size:15px">إلغاء إذن الاستلام</b>' +
+'<button class="b" data-rv-close="1" type="button">إغلاق</button></div>' +
+'<div class="note" style="margin-bottom:12px;border-inline-start:4px solid #b45309;line-height:1.9">إلغاء إذن الاستلام ' + txt(r.receipt_number) + ' — هيتعمل قيد عكس كامل، والمخزون هيرجع للمخزن، والمستلم فى أمر الشراء هينقص. مش هينفع لو فيه فاتورة مورد مربوطة بالإذن، أو لو الكمية استُهلكت أو اتباعت.</div>' +
+'<div class="field2" style="margin-bottom:10px"><label>سبب الإلغاء *</label><textarea class="ctl" id="rvReason" rows="3" placeholder="اكتب سبب الإلغاء — إجبارى"></textarea></div>' +
+'<div class="mut" id="rvVoidErr" style="color:var(--red);min-height:18px"></div>' +
+'<div><button class="b p" id="rvVoidGo" type="button" disabled>تأكيد الإلغاء</button></div></div>';
+document.body.appendChild(w);
+const reason = w.querySelector('#rvReason');
+const go = w.querySelector('#rvVoidGo');
+const err = w.querySelector('#rvVoidErr');
+reason.addEventListener('input', function () { go.disabled = reason.value.trim() === ''; });
+w.addEventListener('click', function (e) { if (e.target === w || (e.target.closest && e.target.closest('[data-rv-close]'))) w.remove(); });
+go.addEventListener('click', async function () {
+if (busy) return;
+const why = reason.value.trim();
+if (!why) { err.textContent = 'سبب الإلغاء إجبارى'; return; }
+busy = true; go.disabled = true; err.textContent = '';
+try {
+const res = await SB.rpc('rpc_void_purchase_receipt', { p_receipt_id: r.id, p_reason: why });
+const d = (res && typeof res === 'object' && !Array.isArray(res)) ? res : (rowsOf(res)[0] || {});
+w.remove();
+busy = false;
+const out = document.getElementById('rvOut');
+if (out) out.innerHTML = '<div class="card sec" style="border:1px solid #bbf7d0;margin-top:14px"><b style="font-size:15px">اتلغى إذن الاستلام ' + txt(d.receiptNumber || r.receipt_number) + '</b>' +
+'<div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:10px;font-size:13.5px">' +
+'<span>قيمة القيد العكسى: <b>' + money(d.stockValueReversed) + '</b></span>' +
+'<span>المخزون رجع: <b>' + (d.stockMoved === true ? 'أيوه' : (d.stockMoved === false ? 'لأ — الإذن ماكانش حرّك مخزون' : 'لم يُسجَّل')) + '</b></span>' +
+'</div><div class="mut" style="font-size:11.5px;margin-top:8px">الإذن هيفضل ظاهر فى القائمة بحالة «ملغى».</div></div>';
+say('اتلغى إذن الاستلام ' + (d.receiptNumber || r.receipt_number || ''));
+DOC.row = Object.assign({}, r, { voided: true, doc_status: 'cancelled' });
+renderHeader(DOC.row);
+try { if (window.__LST && window.__LST.receipts) window.__LST.receipts.done = false; } catch (e) {}
+} catch (e) {
+busy = false; go.disabled = false;
+const raw = rawErr(e); const friendly = errText(e);
+err.textContent = 'مش قادر ألغى الإذن: ' + friendly + ((raw && raw !== friendly) ? ' · نص قاعدة البيانات: ' + raw : '');
+console.error('[rv] void_purchase_receipt', e);
+}
+});
+}
+async function load() {
+if (typeof ROUTE === 'undefined' || ROUTE !== 'receipt-view') return;
+const tok = ++TOK;
+let id = window.__docId || '';
+const no = window.__docNo || '';
+if (DOC.id === (id || no) && DOC.row) { renderHeader(DOC.row); return; }
+DOC.id = id || no; DOC.row = null;
+const head = document.getElementById('rvHead');
+if (head) head.innerHTML = '<div class="card sec"><div class="mut">جاري تحميل إذن الاستلام…</div></div>';
+try {
+const res = await SB.rpc('rpc_purchase_receipts_list', { p_search: no || null, p_supplier_id: null, p_doc_status: null, p_from: null, p_to: null, p_page: 1, p_size: no ? 5 : 1 });
+if (tok !== TOK) return;
+const rows = rowsOf(res);
+let r = null;
+for (let i = 0; i < rows.length; i++) {
+if (id && String(rows[i].id) === String(id)) { r = rows[i]; break; }
+if (!r && no && String(rows[i].receipt_number || '').indexOf(no) > -1) r = rows[i];
+}
+if (!r && rows.length) r = rows[0];
+DOC.row = r;
+renderHeader(r);
+if (!r) return;
+try {
+const doc = await SB.rpc('rpc_purchase_receipt_get', { p_receipt_id: r.id });
+if (tok !== TOK) return;
+if (!doc) {
+const tb0 = document.getElementById('rvLines');
+if (tb0) tb0.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:16px">الإذن مش موجود على قاعدة البيانات</td></tr>';
+return;
+}
+const poId = (doc.receipt && doc.receipt.purchase_order_id) || r.purchase_order_id || '';
+if (poId && doc.items && doc.items.length) {
+try {
+const po = await SB.rpc('rpc_purchase_order_get', { p_order_id: poId });
+if (tok !== TOK) return;
+const pit = (po && po.items) || [];
+pit.forEach(function (x) { if (x && x.id) NAMES[String(x.id)] = { code: x.variantCode, name: x.productName }; });
+} catch (e3) { console.warn('[rv] order names', e3); }
+}
+if (tok !== TOK) return;
+renderLines(doc);
+} catch (e2) {
+const tb = document.getElementById('rvLines');
+if (tb) tb.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:16px">تعذّر تحميل السطور: ' + esc(errText(e2)) + '</td></tr>';
+console.error('[rv] receipt_get', e2);
+}
+} catch (e) {
+if (tok !== TOK) return;
+if (head) head.innerHTML = '<div class="card sec" style="border-inline-start:4px solid #dc2626">مش قادر أجيب إذن الاستلام: ' + esc(errText(e)) + '</div>';
+console.error('[rv] receipts_list', e);
+}
+}
+PAGES['receipt-view'] = {
+t: 'إذن استلام', sec: 'المشتريات', up: 'receipts',
+html: () => '<div data-form><div class="phead"><div class="ptitle">' +
+'<button class="b sq g" data-act="back" aria-label="رجوع">' + icon('arrow-right', 14) + '</button>' +
+'<div><h2 id="rvTitle">إذن استلام</h2><small><span id="rvBadge" class="tag2">…</span></small></div>' +
+'</div><div class="acts"><button class="b" id="rvVoid" type="button" style="color:var(--red);border-color:#f3b4b4" hidden>إلغاء الإذن</button></div></div>' +
+'<div id="rvHead"></div>' +
+'<div class="card sec"><div class="top"><h4>سطور الإذن</h4></div>' +
+'<div class="tw"><table style="width:100%;min-width:760px"><thead><tr><th>كود الصنف</th><th>الصنف</th><th>الوحدة</th><th>الكمية المستلمة</th><th>سعر الوحدة</th><th>إجمالى السطر</th></tr></thead>' +
+'<tbody id="rvLines"><tr><td colspan="6" style="text-align:center;padding:16px">جاري التحميل…</td></tr></tbody></table></div>' +
+'<div class="mut" id="rvErr" style="color:var(--red);min-height:18px;margin-top:8px"></div>' +
+'</div><div id="rvOut"></div></div>',
+after: () => {
+const vbtn = document.getElementById('rvVoid');
+if (vbtn) vbtn.addEventListener('click', voidModal);
+load();
+setTimeout(load, 600);
+}
+};
+try { Object.assign(LISTS.receipts, { open: 'receipt-view' }); } catch (e) {}
 })();
 
 })();
