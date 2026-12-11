@@ -10541,4 +10541,145 @@ return {name:name,size:bytes.length};
 };
 })();
 </script>
+<script>
+/* v239: اللوطات على rpc_inventory_batches + fn_add_inventory_batch */
+(function(){
+var ROWS=null,ERR='',BUSY=false,ITEMS=[],WHS=[];
+function route(){try{return (typeof ROUTE!=='undefined'&&ROUTE)?String(ROUTE):''}catch(e){return ''}}
+function esc2(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function say(m){try{if(typeof window.toast==='function')window.toast(m)}catch(e){}}
+function call(n,a){if(!window.SB||typeof SB.rpc!=='function')return Promise.reject(new Error('مفيش اتصال بالداتابيز'));return SB.rpc(n,a||{})}
+function errText(e){return (e&&(e.message||e.details||e.hint))||'خطأ غير معروف'}
+function rowsOf(r){if(Array.isArray(r))return r;return (r&&(r.rows||r.data))||[]}
+function money(v){if(v==null||v===''||!isFinite(Number(v)))return '<span class="mut">لم يُسجَّل</span>';return '<bdi dir="ltr">'+Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+'</bdi>'}
+function num(v){if(v==null||v==='')return '<span class="mut">لم يُسجَّل</span>';return '<bdi dir="ltr">'+Number(v).toLocaleString('en-US',{maximumFractionDigits:2})+'</bdi>'}
+function dt(v){if(!v)return '<span class="mut">لم يُسجَّل</span>';var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(v));return m?('<bdi dir="ltr">'+m[3]+'/'+m[2]+'/'+m[1]+'</bdi>'):esc2(v)}
+var LBL={variantCode:'كود الصنف',variant_code:'كود الصنف',itemName:'الصنف',item_name:'الصنف',batchNumber:'رقم اللوط',batch_number:'رقم اللوط',
+lotNumber:'رقم اللوط',qty:'الكمية',quantity:'الكمية',remainingQty:'المتبقى',remaining_qty:'المتبقى',
+unitCost:'التكلفة',unit_cost:'التكلفة',unitPrice:'سعر البيع',unit_price:'سعر البيع',
+expiryDate:'تاريخ الصلاحية',expiry_date:'تاريخ الصلاحية',receivedDate:'تاريخ الاستلام',received_date:'تاريخ الاستلام',
+warehouseName:'المستودع',warehouse_name:'المستودع',source:'المصدر',reference:'المرجع',notes:'ملاحظات',status:'الحالة',active:'مفعّل'};
+function label(k){return LBL[k]||k}
+function isMoney(k){return /cost|price/i.test(k)}
+function isNum(k){return /qty|quantity|remaining/i.test(k)}
+function isDate(k){return /date/i.test(k)}
+function shell(){
+return '<div class="phead"><div class="ptitle"><h2>اللوطات</h2><small id="lotCount">بيتم التحميل…</small></div>'+
+'<div class="acts"><button class="b p" id="lotNew">لوط جديد</button><button class="b g" id="lotReload">تحديث</button></div></div>'+
+'<div class="bar2" style="margin:14px 0"><div class="sbox" style="flex:1"><input id="lotq" placeholder="كود الصنف للبحث..." aria-label="بحث"></div></div>'+
+'<div id="lotBody" class="mut">بيتم التحميل…</div>';
+}
+function render(){
+var box=document.getElementById('lotBody');if(!box)return;
+var cnt=document.getElementById('lotCount');
+if(ERR){if(cnt)cnt.textContent='';box.innerHTML='<div style="color:#dc2626;padding:18px">تعذّر تحميل اللوطات: '+esc2(ERR)+'</div>';return}
+if(!ROWS||!ROWS.length){
+if(cnt)cnt.textContent='صفر لوط';
+box.innerHTML='<div class="mut" style="text-align:center;padding:24px">مفيش لوطات للصنف ده. اضغط «لوط جديد» وسجّل أول لوط (الصنف · الكمية · التكلفة · تاريخ الصلاحية).</div>';
+return;
+}
+if(cnt)cnt.textContent=ROWS.length+' لوط';
+var keys=[];
+ROWS.forEach(function(r){Object.keys(r||{}).forEach(function(k){if(k!=='id'&&keys.indexOf(k)<0)keys.push(k)})});
+var h='<div class="tw"><table style="width:100%"><thead><tr><th>#</th>'+keys.map(function(k){return '<th>'+esc2(label(k))+'</th>'}).join('')+'</tr></thead><tbody>';
+ROWS.forEach(function(r,i){
+h+='<tr><td class="mut">'+(i+1)+'</td>';
+keys.forEach(function(k){
+var v=r[k],c;
+if(v==null||v==='')c='<span class="mut">لم يُسجَّل</span>';
+else if(isDate(k))c=dt(v);
+else if(isMoney(k))c=money(v);
+else if(isNum(k))c=num(v);
+else c=esc2(v);
+h+='<td>'+c+'</td>';
+});
+h+='</tr>';
+});
+box.innerHTML=h+'</tbody></table></div>';
+}
+function load(){
+ERR='';BUSY=true;
+var q=String((document.getElementById('lotq')||{}).value||'').trim();
+call('rpc_inventory_batches',{p_variant_code:q||null}).then(function(r){
+BUSY=false;ROWS=rowsOf(r);render();
+}).catch(function(e){BUSY=false;ROWS=null;ERR=errText(e);render()});
+}
+function opts(list,labelFn){
+return list.map(function(x){return '<option value="'+esc2(x.id)+'">'+esc2(labelFn(x))+'</option>'}).join('');
+}
+function newLot(){
+var need=[];
+if(!ITEMS.length)need.push(call('rpc_items_for_picker',{p_search:null,p_limit:500}).then(function(r){ITEMS=rowsOf(r)}));
+if(!WHS.length)need.push(call('rpc_warehouses_select_list',{}).then(function(r){WHS=rowsOf(r)}));
+Promise.all(need).then(function(){
+var itemOpts=ITEMS.length?opts(ITEMS,function(x){return (x.code?x.code+'، ':'')+(x.name||x.id)}):'<option value="">مفيش أصناف</option>';
+var whOpts=WHS.length?opts(WHS,function(x){return (x.code?x.code+'، ':'')+(x.name||x.id)}):'<option value="">مفيش مستودعات</option>';
+var body='<div class="cols" style="--n:2">'+
+'<div class="field2"><label>الصنف</label><select class="ctl" id="lotItem">'+itemOpts+'</select></div>'+
+'<div class="field2"><label>المستودع</label><select class="ctl" id="lotWh">'+whOpts+'</select></div>'+
+'<div class="field2"><label>الكمية</label><input class="ctl" id="lotQty" inputmode="decimal"></div>'+
+'<div class="field2"><label>تكلفة الوحدة</label><input class="ctl" id="lotCost" inputmode="decimal"></div>'+
+'<div class="field2"><label>سعر البيع</label><input class="ctl" id="lotPrice" inputmode="decimal"></div>'+
+'<div class="field2"><label>التاريخ</label><input class="ctl" id="lotDate" dir="ltr" placeholder="YYYY-MM-DD"></div>'+
+'<div class="field2"><label>المرجع</label><input class="ctl" id="lotRef" placeholder="رقم الفاتورة أو أمر التشغيل"></div>'+
+'<div class="field2"><label>المصدر</label><input class="ctl" id="lotSrc" value="شراء"></div>'+
+'</div><div id="lotErr" style="color:#dc2626;font-size:12.5px;margin-top:8px"></div>';
+try{modal('لوط جديد',body,'حفظ اللوط')}catch(e){say('مقدرناش نفتح النموذج');return}
+var ov=document.querySelector('.over');if(!ov)return;
+ov.addEventListener('click',function(ev){
+var b=ev.target.closest&&ev.target.closest('[data-ok]');if(!b)return;
+ev.preventDefault();ev.stopPropagation();
+var g=function(x){var e=document.getElementById(x);return e?String(e.value||'').trim():''};
+var err=document.getElementById('lotErr');
+var item=g('lotItem'),wh=g('lotWh'),qty=g('lotQty'),cost=g('lotCost'),price=g('lotPrice'),d=g('lotDate');
+if(!item){if(err)err.textContent='مفيش أصناف. ضيف صنف الأول من شاشة الأصناف.';return}
+if(!wh){if(err)err.textContent='مفيش مستودعات مسجلة';return}
+if(!qty||!isFinite(Number(qty))||Number(qty)<=0){if(err)err.textContent='الكمية لازم تكون أكبر من صفر';return}
+if(cost===''||!isFinite(Number(cost))){if(err)err.textContent='اكتب تكلفة الوحدة';return}
+if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){if(err)err.textContent='التاريخ لازم يكون YYYY-MM-DD';return}
+if(b)b.disabled=true;
+call('fn_add_inventory_batch',{p_variant_id:item,p_qty:Number(qty),p_unit_cost:Number(cost),p_unit_price:(price===''?null:Number(price)),p_source:g('lotSrc')||null,p_reference:g('lotRef')||null,p_date:d,p_warehouse_id:wh})
+.then(function(){
+try{closeModal()}catch(e){}
+say('اتضاف اللوط');
+var code='';
+ITEMS.forEach(function(x){if(String(x.id)===String(item))code=String(x.code||x.variant_code||'')});
+var q=document.getElementById('lotq');
+if(q&&code)q.value=code;
+load();
+}).catch(function(e){if(b)b.disabled=false;if(err)err.textContent='مقدرناش نحفظ اللوط: '+errText(e)});
+},true);
+}).catch(function(e){say('مقدرناش نجهّز النموذج: '+errText(e))});
+}
+document.addEventListener('click',function(e){
+if(route()!=='lots')return;
+var t=e.target;if(!t||!t.closest)return;
+if(t.closest('#lotReload')){e.preventDefault();load();return}
+if(t.closest('#lotNew')){e.preventDefault();newLot();return}
+},true);
+var _o=window.openRoute;
+if(typeof _o==='function'&&!_o.__lot239){
+window.openRoute=function(r){
+var ret=_o.apply(this,arguments);
+if(r==='lots'){
+var sc=document.getElementById('screen');
+if(sc&&!document.getElementById('lotBody')){
+var holder=document.createElement('div');
+holder.innerHTML=shell();
+while(sc.firstChild)sc.removeChild(sc.firstChild);
+while(holder.firstChild)sc.appendChild(holder.firstChild);
+}
+var q=document.getElementById('lotq');
+if(q&&q.getAttribute('data-lot')!=='1'){
+q.setAttribute('data-lot','1');
+q.addEventListener('keydown',function(ev){if(ev.key==='Enter'){ev.preventDefault();load()}});
+}
+setTimeout(function(){try{load()}catch(e){}},120);
+}
+return ret;
+};
+window.openRoute.__lot239=1;
+}
+})();
+</script>
 </body></html>
