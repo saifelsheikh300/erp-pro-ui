@@ -4524,21 +4524,12 @@ console.error('[wire] set_variant_uom', eu);
 return;
 }
 }
+/* v197: الرصيد الافتتاحى ممنوع يتسجل من هنا — كان بينادى rpc_stock_adjustment باسم «رصيد افتتاحي»
+   والقيد كان بيطلع على «تسويات مخزون» (مصروفات) بدل «رصيد افتتاحي» (حقوق ملكية).
+   التسجيل الصح من شاشة «الأرصدة الافتتاحية» على rpc_add_opening_inventory. */
 if (qtyNum > 0) {
-if (!variantCode) {
-itemRetryBox('مفيش كود متغير رجع من الدالة', productCode || '', qtyNum, price);
-toast('الصنف اتعمل — الرصيد الافتتاحي مسجلش');
-return;
-}
-try {
-await itemAdjustOpening(variantCode, qtyNum, price);
-toast('تم إنشاء الصنف ' + name + ' وتسجيل رصيده الافتتاحي');
-} catch (e2) {
-itemRetryBox(humanErr(e2), variantCode, qtyNum, price);
-toast('الصنف اتعمل — الرصيد الافتتاحي مسجلش');
-console.error('[wire] opening stock', e2);
-return;
-}
+toast('تم إنشاء الصنف: ' + name + ' — والرصيد الافتتاحى بيتسجل من شاشة «الأرصدة الافتتاحية»');
+banner('الصنف اتعمل، ورصيده الافتتاحى مااتسجلش. سجّله من شاشة «الأرصدة الافتتاحية» — التسجيل من هنا كان بيرحّل القيد على حساب مصروفات غلط.', 'ok');
 } else {
 toast('تم إنشاء الصنف: ' + name);
 }
@@ -8535,6 +8526,35 @@ var b=t.closest('#screen [data-act="add"]');
 if(b){ev.preventDefault();ev.stopPropagation();openForm();}
 },true);
 window.__openInvoiceForm=openForm;
+})();
+</script>
+<script>
+/* v197: حقل «الرصيد الافتتاحى» فى فورم الصنف — مقفول ومكتوب تحته الحقيقة */
+(function(){
+function lock(){
+if(typeof ROUTE==='undefined'||ROUTE!=='item-new')return;
+var bs=[].slice.call(document.querySelectorAll('#screen .field2'));
+for(var i=0;i<bs.length;i++){
+var l=bs[i].querySelector('label');
+if(!l||!/^الرصيد الافتتاحي/.test((l.textContent||'').trim()))continue;
+if(bs[i].getAttribute('data-locked')==='1')return;
+bs[i].setAttribute('data-locked','1');
+var inp=bs[i].querySelector('input');
+if(inp){inp.value='0';inp.disabled=true;inp.setAttribute('aria-disabled','true');}
+var note=document.createElement('div');
+note.className='mut';
+note.style.cssText='font-size:11.5px;line-height:1.6;margin-top:4px';
+note.textContent='الرصيد الافتتاحى بيتسجل من شاشة «الأرصدة الافتتاحية» بعد إنشاء الصنف — مش من هنا.';
+bs[i].appendChild(note);
+return;
+}
+}
+var _o=window.openRoute;
+if(typeof _o==='function'&&!_o.__opening197){
+window.openRoute=function(r){var ret=_o.apply(this,arguments);if(r==='item-new')setTimeout(function(){try{lock()}catch(e){}},150);return ret;};
+window.openRoute.__opening197=1;
+}
+setInterval(function(){try{lock()}catch(e){}},700);
 })();
 </script>
 </body></html>
