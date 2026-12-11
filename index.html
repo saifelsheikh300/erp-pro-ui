@@ -14472,4 +14472,54 @@ window.addEventListener('load',function(){setTimeout(function(){try{refill()}cat
  }
 })();
 </script>
+
+<script>
+/* v324: ميزان المراجعة — سطرين منفصلين: مجموع الحركة (إجمالى) ومجموع الأرصدة (صافى) */
+(function(){
+ function n(v){var x=Number(String(v==null?'':v).replace(/[^\d.\-]/g,''));return isFinite(x)?x:0}
+ function money(v){return Number(v||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
+ function build(){
+  var r='';try{r=String(ROUTE||'')}catch(e){}
+  if(r!=='report-trial-balance')return;
+  var scr=document.getElementById('screen'); if(!scr)return;
+  var tables=[].slice.call(scr.querySelectorAll('table'));
+  var t=tables.filter(function(x){var th=x.querySelector('thead');return th&&/حركة الفترة مدين/.test(th.textContent)})[0];
+  if(!t)return;
+  if(scr.querySelector('[data-tb-summary]'))return;
+  var pd=0,pc=0,fd=0,fc=0,seen=0;
+  [].slice.call(t.querySelectorAll('tbody tr')).forEach(function(tr){
+    var c=tr.cells; if(!c||c.length<9)return;
+    var first=String(c[0].textContent||'').trim();
+    if(first===''||/الإجمال/.test(first))return;
+    pd+=n(c[3].textContent)+n(c[5].textContent); pc+=n(c[4].textContent)+n(c[6].textContent);
+    fd+=n(c[7].textContent); fc+=n(c[8].textContent);
+    seen++;
+  });
+  if(!seen)return;
+  var d=document.createElement('div');
+  d.setAttribute('data-tb-summary','1');
+  d.className='card sec';
+  d.style.cssText='margin-top:10px;font-size:13px;line-height:2';
+  d.innerHTML='<div style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap">'+
+    '<span><b>مجموع الحركة</b> <span class="mut" style="font-size:11.5px">(كل مدين وكل دائن: افتتاحى + الفترة)</span></span>'+
+    '<bdi dir="ltr">'+money(pd)+' = '+money(pc)+'</bdi></div>'+
+   '<div style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap">'+
+    '<span><b>مجموع الأرصدة</b> <span class="mut" style="font-size:11.5px">(صافى رصيد كل حساب)</span></span>'+
+    '<bdi dir="ltr">'+money(fd)+' = '+money(fc)+'</bdi></div>'+
+   '<div class="mut" style="font-size:11.5px;margin-top:4px">الرقمين مش لازم يتساووا: مجموع الحركة بيعدّ طرفى كل قيد، ومجموع الأرصدة بيعدّ صافى كل حساب مرة واحدة.</div>';
+  var host=t.parentNode||scr;
+  host.appendChild(d);
+ }
+ var pend=null;
+ function sched(){if(pend)return;pend=setTimeout(function(){pend=null;try{build()}catch(e){}},150)}
+ var scrEl=document.getElementById('screen');
+ if(scrEl){try{new MutationObserver(sched).observe(scrEl,{childList:true,subtree:true})}catch(e){}}
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__v324){
+  window.openRoute=function(){var ret=_o.apply(this,arguments);setTimeout(sched,400);setTimeout(sched,1200);return ret};
+  window.openRoute.__v324=1;
+ }
+ setInterval(sched,1500);
+})();
+</script>
 </body></html>
