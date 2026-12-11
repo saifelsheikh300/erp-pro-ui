@@ -11359,4 +11359,114 @@ return;
 },true);
 })();
 </script>
+<script>
+/* v245: الفاتورة الإلكترونية (زاتكا) - تخزين بيانات بس. التوجل من settings.eta_enabled،
+   والحقول فى شاشة الفاتورة تظهر بس لما etaEnabled=true. مفيش أى ربط بـAPI المصلحة. */
+(function(){
+if(window.__eta245)return; window.__eta245=1;
+var LAST=null,OPEN=false,BUSY=false;
+var ST=['غير مرسل','مرسل','مقبول','مرفوض'];
+function route(){try{return (typeof ROUTE!=='undefined'&&ROUTE)?String(ROUTE):''}catch(e){return ''}}
+function esc2(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function say(m,err){try{ if(typeof banner==='function'&&err){banner(m,'err');return} }catch(e){}
+try{if(typeof toast==='function')toast(m)}catch(e){}}
+function call(n,a){if(!window.SB||typeof SB.rpc!=='function')return Promise.reject(new Error('مفيش اتصال بالداتابيز'));return SB.rpc(n,a||{})}
+function errText(e){return (e&&(e.message||e.details||e.hint))||'خطأ غير معروف'}
+
+/* نجيب رد الفاتورة بنفسنا (قراءة بس) بدل الاعتماد على اعتراض الدالة */
+async function fetchInvoice(){
+var id=window.__docId||'';
+if(!id){try{var lst=await call('rpc_invoices_list',{p_search:window.__docNo||null,p_page:1,p_size:1});var rows=(lst&&lst.rows)||[];if(rows[0])id=rows[0].id}catch(e){}}
+if(!id)return null;
+try{var res=await call('rpc_get_invoice_details',{p_invoice_id:id});LAST={res:res||{},id:id};return LAST}catch(e){return null}
+}
+
+/* ---------- ١) توجل الإعدادات ---------- */
+async function readEta(){
+try{var st=await SB.table('settings','select=key,value&key=eq.eta_enabled&limit=1');
+return !!(st&&st[0]&&(String(st[0].value)==='true'||String(st[0].value)==='1'))}catch(e){return false}
+}
+function etaCard(){
+if(document.getElementById('etaCard'))return;
+var host=document.querySelector('#screen');
+if(!host)return;
+var card=document.createElement('div');
+card.id='etaCard';card.className='card sec';card.style.marginBottom='14px';
+card.innerHTML='<div class="top"><h4>الفاتورة الإلكترونية</h4></div>'+
+'<div class="cols" style="--n:2"><div class="field2"><label>الفاتورة الإلكترونية</label>'+
+'<select class="ctl" id="etaEnabledSel"><option value="false">لا</option><option value="true">نعم</option></select>'+
+'<span class="mut" style="display:block;font-size:11px;margin-top:5px;line-height:1.5">لو مفعّل، تقدر تسجل رقم UUID والـQR اللى طلعوا من بوابة مصلحة الضرائب على الفاتورة.</span></div></div>'+
+'<div style="display:flex;justify-content:flex-end;margin-top:12px"><button class="b p" id="etaSave" type="button">حفظ</button></div>'+
+'<div id="etaMsg" class="mut" style="font-size:12px;margin-top:8px"></div>';
+var last=null;host.querySelectorAll('.card.sec').forEach(function(x){if(x!==card)last=x});
+if(last&&last.parentNode)last.parentNode.insertBefore(card,last.nextSibling);else host.appendChild(card);
+readEta().then(function(on){var s=document.getElementById('etaEnabledSel');if(s)s.value=on?'true':'false'});
+var b=document.getElementById('etaSave');
+if(b)b.addEventListener('click',async function(){
+if(BUSY)return;BUSY=true;b.disabled=true;
+var s=document.getElementById('etaEnabledSel');
+var want=s&&String(s.value)==='true'?'true':'false';
+var msg=document.getElementById('etaMsg');
+try{
+await call('rpc_set_setting',{p_key:'eta_enabled',p_value:want});
+var now=await readEta();
+if(String(now)!==String(want==='true')){if(msg)msg.textContent='الحفظ لم يتأكد من الداتابيز (القيمة دلوقتى: '+(now?'نعم':'لا')+')';}
+else if(msg)msg.textContent='اتحفظ واتأكد بالقراءة: eta_enabled = '+(want==='true'?'نعم':'لا');
+}catch(e){if(msg)msg.textContent='الحفظ فشل: '+errText(e)}
+finally{BUSY=false;b.disabled=false}
+});
+}
+
+/* ---------- ٢) حقول الفاتورة ---------- */
+async function renderCard(){
+var host=document.querySelector('#screen');
+if(!host)return;
+await fetchInvoice();
+var old=document.getElementById('etaInvCard');
+var res=(LAST&&LAST.res)||{};
+if(!res||res.etaEnabled!==true){if(old&&old.parentNode)old.parentNode.removeChild(old);return}
+if(old)return;
+var inv=res.invoice||{};
+var id=(LAST&&LAST.id)||inv.id||window.__docId||'';
+var card=document.createElement('div');
+card.id='etaInvCard';card.className='card sec';card.style.marginBottom='14px';
+card.innerHTML='<div class="top"><h4>بيانات الفاتورة الإلكترونية</h4><small class="mut">تسجيل يدوى من بوابة مصلحة الضرائب. مفيش إرسال تلقائى.</small></div>'+
+'<div class="cols" style="--n:2">'+
+'<div class="field2"><label>رقم UUID</label><input class="ctl" id="etaUuid" dir="ltr" value="'+esc2(inv.eta_uuid||inv.etaUuid||'')+'"></div>'+
+'<div class="field2"><label>الحالة</label><select class="ctl" id="etaStatus">'+ST.map(function(x){var cur=String(inv.eta_status||inv.etaStatus||'غير مرسل');return '<option value="'+x+'"'+(x===cur?' selected':'')+'>'+x+'</option>'}).join('')+'</select></div>'+
+'<div class="field2"><label>تاريخ الإرسال</label><input class="ctl" id="etaAt" dir="ltr" placeholder="YYYY-MM-DD" value="'+esc2(String(inv.eta_submitted_at||inv.etaSubmittedAt||'').slice(0,10))+'"></div>'+
+'<div class="field2"><label>QR</label><textarea class="ctl" id="etaQr" rows="3" dir="ltr" placeholder="الصق نص QR هنا">'+esc2(inv.eta_qr||inv.etaQr||'')+'</textarea></div>'+
+'</div><div style="display:flex;justify-content:flex-end;margin-top:12px"><button class="b p" id="etaInvSave" type="button">حفظ بيانات الفاتورة الإلكترونية</button></div>'+
+'<div id="etaInvMsg" class="mut" style="font-size:12px;margin-top:8px"></div>';
+var last=null;host.querySelectorAll('.card.sec').forEach(function(x){if(x!==card)last=x});
+if(last&&last.parentNode)last.parentNode.insertBefore(card,last.nextSibling);else host.appendChild(card);
+var b=document.getElementById('etaInvSave');
+if(b)b.addEventListener('click',async function(){
+if(BUSY)return;BUSY=true;b.disabled=true;
+var g=function(x){var e=document.getElementById(x);return e?String(e.value||'').trim():''};
+var uuid=g('etaUuid'),qr=g('etaQr'),st=g('etaStatus')||'غير مرسل',at=g('etaAt');
+var msg=document.getElementById('etaInvMsg');
+if(at&&!/^\d{4}-\d{2}-\d{2}$/.test(at)){if(msg)msg.textContent='تاريخ الإرسال لازم يكون بالشكل YYYY-MM-DD';BUSY=false;b.disabled=false;return}
+if(!id){if(msg)msg.textContent='مفيش رقم فاتورة، جدد الصفحة';BUSY=false;b.disabled=false;return}
+try{
+await call('rpc_eta_invoice_update',{p_doc_table:'invoices',p_doc_id:id,p_uuid:uuid||null,p_qr:qr||null,p_status:st,p_submitted_at:at?at+'T00:00:00+02:00':null});
+if(msg)msg.textContent='اتحفظت بيانات الفاتورة الإلكترونية.';
+}catch(e){if(msg)msg.textContent='الحفظ فشل: '+errText(e)}
+finally{BUSY=false;b.disabled=false}
+});
+}
+
+var _o=window.openRoute;
+if(typeof _o==='function'&&!_o.__eta245o){
+window.openRoute=function(r){
+var ret=_o.apply(this,arguments);
+if(r==='configuration'||r==='fin-settings'){setTimeout(etaCard,300);setTimeout(etaCard,1200)}
+if(r==='invoice-view'){LAST=null;[600,1600,2800].forEach(function(t){setTimeout(function(){try{renderCard()}catch(e){}},t)})}
+else{LAST=null;var _oc=document.getElementById('etaInvCard');if(_oc&&_oc.parentNode)_oc.parentNode.removeChild(_oc)}
+return ret;
+};
+window.openRoute.__eta245o=1;
+}
+})();
+</script>
 </body></html>
