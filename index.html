@@ -10455,4 +10455,335 @@ else if (k === 'closeshift') closeShiftModal();
 };
 })();
 </script>
+<script>
+/* ---- v211: قوايم نقاط البيع (فواتير · إقفالات · أجهزة) ---- */
+(() => {
+/* خد ملكية الشاشات من القوايم القديمة (LISTS بيسبق PAGES فى openRoute) */
+['pos-invoices', 'pos-closing', 'pos-profiles'].forEach(function (k) {
+try { if (typeof LISTS !== 'undefined' && LISTS[k]) delete LISTS[k]; } catch (e) {}
+try { if (typeof SHELLS !== 'undefined' && SHELLS[k]) delete SHELLS[k]; } catch (e) {}
+});
+const esc = v => v == null ? '' : String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const rowsOf = r => Array.isArray(r) ? r : ((r && (r.rows || r.data || r.items)) || []);
+const isNum = v => v != null && String(v).trim() !== '' && isFinite(Number(v));
+const n0 = v => isNum(v) ? Number(v) : 0;
+const fmt = v => Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmtQ = v => Number(v).toLocaleString('en-US', { maximumFractionDigits: 3 });
+const money = v => isNum(v) ? '<bdi dir="ltr">' + fmt(v) + '</bdi>' : 'لم يُسجَّل';
+const cnt = v => isNum(v) ? '<bdi dir="ltr">' + Number(v).toLocaleString('en-US') + '</bdi>' : 'لم يُسجَّل';
+const txt = v => (v == null || String(v).trim() === '') ? 'لم يُسجَّل' : esc(v);
+const say = t => { try { toast(t); } catch (e) {} };
+function rawErr(e) { return (e && e.message) ? String(e.message) : String(e || ''); }
+function errText(e) {
+const raw = rawErr(e);
+if (/does not exist|PGRST202|schema cache|42883/i.test(raw)) return 'الدالة مش موجودة على قاعدة البيانات';
+if (/permission denied|42501/i.test(raw)) return 'مش عندك صلاحية العرض';
+if (/Failed to fetch|network|timeout/i.test(raw)) return 'الاتصال بقاعدة البيانات اتقطع، جرّب تاني';
+return raw || 'خطأ غير متوقع';
+}
+const dateTxt = v => { const s = v == null ? '' : String(v).slice(0, 10); return /^\d{4}-\d{2}-\d{2}$/.test(s) ? '<bdi dir="ltr">' + s + '</bdi>' : 'لم يُسجَّل'; };
+const ST = { paid: 'مدفوعة', posted: 'مرحّل', draft: 'مسودة', cancelled: 'ملغى', canceled: 'ملغى', void: 'ملغى', refunded: 'مرتجع', partially_returned: 'مرتجع جزئى' };
+const stTxt = v => { const k = String(v || '').toLowerCase(); return ST[k] || (v ? esc(v) : 'لم يُسجَّل'); };
+
+function makeList(cfg) {
+const S = { page: 1, size: 25, data: [], total: 0, busy: false, tok: 0, filters: {} };
+async function load() {
+if (typeof ROUTE === 'undefined' || ROUTE !== cfg.key) return;
+const tok = ++S.tok;
+S.busy = true;
+const tb = document.getElementById(cfg.tb);
+if (tb && !S.data.length) tb.innerHTML = '<tr><td colspan="' + cfg.cols.length + '" style="text-align:center;padding:16px">جاري التحميل…</td></tr>';
+try {
+const args = Object.assign({}, cfg.args(S), { p_page: S.page, p_size: S.size });
+const res = await SB.rpc(cfg.rpc, args);
+if (tok !== S.tok) return;
+const rows = rowsOf(res);
+S.data = rows; S.total = isNum(res && res.total) ? Number(res.total) : rows.length;
+renderTable(); renderStats(res && res.totals);
+const pg = document.getElementById(cfg.pg);
+if (pg) {
+const from = rows.length ? ((S.page - 1) * S.size + 1) : 0;
+pg.innerHTML = '<span class="mut">عرض ' + cnt(from) + ' إلى ' + cnt(from + rows.length - 1) + ' من ' + cnt(S.total) + '</span>' +
+'<span style="display:flex;gap:8px"><button class="b" data-pl="prev" type="button"' + (S.page <= 1 ? ' disabled' : '') + '>السابق</button>' +
+'<button class="b" data-pl="next" type="button"' + (rows.length < S.size ? ' disabled' : '') + '>التالي</button></span>';
+}
+} catch (e) {
+if (tok !== S.tok) return;
+if (tb) tb.innerHTML = '<tr><td colspan="' + cfg.cols.length + '" style="text-align:center;padding:16px;color:#b91c1c">مش قادر أجيب البيانات: ' + esc(errText(e)) + '</td></tr>';
+} finally { S.busy = false; }
+}
+function renderTable() {
+const tb = document.getElementById(cfg.tb);
+if (!tb) return;
+if (!S.data.length) {
+tb.innerHTML = '<tr><td colspan="' + cfg.cols.length + '" style="text-align:center;padding:16px">' + esc(cfg.empty || 'مفيش سجلات فى الفترة دى.') + '</td></tr>';
+return;
+}
+tb.innerHTML = S.data.map(function (r) {
+return '<tr data-pl-row>' + cfg.cols.map(function (c) { return '<td>' + c(r) + '</td>'; }).join('') + '</tr>';
+}).join('');
+}
+function renderStats(t) {
+const host = document.getElementById(cfg.stats);
+if (!host) return;
+t = t || {};
+host.innerHTML = '<div style="display:flex;gap:10px;flex-wrap:wrap">' + cfg.statDefs.map(function (d) {
+const v = t[d.k];
+return '<div style="flex:1;min-width:150px;background:var(--card,#fff);border:1px solid #e5e9f0;border-radius:12px;padding:10px 12px"><small class="mut" style="font-size:11.5px;display:block">' + d.t + '</small><b style="font-size:15px">' + (d.money ? money(v) : cnt(v)) + '</b></div>';
+}).join('') + '</div>';
+}
+return { S: S, load: load, renderTable: renderTable };
+}
+
+const INVOICES = makeList({
+key: 'pos-invoices', rpc: 'rpc_pos_invoices_list', tb: 'piRows', pg: 'piPage', stats: 'piStats',
+empty: 'مفيش فواتير نقطة بيع فى الفترة دى.',
+args: S => ({ p_terminal_id: S.filters.terminal || null, p_shift_id: null, p_from: S.filters.from || null, p_to: S.filters.to || null, p_payment_method: S.filters.method || null }),
+statDefs: [{ k: 'invoices', t: 'عدد الفواتير' }, { k: 'cash_total', t: 'مبيعات كاش', money: true }, { k: 'credit_total', t: 'مبيعات آجل', money: true }, { k: 'grand_total', t: 'الإجمالى', money: true }, { k: 'voided', t: 'ملغاة' }],
+cols: [
+r => txt(r.invoiceNumber || r.saleNumber),
+r => dateTxt(r.saleDate),
+r => txt(r.customerName),
+r => money(r.total),
+r => txt(r.paymentMethod),
+r => stTxt(r.docStatus) + (r.isVoided === true ? ' <span class="tag2 red">ملغاة</span>' : ''),
+r => txt(r.shiftNo),
+r => txt(r.terminalName)
+]
+});
+const CLOSINGS = makeList({
+key: 'pos-closing', rpc: 'rpc_shift_closings_list', tb: 'pcRows', pg: 'pcPage', stats: 'pcStats',
+empty: 'مفيش إقفالات ورديات فى الفترة دى.',
+args: S => ({ p_from: S.filters.from || null, p_to: S.filters.to || null, p_terminal_id: null }),
+statDefs: [{ k: 'closings', t: 'عدد الإقفالات' }, { k: 'difference_total', t: 'إجمالى الفروق', money: true }, { k: 'zero_difference', t: 'إقفالات مطابقة' }],
+cols: [
+r => txt(r.closeNo),
+r => txt(r.shiftNo),
+r => dateTxt(r.closedAt),
+r => txt(r.cashierName),
+r => money(r.expectedCash),
+r => money(r.countedCash),
+r => isNum(r.difference) ? '<b style="color:' + (Math.abs(n0(r.difference)) < 0.005 ? '#15803d' : '#b91c1c') + '">' + money(r.difference) + '</b>' : 'لم يُسجَّل',
+r => cnt(r.invoicesCount),
+r => txt(r.terminalName)
+]
+});
+const TERMINALS = makeList({
+key: 'pos-profiles', rpc: 'rpc_pos_terminals_list', tb: 'ptRows', pg: 'ptPage', stats: 'ptStats',
+empty: 'مفيش أجهزة نقطة بيع مسجلة. ضيف جهاز الأول.',
+args: S => ({ p_search: S.filters.search || null, p_active: null }),
+statDefs: [{ k: 'terminals', t: 'عدد الأجهزة' }, { k: 'active', t: 'نشطة' }],
+cols: [
+r => txt(r.code),
+r => txt(r.name),
+r => (r.isActive === true ? '<span class="tag2 green">نشط</span>' : (r.isActive === false ? '<span class="tag2 red">معطل</span>' : 'لم يُسجَّل')),
+r => txt(r.openShiftNo),
+r => cnt(r.openSessions),
+r => txt(r.warehouseName),
+r => txt(r.treasuryName),
+r => txt(r.invoicePrefix)
+]
+});
+
+function wire(cfg, inst) {
+const host = document.getElementById(cfg.stats);
+if (host) host.parentNode.addEventListener('click', function (e) {
+const b = e.target.closest && e.target.closest('[data-pl]');
+if (!b) return;
+if (b.getAttribute('data-pl') === 'prev' && inst.S.page > 1) { inst.S.page--; inst.load(); }
+else if (b.getAttribute('data-pl') === 'next') { inst.S.page++; inst.load(); }
+});
+[].slice.call(document.querySelectorAll('#screen [data-posf]')).forEach(function (el) {
+el.addEventListener('change', function () {
+const k = el.getAttribute('data-posf');
+inst.S.filters[k] = String(el.value || '').trim();
+inst.S.page = 1;
+inst.load();
+});
+});
+inst.load();
+}
+
+PAGES['pos-invoices'] = {
+t: 'فواتير نقاط البيع', sec: 'نقاط البيع', up: 'pos-opening',
+html: () => '<div data-form><div class="phead"><div class="ptitle"><div><h2>فواتير نقاط البيع</h2><small>كل فاتورة خرجت من الكاشير</small></div></div><div class="acts"></div></div>' +
+'<div class="stats2" id="piStats"></div>' +
+'<div class="card sec"><div class="bar2" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px">' +
+'<div><label class="mut" style="font-size:11.5px">من تاريخ</label><input class="ctl" type="date" lang="en-GB" data-posf="from"></div>' +
+'<div><label class="mut" style="font-size:11.5px">إلى تاريخ</label><input class="ctl" type="date" lang="en-GB" data-posf="to"></div>' +
+'<div><label class="mut" style="font-size:11.5px">طريقة الدفع</label><select class="ctl" data-posf="method"><option value="">الكل</option><option value="كاش">كاش</option><option value="آجل">آجل</option></select></div>' +
+'</div><div class="tw"><table style="width:100%;min-width:900px"><thead><tr><th>رقم الفاتورة</th><th>التاريخ</th><th>العميل</th><th>الإجمالى</th><th>الدفع</th><th>الحالة</th><th>الوردية</th><th>الجهاز</th></tr></thead><tbody id="piRows"></tbody></table></div>' +
+'<div class="mut" id="piPage" style="display:flex;justify-content:space-between;align-items:center;margin-top:10px"></div></div></div>',
+after: () => wire({ key: 'pos-invoices', stats: 'piStats' }, INVOICES)
+};
+
+PAGES['pos-closing'] = {
+t: 'قيود إقفال نقطة البيع', sec: 'نقاط البيع', up: 'pos-opening',
+html: () => '<div data-form><div class="phead"><div class="ptitle"><div><h2>إقفالات الورديات</h2><small>المتوقع والمعدود والفرق لكل وردية</small></div></div><div class="acts"></div></div>' +
+'<div class="stats2" id="pcStats"></div>' +
+'<div class="card sec"><div class="bar2" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px">' +
+'<div><label class="mut" style="font-size:11.5px">من تاريخ</label><input class="ctl" type="date" lang="en-GB" data-posf="from"></div>' +
+'<div><label class="mut" style="font-size:11.5px">إلى تاريخ</label><input class="ctl" type="date" lang="en-GB" data-posf="to"></div>' +
+'</div><div class="tw"><table style="width:100%;min-width:960px"><thead><tr><th>رقم الإقفال</th><th>الوردية</th><th>التاريخ</th><th>الكاشير</th><th>المتوقع</th><th>المعدود</th><th>الفرق</th><th>الفواتير</th><th>الجهاز</th></tr></thead><tbody id="pcRows"></tbody></table></div>' +
+'<div class="mut" id="pcPage" style="display:flex;justify-content:space-between;align-items:center;margin-top:10px"></div></div></div>',
+after: () => wire({ key: 'pos-closing', stats: 'pcStats' }, CLOSINGS)
+};
+
+PAGES['pos-profiles'] = {
+t: 'ملفات نقاط البيع', sec: 'نقاط البيع', up: 'pos-opening',
+html: () => '<div data-form><div class="phead"><div class="ptitle"><div><h2>أجهزة نقطة البيع</h2><small>الأجهزة ووردياتها المفتوحة</small></div></div><div class="acts"></div></div>' +
+'<div class="stats2" id="ptStats"></div>' +
+'<div class="card sec"><div class="bar2" style="margin-bottom:10px"><input class="ctl" data-posf="search" placeholder="بحث بالاسم أو الكود" style="max-width:260px"></div>' +
+'<div class="tw"><table style="width:100%;min-width:900px"><thead><tr><th>الكود</th><th>الاسم</th><th>الحالة</th><th>وردية مفتوحة</th><th>جلسات</th><th>المخزن</th><th>الخزنة</th><th>بادئة الفاتورة</th></tr></thead><tbody id="ptRows"></tbody></table></div>' +
+'<div class="mut" id="ptPage" style="display:flex;justify-content:space-between;align-items:center;margin-top:10px"></div></div></div>',
+after: () => wire({ key: 'pos-profiles', stats: 'ptStats' }, TERMINALS)
+};
+})();
+</script>
+<script>
+/* ---- v211: مشاركة كشف حساب العميل بلينك ---- */
+(() => {
+let LINKS = [], CUSTS = [], BUSY = false;
+const esc = v => v == null ? '' : String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const rowsOf = r => Array.isArray(r) ? r : ((r && (r.rows || r.data || r.items)) || []);
+const txt = v => (v == null || String(v).trim() === '') ? 'لم يُسجَّل' : esc(v);
+const say = t => { try { toast(t); } catch (e) {} };
+function rawErr(e) { return (e && e.message) ? String(e.message) : String(e || ''); }
+function errText(e) {
+const raw = rawErr(e);
+if (/does not exist|PGRST202|schema cache|42883/i.test(raw)) return 'دالة مشاركة الكشف مش موجودة على قاعدة البيانات';
+if (/permission denied|42501/i.test(raw)) return 'مش عندك صلاحية العرض (محتاج Sales/عرض)';
+if (/Failed to fetch|network|timeout/i.test(raw)) return 'الاتصال بقاعدة البيانات اتقطع، جرّب تاني';
+return raw || 'خطأ غير متوقع';
+}
+function fullLink(path) {
+const origin = (window.location && window.location.origin) ? window.location.origin : '';
+const p = String(path || '');
+if (!p) return '';
+return p.indexOf('http') === 0 ? p : origin + (p.charAt(0) === '/' ? p : '/' + p);
+}
+function renderLinks() {
+const tb = document.getElementById('stRows');
+if (!tb) return;
+if (!LINKS.length) { tb.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:16px">مفيش لينكات اتولدت فى الجلسة دى. اعمل واحد من فوق.</td></tr>'; return; }
+tb.innerHTML = LINKS.map(function (l, i) {
+return '<tr><td>' + txt(l.customer) + '</td>' +
+'<td><bdi dir="ltr" style="font-size:11.5px;word-break:break-all">' + esc(l.url) + '</bdi></td>' +
+'<td>' + txt(l.expires) + '</td>' +
+'<td>' + (l.maxViews == null ? 'بدون حد' : esc(String(l.maxViews))) + '</td>' +
+'<td><button class="b" data-st-copy="' + i + '" type="button">نسخ</button> <button class="b" data-st-revoke="' + i + '" type="button" style="color:var(--red)">إلغاء اللينك</button></td></tr>';
+}).join('');
+}
+async function loadCustomers() {
+const sel = document.getElementById('stCust');
+if (!sel) return;
+try {
+const res = await SB.rpc('rpc_customers_list', { p_search: null, p_page: 1, p_size: 500 });
+CUSTS = rowsOf(res);
+sel.innerHTML = '<option value="">اختر العميل</option>' + CUSTS.map(function (c) {
+return '<option value="' + esc(c.id) + '" data-phone="' + esc(c.mobile_no || c.phone || '') + '">' + esc(c.name || '') + (c.mobile_no ? ' · ' + esc(c.mobile_no) : '') + '</option>';
+}).join('');
+} catch (e) {
+sel.innerHTML = '<option value="">مش قادر أجيب العملاء</option>';
+}
+}
+async function create() {
+if (BUSY) return;
+const err = document.getElementById('stErr');
+if (err) err.textContent = '';
+const sel = document.getElementById('stCust');
+const custId = sel ? String(sel.value || '') : '';
+const phoneEl = document.getElementById('stPhone');
+const phone = phoneEl ? String(phoneEl.value || '').trim() : '';
+const from = window.__DT ? window.__DT.iso(document.getElementById('stFrom')) : String((document.getElementById('stFrom') || {}).value || '');
+const to = window.__DT ? window.__DT.iso(document.getElementById('stTo')) : String((document.getElementById('stTo') || {}).value || '');
+const daysEl = document.getElementById('stDays');
+const days = daysEl && String(daysEl.value || '').trim() !== '' ? Number(daysEl.value) : 7;
+const viewsEl = document.getElementById('stViews');
+const views = viewsEl && String(viewsEl.value || '').trim() !== '' ? Number(viewsEl.value) : null;
+if (!custId && !phone) { if (err) err.textContent = 'اختار العميل من القايمة أو اكتب تليفونه. الاسم لوحده مش كفاية.'; return; }
+BUSY = true;
+const btn = document.getElementById('stCreate'); if (btn) btn.disabled = true;
+try {
+const res = await SB.rpc('rpc_customer_statement_link_create', {
+p_customer_phone: phone || null,
+p_customer_name: null,
+p_from: from || null,
+p_to: to || null,
+p_valid_days: isFinite(days) ? days : 7,
+p_customer_id: custId || null,
+p_max_views: views
+});
+const d = (res && typeof res === 'object' && !Array.isArray(res)) ? res : {};
+const path = d.path || (d.token ? '/statement?t=' + d.token : '');
+const url = fullLink(path);
+if (!url) throw new Error('الرد مفيهوش لينك');
+const opt = sel && sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex] : null;
+LINKS.unshift({ token: d.token || '', url: url, expires: d.expires_at || '', maxViews: d.max_views != null ? d.max_views : views, customer: opt && opt.value ? String(opt.textContent || '').split(' · ')[0] : (phone || '') });
+renderLinks();
+const out = document.getElementById('stOut');
+if (out) out.innerHTML = '<div class="card sec" style="border:1px solid #bbf7d0;margin-top:12px"><b style="font-size:15px">اللينك جاهز</b>' +
+'<div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><bdi dir="ltr" style="font-size:12.5px;word-break:break-all">' + esc(url) + '</bdi>' +
+'<button class="b" data-st-copy="0" type="button">نسخ اللينك</button></div>' +
+'<div class="mut" style="font-size:12px;margin-top:8px">ينتهى: ' + txt(d.expires_at) + ' · أقصى مشاهدات: ' + (d.max_views == null ? 'بدون حد' : esc(String(d.max_views))) + '</div>' +
+'<div class="mut" style="font-size:11.5px;margin-top:6px">اللينك ده بيفتح كشف العميل من غير تسجيل دخول. أى حد معاه اللينك يشوفه، فابعته للعميل بس.</div></div>';
+say('اتعمل لينك كشف الحساب');
+} catch (e) {
+if (err) err.textContent = rawErr(e) || 'خطأ غير متوقع';
+} finally { BUSY = false; if (btn) btn.disabled = false; }
+}
+function copyIdx(i) {
+const l = LINKS[i]; if (!l) return;
+try {
+if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(l.url); say('اتنسخ اللينك'); return; }
+} catch (e) {}
+const ta = document.createElement('textarea'); ta.value = l.url; document.body.appendChild(ta); ta.select();
+try { document.execCommand('copy'); say('اتنسخ اللينك'); } catch (e2) {}
+ta.remove();
+}
+async function revoke(i) {
+const l = LINKS[i]; if (!l) return;
+if (!l.token) { say('اللينك ده مش فيه توكن، مش هينفع يتلغى'); return; }
+try {
+const r = await SB.rpc('rpc_customer_statement_link_revoke', { p_token: l.token });
+const ok = r && (r.revoked === true || r.ok === true);
+LINKS.splice(i, 1); renderLinks();
+say(ok ? 'اتلغى اللينك — بقى ميت' : 'الرد مش بيقول إن اللينك اتلغى');
+const out = document.getElementById('stOut');
+if (out && ok) out.innerHTML = '<div class="card sec" style="margin-top:12px">اتلغى اللينك، ومبقاش يفتح عند العميل.</div>';
+} catch (e) {
+const err = document.getElementById('stErr');
+if (err) err.textContent = rawErr(e) || 'خطأ غير متوقع';
+}
+}
+PAGES['statement-share'] = {
+t: 'مشاركة كشف الحساب', sec: 'المبيعات', up: 'customers',
+html: () => '<div data-form><div class="phead"><div class="ptitle"><div><h2>مشاركة كشف حساب</h2><small>لينك للعميل يفتح كشفه من غير تسجيل دخول</small></div></div><div class="acts"></div></div>' +
+'<div class="card sec" style="margin-bottom:12px"><div class="cols" style="--n:3">' +
+'<div class="field2"><label>العميل</label><select class="ctl" id="stCust"><option value="">اختر العميل</option></select></div>' +
+'<div class="field2"><label>أو تليفون العميل</label><input class="ctl" id="stPhone" inputmode="tel" placeholder="01xxxxxxxxx"></div>' +
+'<div class="field2"><label>صلاحية اللينك (أيام)</label><input class="ctl" id="stDays" inputmode="numeric" value="7"></div>' +
+'<div class="field2"><label>من تاريخ</label><input class="ctl" type="date" lang="en-GB" id="stFrom"></div>' +
+'<div class="field2"><label>إلى تاريخ</label><input class="ctl" type="date" lang="en-GB" id="stTo"></div>' +
+'<div class="field2"><label>أقصى عدد مشاهدات</label><input class="ctl" id="stViews" inputmode="numeric" placeholder="بدون حد"></div>' +
+'</div><div class="mut" id="stErr" style="color:var(--red);min-height:18px;margin-top:8px"></div>' +
+'<div style="margin-top:6px"><button class="b p" id="stCreate" type="button">إنشاء لينك</button></div></div>' +
+'<div id="stOut"></div>' +
+'<div class="card sec"><div class="top"><h4>لينكات الجلسة</h4><small class="mut">اللينكات اللى عملتها دلوقتى</small></div>' +
+'<div class="tw"><table style="width:100%;min-width:820px"><thead><tr><th>العميل</th><th>اللينك</th><th>ينتهى</th><th>مشاهدات</th><th></th></tr></thead><tbody id="stRows"></tbody></table></div></div></div>',
+after: function () {
+loadCustomers();
+renderLinks();
+const b = document.getElementById('stCreate'); if (b) b.addEventListener('click', create);
+const host = document.getElementById('screen');
+if (host) host.addEventListener('click', function (e) {
+const c = e.target.closest && e.target.closest('[data-st-copy]');
+if (c) { copyIdx(Number(c.getAttribute('data-st-copy'))); return; }
+const r = e.target.closest && e.target.closest('[data-st-revoke]');
+if (r) { revoke(Number(r.getAttribute('data-st-revoke'))); }
+});
+}
+};
+})();
+</script>
 </body></html>
