@@ -14779,4 +14779,32 @@ window.addEventListener('load',function(){setTimeout(function(){try{refill()}cat
  setInterval(function(){try{inject()}catch(e){}},2000);
 })();
 </script>
+
+<style>
+/* v333: حالة التحديد فى دليل إعداد CRM — «جهة الاتصال» وباقى العناصر تبان متعلمة */
+.crmg .gi input[type=checkbox]{width:17px;height:17px;accent-color:var(--pri);cursor:pointer}
+.crmg .gi{cursor:pointer;transition:background .15s,border-color .15s}
+.crmg .gi:hover{border-color:#c7d7f5}
+.crmg .gi:has(input:checked),.crmg .gi.on{border-color:var(--pri);background:#eef4ff;box-shadow:0 0 0 2px rgba(47,123,240,.14)}
+.crmg .gi:has(input:checked) .chip,.crmg .gi.on .chip{background:var(--pri);color:#fff}
+.crmg .gi:has(input:checked) b,.crmg .gi.on b{color:var(--pri)}
+</style>
+<script>
+(function(){
+ if(window.__gi333)return; window.__gi333=1;
+ function sync(){
+  document.querySelectorAll('.crmg .gi').forEach(function(l){
+   var i=l.querySelector('input[type=checkbox]');
+   if(!i)return;
+   l.classList.toggle('on',!!i.checked);
+   l.setAttribute('aria-checked',i.checked?'true':'false');
+   if(!i.getAttribute('data-gi')){i.setAttribute('data-gi','1');i.addEventListener('change',function(){l.classList.toggle('on',!!i.checked);l.setAttribute('aria-checked',i.checked?'true':'false')})}
+  });
+ }
+ var mo=new MutationObserver(function(){sync()});
+ mo.observe(document.body,{childList:true,subtree:true});
+ setInterval(sync,1200);
+ sync();
+})();
+</script>
 </body></html>
