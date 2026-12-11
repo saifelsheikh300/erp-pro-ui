@@ -10682,4 +10682,153 @@ window.openRoute.__lot239=1;
 }
 })();
 </script>
+<script>
+/* v240: تحميل المندوب على rpc_rep_load_create */
+(function(){
+var REPS=[],WHS=[],ITEMS=[],LINES=[];
+function route(){try{return (typeof ROUTE!=='undefined'&&ROUTE)?String(ROUTE):''}catch(e){return ''}}
+function esc2(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function say(m){try{if(typeof window.toast==='function')window.toast(m)}catch(e){}}
+function call(n,a){if(!window.SB||typeof SB.rpc!=='function')return Promise.reject(new Error('مفيش اتصال بالداتابيز'));return SB.rpc(n,a||{})}
+function errText(e){return (e&&(e.message||e.details||e.hint))||'خطأ غير معروف'}
+function rowsOf(r){if(Array.isArray(r))return r;return (r&&(r.rows||r.data))||[]}
+function money(v){if(v==null||v===''||!isFinite(Number(v)))return '<span class="mut">لم يُسجَّل</span>';return '<bdi dir="ltr">'+Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+'</bdi>'}
+function shell(){
+return '<div class="phead"><div class="ptitle"><h2>تحميل مندوب</h2><small>اختر المندوب والمستودع، أضف البنود، وبعدها أكّد التحميل</small></div>'+
+'<div class="acts"><button class="b p" id="dlSave">تأكيد التحميل</button><button class="b g" id="dlReset">تفريغ</button></div></div>'+
+'<div class="card sec"><div class="cols" style="--n:3">'+
+'<div class="field2"><label>المندوب *</label><select class="ctl" id="dlRep"><option value="">بيتم التحميل…</option></select></div>'+
+'<div class="field2"><label>المستودع *</label><select class="ctl" id="dlWh"><option value="">بيتم التحميل…</option></select></div>'+
+'<div class="field2"><label>تاريخ التحميل *</label><input class="ctl" id="dlDate" dir="ltr" placeholder="YYYY-MM-DD"></div>'+
+'</div><div class="field2" style="margin-top:8px"><label>ملاحظات</label><textarea class="ctl" id="dlNotes"></textarea></div></div>'+
+'<div class="card sec"><div class="rowc" style="justify-content:space-between;align-items:center;gap:10px"><h4 style="margin:0">البنود</h4><button class="b g" id="dlAddLine">إضافة بند</button></div>'+
+'<div id="dlLines" style="margin-top:10px"></div><div id="dlErr" style="color:#dc2626;font-size:12.5px;margin-top:8px"></div></div>';
+}
+function itemOpts(sel){
+var h='<option value="">اختر صنف...</option>';
+ITEMS.forEach(function(x){
+h+='<option value="'+esc2(x.code||x.variant_code||'')+'"'+(sel&&String(sel)===String(x.code)?' selected':'')+'>'+esc2((x.code?x.code+'، ':'')+(x.name||''))+'</option>';
+});
+return h;
+}
+function renderLines(){
+var box=document.getElementById('dlLines');if(!box)return;
+if(!LINES.length){
+box.innerHTML='<div class="mut">مفيش بنود. اضغط «إضافة بند» واختار صنف وكمية.</div>';
+return;
+}
+var h='<div class="tw"><table style="width:100%"><thead><tr><th>الصنف</th><th style="width:110px">الكمية</th><th style="width:120px">التكلفة</th><th style="width:120px">سعر البيع</th><th style="width:110px">الإجمالي</th><th style="width:70px"></th></tr></thead><tbody>';
+LINES.forEach(function(l,i){
+var tot=(Number(l.qty)||0)*(Number(l.unit_cost)||0);
+h+='<tr><td><select class="ctl" data-dlitem="'+i+'">'+itemOpts(l.variant_code)+'</select></td>'+
+'<td><input class="ctl" data-dlqty="'+i+'" inputmode="decimal" value="'+esc2(l.qty||'')+'"></td>'+
+'<td><input class="ctl" data-dlcost="'+i+'" inputmode="decimal" value="'+esc2(l.unit_cost||'')+'"></td>'+
+'<td><input class="ctl" data-dlprice="'+i+'" inputmode="decimal" value="'+esc2(l.unit_price||'')+'"></td>'+
+'<td>'+money(tot)+'</td>'+
+'<td><button class="b" data-dlrm="'+i+'">حذف</button></td></tr>';
+});
+box.innerHTML=h+'</tbody></table></div>';
+}
+function loadRefs(){
+call('rpc_vehicle_drivers_list',{}).then(function(r){
+REPS=rowsOf(r);
+var s=document.getElementById('dlRep');
+if(s)s.innerHTML='<option value="">اختر مندوب...</option>'+REPS.map(function(x){return '<option value="'+esc2(x.id)+'">'+esc2(x.name||x.id)+'</option>'}).join('');
+}).catch(function(e){
+var s=document.getElementById('dlRep');
+if(s)s.innerHTML='<option value="">تعذّر تحميل المناديب</option>';
+});
+call('rpc_warehouses_select_list',{}).then(function(r){
+WHS=rowsOf(r);
+var s=document.getElementById('dlWh');
+if(s)s.innerHTML='<option value="">اختر مستودع...</option>'+WHS.map(function(x){return '<option value="'+esc2(x.id)+'">'+esc2((x.code?x.code+'، ':'')+(x.name||''))+'</option>'}).join('');
+if(WHS.length===1&&s)s.selectedIndex=1;
+}).catch(function(e){
+var s=document.getElementById('dlWh');
+if(s)s.innerHTML='<option value="">تعذّر تحميل المستودعات</option>';
+});
+call('rpc_items_for_picker',{p_search:null,p_limit:500}).then(function(r){
+ITEMS=rowsOf(r);renderLines();
+}).catch(function(){ITEMS=[];renderLines()});
+}
+function save(){
+var err=document.getElementById('dlErr');
+var g=function(id){var e=document.getElementById(id);return e?String(e.value||'').trim():''};
+var rep=g('dlRep'),wh=g('dlWh'),d=g('dlDate');
+var lines=[];
+LINES.forEach(function(l){
+if(!l.variant_code)return;
+lines.push({variant_code:String(l.variant_code),qty:Number(l.qty||0),unit_cost:Number(l.unit_cost||0),unit_price:Number(l.unit_price||0)});
+});
+if(!rep){if(err)err.textContent='اختر المندوب';return}
+if(!wh){if(err)err.textContent='اختر المستودع';return}
+if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){if(err)err.textContent='التاريخ لازم يكون YYYY-MM-DD';return}
+if(!lines.length){if(err)err.textContent='ضيف بند واحد على الأقل';return}
+for(var i=0;i<lines.length;i++){
+if(!(lines[i].qty>0)){if(err)err.textContent='الكمية لازم تكون أكبر من صفر فى كل بند';return}
+if(!(lines[i].unit_cost>=0)||lines[i].unit_cost===''){if(err)err.textContent='اكتب تكلفة كل بند';return}
+}
+var b=document.getElementById('dlSave');
+if(b)b.disabled=true;
+call('rpc_rep_load_create',{p_rep_id:rep,p_warehouse_id:wh,p_lines:lines,p_load_date:d,p_notes:g('dlNotes')||null})
+.then(function(r){
+if(b)b.disabled=false;
+LINES=[];renderLines();
+var n=document.getElementById('dlNotes');if(n)n.value='';
+say('اتسجل التحميل');
+if(err)err.textContent='';
+})
+.catch(function(e){if(b)b.disabled=false;if(err)err.textContent='مقدرناش نسجل التحميل: '+errText(e)});
+}
+document.addEventListener('click',function(e){
+if(route()!=='driver-load')return;
+var t=e.target;if(!t||!t.closest)return;
+if(t.closest('#dlAddLine')){e.preventDefault();LINES.push({variant_code:'',qty:'',unit_cost:'',unit_price:''});renderLines();return}
+if(t.closest('#dlSave')){e.preventDefault();save();return}
+if(t.closest('#dlReset')){e.preventDefault();LINES=[];renderLines();return}
+var rm=t.closest('[data-dlrm]');
+if(rm){e.preventDefault();LINES.splice(Number(rm.getAttribute('data-dlrm')),1);renderLines();return}
+},true);
+document.addEventListener('change',function(e){
+if(route()!=='driver-load')return;
+var t=e.target;if(!t||!t.getAttribute)return;
+var i=t.getAttribute('data-dlitem');
+if(i!=null&&LINES[i]){LINES[i].variant_code=t.value;return}
+},true);
+function refreshRow(el,i){
+try{
+var tr=el.closest?el.closest('tr'):null;
+if(!tr||!LINES[i]||!tr.cells[4])return;
+var l=LINES[i];
+tr.cells[4].innerHTML=money((Number(l.qty)||0)*(Number(l.unit_cost)||0));
+}catch(e){}
+}
+document.addEventListener('input',function(e){
+if(route()!=='driver-load')return;
+var t=e.target;if(!t||!t.getAttribute)return;
+var i;
+if((i=t.getAttribute('data-dlqty'))!=null&&LINES[i]){LINES[i].qty=t.value;refreshRow(t,i);return}
+if((i=t.getAttribute('data-dlcost'))!=null&&LINES[i]){LINES[i].unit_cost=t.value;refreshRow(t,i);return}
+if((i=t.getAttribute('data-dlprice'))!=null&&LINES[i]){LINES[i].unit_price=t.value;refreshRow(t,i);return}
+},true);
+var _o=window.openRoute;
+if(typeof _o==='function'&&!_o.__dl240){
+window.openRoute=function(r){
+var ret=_o.apply(this,arguments);
+if(r==='driver-load'){
+var sc=document.getElementById('screen');
+if(sc&&!document.getElementById('dlLines')){
+var holder=document.createElement('div');
+holder.innerHTML=shell();
+while(sc.firstChild)sc.removeChild(sc.firstChild);
+while(holder.firstChild)sc.appendChild(holder.firstChild);
+}
+setTimeout(function(){try{loadRefs();renderLines()}catch(e){}},120);
+}
+return ret;
+};
+window.openRoute.__dl240=1;
+}
+})();
+</script>
 </body></html>
