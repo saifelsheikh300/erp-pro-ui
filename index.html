@@ -5926,12 +5926,10 @@ window.addEventListener('click',async function(ev){
   if(!tre){tre=await treasuryId()}
   if(!tre){say2('اختار الخزينة اللي الوردية هتفتح عليها الأول.',true);if(treEl)treEl.focus();return}
   var balEl=document.getElementById('posOpenBal');
-  [].slice.call(document.querySelectorAll('#screen .field2, #screen label')).forEach(function(f){
-    if(balEl)return;
-    var host=f.closest?f.closest('.field2'):null; if(!host)return;
-    var l=host.querySelector('label'); if(!l)return;
-    if(/رصيد/.test(String(l.textContent||''))){var i2=host.querySelector('input');if(i2)balEl=i2}
-  });
+  if(!balEl){
+   say2('الشاشة ناقصة حقل «الرصيد الافتتاحى». مش هفتح وردية برصيد مخمّن.',true);
+   sb.disabled=false;return;
+  }
   var rawBal=balEl?String(balEl.value||'').trim():'';
   var bal=rawBal===''?0:Number(rawBal.replace(/,/g,''));
   if(!isFinite(bal)||bal<0){say2('الرصيد الافتتاحى لازم يكون رقم صحيح أكبر من أو يساوى صفر.',true);if(balEl)balEl.focus();return}
@@ -7814,7 +7812,7 @@ if (!isFinite(v) || String(counted.value || '').trim() === '') { diff.innerHTML 
 go.disabled = false;
 if (expected === null) { diff.innerHTML = '<span class="mut">المتوقع مش مسجل فى الوردية، مش هقدر أحسب الفرق.</span>'; return; }
 const d = v - expected;
-diff.innerHTML = '<span>المتوقع: <b>' + money(expected) + '</b> · المعدود: <b>' + money(v) + '</b> · الفرق: <b style="color:' + (Math.abs(d) < 0.005 ? '#15803d' : '#b91c1c') + '">' + money(d) + '</b></span>' + (Math.abs(d) < 0.005 ? '' : '<div style="color:#b91c1c;font-size:12px;margin-top:4px">فيه فرق فى الخزنة.</div>');
+diff.innerHTML = '<span class="mut" style="font-size:11px">تقديرى قبل الحفظ</span><br><span>المتوقع: <b>' + money(expected) + '</b> · المعدود: <b>' + money(v) + '</b> · الفرق: <b style="color:' + (Math.abs(d) < 0.005 ? '#15803d' : '#b91c1c') + '">' + money(d) + '</b></span>' + (Math.abs(d) < 0.005 ? '' : '<div style="color:#b91c1c;font-size:12px;margin-top:4px">فيه فرق فى الخزنة.</div>');
 }
 counted.addEventListener('input', paint); paint();
 w.addEventListener('click', function (e) { if (e.target === w || (e.target.closest && e.target.closest('[data-pos-close]'))) w.remove(); });
