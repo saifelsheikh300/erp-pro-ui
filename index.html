@@ -47,10 +47,10 @@ const MONTHS=['يناير','فبراير','مارس','أبريل','مايو','ي
 const sum=a=>a.reduce((x,y)=>x+y,0);
 let gross=null, net=null;
 function dashRecalc(){const f=DASH.fin;gross=(f.sales==null||f.cogs==null)?null:f.sales-f.cogs;net=(gross==null||f.opex==null)?null:gross-f.opex}
-const DASH={fin:{sales:null,cogs:null,opex:null},counts:{},openOrders:null,receivables:null,payables:null,smOk:false,
+const DASH={fin:{sales:null,cogs:null,opex:null},counts:{},openOrders:null,receivables:null,payables:null,paySplit:{ap:null,grni:null,commitments:null},smOk:false,
 sales:[],purchases:[],labels:[],customers:[],salesGroups:[],suppliers:[],buyGroups:[],salesStatus:[],buyStatus:[],
 expenses:[],cash:[],overdueSales:[],overdueBuy:[],debit:[],credit:[],
-aging:{labels:['غير متأخر','1–30 يوماً','31–60 يوماً','61–90 يوماً','أكثر من 90 يوماً'],ar:[],ap:[]},
+aging:{labels:['غير متأخر','1–30 يوماً','31–60 يوماً','61–90 يوماً','أكثر من 90 يوماً'],ar:[],ap:[],po:[]},
 stock:{value:null,items:null,low:null,out:null,inQty:[],outQty:[],warehouses:[],top:[],groups:[]}};
 const dashSum=a=>{if(!a||!a.length)return null;let t=0;for(const x of a){if(x==null||!isFinite(Number(x)))return null;t+=Number(x)}return t};
 const dashAdd=(a,b)=>(a==null||b==null)?null:a+b;
@@ -115,7 +115,7 @@ return `<div class="card chart"><span class="tag">${tag}</span><h4>${title}</h4>
 }
 const head=(k,t,d='')=>`<div class="head"><div><p class="kicker">${k}</p><h3>${t}</h3></div><p>${d}</p></div>`;
 const reports=()=>head('ذكاء الأعمال','تقارير الأداء','اتجاهات ومقارنات مستمدة من التقارير للفترة المحددة.');
-const kpis=a=>`<div class="grid g4">${a.map(([t,v,extra=''])=>`<div class="card kpi"><span>${t}</span><b>${v}</b>${extra}</div>`).join('')}</div>`;
+const kpis=a=>`<div class="grid g4">${a.map(([t,v,extra=''])=>`<div class="card kpi"><span>${t}</span><b>${v}</b>${extra}</div>`).join('')}</div>`; const kpis3=a=>`<div class="cols" style="--n:3">${a.map(([t,v])=>`<div class="card kpi"><span>${t}</span><b>${v}</b></div>`).join('')}</div>`; const paySplitCard=()=>{const p=DASH.paySplit||{};const cell=(t,v,ic)=>`<div class="card fin"><div class="top"><span>${t}</span><span class="chip">${icon(ic,13)}</span></div><div class="val">${money(v)}</div></div>`;return `<div class="card"><div class="cardhead">${icon('landmark',16)}التزامات الموردين<span class="pill">مفصولة حسب مصدرها</span></div><div class="cols" style="--n:3;padding:18px">${cell('ذمم دائنة (فواتير الموردين)',p.ap,'file-text')}${cell('بضاعة مستلمة غير مفوترة',p.grni,'package')}${cell('التزامات أوامر شراء مفتوحة',p.commitments,'shopping-cart')}</div></div>`};
 const list=(t,rows)=>`<div class="card list"><header><b>${t}</b><button data-todo>عرض الكل ←</button></header>${(rows||[]).map(([n,v,d])=>`<div class="row"><div>${n}<small>متأخرة ${d} يوم</small></div><b>${money(v)}</b></div>`).join('')}</div>`;
 const aging=(t,d,v)=>chartCard(t,d,barChart,{items:DASH.aging.labels.map((l,i)=>[l,(v||[])[i]])},['المستحق']);
 function summary(){
@@ -148,11 +148,11 @@ ${chartCard('اتجاه المبيعات','إيرادات فواتير المب�
 <div class="grid g2">${aging('أعمار المدينين','أرصدة العملاء المستحقة حسب أيام التأخير.',DASH.aging.ar)}${chartCard('حالة أوامر البيع','الأوامر المعتمدة حسب حالة التنفيذ.',donut,{items:DASH.salesStatus},DASH.salesStatus.map(x=>x[0]))}</div>
 ${list('مبيعات متأخرة',DASH.overdueSales)}`],
 buy:['المشتريات','shopping-cart',()=>`${head('ذكاء الأعمال','أداء المشتريات','راقب الإنفاق والتزامات الموردين وفواتير المشتريات.')}
-${kpis([['المشتريات',money(dashSum(DASH.purchases))],['الذمم الدائنة',money(DASH.payables)],['مشتريات متأخرة',ovCount(DASH.overdueBuy)],['الموردون',_pl(DASH.counts.suppliers)]])}
+${kpis3([['المشتريات',money(dashSum(DASH.purchases))],['مشتريات متأخرة',ovCount(DASH.overdueBuy)],['الموردون',_pl(DASH.counts.suppliers)]])} ${paySplitCard()}
 ${reports()}
 ${chartCard('اتجاه المشتريات','إنفاق فواتير المشتريات المعتمدة حسب الفترة.',lineChart,{series:[{name:'الإنفاق',v:DASH.purchases}],labels:DASH.labels},['الإنفاق'])}
 <div class="grid g2">${chartCard('أفضل الموردين','الموردون الأعلى من حيث إنفاق الفواتير.',barChart,{items:DASH.suppliers},['الإنفاق'])}${chartCard('الإنفاق حسب مجموعة الصنف','توزيع إنفاق المشتريات على مجموعات الأصناف.',barChart,{items:DASH.buyGroups},['الإنفاق'])}</div>
-<div class="grid g2">${aging('أعمار الدائنين','أرصدة الموردين المستحقة حسب أيام التأخير.',DASH.aging.ap)}${chartCard('حالة أوامر الشراء','الأوامر المعتمدة حسب حالة الاستلام والفوترة.',donut,{items:DASH.buyStatus},DASH.buyStatus.map(x=>x[0]))}</div>
+<div class="grid g2">${aging('أعمار الدائنين','أرصدة الموردين المستحقة حسب أيام التأخير.',DASH.aging.ap)}${chartCard('حالة أوامر الشراء','الأوامر المعتمدة حسب حالة الاستلام والفوترة.',donut,{items:DASH.buyStatus},DASH.buyStatus.map(x=>x[0]))}</div> ${aging('أوامر شراء مفتوحة','أوامر الشراء اللي لسه ماوصلتش، موزعة حسب أيام التأخير عن الاستحقاق.',DASH.aging.po)}
 ${list('مشتريات متأخرة',DASH.overdueBuy)}`],
 fin:['المالية','landmark',()=>`${head('ذكاء الأعمال','الأداء المالي','افهم الربحية والإيرادات والمصروفات والتوازن بين المدينين والدائنين.')}
 ${summary()}${reports()}
@@ -5711,6 +5711,8 @@ function fill(sm,cr,ag,cash,inv,so,po){
   D.receivables=sm?n(sm.receivables):null;
   /* v167: الذمم الدائنة من rpc_dashboard_counts_range — لأنه موافق لتقرير الأعمار، 
      وdashboard_summary بيرجّع 0 لنفس الفترة (تعارض من ناحية الداتابيز) */
+  var _crS=(cr&&cr.payables)||{};
+  D.paySplit={ap:n(_crS.ap),grni:n(_crS.grni),commitments:n(_crS.open_po_commitments)};
   var _crP=(cr&&cr.payables)?n(cr.payables.total):null;
   D.payables=(_crP!=null)?_crP:(sm?n(sm.payables):null);
   var c=(sm&&sm.counts)||{};
@@ -5724,11 +5726,13 @@ function fill(sm,cr,ag,cash,inv,so,po){
   D.purchases=ser.map(function(r){return n(r.purchases)||0});
   D.customers=((sm&&sm.top_customers)||[]).slice(0,5).map(function(r){return [r.name,n(r.total_purchases)]});
   D.suppliers=((sm&&sm.top_suppliers)||[]).slice(0,5).map(function(r){return [r.name,n(r.total_purchases!=null?r.total_purchases:r.total)]});
-  D.overdueSales=((sm&&sm.overdue_sales)||[]).map(function(r){return [r.name||r.customer_name||'لم يُسجَّل',n(r.total!=null?r.total:r.amount),n(r.days!=null?r.days:r.days_overdue)||0]});
-  D.overdueBuy=((sm&&sm.overdue_purchase)||[]).map(function(r){return [r.name||r.supplier_name||'لم يُسجَّل',n(r.total!=null?r.total:r.amount),n(r.days!=null?r.days:r.days_overdue)||0]});
+  D.overdueSales=((sm&&sm.overdue_sales)||[]).map(function(r){return [r.party_name||r.name||r.customer_name||'لم يُسجَّل',n(r.remaining!=null?r.remaining:(r.total!=null?r.total:r.amount)),n(r.days_late!=null?r.days_late:(r.days!=null?r.days:r.days_overdue))||0]});
+  D.overdueBuy=((sm&&sm.overdue_purchase)||[]).map(function(r){return [r.party_name||r.name||r.supplier_name||'لم يُسجَّل',n(r.remaining!=null?r.remaining:(r.total!=null?r.total:r.amount)),n(r.days_late!=null?r.days_late:(r.days!=null?r.days:r.days_overdue))||0]});
   var ac=(ag&&ag.customers_totals)||{},as=(ag&&ag.suppliers_totals)||{};
   D.aging.ar=[n(ac.not_due)||0,n(ac.d1_30)||0,n(ac.d31_60)||0,n(ac.d61_90)||0,n(ac.over_90)||0];
   D.aging.ap=[n(as.not_due)||0,n(as.d1_30)||0,n(as.d31_60)||0,n(as.d61_90)||0,n(as.over_90)||0];
+  var ao=(ag&&ag.open_orders_totals)||{};
+  D.aging.po=[n(ao.not_due)||0,n(ao.d1_30)||0,n(ao.d31_60)||0,n(ao.d61_90)||0,n(ao.over_90)||0];
   D.salesStatus=toItems(so&&so.totals&&so.totals.by_status);
   D.buyStatus=toItems(po&&po.totals&&po.totals.by_status);
   D.cash=((cash&&cash.rows)||[]).slice(0,5).map(function(r){return [r.name,n(r.currentBalance)]});
