@@ -13595,4 +13595,101 @@ if(typeof _o==='function'&&!_o.__ia305){
 }
 })();
 </script>
+
+<script>
+/* v307: context menu بالزر الأيمن على صفوف شجرة الحسابات */
+(function(){
+function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function say(m){try{toast(m)}catch(e){}}
+function reload(){var rl=document.getElementById('coaReload');if(rl){rl.click();return}try{window.openRoute('chart-of-accounts')}catch(e){}}
+var MENU=null;
+function closeMenu(){if(MENU){try{MENU.remove()}catch(e){}MENU=null}}
+function mkItem(label,fn,danger){
+  var b=document.createElement('button');b.type='button';b.setAttribute('role','menuitem');b.textContent=label;
+  b.style.cssText='display:block;width:100%;text-align:start;padding:9px 12px;background:none;border:0;font:inherit;font-size:13px;cursor:pointer;border-radius:8px;color:'+(danger?'var(--red)':'inherit');
+  b.addEventListener('mouseenter',function(){b.style.background='rgba(127,127,127,.10)'});
+  b.addEventListener('mouseleave',function(){b.style.background='none'});
+  b.addEventListener('click',function(ev){ev.preventDefault();ev.stopPropagation();closeMenu();fn()});
+  return b;
+}
+function openMenu(x,y,t){
+  closeMenu();
+  var m=document.createElement('div');m.setAttribute('role','menu');m.id='coaCtx';
+  m.style.cssText='position:fixed;z-index:9999;min-width:200px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 40px rgba(20,30,50,.18);padding:6px';
+  var h=document.createElement('div');
+  h.textContent=(t.code?t.code+' — ':'')+t.name;
+  h.style.cssText='padding:6px 12px 8px;font-size:11.5px;opacity:.65;border-bottom:1px solid var(--line);margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px';
+  m.appendChild(h);
+  if(String(t.group)==='1'){
+    m.appendChild(mkItem('إضافة حساب فرعى',function(){window.__coaPresetParent=t.code;if(window.__coaAddForm)window.__coaAddForm()},false));
+  }
+  m.appendChild(mkItem('دفتر الأستاذ',function(){window.__ledgerTarget={id:t.id,code:t.code,name:t.name,group:t.group};try{window.openRoute('account-ledger')}catch(e){}},false));
+  m.appendChild(mkItem('تعديل الاسم',function(){renameDlg(t)},false));
+  m.appendChild(mkItem('حذف الحساب',function(){deleteDlg(t)},true));
+  document.body.appendChild(m);
+  var w=m.offsetWidth||200,hh=m.offsetHeight||160;
+  m.style.left=Math.max(8,Math.min(x,window.innerWidth-w-8))+'px';
+  m.style.top=Math.max(8,Math.min(y,window.innerHeight-hh-8))+'px';
+  MENU=m;
+}
+function dlg(title,bodyHtml,okLabel,danger,onOk){
+  var ov=document.createElement('div');ov.className='over';
+  ov.innerHTML='<div class="modal"><header><h4>'+esc(title)+'</h4><button data-x aria-label="إغلاق">×</button></header>'+
+   '<div class="mb">'+bodyHtml+'<div id="cxErr" style="color:var(--red);min-height:16px;margin-top:6px;font-size:12.5px"></div></div>'+
+   '<div class="mf"><button class="b p" data-ok type="button"'+(danger?' style="background:var(--red);border-color:var(--red)"':'')+'>'+esc(okLabel)+'</button><button class="b" data-x type="button">إلغاء</button></div></div>';
+  document.body.append(ov);
+  var btn=ov.querySelector('[data-ok]'),err=ov.querySelector('#cxErr');
+  ov.addEventListener('click',function(ev){
+    if(ev.target===ov||(ev.target.closest&&ev.target.closest('[data-x]'))){ev.preventDefault();ov.remove();return}
+    if(ev.target.closest&&ev.target.closest('[data-ok]')){
+      ev.preventDefault();ev.stopImmediatePropagation();
+      if(btn.disabled)return;
+      btn.disabled=true;
+      Promise.resolve().then(function(){return onOk(ov,err,btn)}).catch(function(e){
+        btn.disabled=false;
+        err.textContent=(e&&(e.message||e.details||e.hint))||'مش قادر أكمّل';
+      });
+    }
+  },true);
+  return ov;
+}
+function renameDlg(t){
+  dlg('تعديل اسم الحساب','<div class="field2"><label>الاسم الجديد</label><input class="ctl" id="cxName" value="'+esc(t.name)+'"></div>','حفظ',false,function(ov,err,btn){
+    var nm=(ov.querySelector('#cxName').value||'').trim();
+    if(!nm){err.textContent='الاسم مطلوب';btn.disabled=false;return}
+    return SB.rpc('rpc_rename_account',{p_account_id:t.id,p_new_name:nm}).then(function(){
+      ov.remove();say('اتعدّل الاسم');reload();
+    });
+  });
+}
+function deleteDlg(t){
+  dlg('حذف الحساب','<div style="font-size:13px;line-height:1.9">هتحذف الحساب <b><bdi dir="ltr">'+esc(t.code)+'</bdi></b> — '+esc(t.name)+'</div>'+
+   '<div class="mut" style="font-size:12px;margin-top:6px">الحذف بيترفض لو الحساب ليه أبناء أو رصيده مش صفر.</div>','احذف الحساب',true,function(ov,err,btn){
+    return SB.rpc('rpc_delete_account',{p_account_id:t.id}).then(function(){
+      ov.remove();say('اتحذف الحساب');reload();
+    });
+  });
+}
+document.addEventListener('contextmenu',function(e){
+  var tr=e.target&&e.target.closest?e.target.closest('tr.coa-node'):null;
+  if(!tr)return;
+  e.preventDefault();e.stopPropagation();
+  document.querySelectorAll('tr.coa-node.sel').forEach(function(t){t.classList.remove('sel');t.style.background=''});
+  tr.classList.add('sel');tr.style.background='var(--active-bg)';
+  openMenu(e.clientX,e.clientY,{
+    id:tr.getAttribute('data-coa-id')||'',
+    code:tr.getAttribute('data-coa-code')||'',
+    name:tr.getAttribute('data-coa-name')||'',
+    group:tr.getAttribute('data-coa-group')||'0'
+  });
+},true);
+document.addEventListener('click',function(e){
+  if(MENU&&e.target&&MENU.contains(e.target))return;
+  closeMenu();
+},true);
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeMenu()},true);
+window.addEventListener('scroll',closeMenu,true);
+window.addEventListener('resize',closeMenu);
+})();
+</script>
 </body></html>
