@@ -5785,7 +5785,9 @@ async function shiftBanner(){
   var s=await shiftCurrent(true);
   if(route()!=='pos-screen')return;
   if(!s)say2('مفيش وردية مفتوحة على نقطة البيع، افتح وردية من «فتح نقطة البيع» الأول، والبيع مقفول لحد ما تفتح.',true);
-  else say2('وردية مفتوحة '+(s.shiftNo||'')+'، خزنة '+(s.treasuryName||''));
+  else say2('وردية مفتوحة '+(s.shiftNo||'')+'، خزنة '+(s.treasuryName||'')+
+    (s.expectedCash!=null?(' · المتوقع من الدفتر '+Number(s.expectedCash).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})):'')+
+    (s.invoicesCount!=null?(' · فواتير '+s.invoicesCount):''));
  }catch(e){console.warn('[pos] shift',e);if(route()==='pos-screen')say2('مش قادر أقرأ حالة الوردية: '+(e&&e.message?e.message:'خطأ'),true)}
 }
 var RCPT='';
@@ -5922,10 +5924,15 @@ window.addEventListener('click',async function(ev){
    if(!raw){sb.disabled=false;say2('اكتب الرصيد المعدود اللي عدّه الكاشير قبل الإقفال.',true);if(cnt)cnt.focus();return}
    var closeBal=Number(raw.replace(/,/g,''));
    if(isNaN(closeBal)){sb.disabled=false;say2('الرصيد المعدود لازم يكون رقم.',true);if(cnt)cnt.focus();return}
-   var exp=Number(sh2.expectedCash||0);
    var rc=await SB.rpc('rpc_shift_close',{p_shift_id:sh2.id,p_closing_balance:closeBal,p_notes:'إقفال من شاشة نقطة البيع'});
    SHIFT=undefined;
-   say2('تم إقفال الوردية '+(sh2.shiftNo||'')+' على '+closeBal.toFixed(2)+'، المتوقع '+exp.toFixed(2)+'، الفرق '+(closeBal-exp).toFixed(2));
+   var rr2=(Array.isArray(rc)?rc[0]:rc)||{};
+   var exp=(rr2.expectedCash!=null?Number(rr2.expectedCash):Number(sh2.expectedCash||0));
+   var diff=(rr2.difference!=null?Number(rr2.difference):(closeBal-exp));
+   var um=rr2.unassignedMovements||null;
+   say2('تم إقفال الوردية '+(rr2.shiftNo||sh2.shiftNo||'')+' على '+Number(rr2.closingBalance!=null?rr2.closingBalance:closeBal).toFixed(2)+
+     '، المتوقع '+exp.toFixed(2)+'، الفرق '+diff.toFixed(2)+(diff<0?' (عجز)':(diff>0?' (زيادة)':''))+
+     (um&&Number(um.count)>0?(' · فيه '+um.count+' حركة غير مختومة'+(um.amount!=null?(' بمبلغ '+Number(um.amount).toFixed(2)):'')):''));
    try{if(typeof openRoute==='function')openRoute('pos-closing')}catch(e){}
   }catch(e){sb.disabled=false;say2('الحي رفض إقفال الوردية: '+(e&&e.message?e.message:'خطأ'),true);console.error('[pos] shift_close',e)}
  }
@@ -8640,8 +8647,11 @@ var diff=r.difference;
 var body='<div class="kv"><span>رقم الإقفال</span><b>'+esc(r.closingNo||r.closingId||r.id||'لم يُسجَّل')+'</b></div>'+
 '<div class="kv"><span>النقدية المتوقعة</span><b>'+money(r.expectedCash)+'</b></div>'+
 '<div class="kv"><span>النقدية المعدودة</span><b>'+money(r.closingBalance)+'</b></div>'+
-'<div class="kv"><span>الفرق</span><b>'+money(diff)+'</b></div>'+
+'<div class="kv"><span>الفرق</span><b style="color:'+(Number(diff)<0?'#b91c1c':(Number(diff)>0?'#15803d':'#6b7280'))+'">'+money(diff)+' <span style="font-weight:600;font-size:12px">'+(Number(diff)<0?'(عجز)':(Number(diff)>0?'(زيادة)':'(مطابق)'))+'</span></b></div>'+
 '<div class="kv"><span>عدد الفواتير</span><b>'+(r.invoicesCount==null?'لم يُسجَّل':esc(r.invoicesCount))+'</b></div>'+
+(r.unassignedMovements&&Number(r.unassignedMovements.count)>0
+? '<p style="margin-top:10px;color:#b45309;font-size:13px">تنبيه: فيه '+esc(r.unassignedMovements.count)+' حركة على نفس الخزنة مش مختومة على الوردية'+(r.unassignedMovements.amount!=null?(' بمبلغ '+money(r.unassignedMovements.amount)):'')+'.</p>'
+: '')+
 (Number(diff)!==0
 ? '<p style="margin-top:12px;color:#b45309;font-size:13px">'+(r.differenceJournalId?'فيه فرق على الوردية، واتعمل قيد فرق.':'فيه فرق على الوردية، وقيد الفرق ماتسجلش.')+'</p>'
 : '<p style="margin-top:12px;font-size:13px">الوردية اتقفلت بدون فرق.</p>');
