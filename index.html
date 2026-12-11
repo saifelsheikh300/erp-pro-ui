@@ -3622,7 +3622,9 @@ p_status: 'مسودة'
 w.remove();
 toast('تم حفظ أمر الدفع: ' + party);
 const st = state['payment-orders']; if (st) st.done = false;
+/* v193: من payment-new الشرط ده مستحيل يتحقق — نرجع للقائمة ونعيد تحميلها */
 if (ROUTE === 'payment-orders') loadList('payment-orders', true);
+else setTimeout(function () { try { openRoute('payment-orders'); } catch (e) {} }, 400);
 } catch (e) {
 save.disabled = false;
 errEl.textContent = 'مش قادر أحفظ أمر الدفع: ' + humanErr(e);
@@ -4383,7 +4385,7 @@ if (l && re.test((l.textContent || '').trim())) return boxes[i];
 return null;
 };
 try {
-const res = await SB.rpc('rpc_item_groups_list', { p_search: null, p_type: null, p_page: 1, p_size: 500 });
+const res = await SB.rpc('rpc_item_groups_list', { p_search: null, p_type: 'فرعية', p_page: 1, p_size: 500 });
 const groups = A(res);
 const gBox = boxOf(/^المجموعة/);
 const sel = gBox ? gBox.querySelector('select') : null;
@@ -7664,6 +7666,7 @@ function submitAsset(){
   var host=document.querySelector('#screen [data-form]');
   if(host){host.insertAdjacentHTML('afterbegin',resultCard(r,name))}
   say('تم حفظ الأصل.');
+  try{ if(window.__LST&&window.__LST.assets) window.__LST.assets.done=false; }catch(e){}
   try{var t=document.querySelector('#a-res');if(t)t.scrollIntoView({block:'center'})}catch(e){}
  }).catch(function(e){
   BUSY=false;
@@ -8200,6 +8203,152 @@ window.openRoute = function(r){ var ret = _o.apply(this, arguments); if (r === '
 window.openRoute.__teams192 = 1;
 }
 if (typeof ROUTE !== 'undefined' && ROUTE === 'sales-teams') setTimeout(function(){ try { fillTeams(); } catch (e) {} }, 300);
+})();
+</script>
+<script>
+/* v193: «عميل جديد» على rpc_add_customer + «فئة جديدة» لفئات الأصناف + رجوع القوائم بعد الحفظ */
+(function(){
+function boxOf(re){
+var bs=[].slice.call(document.querySelectorAll('#screen .field2'));
+for(var i=0;i<bs.length;i++){var l=bs[i].querySelector('label');if(l&&re.test((l.textContent||'').trim()))return bs[i];}
+return null;
+}
+function valOf(re){var b=boxOf(re);if(!b)return '';var el=b.querySelector('input,select,textarea');return el?String(el.value||'').trim():'';}
+function toastMsg(t){try{toast(t)}catch(e){}}
+function bannerMsg(t,k){try{banner(t,k)}catch(e){}}
+function stale(k){try{if(window.__LST&&window.__LST[k])window.__LST[k].done=false;}catch(e){}}
+
+/* ---------- ١) عميل جديد ---------- */
+var CBUSY=false;
+function saveCustomer(b){
+if(CBUSY)return;
+var company=valOf(/^اسم الشركة/),first=valOf(/^الاسم الأول/),last=valOf(/^اسم العائلة/);
+var name=(company||((first+' '+last).replace(/\s+/g,' ').trim())||'').trim();
+var phone=valOf(/^رقم الموبايل/);
+if(!name){toastMsg('اسم العميل مطلوب');return;}
+if(!phone){toastMsg('رقم الموبايل مطلوب');return;}
+var addr=[valOf(/^العنوان/),valOf(/^المدينة/)].filter(Boolean).join('، ');
+CBUSY=true;if(b)b.disabled=true;
+SB.rpc('rpc_add_customer',{p_name:name,p_phone:phone,p_address:addr||null,p_credit_limit:null,p_price_list_id:null})
+.then(function(r){
+CBUSY=false;if(b)b.disabled=false;
+toastMsg('تمت إضافة العميل: '+name);
+stale('customers');
+try{openRoute('customers');}catch(e){}
+}).catch(function(e){
+CBUSY=false;if(b)b.disabled=false;
+var m=(e&&e.message)?String(e.message):'خطأ غير معروف';
+bannerMsg('الحي رفض العميل: '+m,'err');toastMsg('مش قادر أحفظ العميل: '+m);
+console.error('[v193] add_customer',e);
+});
+}
+
+/* ---------- ٢) فئة أصناف جديدة ---------- */
+function groupSelect(){var b=boxOf(/^المجموعة/);return b?b.querySelector('select'):null;}
+function refreshGroups(selectCode){
+return SB.rpc('rpc_item_groups_list',{p_search:null,p_type:'فرعية',p_page:1,p_size:500}).then(function(res){
+var rows=Array.isArray(res)?res:((res&&(res.rows||res.data))||[]);
+var sel=groupSelect();if(!sel)return rows;
+sel.setAttribute('data-filled','1');
+if(!rows.length){sel.innerHTML='<option value="">مفيش فئات لسه — اعمل فئة أول</option>';return rows;}
+sel.innerHTML='<option value="">اختر الفئة</option>'+rows.map(function(g){
+var code=g.code||g.group_code||'';var nm=g.name||g.group_name||'';
+return '<option value="'+String(code).replace(/"/g,'&quot;')+'">'+(code?code+' — ':'')+nm+'</option>';
+}).join('');
+if(selectCode){sel.value=String(selectCode);}
+return rows;
+});
+}
+function catModal(){
+var old=document.getElementById('v193cat');if(old)old.remove();
+var w=document.createElement('div');w.id='v193cat';
+w.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;z-index:9999';
+w.innerHTML='<div class="card sec" style="background:var(--card,#fff);border-radius:14px;padding:18px 20px;min-width:min(420px,92vw);max-height:86vh;overflow:auto">'+
+'<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px"><b style="font-size:15px">فئة أصناف جديدة</b><button class="b" data-cat-close="1">إغلاق</button></div>'+
+'<div class="field2" style="margin-bottom:10px"><label>اسم الفئة *</label><input class="ctl" id="v193catName" placeholder="مثال: أدوات منزلية"></div>'+
+'<div class="field2" style="margin-bottom:10px"><label>النوع *</label><select class="ctl" id="v193catType"><option value="رئيسية">رئيسية</option><option value="فرعية" selected>فرعية</option></select></div>'+
+'<div class="field2" style="margin-bottom:10px" id="v193catParentBox"><label>الفئة الرئيسية *</label><select class="ctl" id="v193catParent"><option value="">جاري التحميل…</option></select></div>'+
+'<div class="mut" id="v193catErr" style="color:var(--red);min-height:16px;margin-bottom:8px"></div>'+
+'<div style="display:flex;gap:8px;justify-content:flex-start"><button class="b p" id="v193catSave">حفظ الفئة</button></div></div>';
+document.body.appendChild(w);
+var err=w.querySelector('#v193catErr');
+function syncParent(){
+var t=w.querySelector('#v193catType').value;
+w.querySelector('#v193catParentBox').style.display=(t==='فرعية')?'':'none';
+}
+w.querySelector('#v193catType').addEventListener('change',syncParent);
+syncParent();
+SB.rpc('rpc_item_groups_list',{p_search:null,p_type:'رئيسية',p_page:1,p_size:500}).then(function(res){
+var rows=Array.isArray(res)?res:((res&&(res.rows||res.data))||[]);
+var sel=w.querySelector('#v193catParent');
+if(!rows.length){sel.innerHTML='<option value="">مفيش فئات رئيسية — اعمل فئة رئيسية الأول</option>';return;}
+sel.innerHTML='<option value="">اختر الفئة الرئيسية</option>'+rows.map(function(g){
+var code=g.code||g.group_code||'';var nm=g.name||g.group_name||'';
+return '<option value="'+String(code).replace(/"/g,'&quot;')+'">'+(code?code+' — ':'')+nm+'</option>';
+}).join('');
+}).catch(function(){w.querySelector('#v193catParent').innerHTML='<option value="">مش قادر أجيب الفئات الرئيسية</option>';});
+w.addEventListener('click',function(e){
+if(e.target===w||e.target.closest('[data-cat-close]'))w.remove();
+});
+w.querySelector('#v193catSave').addEventListener('click',function(){
+var btn=this;
+var name=(w.querySelector('#v193catName').value||'').trim();
+var type=w.querySelector('#v193catType').value;
+var parent=w.querySelector('#v193catParent').value;
+err.textContent='';
+if(!name){err.textContent='اسم الفئة مطلوب';return;}
+if(type==='فرعية'&&!parent){err.textContent='اختار الفئة الرئيسية';return;}
+btn.disabled=true;
+SB.rpc('rpc_create_category',{p_name:name,p_type:type,p_parent_code:(type==='فرعية'?parent:null)})
+.then(function(res){
+var row=Array.isArray(res)?res[0]:((res&&(res.rows&&res.rows[0]))||res||{});
+var code=(row&&(row.code||row.group_code))||null;
+btn.disabled=false;
+toastMsg('اتعملت الفئة: '+name);
+w.remove();
+refreshGroups(code).then(function(){toastMsg('الفئة اتضافت واتاختارت — كمّل بيانات الصنف');}).catch(function(){});
+}).catch(function(e){
+btn.disabled=false;
+err.textContent='مش قادر أعمل الفئة: '+((e&&e.message)?e.message:'خطأ غير معروف');
+console.error('[v193] create_category',e);
+});
+});
+}
+
+/* ---------- التقاط الحفظ ---------- */
+window.addEventListener('click',function(ev){
+var t=ev.target;
+if(!t||!t.closest)return;
+if(typeof ROUTE==='undefined')return;
+if(ROUTE==='customers/new'){
+var b=t.closest('#screen button[data-act="save"]');
+if(b){ev.preventDefault();ev.stopPropagation();saveCustomer(b);return;}
+}
+if(ROUTE==='item-new'){
+var nb=t.closest('#v193newCat');
+if(nb){ev.preventDefault();ev.stopPropagation();catModal();return;}
+}
+},true);
+
+/* ---------- زرار «فئة جديدة» فى فورم الصنف ---------- */
+var _o=window.openRoute;
+if(typeof _o==='function'&&!_o.__cat193){
+window.openRoute=function(r){
+var ret=_o.apply(this,arguments);
+if(r==='item-new')setTimeout(function(){
+try{
+var b=boxOf(/^المجموعة/);if(!b||b.querySelector('#v193newCat'))return;
+var btn=document.createElement('button');
+btn.type='button';btn.id='v193newCat';btn.className='b g';
+btn.style.cssText='margin-top:6px';
+btn.textContent='+ فئة جديدة';
+b.appendChild(btn);
+}catch(e){}
+},200);
+return ret;
+};
+window.openRoute.__cat193=1;
+}
 })();
 </script>
 </body></html>
