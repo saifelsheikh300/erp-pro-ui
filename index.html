@@ -12795,4 +12795,47 @@ bar.parentNode.insertBefore(d,bar.nextSibling);
 setInterval(function(){try{if(route()==='pos-screen')window.paintShiftWarn()}catch(e){}},1200);
 })();
 </script>
+<script>
+/* v270: توصيل شاشة «أرصدة أول المدة» (opening-balances) — كانت موجودة ومفيش ليها مدخل فى السايدبار.
+   + تحويل رسالة رفض فتح الوردية لزرار يفتح الشاشة. */
+(function(){
+if(window.__ob270)return; window.__ob270=1;
+function route(){try{return (typeof ROUTE!=='undefined'&&ROUTE)?String(ROUTE):''}catch(e){return ''}}
+function say(m){try{if(typeof window.toast==='function')window.toast(m)}catch(e){}}
+function linkBtn(){
+if(route()!=='chart-of-accounts')return;
+var acts=document.querySelector('#screen .phead .acts');
+if(!acts||document.getElementById('obLinkBtn'))return;
+var b=document.createElement('button');
+b.type='button';b.className='b p';b.id='obLinkBtn';b.textContent='أرصدة أول المدة';
+b.addEventListener('click',function(ev){ev.preventDefault();ev.stopPropagation();try{openRoute('opening-balances')}catch(e){}});
+acts.insertBefore(b,acts.firstChild);
+}
+/* زرار إنقاذ فى نافذة فتح الوردية لما الداتابيز ترفض بسبب رصيد الخزينة */
+function rescue(){
+var ov=document.querySelector('.over');if(!ov)return;
+if(ov.querySelector('#obRescue'))return;
+var txt=String(ov.textContent||'');
+if(!/الأرصدة الافتتاحية|رصيد الخزينة|الافتتاحى/i.test(txt))return;
+var host=ov.querySelector('.field2')||ov;
+var d=document.createElement('div');
+d.id='obRescue';
+d.style.cssText='margin-top:10px;padding:10px;border:1px solid #f59e0b;background:#fffbeb;border-radius:8px;font-size:12.5px;color:#92400e';
+d.innerHTML='<div style="margin-bottom:6px">لازم تسجّل رصيد الخزينة الافتتاحى الأول.</div>';
+var b=document.createElement('button');
+b.type='button';b.className='b p';b.textContent='افتح شاشة أرصدة أول المدة';
+b.addEventListener('click',function(ev){ev.preventDefault();ev.stopPropagation();try{closeModal()}catch(e){};try{openRoute('opening-balances')}catch(e){}});
+d.appendChild(b);
+if(host.parentNode)host.parentNode.appendChild(d);
+}
+var _o=window.openRoute;
+if(typeof _o==='function'&&!_o.__ob270o){
+window.openRoute=function(r){var ret=_o.apply(this,arguments);
+if(r==='chart-of-accounts'){[300,1000,2000].forEach(function(t){setTimeout(function(){try{linkBtn()}catch(e){}},t)})}
+return ret};
+window.openRoute.__ob270o=1;
+}
+setInterval(function(){try{linkBtn();rescue()}catch(e){}},1100);
+})();
+</script>
 </body></html>
