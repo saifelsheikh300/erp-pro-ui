@@ -12017,7 +12017,7 @@ return '<div class="phead"><div class="ptitle"><h2>تسوية البنك</h2><sm
 '<div id="brErr" style="color:#dc2626;font-size:12.5px;margin:8px 0"></div>'+
 '<div class="card sec" style="margin-bottom:12px"><div class="top"><h4>كشف البنك</h4><small class="mut">حدد الصفوف واعمل تسوية أو إلغاء تسوية</small></div>'+
 '<div class="pills" style="margin:8px 0"><button type="button" class="'+(!RECF?'on':'')+'" data-brf="">الكل</button><button type="button" class="'+(RECF==='1'?'on':'')+'" data-brf="1">متسوى</button><button type="button" class="'+(RECF==='0'?'on':'')+'" data-brf="0">غير متسوى</button></div>'+
-'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"><button class="b p" id="brDo" type="button">تسوية المحدد</button><button class="b g" id="brUndo" type="button">إلغاء تسوية المحدد</button><span class="mut" id="brSelCount" style="align-self:center;font-size:12px">مفيش صفوف محددة</span></div>'+
+'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"><button class="b p" id="brDo" type="button">تسوية المحدد</button><button class="b g" id="brUndo" type="button">إلغاء تسوية المحدد</button></div>'+
 '<div id="brStmt" class="mut">اختر الخزينة الأول</div></div>'+
 '<div class="card sec"><div class="top"><h4>حركة الدفاتر</h4><small class="mut">للمقارنة بس، مابيتسجلش عليها تسوية</small></div>'+
 '<div id="brBook" class="mut">اختر الخزينة الأول</div></div>';
@@ -12029,9 +12029,10 @@ if(!TREAS.length){s.innerHTML='<option value="">مفيش خزائن مسجلة</
 s.innerHTML='<option value="">اختر…</option>'+TREAS.map(function(x){return '<option value="'+esc2(x.id)+'"'+(String(x.id)===String(TRE)?' selected':'')+'>'+esc2(x.name||x.id)+'</option>'}).join('');
 }
 function selCount(){
-var el=document.getElementById('brSelCount');if(!el)return;
 var n=Object.keys(SEL).filter(function(k){return SEL[k]}).length;
-el.textContent=n?('محدد: '+n+' صف'):'مفيش صفوف محددة';
+var d=document.getElementById('brDo'),u=document.getElementById('brUndo');
+if(d)d.textContent='تسوية المحدد'+(n?(' ('+n+')'):'');
+if(u)u.textContent='إلغاء تسوية المحدد'+(n?(' ('+n+')'):'');
 }
 function paintStmt(){
 var b=document.getElementById('brStmt');if(!b)return;
@@ -12161,6 +12162,85 @@ clearTimeout(t.__t);t.__t=setTimeout(load,400);
 }
 },true);
 install();
+})();
+</script>
+<script>
+/* v256: المستفيدون فى أمر الدفع - قايمة من rpc_beneficiaries_list + مستفيد جديد على rpc_beneficiary_save */
+(function(){
+if(window.__ben256)return; window.__ben256=1;
+var BENS=null;
+function route(){try{return (typeof ROUTE!=='undefined'&&ROUTE)?String(ROUTE):''}catch(e){return ''}}
+function esc2(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function say(m){try{if(typeof window.toast==='function')window.toast(m)}catch(e){}}
+function call(n,a){if(!window.SB||typeof SB.rpc!=='function')return Promise.reject(new Error('مفيش اتصال'));return SB.rpc(n,a||{})}
+function errText(e){return (e&&(e.message||e.details||e.hint))||'خطأ غير معروف'}
+function rowsOf(r){if(Array.isArray(r))return r;return (r&&(r.rows||r.data))||[]}
+function pick(o,ks){for(var i=0;i<ks.length;i++){if(o&&o[ks[i]]!=null&&o[ks[i]]!=='')return o[ks[i]]}return null}
+
+async function loadBens(){
+if(BENS)return BENS;
+try{var r=await call('rpc_beneficiaries_list',{p_search:null,p_page:1,p_size:200});BENS=rowsOf(r)}catch(e){BENS=[]}
+return BENS;
+}
+/* نضيف اختيار المستفيد + زرار «مستفيد جديد» جوه نافذة أمر الدفع */
+function enhance(){
+var ov=document.querySelector('.over');if(!ov)return;
+if(ov.querySelector('#poBenWrap'))return;
+var party=document.getElementById('poParty');if(!party)return;
+var wrap=document.createElement('div');
+wrap.id='poBenWrap';
+wrap.className='field2';
+wrap.innerHTML='<label>المستفيد</label><select class="ctl" id="poBen"><option value="">اختر مستفيد…</option></select>'+
+'<div style="margin-top:6px"><button type="button" class="b g" id="poBenNew">مستفيد جديد</button> <span class="mut" style="font-size:11px">لو المستفيد مش فى القايمة، ضيفه الأول</span></div>';
+var anchor=party.closest('.field2');
+if(anchor&&anchor.parentNode)anchor.parentNode.insertBefore(wrap,anchor.nextSibling);else ov.appendChild(wrap);
+loadBens().then(function(list){
+var s=document.getElementById('poBen');if(!s)return;
+if(!list.length){s.innerHTML='<option value="">مفيش مستفيدين مسجلين</option>';return}
+s.innerHTML='<option value="">اختر مستفيد…</option>'+list.map(function(x){
+return '<option value="'+esc2(x.id)+'" data-name="'+esc2(x.name||'')+'">'+esc2((x.code?x.code+' · ':'')+(x.name||x.id))+'</option>';
+}).join('');
+});
+var nb=document.getElementById('poBenNew');
+if(nb)nb.addEventListener('click',function(ev){ev.preventDefault();ev.stopPropagation();newBen()});
+ov.addEventListener('change',function(ev){
+if(ev.target&&ev.target.id==='poBen'){
+var o=ev.target.options[ev.target.selectedIndex];
+var nm=o?o.getAttribute('data-name'):'';
+if(nm){var p=document.getElementById('poParty');if(p)p.value=nm}
+}
+},true);
+}
+function newBen(){
+var body='<div class="cols" style="--n:2">'+
+'<div class="field2"><label>اسم المستفيد *</label><input class="ctl" id="nbName"></div>'+
+'<div class="field2"><label>الهاتف</label><input class="ctl" id="nbPhone" dir="ltr"></div>'+
+'<div class="field2"><label>رقم الحساب / IBAN</label><input class="ctl" id="nbAcc" dir="ltr"></div>'+
+'<div class="field2"><label>البنك</label><input class="ctl" id="nbBank"></div>'+
+'<div class="field2"><label>التصنيف</label><input class="ctl" id="nbCat" placeholder="اختيارى"></div>'+
+'<div class="field2"><label>ملاحظات</label><input class="ctl" id="nbNotes"></div></div>'+
+'<div id="nbErr" style="color:#dc2626;font-size:12.5px;margin-top:8px"></div>';
+try{modal('مستفيد جديد',body,'حفظ')}catch(e){say('مقدرناش نفتح النافذة');return}
+var ov2=document.querySelectorAll('.over');
+var top=ov2[ov2.length-1];if(!top)return;
+top.addEventListener('click',function(ev){
+var b=ev.target.closest&&ev.target.closest('[data-ok]');if(!b)return;
+ev.preventDefault();ev.stopPropagation();
+var g=function(id){var e=document.getElementById(id);return e?String(e.value||'').trim():''};
+var err=document.getElementById('nbErr');
+if(!g('nbName')){if(err)err.textContent='اكتب اسم المستفيد';return}
+b.disabled=true;
+call('rpc_beneficiary_save',{p_id:null,p_name:g('nbName'),p_phone:g('nbPhone')||null,p_account_number:g('nbAcc')||null,
+p_bank_name:g('nbBank')||null,p_category:g('nbCat')||null,p_notes:g('nbNotes')||null,p_active:true})
+.then(function(r){
+try{closeModal()}catch(e){}
+BENS=null;
+say('اتضاف المستفيد '+(g('nbName')));
+setTimeout(function(){try{enhance()}catch(e){}},400);
+}).catch(function(e){b.disabled=false;if(err)err.textContent='مقدرناش نحفظ: '+errText(e)});
+},true);
+}
+setInterval(function(){try{if(route()==='payment-orders')enhance()}catch(e){}},700);
 })();
 </script>
 </body></html>
