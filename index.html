@@ -7712,7 +7712,7 @@ const tok = ++TOK;
 const host = document.getElementById('posGrid');
 if (host && !PRODS.length) host.innerHTML = '<div class="mut" style="padding:18px">جاري تحميل الأصناف…</div>';
 try {
-const res = await SB.rpc('rpc_pos_products_list', { p_search: q || null, p_barcode: null, p_category_code: null, p_warehouse_id: null, p_terminal_id: null, p_page: 1, p_size: 50 });
+const res = await SB.rpc('rpc_pos_products_list', { p_search: q || null, p_barcode: null, p_category_code: null, p_warehouse_id: (window.__posWh || null), p_terminal_id: null, p_page: 1, p_size: 50 });
 if (tok !== TOK) return;
 PRODS = rowsOf(res);
 renderGrid();
@@ -7739,11 +7739,12 @@ const err = document.getElementById('posErr');
 if (err) err.textContent = '';
 if (!CART.length) { if (err) err.textContent = 'السلة فاضية. ضيف صنف الأول.'; return; }
 if (!SHIFT) { if (err) err.textContent = 'مفيش وردية مفتوحة. افتح وردية الأول.'; return; }
+if (!window.__posWh) { if (err) err.textContent = 'مفيش مستودع افتراضي مضبوط لنقطة البيع. اضبطه من «إعدادات نقاط البيع» الأول.'; return; }
 BUSY = true; renderCart();
 const btn = document.getElementById('posPay'); if (btn) btn.disabled = true;
 try {
 const items = CART.map(function (c) { const o = { variant_code: c.code, qty: n0(c.qty), price: n0(c.price) }; if (c.uom) o.uom = c.uom; return o; });
-const params = { p_items: items, p_payment_method: 'كاش', p_discount: (typeof window.__posDiscAmount === 'function' ? window.__posDiscAmount() : 0) };
+const params = { p_items: items, p_payment_method: 'كاش', p_discount: (typeof window.__posDiscAmount === 'function' ? window.__posDiscAmount() : 0), p_warehouse_id: window.__posWh };
 const sel = document.getElementById('posCust');
 if (sel && sel.value) params.p_customer_id = sel.value;
 const res = await SB.rpc('rpc_pos_sale', params);
@@ -11735,6 +11736,252 @@ window.openRoute=function(r){var ret=_o.apply(this,arguments);if(r==='invoice-vi
 window.openRoute.__ivp248=1;
 }
 setInterval(function(){try{addBtn()}catch(e){}},1200);
+})();
+</script>
+<script>
+/* v251: كارت رابح/خاسر فى مسار المبيعات - العد بالربط على crm_opp_stages.name
+   (status فى crm_opportunities FK على اسم المرحلة، فمينفعش نقرا is_won من صف الفرصة) */
+(function(){
+if(window.__crmWin251)return; window.__crmWin251=1;
+var STAGES=null,OPPS=null,ERR='',TOT=null;
+function route(){try{return (typeof ROUTE!=='undefined'&&ROUTE)?String(ROUTE):''}catch(e){return ''}}
+function esc2(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function call(n,a){if(!window.SB||typeof SB.rpc!=='function')return Promise.reject(new Error('مفيش اتصال بالداتابيز'));return SB.rpc(n,a||{})}
+function errText(e){return (e&&(e.message||e.details||e.hint))||'خطأ غير معروف'}
+function rowsOf(r){if(Array.isArray(r))return r;return (r&&(r.rows||r.data))||[]}
+function norm(s){return String(s==null?'':s).replace(/\s+/g,' ').trim()}
+function box(){return document.getElementById('crmWinCard')}
+function ensure(){
+if(route()!=='sales-path')return;
+var host=document.querySelector('#screen');
+if(!host)return;
+if(document.getElementById('crmWinCard')){paint();return}
+var card=document.createElement('div');
+card.id='crmWinCard';card.className='card sec';card.style.marginBottom='12px';
+card.innerHTML='<div class="top"><h4>نتيجة الفرص</h4><small class="mut">العد بالمرحلة: الفرصة بتتحسب رابحة أو خاسرة حسب مرحلة الصفقة المرتبطة بيها</small></div>'+
+'<div id="crmWinStats" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px"><span class="mut">بيتم التحميل…</span></div>'+
+'<div id="crmWinErr" style="color:#dc2626;font-size:12.5px;margin-top:6px"></div>';
+var anchor=null;
+host.querySelectorAll('.card.sec').forEach(function(c){if(anchor)return;var h=c.querySelector('h4');if(h&&norm(h.textContent)==='الفرص')anchor=c});
+if(anchor&&anchor.parentNode)anchor.parentNode.insertBefore(card,anchor);else host.appendChild(card);
+load();
+}
+function stat(label,val,color){
+return '<div class="card" style="padding:10px 14px;min-width:120px;border-inline-start:4px solid '+color+'"><div class="mut" style="font-size:11px">'+label+'</div>'+
+'<div style="font-weight:700;font-size:18px;margin-top:2px">'+val+'</div></div>';
+}
+function paint(){
+var b=document.getElementById('crmWinStats');
+if(!b)return;
+var e=document.getElementById('crmWinErr');
+if(ERR){if(e)e.textContent=ERR;b.innerHTML='';return}
+if(e)e.textContent='';
+if(!STAGES||!OPPS){b.innerHTML='<span class="mut">بيتم التحميل…</span>';return}
+var won={},lost={},names={};
+STAGES.forEach(function(s){
+var n=norm(s.name);
+if(!n)return;
+names[n]=1;
+if(s.isWon)won[n]=1;
+if(s.isLost)lost[n]=1;
+});
+var w=0,l=0,o=0,unknown=0;
+OPPS.forEach(function(op){
+var st=norm(op.status);
+if(!st){unknown++;return}
+if(won[st]){w++;return}
+if(lost[st]){l++;return}
+if(names[st]){o++;return}
+unknown++;
+});
+var h=stat('رابح',String(w),'#15803d')+stat('خاسر',String(l),'#b91c1c')+stat('مفتوح',String(o),'#2563eb');
+if(unknown)h+=stat('مرحلة غير معروفة',String(unknown),'#b45309');
+if(TOT&&TOT>OPPS.length)h+='<div class="mut" style="font-size:11.5px;align-self:center">العد على '+OPPS.length+' فرصة من '+TOT+' (القايمة مش كاملة)</div>';
+b.innerHTML=h;
+}
+function load(){
+STAGES=null;OPPS=null;TOT=null;ERR='';
+paint();
+Promise.all([
+call('rpc_crm_opp_stages_list',{p_search:null,p_page:1,p_size:200}).then(function(r){STAGES=rowsOf(r)}).catch(function(e){throw e}),
+call('rpc_crm_opportunities_list',{p_status:null,p_search:null,p_page:1,p_size:200}).then(function(r){OPPS=rowsOf(r);TOT=(r&&typeof r.total==='number')?r.total:null}).catch(function(e){throw e})
+]).then(function(){paint()}).catch(function(e){
+ERR='تعذّر عد نتيجة الفرص: '+errText(e);paint();
+});
+}
+var _o=window.openRoute;
+if(typeof _o==='function'&&!_o.__cw251){
+window.openRoute=function(r){var ret=_o.apply(this,arguments);if(r==='sales-path'){[300,900,1800].forEach(function(t){setTimeout(function(){try{ensure()}catch(e){}},t)})}return ret};
+window.openRoute.__cw251=1;
+}
+setInterval(function(){try{if(route()==='sales-path')ensure()}catch(e){}},1200);
+})();
+</script>
+<script>
+/* v252: شاشة أوامر الدفع الحقيقية - قايمة من rpc_payment_orders_list + فورم أمر دفع جديد على rpc_payment_order_save */
+(function(){
+if(window.__po252)return; window.__po252=1;
+var ROWS=[],TOT=null,SEARCH='',PILL='',ERR='',BUSY=false,TREAS=null;
+var ST=['مسودة','معتمد','مدفوع','ملغي'];
+function route(){try{return (typeof ROUTE!=='undefined'&&ROUTE)?String(ROUTE):''}catch(e){return ''}}
+function esc2(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function say(m){try{if(typeof window.toast==='function')window.toast(m)}catch(e){}}
+function call(n,a){if(!window.SB||typeof window.SB.rpc!=='function')return Promise.reject(new Error('مفيش اتصال'));return SB.rpc(n,a||{})}
+function errText(e){return (e&&(e.message||e.details||e.hint))||'خطأ غير معروف'}
+function rowsOf(r){if(Array.isArray(r))return r;return (r&&(r.rows||r.data))||[]}
+function n0(v){var n=Number(String(v==null?'':v).replace(/[^\d.\-]/g,''));return isFinite(n)?n:0}
+function money(v){if(v==null||v===''||!isFinite(Number(v)))return 'لم يُسجَّل';return '<bdi dir="ltr">'+Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+'</bdi> ج.م'}
+function dt(v){if(!v)return 'لم يُسجَّل';var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(v));return m?('<bdi dir="ltr">'+m[3]+'/'+m[2]+'/'+m[1]+'</bdi>'):esc2(v)}
+function today(){var d=new Date();var p=function(x){return ('0'+x).slice(-2)};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
+function pick(o,ks){for(var i=0;i<ks.length;i++){if(o&&o[ks[i]]!=null&&o[ks[i]]!=='')return o[ks[i]]}return null}
+
+function install(){
+try{ if(typeof LISTS!=='undefined'&&LISTS['payment-orders']){ window.__poOldList=LISTS['payment-orders']; delete LISTS['payment-orders']; } }catch(e){}
+PAGES['payment-orders']={t:'أوامر الدفع',sec:'المالية',up:'bank-accounts',html:function(){setTimeout(load,60);return shell()}};
+}
+function shell(){
+return '<div class="phead"><div class="ptitle"><h2>أوامر الدفع</h2><small>أمر دفع لمستفيد، مع الخزينة وطريقة الدفع والحالة</small></div>'+
+'<div class="acts" style="margin:0"><button class="b g" id="poReload" type="button">تحديث</button><button class="b p" id="poNew" type="button">أمر دفع جديد</button></div></div>'+
+'<div class="card sec"><div class="bar2" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">'+
+'<div class="sbox" style="flex:1;min-width:200px"><input class="ctl" id="poQ" placeholder="ابحث بالاسم أو الرقم"></div>'+
+'<div class="pills">'+['','مسودة','معتمد','مدفوع','ملغي'].map(function(x){return '<button type="button" class="'+(PILL===x?'on':'')+'" data-popill="'+x+'">'+(x||'الكل')+'</button>'}).join('')+'</div></div>'+
+'<div id="poBody" class="mut">بيتم التحميل…</div><div id="poMsg" style="color:#dc2626;font-size:12.5px;margin-top:8px"></div></div>';
+}
+function load(){
+var b=document.getElementById('poBody');
+if(b)b.innerHTML='<div class="mut">بيتم التحميل…</div>';
+ERR='';
+call('rpc_payment_orders_list',{p_search:SEARCH||null,p_status:PILL||null,p_from:null,p_to:null,p_page:1,p_size:100})
+.then(function(r){
+ROWS=rowsOf(r);TOT=(r&&typeof r.total==='number')?r.total:null;paint();
+}).catch(function(e){
+ERR='تعذّر تحميل أوامر الدفع: '+errText(e);ROWS=[];paint();
+});
+}
+function paint(){
+var b=document.getElementById('poBody');if(!b)return;
+var m=document.getElementById('poMsg');if(m)m.textContent=ERR;
+if(!ROWS.length){
+b.innerHTML='<div class="mut" style="text-align:center;padding:24px">'+(ERR?'':(SEARCH||PILL?'مفيش أوامر مطابقة للفلتر. جرّب «الكل» أو امسح البحث.':'مفيش أوامر دفع لسه. اضغط «أمر دفع جديد» وأول أمر هيظهر هنا.'))+'</div>';
+return;
+}
+var h='<div class="tw"><table style="width:100%"><thead><tr><th>#</th><th>المستفيد</th><th>التاريخ</th><th>طريقة الدفع</th><th>المبلغ</th><th>الخزينة</th><th>الحالة</th><th></th></tr></thead><tbody>';
+ROWS.forEach(function(r,i){
+var id=pick(r,['id'])||'';
+h+='<tr><td class="mut">'+(i+1)+'</td>'+
+'<td>'+esc2(pick(r,['partyName','party_name'])||'لم يُسجَّل')+'</td>'+
+'<td>'+dt(pick(r,['entryDate','entry_date']))+'</td>'+
+'<td>'+esc2(pick(r,['paymentMethod','payment_method'])||'لم يُسجَّل')+'</td>'+
+'<td>'+money(pick(r,['amount']))+'</td>'+
+'<td>'+esc2(pick(r,['treasuryName','treasury_name','treasuryAccountName'])||'لم يُسجَّل')+'</td>'+
+'<td>'+esc2(pick(r,['status'])||'لم يُسجَّل')+'</td>'+
+'<td><button class="b g" type="button" data-poedit="'+esc2(id)+'">تعديل</button></td></tr>';
+});
+h+='</tbody></table></div>';
+if(TOT!=null&&TOT>ROWS.length)h+='<div class="mut" style="font-size:11.5px;margin-top:6px">ظاهر '+ROWS.length+' من '+TOT+' أمر</div>';
+b.innerHTML=h;
+}
+async function treasuries(){
+if(TREAS)return TREAS;
+try{var r=await call('rpc_treasury_accounts_list',{p_search:null,p_page:1,p_size:100});TREAS=rowsOf(r)}catch(e){TREAS=[]}
+return TREAS;
+}
+async function form(row){
+var t=await treasuries();
+var v=function(k,d){var x=pick(row||{},[k]);return x==null?(d==null?'':d):x};
+var body='<div class="cols" style="--n:2">'+
+'<div class="field2"><label>اسم المستفيد *</label><input class="ctl" id="poParty" value="'+esc2(v('partyName',''))+'"></div>'+
+'<div class="field2"><label>المبلغ *</label><input class="ctl" id="poAmount" inputmode="decimal" value="'+esc2(v('amount',''))+'"></div>'+
+'<div class="field2"><label>التاريخ</label><input class="ctl" id="poDate" dir="ltr" placeholder="YYYY-MM-DD" value="'+esc2(String(v('entryDate',today())).slice(0,10))+'"></div>'+
+'<div class="field2"><label>طريقة الدفع</label><select class="ctl" id="poMethod">'+['نقدي','تحويل بنكي','شيك'].map(function(x){var cur=v('paymentMethod','نقدي');return '<option value="'+x+'"'+(x===cur?' selected':'')+'>'+x+'</option>'}).join('')+'</select></div>'+
+'<div class="field2"><label>الخزينة *</label><select class="ctl" id="poTrea">'+(t.length?t.map(function(x){var cur=v('treasuryAccountId',v('treasuryId',''));return '<option value="'+esc2(x.id)+'"'+(String(x.id)===String(cur)?' selected':'')+'>'+esc2(x.name||x.id)+'</option>'}).join(''):'<option value="">مفيش خزائن</option>')+'</select></div>'+
+'<div class="field2"><label>الحالة</label><select class="ctl" id="poStatus">'+ST.map(function(x){var cur=v('status','مسودة');return '<option value="'+x+'"'+(x===cur?' selected':'')+'>'+x+'</option>'}).join('')+'</select></div>'+
+'</div><div class="field2" style="margin-top:8px"><label>ملاحظات</label><textarea class="ctl" id="poNotes">'+esc2(v('notes',''))+'</textarea></div>'+
+'<div id="poErr" style="color:#dc2626;font-size:12.5px;margin-top:8px"></div>';
+try{modal(row?'تعديل أمر دفع':'أمر دفع جديد',body,row?'حفظ التعديل':'حفظ')}catch(e){say('مقدرناش نفتح النافذة');return}
+var ov=document.querySelector('.over');if(!ov)return;
+ov.addEventListener('click',function(ev){
+var b=ev.target.closest&&ev.target.closest('[data-ok]');if(!b)return;
+ev.preventDefault();ev.stopPropagation();
+var g=function(id){var e=document.getElementById(id);return e?String(e.value||'').trim():''};
+var err=document.getElementById('poErr');
+var party=g('poParty'),amt=g('poAmount'),d=g('poDate'),tre=g('poTrea');
+if(!party){if(err)err.textContent='اكتب اسم المستفيد';return}
+if(!(n0(amt)>0)){if(err)err.textContent='المبلغ لازم يكون أكبر من صفر';return}
+if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){if(err)err.textContent='التاريخ لازم يكون YYYY-MM-DD';return}
+if(!tre){if(err)err.textContent='مفيش خزينة مختارة';return}
+if(BUSY)return;BUSY=true;b.disabled=true;
+var args={p_id:row?(pick(row,['id'])||null):null,p_beneficiary_id:pick(row||{},['beneficiaryId','beneficiary_id'])||null,
+p_party_name:party,p_entry_date:d,p_amount:n0(amt),p_payment_method:g('poMethod')||'نقدي',
+p_treasury_account_id:tre,p_notes:g('poNotes')||null,p_status:g('poStatus')||'مسودة'};
+call('rpc_payment_order_save',args).then(function(r){
+BUSY=false;
+try{closeModal()}catch(e){}
+var num=(r&&(r.number||r.orderNo))||'';
+say((row?'اتحفظ التعديل':'اتسجل أمر الدفع')+(num?(' · '+num):''));
+load();
+}).catch(function(e){b.disabled=false;BUSY=false;if(err)err.textContent='مقدرناش نحفظ: '+errText(e)});
+},true);
+}
+function findRow(id){for(var i=0;i<ROWS.length;i++){if(String(pick(ROWS[i],['id']))===String(id))return ROWS[i]}return null}
+
+document.addEventListener('click',function(ev){
+if(route()!=='payment-orders')return;
+var t=ev.target;if(!t||!t.closest)return;
+if(t.closest('#poReload')){ev.preventDefault();load();return}
+if(t.closest('#poNew')){ev.preventDefault();form(null);return}
+var p=t.closest('[data-popill]');
+if(p){ev.preventDefault();PILL=p.getAttribute('data-popill')||'';document.querySelectorAll('[data-popill]').forEach(function(x){x.classList.toggle('on',x===p)});load();return}
+var e=t.closest('[data-poedit]');
+if(e){ev.preventDefault();var row=findRow(e.getAttribute('data-poedit'));if(row)form(row);return}
+},true);
+document.addEventListener('input',function(ev){
+if(route()!=='payment-orders')return;
+var t=ev.target;
+if(t&&t.id==='poQ'){SEARCH=String(t.value||'').trim();clearTimeout(t.__t);t.__t=setTimeout(load,350)}
+},true);
+install();
+})();
+</script>
+<script>
+/* v253: المخزن الافتراضى لنقطة البيع - من settings.pos_default_warehouse_id، ومفيش بيع من غيره */
+(function(){
+if(window.__posWh253)return; window.__posWh253=1;
+function route(){try{return (typeof ROUTE!=='undefined'&&ROUTE)?String(ROUTE):''}catch(e){return ''}}
+function say(m){try{if(typeof window.toast==='function')window.toast(m)}catch(e){}}
+function whBar(){
+if(route()!=='pos-screen')return;
+var bar=document.getElementById('posShiftBar');
+if(!bar)return;
+var warn=document.getElementById('posWhWarn');
+if(window.__posWh){if(warn&&warn.parentNode)warn.parentNode.removeChild(warn);return}
+if(warn)return;
+var d=document.createElement('div');
+d.id='posWhWarn';
+d.style.cssText='margin:10px 0;padding:10px 12px;border:1px solid #f59e0b;border-inline-start:4px solid #f59e0b;background:#fffbeb;color:#92400e;border-radius:8px;font-size:13px';
+d.innerHTML='<b>مفيش مستودع افتراضي مضبوط لنقطة البيع.</b> اضبطه من «إعدادات نقاط البيع» ← «المستودع الافتراضي لنقطة البيع» قبل ما تبيع.';
+bar.parentNode.insertBefore(d,bar.nextSibling);
+}
+async function loadWh(){
+if(!(window.SB&&typeof SB.table==='function'))return;
+try{
+var rows=await SB.table('settings','select=key,value&key=eq.pos_default_warehouse_id&limit=1');
+var v=(rows&&rows[0]&&rows[0].value)?String(rows[0].value).trim():'';
+var prev=window.__posWh||null;
+window.__posWh=v||null;
+if(window.__posWh&&window.__posWh!==prev&&!window.__posWhRefreshed){
+window.__posWhRefreshed=1;
+setTimeout(function(){try{var b=document.getElementById('posRefresh');if(b)b.click()}catch(e){}},250);
+}
+}catch(e){window.__posWh=null}
+whBar();
+}
+var _o=window.openRoute;
+if(typeof _o==='function'&&!_o.__pw253){
+window.openRoute=function(r){var ret=_o.apply(this,arguments);if(r==='pos-screen'){[200,800,1600].forEach(function(t){setTimeout(function(){try{loadWh()}catch(e){}},t)})}return ret};
+window.openRoute.__pw253=1;
+}
+setInterval(function(){try{whBar()}catch(e){}},1200);
 })();
 </script>
 </body></html>
