@@ -8556,17 +8556,43 @@ load();
 },true);
 }
 PAGES['eo-store']={t:'ربط المتجر: إيزي أوردرز',sec:'الربط مع المتاجر',html:function(){setTimeout(load,40);return shell()}};
-function eoNav(){try{
-var items=[].slice.call(document.querySelectorAll('#nav .item'));
-var a=items.filter(function(b){return /الربط مع المتاجر/.test(b.textContent||'')})[0];
-if(!a)return false;
-var sib=[].slice.call(a.parentNode.children);
-if(sib.some(function(b){return b.__eolink}))return true;
-var nb=a.cloneNode(true);nb.__eolink=1;nb.removeAttribute('data-todo');nb.removeAttribute('aria-expanded');
-var sp=nb.querySelector('span');if(sp)sp.textContent='ربط المتجر: إيزي أوردرز';
-nb.addEventListener('click',function(ev){ev.preventDefault();ev.stopPropagation();openRoute('eo-store')},true);
-a.parentNode.insertBefore(nb,a.nextSibling);return true;
-}catch(e){return false}}
+function eoNav(){
+ try{
+  var items=[].slice.call(document.querySelectorAll('#nav .item'));
+  var a=items.filter(function(b){return /الربط مع المتاجر/.test(b.textContent||'')&&!b.__eolink})[0];
+  if(!a)return false;
+  var paint=function(rows){
+   try{
+    [].slice.call(document.querySelectorAll('#nav .item')).forEach(function(x){if(x.__eolink&&x.parentNode)x.parentNode.removeChild(x)});
+    var anchor=a;
+    var add=function(text,route,muted){
+     var nb=a.cloneNode(true); nb.__eolink=1;
+     nb.removeAttribute('data-todo'); nb.removeAttribute('aria-expanded');
+     var sp=nb.querySelector('span'); if(sp)sp.textContent=text;
+     nb.style.paddingInlineStart='24px'; nb.style.fontSize='12.5px';
+     if(muted){nb.style.opacity='.65'; nb.style.fontStyle='normal'}
+     nb.addEventListener('click',function(ev){ev.preventDefault();ev.stopPropagation();try{openRoute(route)}catch(e){}},true);
+     anchor.parentNode.insertBefore(nb,anchor.nextSibling); anchor=nb;
+    };
+    if(!rows.length){ add('مفيش متاجر مربوطة — ابدأ بـ«ربط متجر»','stores',true); }
+    else {
+     rows.forEach(function(r){
+      var nm=(r&&(r.storeName||r.store_name||r.name||r.platformName||r.platform_name||r.platform))||'متجر';
+      var pl=(r&&(r.platform||r.platformName||r.platform_name))||'';
+      var label=(pl&&pl!==nm)?(pl+' — '+nm):nm;
+      add(label,'eo-store',false);
+     });
+    }
+   }catch(e){}
+  };
+  var empty=function(){paint([])};
+  if(!window.SB||typeof SB.rpc!=='function'){return false}
+  SB.rpc('rpc_eo_links_list',{}).then(function(r){
+   var rows=Array.isArray(r)?r:((r&&(r.rows||r.data||r.links))||[]);
+   paint(rows);
+  }).catch(empty);
+  return true;
+ }catch(e){return false}}
 eoNav();setTimeout(eoNav,700);setTimeout(eoNav,2000);
 document.addEventListener('click',function(e){
 var t=e.target;if(!t||!t.closest)return;
@@ -15223,6 +15249,65 @@ window.addEventListener('load',function(){setTimeout(function(){try{refill()}cat
   e.preventDefault();
   try{toast('التقرير ده لسه مش مبني — قول لى وأبنيه')}catch(_){}
  },true);
+})();
+</script>
+
+<script>
+/* v347: توضيح غموض نقاط البيع (بدون تغيير أى منطق بيع) */
+(function(){
+ function route(){ try{return String(ROUTE||'')}catch(e){return ''} }
+ function note(afterEl,txt,id){
+  try{
+   if(!afterEl||!afterEl.parentNode) return;
+   if(id&&document.getElementById(id)) return;
+   var d=document.createElement('div'); if(id)d.id=id;
+   d.className='mut'; d.style.cssText='font-size:11.5px;margin:6px 0 0';
+   d.textContent=txt; afterEl.parentNode.insertBefore(d,afterEl.nextSibling);
+  }catch(e){}
+ }
+ function byLabel(txt){
+  var labs=[].slice.call(document.querySelectorAll('#screen .field2 label, #screen label'));
+  return labs.filter(function(l){return String(l.textContent||'').indexOf(txt)>=0})[0]||null;
+ }
+ function fixPosConfig(){
+  if(document.body.getAttribute('data-posfix')==='1') return;
+  var scr=document.getElementById('screen'); if(!scr) return;
+  /* ١) شيل لافتة «مش مدعوم» */
+  var removed=0;
+  [].slice.call(scr.querySelectorAll('span')).forEach(function(sp){
+   var t=String(sp.textContent||'');
+   if(t.indexOf('مش مدعوم')>=0 && t.length<40){ sp.textContent=''; sp.style.display='none'; removed++; }
+  });
+  /* ٢) توضيح فرق نوع الفاتورة */
+  var t=byLabel('نوع الفاتورة');
+  if(!t){ t=[].slice.call(scr.querySelectorAll('*')).filter(function(el){return el.children.length===0 && String(el.textContent||'').trim()==='نوع الفاتورة'})[0]||null; }
+  if(t) note((t.closest('.field2')||t.parentElement||t),'الاتنين بيعملوا فاتورة بيع معتمدة. الفرق: «فاتورة مبيعات» بتترحّل على طول، و«فاتورة نقطة البيع» بتتجمّع وتُدمج لما تقفل الوردية.','posTypeNote');
+  /* ٣) الآجل */
+  var c=byLabel('السماح بالبيع الآجل');
+  if(c) note(c.closest('.field2')||c,'لسه مش مفعّلة: شاشة البيع بتبيع كاش بس لحد ما تضيف طريقة دفع «آجل».','posCreditNote');
+  /* ٤) التقريب */
+  var r=byLabel('تقريب النقدية');
+  if(r) note(r.closest('.field2')||r,'مثال: الإجمالى ٥٤٠.٥٠ يتحصّل ٥٤٠ لو الفئة ١.٠٠.','posRoundNote');
+  if(removed) document.body.setAttribute('data-posfix','1');
+ }
+ function fixPosScreen(){
+  if(document.body.getAttribute('data-posscr')==='1') return;
+  var inp=document.getElementById('posDiscPct'); if(!inp) return;
+  var row=inp.closest('.field2')||inp.parentNode;
+  note(row,'اكتب فى واحد بس — التانى بيتفضّى لوحده.','posDiscNote');
+  var h=document.querySelector('#screen .top small.mut');
+  if(h && String(h.textContent||'').indexOf('الرقم على الكارت')>=0){
+   h.textContent='الرقم الكبير على الكارت = المتاح للبيع (مش السعر)';
+  }
+  document.body.setAttribute('data-posscr','1');
+ }
+ function tick(){
+  var r=route();
+  if(r==='pos-config') fixPosConfig();
+  else if(r==='pos-screen') fixPosScreen();
+  else { document.body.removeAttribute('data-posfix'); document.body.removeAttribute('data-posscr'); }
+ }
+ setInterval(tick,600); tick();
 })();
 </script>
 </body></html>
