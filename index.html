@@ -14632,4 +14632,20 @@ window.addEventListener('load',function(){setTimeout(function(){try{refill()}cat
  setInterval(function(){try{if(route()==='pos-return')ensure()}catch(e){}},2000);
 })();
 </script>
+
+<script>
+/* v326: إجبار الخزنة المختارة على rpc_record_return من مستوى النداء — لأن معالج الشاشة القديم بيسبق أى مستمع على الزرار */
+(function(){
+ if(window.__ret326)return; window.__ret326=1;
+ var _rpc=SB.rpc.bind(SB);
+ SB.rpc=function(n,a){
+  if(n==='rpc_record_return'){
+   var sel=document.getElementById('retTre');
+   var id=sel?String(sel.value||''):'';
+   if(id){ a=Object.assign({},a||{},{p_treasury_account_id:id}); }
+  }
+  return _rpc(n,a);
+ };
+})();
+</script>
 </body></html>
