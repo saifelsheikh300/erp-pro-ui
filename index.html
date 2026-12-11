@@ -11113,7 +11113,7 @@ var body='<div class="mut" style="margin-bottom:8px">المندوب: <b>'+esc2(r
 '<div class="tw"><table style="width:100%"><thead><tr><th>الصنف</th><th>الكود</th><th>المتبقى</th><th>الكمية المسددة</th></tr></thead><tbody id="rsLines">'+rowsHtml()+'</tbody></table></div>'+
 '<div style="margin-top:8px"><button type="button" class="b g" id="rsAdd">أضف سطر</button><span class="mut" style="font-size:11.5px;margin-inline-start:8px">لو الصنف مش فى القائمة، اكتب كوده والكمية</span></div>'+
 '<div class="cols" style="--n:2;margin-top:10px">'+
-'<div class="field2"><label>تاريخ التسوية</label><input class="ctl" id="rsDate" dir="ltr" value="'+today()+'" placeholder="YYYY-MM-DD"></div>'+
+'<div class="field2"><label>تاريخ التسوية</label><input class="ctl" id="rsDate" type="date" dir="ltr" value="'+today()+'"></div>'+
 '<div class="field2"><label>ملاحظات</label><input class="ctl" id="rsNotes" placeholder="اختيارى"></div></div>'+
 '<div id="rsErr" style="color:#dc2626;font-size:12.5px;margin-top:8px"></div>';
 try{modal('تسوية عهدة مندوب',body,'حفظ التسوية')}catch(e){say('مقدرناش نفتح التسوية');return}
@@ -11138,7 +11138,7 @@ if(!b)return;
 ev.preventDefault();ev.stopPropagation();
 var err=document.getElementById('rsErr');
 var dEl=document.getElementById('rsDate'),nEl=document.getElementById('rsNotes');
-var d=dEl?String(dEl.value||'').trim():'';
+var d=window.__dtVal(dEl);
 var notes=nEl?String(nEl.value||'').trim():'';
 if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){if(err)err.textContent='التاريخ لازم يكون بالشكل YYYY-MM-DD';return}
 var payload=[];
@@ -11444,7 +11444,7 @@ card.innerHTML='<div class="top"><h4>بيانات الفاتورة الإلكت�
 '<div class="cols" style="--n:2">'+
 '<div class="field2"><label>رقم UUID</label><input class="ctl" id="etaUuid" dir="ltr" value="'+esc2(inv.eta_uuid||inv.etaUuid||'')+'"></div>'+
 '<div class="field2"><label>الحالة</label><select class="ctl" id="etaStatus">'+ST.map(function(x){var cur=String(inv.eta_status||inv.etaStatus||'غير مرسل');return '<option value="'+x+'"'+(x===cur?' selected':'')+'>'+x+'</option>'}).join('')+'</select></div>'+
-'<div class="field2"><label>تاريخ الإرسال</label><input class="ctl" id="etaAt" dir="ltr" placeholder="YYYY-MM-DD" value="'+esc2(etaDate(inv.eta_submitted_at||inv.etaSubmittedAt))+'"><span class="mut" style="display:block;font-size:11px;margin-top:4px">لو سبت التاريخ فاضى، بيتسجل وقت الحفظ. الحالة هى اللى بتقول الفاتورة اتبعتت ولا لأ.</span></div>'+
+'<div class="field2"><label>تاريخ الإرسال</label><input class="ctl" id="etaAt" type="date" dir="ltr" value="'+esc2(etaDate(inv.eta_submitted_at||inv.etaSubmittedAt))+'"><span class="mut" style="display:block;font-size:11px;margin-top:4px">لو سبت التاريخ فاضى، بيتسجل وقت الحفظ. الحالة هى اللى بتقول الفاتورة اتبعتت ولا لأ.</span></div>'+
 '<div class="field2"><label>QR</label><textarea class="ctl" id="etaQr" rows="3" dir="ltr" placeholder="الصق نص QR هنا">'+esc2(inv.eta_qr||inv.etaQr||'')+'</textarea>'+
 '<span id="etaQrPrev" style="display:block;margin-top:6px"></span></div>'+
 '</div><div style="display:flex;justify-content:flex-end;margin-top:12px"><button class="b p" id="etaInvSave" type="button">حفظ بيانات الفاتورة الإلكترونية</button></div>'+
@@ -11465,7 +11465,7 @@ var b=document.getElementById('etaInvSave');
 if(b)b.addEventListener('click',async function(){
 if(BUSY)return;BUSY=true;b.disabled=true;
 var g=function(x){var e=document.getElementById(x);return e?String(e.value||'').trim():''};
-var uuid=g('etaUuid'),qr=g('etaQr'),st=g('etaStatus')||'غير مرسل',at=g('etaAt');
+var uuid=g('etaUuid'),qr=g('etaQr'),st=g('etaStatus')||'غير مرسل',at=window.__dtVal(document.getElementById('etaAt'));
 var msg=document.getElementById('etaInvMsg');
 if(at&&!/^\d{4}-\d{2}-\d{2}$/.test(at)){if(msg)msg.textContent='تاريخ الإرسال لازم يكون بالشكل YYYY-MM-DD';BUSY=false;b.disabled=false;return}
 if(!id){if(msg)msg.textContent='مفيش رقم فاتورة، جدد الصفحة';BUSY=false;b.disabled=false;return}
@@ -11551,7 +11551,7 @@ return '<tr><td><input class="ctl" data-rl="code" data-i="'+i+'" dir="ltr" value
 var body='<div class="cols" style="--n:2">'+
 '<div class="field2"><label>المندوب *</label><select class="ctl" id="rlRep">'+(reps.length?reps.map(function(x){return '<option value="'+esc2(x.id)+'">'+esc2(x.name)+'</option>'}).join(''):'<option value="">مفيش مناديب ليهم عهد</option>')+'</select></div>'+
 '<div class="field2"><label>المخزن *</label><select class="ctl" id="rlWh">'+(whs.length?whs.map(function(x){return '<option value="'+esc2(x.id)+'">'+esc2(x.name)+'</option>'}).join(''):'<option value="">مفيش مخازن</option>')+'</select></div>'+
-'<div class="field2"><label>تاريخ التحميل</label><input class="ctl" id="rlDate" dir="ltr" value="'+today()+'"></div>'+
+'<div class="field2"><label>تاريخ التحميل</label><input class="ctl" id="rlDate" type="date" dir="ltr" value="'+today()+'"></div>'+
 '<div class="field2"><label>ملاحظات</label><input class="ctl" id="rlNotes" placeholder="اختيارى"></div></div>'+
 '<div class="tw" style="margin-top:10px"><table style="width:100%"><thead><tr><th>كود الصنف</th><th>الكمية</th><th>تكلفة الوحدة</th><th>سعر البيع</th></tr></thead><tbody id="rlLines">'+rowsHtml()+'</tbody></table></div>'+
 '<div style="margin-top:8px"><button type="button" class="b g" id="rlAdd">أضف سطر</button><span class="mut" style="font-size:11.5px;margin-inline-start:8px">التكلفة والسعر اختياريين، لو سبتهم فاضيين بيتاخدوا من الصنف</span></div>'+
@@ -11571,7 +11571,7 @@ if(!b)return;
 ev.preventDefault();ev.stopPropagation();
 var g=function(x){var e=document.getElementById(x);return e?String(e.value||'').trim():''};
 var err=document.getElementById('rlErr');
-var rep=g('rlRep'),wh=g('rlWh'),d=g('rlDate'),notes=g('rlNotes');
+var rep=g('rlRep'),wh=g('rlWh'),d=window.__dtVal(document.getElementById('rlDate')),notes=g('rlNotes');
 if(!rep){if(err)err.textContent='مفيش مندوب مختار. لازم مندوب ليه عهدة مسجلة عشان يظهر هنا.';return}
 if(!wh){if(err)err.textContent='مفيش مخزن مختار';return}
 if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){if(err)err.textContent='تاريخ التحميل لازم يكون بالشكل YYYY-MM-DD';return}
@@ -11890,7 +11890,7 @@ var v=function(k,d){var x=pick(row||{},[k]);return x==null?(d==null?'':d):x};
 var body='<div class="cols" style="--n:2">'+
 '<div class="field2"><label>اسم المستفيد *</label><input class="ctl" id="poParty" value="'+esc2(v('partyName',''))+'"></div>'+
 '<div class="field2"><label>المبلغ *</label><input class="ctl" id="poAmount" inputmode="decimal" value="'+esc2(v('amount',''))+'"></div>'+
-'<div class="field2"><label>التاريخ</label><input class="ctl" id="poDate" dir="ltr" placeholder="YYYY-MM-DD" value="'+esc2(String(v('entryDate',today())).slice(0,10))+'"></div>'+
+'<div class="field2"><label>التاريخ</label><input class="ctl" id="poDate" type="date" dir="ltr" value="'+esc2(String(v('entryDate',today())).slice(0,10))+'"></div>'+
 '<div class="field2"><label>طريقة الدفع</label><select class="ctl" id="poMethod">'+['نقدي','تحويل بنكي','شيك'].map(function(x){var cur=v('paymentMethod','نقدي');return '<option value="'+x+'"'+(x===cur?' selected':'')+'>'+x+'</option>'}).join('')+'</select></div>'+
 '<div class="field2"><label>الخزينة *</label><select class="ctl" id="poTrea">'+(t.length?t.map(function(x){var cur=v('treasuryAccountId',v('treasuryId',''));return '<option value="'+esc2(x.id)+'"'+(String(x.id)===String(cur)?' selected':'')+'>'+esc2(x.name||x.id)+'</option>'}).join(''):'<option value="">مفيش خزائن</option>')+'</select></div>'+
 '<div class="field2"><label>الحالة</label><select class="ctl" id="poStatus">'+ST.map(function(x){var cur=v('status','مسودة');return '<option value="'+x+'"'+(x===cur?' selected':'')+'>'+x+'</option>'}).join('')+'</select></div>'+
@@ -11903,7 +11903,7 @@ var b=ev.target.closest&&ev.target.closest('[data-ok]');if(!b)return;
 ev.preventDefault();ev.stopPropagation();
 var g=function(id){var e=document.getElementById(id);return e?String(e.value||'').trim():''};
 var err=document.getElementById('poErr');
-var party=g('poParty'),amt=g('poAmount'),d=g('poDate'),tre=g('poTrea');
+var party=g('poParty'),amt=g('poAmount'),d=window.__dtVal(document.getElementById('poDate')),tre=g('poTrea');
 if(!party){if(err)err.textContent='اكتب اسم المستفيد';return}
 if(!(n0(amt)>0)){if(err)err.textContent='المبلغ لازم يكون أكبر من صفر';return}
 if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){if(err)err.textContent='التاريخ لازم يكون YYYY-MM-DD';return}
@@ -12006,18 +12006,18 @@ function pick(o,ks){for(var i=0;i<ks.length;i++){if(o&&o[ks[i]]!=null&&o[ks[i]]!
 function today(){var d=new Date();var p=function(x){return ('0'+x).slice(-2)};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
 
 function shell(){
-return '<div class="phead"><div class="ptitle"><h2>تسوية البنك</h2><small>مطابقة كشف البنك مع حركة الدفاتر. التسوية مطابقة بس، مش قيد.</small></div>'+
+return '<div class="phead"><div class="ptitle"><h2>مراجعة كشف البنك</h2><small>كشف البنك جانب حركة الدفاتر. التعليم معناه إن السطر اتفحص، مش إن البرنامج طابق له قيد.</small></div>'+
 '<div class="acts" style="margin:0"><button class="b g" id="brReload" type="button">تحديث</button><button class="b p" id="brNew" type="button">سطر كشف جديد</button></div></div>'+
 '<div class="card sec"><div class="cols" style="--n:4">'+
 '<div class="field2"><label>الخزينة / البنك *</label><select class="ctl" id="brTrea"></select></div>'+
-'<div class="field2"><label>من تاريخ</label><input class="ctl" id="brFrom" dir="ltr" placeholder="YYYY-MM-DD"></div>'+
-'<div class="field2"><label>إلى تاريخ</label><input class="ctl" id="brTo" dir="ltr" placeholder="YYYY-MM-DD"></div>'+
+'<div class="field2"><label>من تاريخ</label><input class="ctl" id="brFrom" type="date" dir="ltr"></div>'+
+'<div class="field2"><label>إلى تاريخ</label><input class="ctl" id="brTo" type="date" dir="ltr"></div>'+
 '<div class="field2"><label>بحث</label><input class="ctl" id="brQ" placeholder="الوصف أو المرجع"></div>'+
 '</div></div>'+
 '<div id="brErr" style="color:#dc2626;font-size:12.5px;margin:8px 0"></div>'+
-'<div class="card sec" style="margin-bottom:12px"><div class="top"><h4>كشف البنك</h4><small class="mut">حدد الصفوف واعمل تسوية أو إلغاء تسوية</small></div>'+
+'<div class="card sec" style="margin-bottom:12px"><div class="top"><h4>كشف البنك</h4><small class="mut">حدد الصفوف وعلّمها كمُطابقة بعد المراجعة، أو الغِ التعليم</small></div>'+
 '<div class="pills" style="margin:8px 0"><button type="button" class="'+(!RECF?'on':'')+'" data-brf="">الكل</button><button type="button" class="'+(RECF==='1'?'on':'')+'" data-brf="1">متسوى</button><button type="button" class="'+(RECF==='0'?'on':'')+'" data-brf="0">غير متسوى</button></div>'+
-'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"><button class="b p" id="brDo" type="button">تسوية المحدد</button><button class="b g" id="brUndo" type="button">إلغاء تسوية المحدد</button></div>'+
+'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"><button class="b p" id="brDo" type="button">تعليم كمُطابق</button><button class="b g" id="brUndo" type="button">إلغاء التعليم</button></div>'+
 '<div id="brStmt" class="mut">اختر الخزينة الأول</div></div>'+
 '<div class="card sec"><div class="top"><h4>حركة الدفاتر</h4><small class="mut">للمقارنة بس، مابيتسجلش عليها تسوية</small></div>'+
 '<div id="brBook" class="mut">اختر الخزينة الأول</div></div>';
@@ -12031,8 +12031,8 @@ s.innerHTML='<option value="">اختر…</option>'+TREAS.map(function(x){return
 function selCount(){
 var n=Object.keys(SEL).filter(function(k){return SEL[k]}).length;
 var d=document.getElementById('brDo'),u=document.getElementById('brUndo');
-if(d)d.textContent='تسوية المحدد'+(n?(' ('+n+')'):'');
-if(u)u.textContent='إلغاء تسوية المحدد'+(n?(' ('+n+')'):'');
+if(d)d.textContent='تعليم كمُطابق'+(n?(' ('+n+')'):'');
+if(u)u.textContent='إلغاء التعليم'+(n?(' ('+n+')'):'');
 }
 function paintStmt(){
 var b=document.getElementById('brStmt');if(!b)return;
@@ -12090,7 +12090,7 @@ call('rpc_bank_recon_book_lines',a).then(function(r){BOOK=rowsOf(r);BTOT=(r&&typ
 function newLine(){
 if(!TRE){say('اختر الخزينة الأول');return}
 var body='<div class="cols" style="--n:2">'+
-'<div class="field2"><label>التاريخ *</label><input class="ctl" id="bsDate" dir="ltr" value="'+today()+'"></div>'+
+'<div class="field2"><label>التاريخ *</label><input class="ctl" id="bsDate" type="date" dir="ltr" value="'+today()+'"></div>'+
 '<div class="field2"><label>المرجع</label><input class="ctl" id="bsRef" dir="ltr"></div>'+
 '<div class="field2"><label>الوصف *</label><input class="ctl" id="bsDesc"></div>'+
 '<div class="field2"><label>مدين</label><input class="ctl" id="bsDebit" inputmode="decimal" placeholder="0.00"></div>'+
@@ -12104,7 +12104,7 @@ var b=ev.target.closest&&ev.target.closest('[data-ok]');if(!b)return;
 ev.preventDefault();ev.stopPropagation();
 var g=function(id){var e=document.getElementById(id);return e?String(e.value||'').trim():''};
 var err=document.getElementById('bsErr');
-var d=g('bsDate'),desc=g('bsDesc'),deb=n0(g('bsDebit')),cre=n0(g('bsCredit'));
+var d=window.__dtVal(document.getElementById('bsDate')),desc=g('bsDesc'),deb=n0(g('bsDebit')),cre=n0(g('bsCredit'));
 if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){if(err)err.textContent='التاريخ لازم يكون YYYY-MM-DD';return}
 if(!desc){if(err)err.textContent='اكتب الوصف';return}
 if(deb<=0&&cre<=0){if(err)err.textContent='اكتب مبلغ مدين أو دائن أكبر من صفر';return}
@@ -12120,7 +12120,7 @@ var ids=Object.keys(SEL).filter(function(k){return SEL[k]});
 if(!ids.length){say('حدد صف واحد على الأقل من كشف البنك');return}
 if(BUSY)return;BUSY=true;
 call('rpc_bank_statement_lines_reconcile',{p_ids:ids,p_reconciled:!!flag})
-.then(function(){BUSY=false;SEL={};say(flag?'اتعملت التسوية':'اتلغت التسوية');load()})
+.then(function(){BUSY=false;SEL={};say(flag?'اتعلّم الصف كمُطابق':'اتلغى تعليم الصف');load()})
 .catch(function(e){BUSY=false;say('مقدرناش نسجل التسوية: '+errText(e))});
 }
 function delLine(id){
@@ -12129,7 +12129,7 @@ call('rpc_bank_statement_line_delete',{p_id:id}).then(function(){say('اتحذف
 .catch(function(e){say('مقدرناش نحذف: '+errText(e))});
 }
 function install(){
-PAGES['bank-recon']={t:'التسوية البنكية',sec:'المالية',up:'bank-accounts',html:function(){setTimeout(function(){loadTreas();load()},60);return shell()}};
+PAGES['bank-recon']={t:'مراجعة كشف البنك',sec:'المالية',up:'bank-accounts',html:function(){setTimeout(function(){loadTreas();load()},60);return shell()}};
 }
 document.addEventListener('click',function(ev){
 if(route()!=='bank-recon')return;
@@ -12155,8 +12155,8 @@ document.addEventListener('input',function(ev){
 if(route()!=='bank-recon')return;
 var t=ev.target;if(!t)return;
 if(t.id==='brFrom'||t.id==='brTo'||t.id==='brQ'){
-if(t.id==='brFrom')FROM=String(t.value||'').trim();
-if(t.id==='brTo')TO=String(t.value||'').trim();
+if(t.id==='brFrom')FROM=window.__dtVal(t);
+if(t.id==='brTo')TO=window.__dtVal(t);
 if(t.id==='brQ')Q=String(t.value||'').trim();
 clearTimeout(t.__t);t.__t=setTimeout(load,400);
 }
@@ -12241,6 +12241,128 @@ setTimeout(function(){try{enhance()}catch(e){}},400);
 },true);
 }
 setInterval(function(){try{if(route()==='payment-orders')enhance()}catch(e){}},700);
+})();
+</script>
+<script>
+/* v257: شكل شاشة حقوق الملكية وتوزيع الأرباح - layout جاهز، ومفيش أى نداء للداتابيز
+   لحد ما دوال rpc_equity_statement / rpc_profit_distribute تترحّل. */
+(function(){
+if(window.__eq257)return; window.__eq257=1;
+var READY=false; /* بتتحول true لما الدوال تيجى */
+function route(){try{return (typeof ROUTE!=='undefined'&&ROUTE)?String(ROUTE):''}catch(e){return ''}}
+function esc2(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function today(){var d=new Date();var p=function(x){return ('0'+x).slice(-2)};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
+function firstOfYear(){var d=new Date();return d.getFullYear()+'-01-01'}
+function card(label,val,color){
+return '<div class="card" style="padding:12px 14px;min-width:180px;flex:1;border-inline-start:4px solid '+color+'">'+
+'<div class="mut" style="font-size:11.5px">'+label+'</div>'+
+'<div style="font-weight:700;font-size:19px;margin-top:4px">'+(val==null?'<span class="mut" style="font-size:13px">لم يُسجَّل</span>':val)+'</div></div>';
+}
+function shell(){
+return '<div class="phead"><div class="ptitle"><h2>حقوق الملكية وتوزيع الأرباح</h2><small>رأس المال والمسحوبات ونصيب كل شريك من الأرباح، ومطابقة الدفاتر مع أرصدة الشركاء</small></div></div>'+
+'<div class="card sec" id="eqNotice" style="border:1px solid #f59e0b;background:#fffbeb;margin-bottom:12px">'+
+'<div style="display:flex;gap:10px;align-items:flex-start"><b style="color:#92400e;white-space:nowrap">تحت التجهيز</b>'+
+'<div style="color:#92400e;font-size:13px">الدوال <bdi dir="ltr">rpc_equity_statement</bdi> و<bdi dir="ltr">rpc_profit_distribute</bdi> لسه مش مرحلة على الداتابيز. الشكل جاهز والأرقام هتظهر أول ما يترحّلوا. مفيش أى رقم هنا محسوب أو مخمّن.</div></div></div>'+
+'<div class="card sec" style="margin-bottom:12px"><div class="cols" style="--n:3">'+
+'<div class="field2"><label>من تاريخ</label><input class="ctl" id="eqFrom" dir="ltr" value="'+firstOfYear()+'" placeholder="YYYY-MM-DD" disabled></div>'+
+'<div class="field2"><label>إلى تاريخ</label><input class="ctl" id="eqTo" dir="ltr" value="'+today()+'" placeholder="YYYY-MM-DD" disabled></div>'+
+'<div class="field2"><label>إجراء</label><div style="display:flex;gap:8px;flex-wrap:wrap;padding-top:2px">'+
+'<button class="b p" id="eqDist" type="button" disabled title="مستنى ترحيل دوال حقوق الملكية">توزيع أرباح</button>'+
+'<button class="b g" id="eqCancel" type="button" disabled title="مستنى ترحيل دوال حقوق الملكية">إلغاء توزيع</button></div></div>'+
+'</div></div>'+
+'<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">'+
+card('إجمالى حقوق الملكية',null,'#2563eb')+card('رأس المال',null,'#15803d')+card('الأرباح المحتجزة',null,'#b45309')+
+'</div>'+
+'<div class="card sec" id="eqRecon" style="display:none;border:1px solid #dc2626;background:#fef2f2;margin-bottom:12px"></div>'+
+'<div class="card sec"><div class="top"><h4>الشركاء</h4><small class="mut">نسبة الملكية · نسبة الأرباح · رأس المال المدفوع · المسحوبات · الرصيد · نصيبه من الأرباح · صافى حصته</small></div>'+
+'<div id="eqBody" class="mut" style="padding:18px;text-align:center">مفيش شركاء معروضين لسه. الشاشة جاهزة، ومستنية ترحيل دوال حقوق الملكية عشان تقرا نسب الشركاء وأرصدتهم.</div></div>'+
+'<div class="card sec" style="margin-top:12px"><div class="top"><h4>الشهور الموزّعة</h4><small class="mut">كل شهر اتوزّع فيه ربح، وصافى الربح وإجمالى الموزّع</small></div>'+
+'<div class="tw"><table style="width:100%"><thead><tr><th>الشهر</th><th>صافى الربح</th><th>إجمالى الموزّع</th><th>الحالة</th><th></th></tr></thead>'+
+'<tbody><tr><td colspan="5" class="mut" style="text-align:center;padding:18px">مفيش شهور موزّعة معروضة. بتظهر هنا أول ما دوال التوزيع تترحّل.</td></tr></tbody></table></div></div>';
+}
+function install(){
+try{ if(typeof LISTS!=='undefined'&&LISTS['equity-dist']){window.__eqOld=LISTS['equity-dist'];delete LISTS['equity-dist'];} }catch(e){}
+PAGES['equity-dist']={t:'حقوق الملكية وتوزيع الأرباح',sec:'المالية',up:'bank-accounts',html:function(){return shell()}};
+}
+install();
+})();
+</script>
+<script>
+/* v259: قراءة تواريخ الحقول الموحّدة (data-iso) + تحويل حقول التاريخ لـtype=date */
+window.__dtVal=function(el){
+if(!el)return '';
+var v=String(el.value==null?'':el.value).trim();
+if(/^\d{4}-\d{2}-\d{2}$/.test(v))return v;
+var m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(v);
+if(m)return m[3]+'-'+('0'+m[2]).slice(-2)+'-'+('0'+m[1]).slice(-2);
+var iso=el.getAttribute&&el.getAttribute('data-iso');
+return iso?String(iso).trim():v;
+};
+/* v258: شاشة «مستفيد جديد» موحّدة على rpc_beneficiary_save (حقول الجدول بس)،
+   و«مستفيد جديد» فى أمر الدفع بيفتح نفس الشاشة. + جدول الشهور الموزّعة فى حقوق الملكية. */
+(function(){
+if(window.__ben258)return; window.__ben258=1;
+function route(){try{return (typeof ROUTE!=='undefined'&&ROUTE)?String(ROUTE):''}catch(e){return ''}}
+function esc2(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function say(m){try{if(typeof window.toast==='function')window.toast(m)}catch(e){}}
+function call(n,a){if(!window.SB||typeof SB.rpc!=='function')return Promise.reject(new Error('مفيش اتصال'));return SB.rpc(n,a||{})}
+function errText(e){return (e&&(e.message||e.details||e.hint))||'خطأ غير معروف'}
+function pick(o,ks){for(var i=0;i<ks.length;i++){if(o&&o[ks[i]]!=null&&o[ks[i]]!=='')return o[ks[i]]}return null}
+
+/* ---------- شاشة المستفيد ---------- */
+function form(row){
+var v=function(k){var x=pick(row||{},[k]);return x==null?'':x};
+return '<div data-form><div class="phead"><div class="ptitle"><h2>'+(row?'تعديل مستفيد':'مستفيد جديد')+'</h2><small>حساب دفع لاستخدامه فى أوامر الدفع والرواتب</small></div></div>'+
+'<div class="card sec"><div class="cols" style="--n:2">'+
+'<div class="field2"><label>اسم المستفيد *</label><input class="ctl" id="bfName" value="'+esc2(v('name'))+'"></div>'+
+'<div class="field2"><label>الهاتف</label><input class="ctl" id="bfPhone" dir="ltr" value="'+esc2(v('phone'))+'"></div>'+
+'<div class="field2"><label>رقم الحساب / IBAN</label><input class="ctl" id="bfAcc" dir="ltr" value="'+esc2(v('accountNumber')||v('account_number'))+'"></div>'+
+'<div class="field2"><label>البنك</label><input class="ctl" id="bfBank" value="'+esc2(v('bankName')||v('bank_name'))+'"></div>'+
+'<div class="field2"><label>التصنيف</label><input class="ctl" id="bfCat" value="'+esc2(v('category'))+'"></div>'+
+'<div class="field2"><label>الحالة</label><select class="ctl" id="bfActive"><option value="true"'+(v('active')===false?'':' selected')+'>نشط</option><option value="false"'+(v('active')===false?' selected':'')+'>موقوف</option></select></div>'+
+'</div><div class="field2" style="margin-top:8px"><label>ملاحظات</label><textarea class="ctl" id="bfNotes">'+esc2(v('notes'))+'</textarea></div>'+
+'<div id="bfErr" style="color:#dc2626;font-size:12.5px;margin-top:8px"></div>'+
+'<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px"><button class="b g" type="button" id="bfBack">رجوع للمستفيدين</button><button class="b p" type="button" id="bfSave">حفظ المستفيد</button></div></div></div>';
+}
+function mount(){
+if(route()!=='beneficiary-new')return;
+var sc=document.getElementById('screen');if(!sc)return;
+if(document.getElementById('bfName'))return;
+sc.innerHTML=form(null);
+}
+function save(){
+var err=document.getElementById('bfErr');if(err)err.textContent='';
+var g=function(id){var e=document.getElementById(id);return e?String(e.value||'').trim():''};
+var name=g('bfName'),acc=g('bfAcc');
+if(!name){if(err)err.textContent='اكتب اسم المستفيد';return}
+if(acc){
+var a=acc.replace(/\s+/g,'').toUpperCase();
+if(!/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(a)&&!/^\d{8,}$/.test(a)){
+if(err)err.textContent='رقم الحساب/IBAN مش بالشكل الصحيح: حرفين ورقمين وبعدهم أرقام (IBAN)، أو أرقام بس لحساب محلى';return}
+}
+var btn=document.getElementById('bfSave');if(btn)btn.disabled=true;
+call('rpc_beneficiary_save',{p_id:null,p_name:name,p_phone:g('bfPhone')||null,p_account_number:acc||null,
+p_bank_name:g('bfBank')||null,p_category:g('bfCat')||null,p_notes:g('bfNotes')||null,
+p_active:g('bfActive')!=='false'})
+.then(function(){say('اتحفظ المستفيد '+name);try{openRoute('beneficiaries')}catch(e){}})
+.catch(function(e){if(btn)btn.disabled=false;if(err)err.textContent='مقدرناش نحفظ: '+errText(e)});
+}
+function install(){
+PAGES['beneficiary-new']={t:'مستفيد جديد',sec:'المالية',up:'beneficiaries',html:function(){setTimeout(mount,10);return '<div class="mut">بيتم التحميل…</div>'}};
+}
+document.addEventListener('click',function(ev){
+if(route()!=='beneficiary-new')return;
+var t=ev.target;if(!t||!t.closest)return;
+if(t.closest('#bfSave')){ev.preventDefault();ev.stopPropagation();save();return}
+if(t.closest('#bfBack')){ev.preventDefault();ev.stopPropagation();try{openRoute('beneficiaries')}catch(e){}return}
+},true);
+/* «مستفيد جديد» فى أمر الدفع يفتح نفس الشاشة بدل فورم تانى */
+document.addEventListener('click',function(ev){
+if(route()!=='payment-orders')return;
+var t=ev.target;if(!t||!t.closest)return;
+if(t.closest('#poBenNew')){ev.preventDefault();ev.stopPropagation();try{closeModal()}catch(e){};try{openRoute('beneficiary-new')}catch(e){}}
+},true);
+install();
 })();
 </script>
 </body></html>
