@@ -15160,4 +15160,57 @@ window.addEventListener('load',function(){setTimeout(function(){try{refill()}cat
  },true);
 })();
 </script>
+
+<script>
+/* v343: «تصدير» بيطلّع CSV فعلى بـUTF-8 BOM — ولو الشاشة بتصدّر بنفسها منلمسش */
+(function(){
+ var DLS=0;
+ try{
+  var _c=HTMLAnchorElement.prototype.click;
+  HTMLAnchorElement.prototype.click=function(){ if(this.download||(this.href&&this.href.indexOf('blob:')===0)) DLS++; return _c.apply(this,arguments); };
+  var _co=URL.createObjectURL;
+  URL.createObjectURL=function(b){ DLS++; return _co.apply(URL,arguments); };
+ }catch(e){}
+ function cellText(td){ return String(td.innerText||td.textContent||'').replace(/\s+/g,' ').trim(); }
+ function grab(){
+  var scr=document.getElementById('screen'); if(!scr) return null;
+  var table=scr.querySelector('table'); if(!table) return null;
+  var heads=[].map.call(table.querySelectorAll('thead th'),function(th){return cellText(th)});
+  var rows=[];
+  [].forEach.call(table.querySelectorAll('tbody tr'),function(tr){
+   var cells=[].map.call(tr.children,cellText);
+   if(cells.join('').trim()==='') return;
+   rows.push(cells);
+  });
+  if(!heads.length && rows.length) heads=rows[0].map(function(_,i){return 'عمود '+(i+1)});
+  return {heads:heads,rows:rows};
+ }
+ function csv(t){
+  var q=function(v){ v=String(v==null?'':v); if(/[",\n]/.test(v)) v='"'+v.replace(/"/g,'""')+'"'; return v; };
+  var lines=[t.heads.map(q).join(',')].concat(t.rows.map(function(r){return r.map(q).join(',')}));
+  return lines.join('\r\n');
+ }
+ function stamp(){ var d=new Date(),p=function(x){return ('0'+x).slice(-2)}; return d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes()); }
+ function download(text,name){
+  var blob=new Blob(['\uFEFF'+text],{type:'text/csv;charset=utf-8'});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement('a'); a.href=url; a.download=name; document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(url); if(a.parentNode)a.parentNode.removeChild(a); },1200);
+ }
+ document.addEventListener('click',function(e){
+  var t=e.target; if(!t||!t.closest) return;
+  var b=t.closest('[data-act="export"]'); if(!b) return;
+  var d0=DLS;
+  setTimeout(function(){
+   if(DLS>d0) return; /* الشاشة صدّرت بنفسها */
+   var g=grab();
+   if(!g||!g.rows.length){ try{toast('مفيش صفوف على الشاشة تتصدّر')}catch(_){} return; }
+   var r=(typeof ROUTE!=='undefined'&&ROUTE)?String(ROUTE):'export';
+   download(csv(g), r.replace(/[\/]/g,'-')+'-'+stamp()+'.csv');
+   try{toast('اتصدّر '+g.rows.length+' صف')}catch(_){}
+  },1500);
+ },true);
+ window.__exportStats=function(){return {downloads:DLS}};
+})();
+</script>
 </body></html>
