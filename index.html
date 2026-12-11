@@ -1355,7 +1355,7 @@ if(PAGES['cost-centers']){const o=PAGES['cost-centers'].html;PAGES['cost-centers
 const coa=[];
 try{window.__coa=coa;}catch(_){}
 const coaRows=(()=>{const out=[];let parent=null;coa.forEach(([c,n,t,k,b,d])=>{const grp=!!k&&k[0]==='r';const ps=String(c).split('.');let par=ps.length===1?null:ps.slice(0,-1).join('.');if(par===null&&c!=='OUT'&&!/^\d/.test(String(c)))par='OUT';out.push({c,n,t,k,b,d,grp,parent:par});});const par3=new Set(out.map(o=>o.parent).filter(Boolean));out.forEach(o=>{o.hasKids=!!(o.grp&&par3.has(o.c));});return out;})();
-const coaRow=r=>{const lv=r.lv||String(r.c).split('.').length;const top=r.grp&&lv===1;const root=top&&r.c!=='OUT';const pad=lv===1?'':(lv===2?'padding-inline-start:30px':'padding-inline-start:60px');const ic=(r.grp&&!top)?icon('folder-kanban',13)+' ':'';const ck=r.grp;const chev=ck?`<span class="coa-chev" aria-hidden="true">${icon('chevron-down',13)}</span>`:'';const hid=(r.grp&&lv===1)?'':' hidden';return `<tr class="${root?'coa-'+r.k+' ':''}${ck?'coa-grp':'coa-c'}"${ck?` data-coa-g="${r.c}" aria-expanded="false" tabindex="0" role="button"${r.hasKids?'':' data-coa-empty="1"'}`:''}${r.parent?` data-coa-parent="${r.parent}"`:''}${hid}><td dir="ltr" style="text-align:end">${r.c}</td><td style="${top?'font-weight:600':pad}">${chev}${ic}${r.n}</td><td class="mut">${r.t}</td><td>${r.b?`<b>${r.b} ج.م</b><small style="color:var(--${r.d=='مدين'?'green':'red'})">${r.d}</small>`:''}</td><td></td></tr>`;};
+const coaRow=r=>{const lv=r.lv||String(r.c).split('.').length;const top=r.grp&&lv===1;const root=top&&r.c!=='OUT';const pad=lv===1?'':(lv===2?'padding-inline-start:30px':'padding-inline-start:60px');const ic=(r.grp&&!top)?icon('folder-kanban',13)+' ':'';const ck=r.grp;const chev=ck?`<span class="coa-chev" aria-hidden="true">${icon('chevron-down',13)}</span>`:'';const hid=(lv===1)?'':' hidden';return `<tr class="${root?'coa-'+r.k+' ':''}${ck?'coa-grp':'coa-c'}"${ck?` data-coa-g="${r.c}" aria-expanded="false" tabindex="0" role="button"${r.hasKids?'':' data-coa-empty="1"'}`:''}${r.parent?` data-coa-parent="${r.parent}"`:''}${hid}><td dir="ltr" style="text-align:end">${r.c}</td><td style="${top?'font-weight:600':pad}">${chev}${ic}${r.n}</td><td class="mut">${r.t}</td><td>${r.b?`<b>${r.b} ج.م</b><small style="color:var(--${r.d=='مدين'?'green':'red'})">${r.d}</small>`:''}</td><td></td></tr>`;};
 function coaSetGroup(g,open){const id=g.getAttribute('data-coa-g');g.setAttribute('aria-expanded',open?'true':'false');document.querySelectorAll('#screen tr[data-coa-parent="'+id+'"]').forEach(k=>{k.hidden=!open;const sub=k.getAttribute('data-coa-g');if(sub){if(!open)coaSetGroup(k,false);else if(k.getAttribute('aria-expanded')==='true')coaSetGroup(k,true);}});}
 const coaToggle=g=>{if(g.getAttribute('data-coa-empty')==='1'){const nm=(g.cells[1]?g.cells[1].textContent:'').trim();toast('«'+nm+'» مفيهاش حسابات لسه — ضيف حساب من زرار «إضافة حساب»');return;}coaSetGroup(g,g.getAttribute('aria-expanded')==='false');};
 P3('chart-of-accounts','شجرة الحسابات',()=>`<div class="phead"><div class="ptitle"><h2>شجرة الحسابات</h2></div><div class="acts">${btn('إضافة حساب','plus','p','data-act="coaadd"')}${btn('توسيع الكل','chevron-down','','data-act="coaexp"')}<div style="width:180px">${sel('',['*'+__CO()])}</div></div></div><div class="bar2" style="margin:14px 0"><div class="sbox" style="flex:1">${icon('search',14)}<input id="coaq" placeholder="ابحث في الحسابات بالاسم أو الرقم أو النوع..." aria-label="بحث"></div></div><div class="tw"><table class="coa" style="min-width:760px"><thead><tr><th style="width:90px">الكود</th><th>اسم الحساب</th><th style="width:170px">نوع الحساب</th><th style="width:170px">الرصيد</th><th style="width:90px">الإجراءات</th></tr></thead><tbody></tbody></table></div>`,{crumb:crumbs(FIN,'شجرة الحسابات')});
@@ -3113,6 +3113,7 @@ else s.appendChild(host);
 [].slice.call(s.querySelectorAll('.bankc')).forEach(function (x) { x.remove(); });
 const frag = document.createDocumentFragment();
 rows.slice(0, limit).forEach(function (r, ix) {
+const _off = (r.isActive === false) || (r.isActive == null && r.active === false);
 const typ = String(r.type || 'cash').toLowerCase();
 const card = document.createElement('div');
 card.className = 'card sec bankc';
@@ -3124,7 +3125,7 @@ const box = document.createElement('div');
 const b = document.createElement('b');
 b.textContent = (r.accountNumber ? r.accountNumber + ' - ' : '') + (r.name || 'بدون اسم');
 const tag = document.createElement('span'); tag.className = 'tag2 ' + (typ === 'bank' ? 'blue' : 'green');
-tag.textContent = (typ === 'bank' ? 'حساب بنكي' : 'خزينة') + (r.active === false ? ' · موقوف' : '');
+tag.textContent = (typ === 'bank' ? 'حساب بنكي' : 'خزينة') + (_off ? ' · موقوف' : '');
 const sm = document.createElement('small');
 sm.textContent = [r.bankName, r.accountNumber].filter(Boolean).join(' - ') || (r.name || '');
 box.appendChild(b); box.appendChild(document.createTextNode(' ')); box.appendChild(tag); box.appendChild(sm);
@@ -3133,11 +3134,13 @@ const tgl = document.createElement('button');
 tgl.className = 'b';
 tgl.setAttribute('data-act', 'unseen');
 tgl.setAttribute('data-btoggle', '1');
-tgl.textContent = (r.active === false ? 'تفعيل' : 'إيقاف');
+tgl.textContent = (_off ? 'تفعيل' : 'إيقاف');
 acts.appendChild(tgl);
 row1.appendChild(chip); row1.appendChild(box); row1.appendChild(acts);
 card.appendChild(row1);
-[['رصيد الدفتر', MONEY(r.currentBalance) + ' جنيه مصري'], ['معرّف الحساب', r.accountNumber || 'لم يُسجَّل']].forEach(function (pair) {
+/* v192: الرصيد من balance (عقد rpc_treasury_accounts_list) — وسطر المعرّف بيتشال لما مفيش رقم حساب */
+var _bal = (r.balance != null ? r.balance : r.currentBalance);
+[['رصيد الدفتر', MONEY(_bal) + (isNum(_bal) ? ' جنيه مصري' : '')]].concat(r.accountNumber ? [['معرّف الحساب', String(r.accountNumber)]] : []).forEach(function (pair) {
 const kv = document.createElement('div'); kv.className = 'kv';
 const sp = document.createElement('span'); sp.textContent = pair[0];
 const bb = document.createElement('b'); bb.innerHTML = pair[1];
@@ -3326,15 +3329,17 @@ wrap.id = 'eo-acc';
 wrap.className = 'over';
 wrap.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;z-index:9999';
 const isBank = String(r.type).toLowerCase() === 'bank';
+const _bal2 = (r.balance != null ? r.balance : r.currentBalance);
+const _off2 = (r.isActive === false) || (r.isActive == null && r.active === false);
 const kv = (k, v) => `<div class="kv" style="display:flex;justify-content:space-between;gap:16px;padding:7px 0;border-bottom:1px solid #eef2f7"><span>${k}</span><b>${v}</b></div>`;
 wrap.innerHTML = `<div class="card sec" style="background:#fff;border-radius:14px;padding:18px 20px;min-width:min(460px,92vw);max-height:86vh;overflow:auto"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px"><b style="font-size:16px">${TX(r.name || 'لم يُسجَّل')}</b><button class="b" data-acc-close="1">إغلاق</button></div>
 ${kv('النوع', isBank ? 'حساب بنكي' : 'خزينة')}
-${kv('رقم الحساب', TX(r.accountNumber || 'لم يُسجَّل'))}
-${kv('البنك', TX(r.bankName || 'لم يُسجَّل'))}
-${kv('رصيد الدفتر', isNum(r.currentBalance) ? MONEY(r.currentBalance) + ' جنيه مصري' : 'لم يُسجَّل')}
-${kv('الرصيد الافتتاحي', isNum(r.openingBalance) ? MONEY(r.openingBalance) + ' جنيه مصري' : 'لم يُسجَّل')}
-${kv('يسمح بالسالب', r.allowNegative ? 'أيوه' : 'لأ')}
-${kv('الحالة', r.active === false ? 'موقوف' : 'نشط')}
+${r.accountNumber ? kv('رقم الحساب', TX(r.accountNumber)) : ''}
+${r.bankName ? kv('البنك', TX(r.bankName)) : ''}
+${kv('رصيد الدفتر', isNum(_bal2) ? MONEY(_bal2) + ' جنيه مصري' : 'لم يُسجَّل')}
+${isNum(r.openingBalance) ? kv('الرصيد الافتتاحي', MONEY(r.openingBalance) + ' جنيه مصري') : ''}
+${r.allowNegative != null ? kv('يسمح بالسالب', r.allowNegative ? 'أيوه' : 'لأ') : ''}
+${kv('الحالة', _off2 ? 'موقوف' : 'نشط')}
 </div>`;
 wrap.addEventListener('click', function (e) { if (e.target === wrap || e.target.closest('[data-acc-close]')) wrap.remove(); });
 document.body.appendChild(wrap);
@@ -3352,7 +3357,7 @@ const root = top;
 const pad = lv === 1 ? '' : (lv === 2 ? 'padding-inline-start:30px' : 'padding-inline-start:60px');
 const ic = (r.grp && !top) ? icon('folder-kanban', 13) + ' ' : '';
 const chev = r.grp ? '<span class="coa-chev" aria-hidden="true">' + icon('chevron-down', 13) + '</span>' : '';
-const hid = (r.grp && lv === 1) ? '' : ' hidden';
+const hid = (lv === 1) ? '' : ' hidden';
 const cls = 'coa-r' + Math.min(5, lv || 1) + ' ' + (r.grp ? 'coa-grp' : 'coa-c');
 const gattrs = r.grp ? ' data-coa-g="' + TX(r.c) + '" aria-expanded="false" tabindex="0" role="button"' + (r.hasKids ? '' : ' data-coa-empty="1"') : '';
 const pattr = r.parent ? ' data-coa-parent="' + TX(r.parent) + '"' : '';
@@ -8153,4 +8158,48 @@ try{new MutationObserver(sweep).observe(document.documentElement,{childList:true
  try{new MutationObserver(fix).observe(document.body,{childList:true,subtree:true})}catch(e){}
  setTimeout(fix,700);setTimeout(fix,1600);setTimeout(fix,2800);
 })();
-</script></body></html>
+</script>
+<script>
+/* v192: «فرق المبيعات» — الصفوف من rpc_sales_teams_list، وحالة فاضية حقيقية بزرار «فريق جديد» */
+(function(){
+var NA = 'لم يُسجَّل';
+var PENCIL = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /><path d="m15 5 4 4" /></svg>';
+function pick(r, ks){ for (var i = 0; i < ks.length; i++){ var v = r ? r[ks[i]] : null; if (v !== null && v !== undefined && String(v).trim() !== '') return v; } return null; }
+function esc(v){ return String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+function teamsBody(tb, rows){
+if (!rows.length){
+tb.innerHTML = '<tr><td colspan="4" style="text-align:center;padding:24px"><div class="empty2"><span class="chip"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /></svg></span><b>مفيش فرق مبيعات لسه</b>الفريق بيجمع المناديب، ولكل فريق قائد. ابدأ بفريق واحد وحدّد قائده.<div style="margin-top:14px"><button class="b p" data-modal="team">فريق جديد</button></div></div></td></tr>';
+return;
+}
+tb.innerHTML = rows.map(function(r){
+var name = pick(r, ['name', 'teamName', 'team_name', 'nameAr', 'name_ar']) || NA;
+var leader = pick(r, ['leaderName', 'leader_name', 'managerName', 'manager_name', 'leader']);
+var members = pick(r, ['membersCount', 'members_count', 'members', 'repCount', 'rep_count']);
+return '<tr><td class="k">' + esc(name) + '</td>' +
+'<td' + (leader ? '' : ' class="mut"') + '>' + (leader ? esc(leader) : 'لا يوجد قائد') + '</td>' +
+'<td>' + (members == null ? NA : esc(members)) + '</td>' +
+'<td><button class="b " data-modal="team">' + PENCIL + 'تعديل</button></td></tr>';
+}).join('');
+}
+function fillTeams(){
+var tb = document.querySelector('#screen table tbody');
+if (!tb || tb.getAttribute('data-teams') === '1') return;
+if (typeof SB === 'undefined' || !SB || typeof SB.rpc !== 'function') return;
+tb.setAttribute('data-teams', '1');
+tb.innerHTML = '<tr><td colspan="4" style="text-align:center;padding:18px">جاري التحميل…</td></tr>';
+SB.rpc('rpc_sales_teams_list', { p_search: null, p_include_inactive: true, p_page: 1, p_size: 50 }).then(function(res){
+var rows = Array.isArray(res) ? res : ((res && (res.rows || res.data)) || []);
+teamsBody(tb, rows);
+}).catch(function(){
+tb.innerHTML = '<tr><td colspan="4" style="text-align:center;padding:18px">تعذّر تحميل فرق المبيعات</td></tr>';
+});
+}
+var _o = window.openRoute;
+if (typeof _o === 'function' && !_o.__teams192){
+window.openRoute = function(r){ var ret = _o.apply(this, arguments); if (r === 'sales-teams') setTimeout(function(){ try { fillTeams(); } catch (e) {} }, 120); return ret; };
+window.openRoute.__teams192 = 1;
+}
+if (typeof ROUTE !== 'undefined' && ROUTE === 'sales-teams') setTimeout(function(){ try { fillTeams(); } catch (e) {} }, 300);
+})();
+</script>
+</body></html>
