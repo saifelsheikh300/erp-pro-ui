@@ -2401,7 +2401,7 @@ if(PAGES['cost-centers']){const o=PAGES['cost-centers'].html;PAGES['cost-centers
 const coa=[];
 try{window.__coa=coa;}catch(_){}
 const coaRows=(()=>{const out=[];let parent=null;coa.forEach(([c,n,t,k,b,d])=>{const grp=!!k&&k[0]==='r';const ps=String(c).split('.');let par=ps.length===1?null:ps.slice(0,-1).join('.');if(par===null&&c!=='OUT'&&!/^\d/.test(String(c)))par='OUT';out.push({c,n,t,k,b,d,grp,parent:par});});const par3=new Set(out.map(o=>o.parent).filter(Boolean));out.forEach(o=>{o.hasKids=!!(o.grp&&par3.has(o.c));});return out;})();
-const coaRow=r=>{const lv=r.lv||String(r.c).split('.').length;const top=r.grp&&lv===1;const root=top&&r.c!=='OUT';const pad=lv===1?'':(lv===2?'padding-inline-start:30px':'padding-inline-start:60px');const ic=(r.grp&&!top)?icon('folder-kanban',13)+' ':'';const ck=r.grp;const chev=ck?`<span class="coa-chev" aria-hidden="true">${icon('chevron-down',13)}</span>`:'';const hid=(lv===1)?'':' hidden';return `<tr class="${root?'coa-'+r.k+' ':''}${ck?'coa-grp':'coa-c'}"${ck?` data-coa-g="${r.c}" aria-expanded="false" tabindex="0" role="button"${r.hasKids?'':' data-coa-empty="1"'}`:''}${r.parent?` data-coa-parent="${r.parent}"`:''}${hid}><td dir="ltr" style="text-align:end">${r.c}</td><td style="${top?'font-weight:600':pad}">${chev}${ic}${r.n}</td><td class="mut">${r.t}</td><td>${r.b?`<b>${r.b} ج.م</b><small style="color:var(--${r.d=='مدين'?'green':'red'})">${r.d}</small>`:''}</td><td></td></tr>`;};
+const coaRow=r=>{const lv=r.lv||String(r.c).split('.').length;const top=r.grp&&lv===1;const root=top&&r.c!=='OUT';const pad=lv===1?'':(lv===2?'padding-inline-start:30px':'padding-inline-start:60px');const ic=(r.grp&&!top)?icon('folder-kanban',13)+' ':'';const ck=r.grp;const chev=ck?`<span class="coa-chev" aria-hidden="true">${icon('chevron-down',13)}</span>`:'';const isRootNode=(!r.parent||r.parent==='OUT');const hid=(lv===1||isRootNode)?'':' hidden';return `<tr class="${root?'coa-'+r.k+' ':''}${ck?'coa-grp':'coa-c'}"${ck?` data-coa-g="${r.c}" aria-expanded="false" tabindex="0" role="button"${r.hasKids?'':' data-coa-empty="1"'}`:''}${r.parent?` data-coa-parent="${r.parent}"`:''}${hid}><td dir="ltr" style="text-align:end">${r.c}</td><td style="${top?'font-weight:600':pad}">${chev}${ic}${r.n}</td><td class="mut">${r.t}</td><td>${r.b?`<b>${r.b} ج.م</b><small style="color:var(--${r.d=='مدين'?'green':'red'})">${r.d}</small>`:''}</td><td></td></tr>`;};
 function coaSetGroup(g,open){const id=g.getAttribute('data-coa-g');g.setAttribute('aria-expanded',open?'true':'false');document.querySelectorAll('#screen tr[data-coa-parent="'+id+'"]').forEach(k=>{k.hidden=!open;const sub=k.getAttribute('data-coa-g');if(sub){if(!open)coaSetGroup(k,false);else if(k.getAttribute('aria-expanded')==='true')coaSetGroup(k,true);}});}
 const coaToggle=g=>{if(g.getAttribute('data-coa-empty')==='1'){const nm=(g.cells[1]?g.cells[1].textContent:'').trim();toast('«'+nm+'» مفيهاش حسابات لسه، ضيف حساب من زرار «إضافة حساب»');return;}coaSetGroup(g,g.getAttribute('aria-expanded')==='false');};
 P3('chart-of-accounts','شجرة الحسابات',()=>`<div class="phead"><div class="ptitle"><h2>شجرة الحسابات</h2></div><div class="acts">${btn('إضافة حساب','plus','p','data-act="coaadd"')}${btn('توسيع الكل','chevron-down','','data-act="coaexp"')}<div style="width:180px">${sel('',['*'+__CO()])}</div></div></div><div class="bar2" style="margin:14px 0"><div class="sbox" style="flex:1">${icon('search',14)}<input id="coaq" placeholder="ابحث في الحسابات بالاسم أو الرقم أو النوع..." aria-label="بحث"></div></div><div class="tw"><table class="coa" style="min-width:760px"><thead><tr><th style="width:90px">الكود</th><th>اسم الحساب</th><th style="width:170px">نوع الحساب</th><th style="width:170px">الرصيد</th><th style="width:90px">الإجراءات</th></tr></thead><tbody></tbody></table></div>`,{crumb:crumbs(FIN,'شجرة الحسابات')});
@@ -6814,7 +6814,7 @@ return;
 }
 tb.innerHTML = rows.map(function(r){
 var name = pick(r, ['name', 'teamName', 'team_name', 'nameAr', 'name_ar']) || NA;
-var leader = pick(r, ['leaderName', 'leader_name', 'managerName', 'manager_name', 'leader']);
+var leader = pick(r, ['leaderName', 'leader_name', 'leadersNames', 'leaders_names', 'leaders', 'managerName', 'manager_name', 'leader']);
 var members = pick(r, ['membersCount', 'members_count', 'members', 'repCount', 'rep_count']);
 return '<tr><td class="k">' + esc(name) + '</td>' +
 '<td' + (leader ? '' : ' class="mut"') + '>' + (leader ? esc(leader) : 'لا يوجد قائد') + '</td>' +
@@ -8924,7 +8924,7 @@ return '<div class="phead"><div class="ptitle"><h2>أسعار الصرف</h2><sm
 }
 function fxLoad(){
 var b=document.getElementById('fxBody');if(!b)return;
-call('rpc_exchange_rates_list',{p_search:null,p_page:1,p_size:100}).then(function(r){
+call('rpc_exchange_rates_list',{p_currency_code:null,p_from:null,p_to:null,p_page:1,p_size:200}).then(function(r){
 var rows=rowsOf(r);FXROWS=rows;
 b.innerHTML=tbl(['العملة','التاريخ','السعر مقابل الأساس',''],rows,'مفيش أسعار مسجلة',function(x){
 var id=x.id||x.rateId||'';
@@ -9208,7 +9208,7 @@ call('rpc_print_templates_list',{p_doc_type:null,p_search:null}).then(function(r
 var rows=rowsOf(r);
 b.innerHTML=tbl(['الكود','الاسم','النوع','المقاس','افتراضي','مفعّل',''],rows,'مفيش قوالب مسجلة',function(x){
 var id=x.id||'';
-return [txt(x.code),txt(x.nameAr||x.name_ar),txt(x.docType||x.doc_type),txt(x.paperSize||x.paper_size),(x.isDefault||x.is_default)?'نعم':'لا',(x.isActive||x.is_active)?'مفعّل':'معطّل',id?'<button class="b g" data-pt-edit="'+esc(id)+'">تعديل</button>':'<span class="mut">لم يُسجَّل</span>'];
+return [txt(x.code),txt(x.nameAr||x.name_ar),txt(x.docType||x.doc_type),txt(x.paperSize||x.paper_size),(x.isDefault||x.is_default)?'نعم':'لا',(x.isActive||x.is_active)?'مفعّل':'معطّل',id?('<button class="b g" data-pt-edit="'+esc(id)+'">تعديل</button> <button class="b g" data-pt-del="'+esc(id)+'">حذف</button>'):'<span class="mut">لم يُسجَّل</span>'];
 });
 }).catch(function(e){b.innerHTML='<div style="color:#dc2626">تعذّر تحميل القوالب: '+esc(errText(e))+'</div>'});
 }
@@ -9238,6 +9238,7 @@ call('rpc_print_template_save',{p_id:row.id||null,p_code:g('ptCode'),p_name_ar:g
 }
 
 PAGES['prj-settings']={t:'المشاريع',sec:'المشاريع',html:function(){setTimeout(prjLoad,40);return prjShell()}};
+window.__ptLoad=ptLoad;
 PAGES['templates/new']={t:'قوالب الطباعة',sec:'الإعدادات',html:function(){setTimeout(ptLoad,40);return ptShell()}};
 document.addEventListener('click',function(e){
 var t=e.target;if(!t||!t.closest)return;
@@ -9250,6 +9251,68 @@ if(t.closest('#ptNew')){e.preventDefault();ptForm(null);return}
 var pte=t.closest('[data-pt-edit]');
 if(pte){e.preventDefault();call('rpc_print_template_get',{p_id:pte.getAttribute('data-pt-edit')}).then(function(r){ptForm(Array.isArray(r)?r[0]:r)}).catch(function(er){say('مقدرناش نجيب القالب: '+errText(er))});return}
 },true);
+})();
+</script>
+<script>
+/* v224: حذف قوالب الطباعة + تعليم حقول إعدادات نقاط البيع غير المدعومة */
+(function(){
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function say(m){try{if(typeof window.toast==='function'){window.toast(m);return}}catch(e){}
+var t=document.getElementById('toast');if(t){t.textContent=m;t.hidden=false;clearTimeout(window.__f4);window.__f4=setTimeout(function(){t.hidden=true},3400)}}
+function call(n,a){if(!window.SB||typeof SB.rpc!=='function')return Promise.reject(new Error('مفيش اتصال بالداتابيز'));return SB.rpc(n,a||{})}
+function errText(e){return (e&&(e.message||e.details||e.hint))||'خطأ غير معروف'}
+var SUPPORTED=[/السماح بالبيع الآجل/,/تقريب النقدية/,/عملة نقطة البيع/,/المستودع الافتراضي/,/بادئة رقم الفاتورة/,/طباعة الإيصال/];
+function markUnsupported(){
+var sc=document.getElementById('screen');if(!sc)return;
+if(typeof ROUTE==='undefined'||ROUTE!=='pos-config')return;
+var fields=[].slice.call(sc.querySelectorAll('.field2'));
+fields.forEach(function(f){
+if(f.getAttribute('data-unsup'))return;
+var lab=f.querySelector('label');
+var name=lab?String(lab.textContent||''):'';
+var ok=SUPPORTED.some(function(re){return re.test(name)});
+if(ok)return;
+f.setAttribute('data-unsup','1');
+var el=f.querySelector('input,select,textarea');
+if(el)el.disabled=true;
+if(lab&&!/مش مدعوم/.test(lab.textContent||''))lab.insertAdjacentHTML('beforeend',' <span class="mut" style="font-size:10.5px;color:#b45309">· مش مدعوم</span>');
+});
+var loose=[].slice.call(sc.querySelectorAll('input,select,textarea')).filter(function(el){
+return !el.closest('.field2')&&el.type!=='radio'&&el.type!=='checkbox'&&!el.disabled;
+});
+loose.forEach(function(el){
+el.disabled=true;
+var host=el.parentNode;
+if(host&&host.getAttribute&&!host.getAttribute('data-unsup')){
+host.setAttribute('data-unsup','1');
+host.insertAdjacentHTML('beforeend',' <span class="mut" style="font-size:10.5px;color:#b45309">· مش مدعوم</span>');
+}
+});
+var radios=[].slice.call(sc.querySelectorAll('input[type=radio]'));
+radios.forEach(function(r){if(!r.disabled){r.disabled=true;var host=r.closest('.rcard')||r.closest('label');if(host&&!/مش مدعوم/.test(host.textContent||''))host.insertAdjacentHTML('beforeend',' <span class="mut" style="font-size:10.5px;color:#b45309">· مش مدعوم</span>')}});
+}
+document.addEventListener('click',function(e){
+var t=e.target;if(!t||!t.closest)return;
+var d=t.closest('[data-pt-del]');
+if(d){e.preventDefault();
+var id=d.getAttribute('data-pt-del');
+var tr=d.closest('tr');
+var label=tr&&tr.cells[1]?tr.cells[1].textContent.trim():'';
+if(typeof modal!=='function')return;
+modal('حذف قالب طباعة','<p>هيتحذف القالب «'+esc(label)+'». القالب الافتراضى محمى ومش بيتحذف.</p><div id="ptDelErr" style="color:#dc2626;font-size:12.5px;margin-top:8px"></div>','تأكيد الحذف');
+var ov=document.querySelector('.over');if(!ov)return;
+ov.addEventListener('click',function(ev){
+var b=ev.target.closest&&ev.target.closest('[data-ok]');if(!b)return;ev.preventDefault();
+call('rpc_print_template_delete',{p_id:id}).then(function(){try{closeModal()}catch(x){};say('اتحذف القالب');try{if(window.__ptLoad)window.__ptLoad()}catch(x){}})
+.catch(function(er){
+var m=errText(er);
+try{closeModal()}catch(x){}
+modal('حذف قالب طباعة','<p>القالب «'+esc(label)+'» ماحصلش حذفه.</p><div style="color:#dc2626;font-size:12.5px;margin-top:8px">'+esc(m)+'</div>',null);
+});
+},true);
+return}
+},true);
+setInterval(function(){try{markUnsupported()}catch(e){}},500);
 })();
 </script>
 </body></html>
