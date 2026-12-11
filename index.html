@@ -525,7 +525,7 @@ return `${formHead(g(n.note_number||window.__docNo)+' '+tg('يدوي'),st(g(n.st
 <div class="cols">${field('حساب الدخل',select2(['إيرادات مبيعات المنتجات','إيرادات الخدمات'],'اختر حساباً...'),1)}${field('تم الاستلام في',select2(['النقد في الصندوق','البنك'],'اختر حساباً...'),1)}${field('التاريخ',input('','','type="date"'),1)}${field('العميل',select2(names,'اختياري'))}</div>
 ${field('طريقة الدفع',select2(['أبل باي','مسودة بنكية','تحويل بنكي','*نقدي','شيك','بطاقة ائتمان']))}${field('الوصف','<textarea class="ctl" placeholder="مثلاً: مستلزمات مكتب، مواصلات..."></textarea>')}
 <div>${btn('إنشاء الفاتورة','zap','p','data-act="cash"')}</div></div></div>`},
-'sales-teams':{t:'فرق المبيعات',html:()=>`<div class="phead"><div class="ptitle"><h2>فرق المبيعات</h2></div>${btn('فريق جديد','plus','p','data-modal="team"')}</div><div class="note">الفريق يجمع المناديب. لكل فريق قائد أو أكثر من الموظفين، ويرى القائد سجلات مناديب فريقه والفرق التي تحته.</div><div class="card sec"><div class="tw"><table style="min-width:520px"><thead><tr><th>الفريق</th><th>قادة الفريق</th><th>المناديب</th><th style="width:110px"></th></tr></thead><tbody><tr><td class="k">Sales Team<small>الفريق الرئيسي</small></td><td class="mut">لا يوجد قائد</td><td>لم يُسجَّل</td><td>${btn('تعديل','pencil','','data-modal="team"')}</td></tr></tbody></table></div></div>`},
+'sales-teams':{t:'فرق المبيعات',html:()=>`<div class="phead"><div class="ptitle"><h2>فرق المبيعات</h2></div>${btn('فريق جديد','plus','p','data-modal="team"')}</div><div class="note">الفريق يجمع المناديب. لكل فريق قائد أو أكثر من الموظفين، ويرى القائد سجلات مناديب فريقه والفرق التي تحته.</div><div class="card sec"><div class="tw"><table style="min-width:520px"><thead><tr><th>الفريق</th><th>قادة الفريق</th><th>المناديب</th><th>هدف الفريق</th><th style="width:110px"></th></tr></thead><tbody><tr><td class="k">Sales Team<small>الفريق الرئيسي</small></td><td class="mut">لا يوجد قائد</td><td>لم يُسجَّل</td><td>لم يُسجَّل</td><td>${btn('تعديل','pencil','','data-modal="team"')}</td></tr></tbody></table></div></div>`},
 'rep-expenses':{t:'مصروفات المناديب',html:()=>`<div class="ptitle"><h2>مصروفات المناديب</h2></div><div class="note">يسجل المندوب المصروف الذي دفعه من نقديته مع صورة الإيصال. ما يزيد عن الحد ينتظر موافقة مراجع النقدية.</div><div class="card sec"><div class="pills"><button class="on" data-exp>في انتظار الموافقة</button><button data-exp>الكل</button></div>${empty('لا توجد مصروفات','')}</div>`},
 'import':{t:'استيراد',up:'customers',html:()=>`${formHead('معالج استيراد البيانات','','استيراد البيانات من ملفات CSV أو Excel مع تعيين الحقول')}
 <div class="card steps"><div class="done"><i>✓</i>اختر النوع</div><div class="on"><i>2</i>رفع الملف</div><div><i>3</i>تعيين الحقول</div><div><i>4</i>استيراد</div></div><div class="card sec"><h4>ارفع ملفك</h4><p class="mut" style="margin-bottom:12px">ارفع ملف CSV أو Excel يحتوي على بياناتك.</p><div class="drop" data-act="export">${icon('upload',22)}<b>اسحب ملفك هنا أو اضغط للتصفح</b><p class="mut">CSV, XLSX, XLS</p></div><p style="margin-top:12px">${btn('تحميل القالب','download','g','data-act="export"')}</p></div>`},
@@ -6515,11 +6515,12 @@ try{
 
   LIVE['sales-teams']={rpc:'rpc_sales_teams_list',
     args:function(q,pg){return {p_search:q||null,p_include_inactive:true,p_page:pg||1,p_size:50}},
-    cols:[['اسم الفريق',240],['القائد',200],['عدد المناديب',140],['الحالة',120]],
+    cols:[['اسم الفريق',240],['القائد',200],['عدد المناديب',140],['هدف الفريق',160],['الحالة',120]],
     map:function(r){return [
       T(r.name),
       T(r.leader_name),
       T(r.reps_count),
+      T(r.target_amount==null?null:('<bdi dir="ltr">'+Number(r.target_amount).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+'</bdi>')),
       T(r.active===false?'موقوف':'نشط')
     ]}};
 
@@ -6809,16 +6810,19 @@ function pick(r, ks){ for (var i = 0; i < ks.length; i++){ var v = r ? r[ks[i]] 
 function esc(v){ return String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 function teamsBody(tb, rows){
 if (!rows.length){
-tb.innerHTML = '<tr><td colspan="4" style="text-align:center;padding:24px"><div class="empty2"><span class="chip"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /></svg></span><b>مفيش فرق مبيعات لسه</b>الفريق بيجمع المناديب، ولكل فريق قائد. ابدأ بفريق واحد وحدّد قائده.<div style="margin-top:14px"><button class="b p" data-modal="team">فريق جديد</button></div></div></td></tr>';
+tb.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:24px"><div class="empty2"><span class="chip"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /></svg></span><b>مفيش فرق مبيعات لسه</b>الفريق بيجمع المناديب، ولكل فريق قائد. ابدأ بفريق واحد وحدّد قائده.<div style="margin-top:14px"><button class="b p" data-modal="team">فريق جديد</button></div></div></td></tr>';
 return;
 }
 tb.innerHTML = rows.map(function(r){
 var name = pick(r, ['name']) || NA;
 var leader = pick(r, ['leader_name']);
 var members = pick(r, ['reps_count']);
+var target = r ? r.target_amount : null;
+var targetTxt = (target == null || target === '' || !isFinite(Number(target))) ? NA : ('<bdi dir="ltr">' + Number(target).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</bdi>');
 return '<tr><td class="k">' + esc(name) + '</td>' +
 '<td' + (leader ? '' : ' class="mut"') + '>' + (leader ? esc(leader) : 'لا يوجد قائد') + '</td>' +
 '<td>' + (members == null ? NA : esc(members)) + '</td>' +
+'<td>' + targetTxt + '</td>' +
 '<td><button class="b " data-modal="team">' + PENCIL + 'تعديل</button></td></tr>';
 }).join('');
 }
@@ -6827,12 +6831,12 @@ var tb = document.querySelector('#screen table tbody');
 if (!tb || tb.getAttribute('data-teams') === '1') return;
 if (typeof SB === 'undefined' || !SB || typeof SB.rpc !== 'function') return;
 tb.setAttribute('data-teams', '1');
-tb.innerHTML = '<tr><td colspan="4" style="text-align:center;padding:18px">جاري التحميل…</td></tr>';
+tb.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:18px">جاري التحميل…</td></tr>';
 SB.rpc('rpc_sales_teams_list', { p_search: null, p_include_inactive: true, p_page: 1, p_size: 50 }).then(function(res){
 var rows = Array.isArray(res) ? res : ((res && (res.rows || res.data)) || []);
 teamsBody(tb, rows);
 }).catch(function(){
-tb.innerHTML = '<tr><td colspan="4" style="text-align:center;padding:18px">تعذّر تحميل فرق المبيعات</td></tr>';
+tb.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:18px">تعذّر تحميل فرق المبيعات</td></tr>';
 });
 }
 var _o = window.openRoute;
@@ -9432,6 +9436,98 @@ modal('حذف قالب طباعة','<p>القالب «'+esc(label)+'» ماحص�
 return}
 },true);
 setInterval(function(){try{markUnsupported()}catch(e){}},500);
+})();
+</script>
+<script>
+/* v227: تصدير CSV من الجدول الظاهر، من غير أى RPC، والزرار بيتقفل لو الجدول فاضى */
+(function(){
+var ROUTES={'customers':1,'quotations':1,'orders':1,'delivery-notes':1,'purchase-orders':1,'receipts':1,'journal-entries':1,'stock-entries':1,'pos-opening':1,'sales-persons':1,'suppliers':1,'report-attendance':1,'report-leave-balance':1,'report-sales':1};
+function route(){try{return (typeof ROUTE!=='undefined'&&ROUTE)?String(ROUTE):''}catch(e){return ''}}
+function say(m){try{if(typeof window.toast==='function'){window.toast(m);return}}catch(e){}}
+function txt(el){return el?(el.textContent||'').replace(/\s+/g,' ').trim():''}
+function dataRows(t){
+return [].slice.call(t.querySelectorAll('tbody tr')).filter(function(tr){
+if(tr.querySelector('td[colspan]'))return false;
+return tr.cells&&tr.cells.length>1;
+});
+}
+function pickTable(){
+var best=null,bn=0;
+[].slice.call(document.querySelectorAll('#screen table')).forEach(function(t){
+var k=dataRows(t).length;
+if(k>bn){bn=k;best=t}
+});
+return best?{t:best,n:bn}:null;
+}
+function q(v){
+v=String(v==null?'':v);
+if(/[",\r\n]/.test(v))return '"'+v.replace(/"/g,'""')+'"';
+return v;
+}
+function stamp(){var d=new Date(),p=function(x){return ('0'+x).slice(-2)};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
+function build(){
+var p=pickTable();if(!p)return null;
+var rows=dataRows(p.t);
+var heads=[].slice.call(p.t.querySelectorAll('thead th')).map(txt);
+var body=rows.map(function(tr){
+return [].slice.call(tr.cells).map(function(td){return {t:txt(td),el:td}});
+});
+if(!body.length)return {csv:'',n:0};
+var width=Math.max(heads.length,body[0].length),drop={};
+for(var i=0;i<width;i++){
+if(heads[i])continue;
+var onlyControls=body.every(function(r){
+var c=r[i];if(!c)return true;
+return !!(c.el.querySelector('button,input,a,svg'));
+});
+if(onlyControls)drop[i]=1;
+}
+var idx=[];for(var j=0;j<width;j++)if(!drop[j])idx.push(j);
+var lines=[idx.map(function(j){return q(heads[j]||'')}).join(',')];
+body.forEach(function(r){lines.push(idx.map(function(j){return q(r[j]?r[j].t:'')}).join(','))});
+return {csv:lines.join('\r\n'),n:body.length};
+}
+function exportNow(){
+var b=build();
+if(!b||!b.n){say('مفيش صفوف فى الجدول للتصدير');sync();return}
+var name=route().replace(/[\/\\]/g,'-')+'-'+stamp()+'.csv';
+var blob=new Blob(['\ufeff'+b.csv],{type:'text/csv;charset=utf-8'});
+var a=document.createElement('a');
+a.href=URL.createObjectURL(blob);a.download=name;a.style.display='none';
+document.body.appendChild(a);
+try{a.click()}catch(e){}
+setTimeout(function(){try{URL.revokeObjectURL(a.href);a.remove()}catch(e){}},2000);
+say('اتصدّر '+b.n+' صف فى '+name);
+}
+function sync(){
+if(!ROUTES[route()])return;
+var p=pickTable(),empty=(!p||!p.n);
+[].slice.call(document.querySelectorAll('#screen [data-act="export"]')).forEach(function(el){
+if(((el.textContent||'').trim()).indexOf('تصدير')<0)return;
+el.disabled=empty;
+if(empty){el.setAttribute('aria-disabled','true');el.setAttribute('title','مفيش صفوف فى الجدول للتصدير')}
+else{el.removeAttribute('aria-disabled');el.removeAttribute('title')}
+});
+}
+document.addEventListener('click',function(e){
+var t=(e.target&&e.target.closest)?e.target.closest('[data-act="export"]'):null;
+if(!t)return;
+if(!ROUTES[route()])return;
+if(((t.textContent||'').trim()).indexOf('تصدير')<0)return;
+e.preventDefault();e.stopPropagation();
+exportNow();
+},true);
+try{
+var mo=new MutationObserver(function(){clearTimeout(window.__csvT);window.__csvT=setTimeout(sync,120)});
+mo.observe(document.getElementById('screen')||document.body,{childList:true,subtree:true});
+}catch(e){}
+setTimeout(sync,300);setTimeout(sync,1200);
+var _o=window.openRoute;
+if(typeof _o==='function'&&!_o.__csv227){
+window.openRoute=function(r){var ret=_o.apply(this,arguments);setTimeout(sync,150);setTimeout(sync,900);return ret};
+window.openRoute.__csv227=1;
+}
+if(ROUTES[route()])setTimeout(sync,500);
 })();
 </script>
 </body></html>
