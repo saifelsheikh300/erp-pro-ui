@@ -13121,7 +13121,7 @@ function bar(){
   host.innerHTML='<div class="card sec" style="padding:10px 12px"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">'+
    '<span style="font-size:12.5px">مختار: <b>'+esc(SEL.name)+'</b> <span class="mut" style="font-size:11px">('+esc(SEL.code)+')</span></span>'+
    (g?'<button class="b p" data-coa-act="child" type="button">إضافة حساب فرعى</button>':'')+
-   '<button class="b" data-coa-act="ledger" type="button" disabled title="شاشة دفتر الأستاذ مش موجودة عندنا">دفتر الأستاذ</button>'+
+   '<button class="b" data-coa-act="ledger" type="button">دفتر الأستاذ</button>'+
    '<button class="b" data-coa-act="rename" type="button">تعديل الاسم</button>'+
    (g?'<button class="b" data-coa-act="togroup" type="button" disabled title="مفيش دالة تحويل عندنا">تحويل لمجموعة</button>'
      :'<button class="b" data-coa-act="toungroup" type="button" disabled title="مفيش دالة تحويل عندنا">تحويل لحساب ورقة</button>')+
@@ -13178,7 +13178,8 @@ document.addEventListener('click',function(e){
       },true);
       return;
     }
-    if(k==='ledger'||k==='togroup'||k==='toungroup')return;
+    if(k==='ledger'){window.__ledgerTarget={id:SEL.id,code:SEL.code,name:SEL.name,group:SEL.group};try{window.openRoute('account-ledger')}catch(e){};return}
+    if(k==='togroup'||k==='toungroup')return;
     return;
   }
   if(!e.target.closest||!e.target.closest('#coaSel'))clearSel();
@@ -13196,4 +13197,105 @@ document.addEventListener('click',function(e){
 #screen table.coa .coa-bal{white-space:nowrap;text-align:start}
 #screen table.coa .coa-amt{display:inline-block;min-width:92px;text-align:start}
 #screen table.coa .coa-dr{font-size:10.5px;opacity:.65;margin-inline-start:6px;white-space:nowrap}
-</style></body></html>
+</style>
+<script>
+/* v294: شاشة دفتر الأستاذ — من rpc_account_ledger */
+(function(){
+function route(){try{return (typeof ROUTE!=='undefined'&&ROUTE)?String(ROUTE):''}catch(e){return ''}}
+function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function n2(v){var n=Number(v);if(v==null||v===''||!isFinite(n))n=0;return '<bdi dir="ltr">'+n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+'</bdi>'}
+function iso(v){return String(v||'').slice(0,10)}
+function today(){var d=new Date();var p=function(x){return (x<10?'0':'')+x};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
+function yearStart(){var d=new Date();return d.getFullYear()+'-01-01'}
+
+PAGES['account-ledger']={t:'دفتر الأستاذ',sec:'المحاسبة',up:'chart-of-accounts',html:function(){
+var t=window.__ledgerTarget||{};
+return '<div class="phead"><div class="ptitle"><h2>دفتر الأستاذ</h2><small id="alHead">'+esc(t.name||'')+(t.code?(' · <bdi dir="ltr">'+esc(t.code)+'</bdi>'):'')+'</small></div>'+
+'<div class="acts"><button class="b g" data-go="chart-of-accounts">رجوع للشجرة</button></div></div>'+
+'<div class="card sec" style="margin-bottom:12px"><div class="cols" style="--n:3">'+
+'<div class="field2"><label>من تاريخ</label><input class="ctl" type="date" lang="en-GB" id="alFrom" value="'+yearStart()+'"></div>'+
+'<div class="field2"><label>إلى تاريخ</label><input class="ctl" type="date" lang="en-GB" id="alTo" value="'+today()+'"></div>'+
+'<div class="field2" style="display:flex;align-items:flex-end"><button class="b p" id="alRun" type="button">عرض الحركة</button></div>'+
+'</div><div id="alErr" style="color:var(--red);min-height:16px;margin-top:6px;font-size:12.5px"></div></div>'+
+'<div id="alOpen" style="margin-bottom:10px"></div>'+
+'<div class="tw"><table style="width:100%;min-width:820px"><thead><tr><th style="width:110px">التاريخ</th><th style="width:130px">رقم القيد</th><th id="alAccTh" style="display:none">الحساب</th><th>البيان</th><th style="width:120px">مدين</th><th style="width:120px">دائن</th><th style="width:130px">الرصيد</th></tr></thead><tbody id="alRows"><tr><td colspan="7" class="mut" style="text-align:center;padding:20px">اضغط «عرض الحركة».</td></tr></tbody></table></div>'+
+'<div id="alFoot" style="margin-top:10px"></div>';
+}};
+
+var LAST=null;
+function load(){
+  var t=window.__ledgerTarget||{};
+  if(!t.id){var e=document.getElementById('alErr');if(e)e.textContent='مفيش حساب محدد. افتح الشاشة من شجرة الحسابات.';return}
+  var fromEl=document.getElementById('alFrom'),toEl=document.getElementById('alTo');
+  var from=window.__DT?window.__DT.iso(fromEl):(fromEl&&fromEl.value)||'';
+  var to=window.__DT?window.__DT.iso(toEl):(toEl&&toEl.value)||'';
+  var err=document.getElementById('alErr');if(err)err.textContent='';
+  var tb=document.getElementById('alRows');
+  if(tb)tb.innerHTML='<tr><td colspan="7" class="mut" style="text-align:center;padding:18px">بيتم التحميل…</td></tr>';
+  SB.rpc('rpc_account_ledger',{p_account_id:t.id,p_from:from||null,p_to:to||null}).then(function(res){
+    LAST=res||{};
+    var acc=LAST.account||{},rows=LAST.rows||[],tot=LAST.totals||{};
+    var head=document.getElementById('alHead');
+    if(head)head.innerHTML=esc(acc.name||t.name||'')+(acc.code?(' · <bdi dir="ltr">'+esc(acc.code)+'</bdi>'):'')+' · '+esc(iso(LAST.from||from))+' — '+esc(iso(LAST.to||to));
+    var grp=!!(acc.isGroup||t.group==='1');
+    var th=document.getElementById('alAccTh');if(th)th.style.display=grp?'':'none';
+    var op=document.getElementById('alOpen');
+    if(op)op.innerHTML='<div class="card sec" style="padding:10px 12px"><span style="font-size:12.5px">الرصيد الافتتاحى: <b>'+n2(LAST.openingBalance)+'</b></span></div>';
+    if(!tb)return;
+    if(!rows.length){tb.innerHTML='<tr><td colspan="7" class="mut" style="text-align:center;padding:18px">مفيش حركة فى الفترة دى.</td></tr>'}
+    else{
+      tb.innerHTML=rows.map(function(r,i){
+        return '<tr data-al-row="'+i+'" style="cursor:pointer">'+
+        '<td><bdi dir="ltr">'+esc(iso(r.entryDate))+'</bdi></td>'+
+        '<td><bdi dir="ltr">'+esc(r.entryNumber||'')+'</bdi></td>'+
+        (grp?'<td><bdi dir="ltr">'+esc(r.accountCode||'')+'</bdi> '+esc(r.accountName||'')+'</td>':'')+
+        '<td>'+esc(r.description||'')+'</td>'+
+        '<td>'+n2(r.debit)+'</td><td>'+n2(r.credit)+'</td><td>'+n2(r.balance)+'</td></tr>';
+      }).join('');
+    }
+    var f=document.getElementById('alFoot');
+    if(f)f.innerHTML='<div class="card sec" style="padding:10px 12px;display:flex;gap:20px;flex-wrap:wrap;font-size:12.5px">'+
+      '<span>عدد الحركات: <b>'+esc(tot.rowCount==null?rows.length:tot.rowCount)+'</b></span>'+
+      '<span>إجمالى مدين: <b>'+n2(tot.periodDebit)+'</b></span>'+
+      '<span>إجمالى دائن: <b>'+n2(tot.periodCredit)+'</b></span>'+
+      '<span>الرصيد الختامى: <b>'+n2(LAST.closingBalance)+'</b></span></div>';
+  }).catch(function(e){
+    var raw=(e&&(e.message||e.details||e.hint))||String(e||'');
+    if(tb)tb.innerHTML='<tr><td colspan="7" style="text-align:center;padding:18px;color:#b91c1c">تعذّر تحميل الحركة: '+esc(raw)+'</td></tr>';
+  });
+}
+function wire(){
+  var b=document.getElementById('alRun');
+  if(b&&b.getAttribute('data-al')!=='1'){b.setAttribute('data-al','1');b.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();load()})}
+}
+var _o=window.openRoute;
+if(typeof _o==='function'&&!_o.__al294){
+  window.openRoute=function(r){var ret=_o.apply(this,arguments);if(r==='account-ledger'){setTimeout(function(){try{wire();load()}catch(e){}},80)}return ret};
+  window.openRoute.__al294=1;
+}
+document.addEventListener('click',function(e){
+  var tr=e.target&&e.target.closest?e.target.closest('#screen tr[data-al-row]'):null;
+  if(!tr||route()!=='account-ledger')return;
+  var i=Number(tr.getAttribute('data-al-row'));
+  var row=LAST&&LAST.rows&&LAST.rows[i];
+  if(!row)return;
+  if(!row.journalEntryId){try{toast('الصف ده مش مربوط بقيد')}catch(_){};return}
+  e.preventDefault();e.stopPropagation();
+  SB.rpc('rpc_journal_get',{p_id:row.journalEntryId}).then(function(res){
+    var d=(res&&typeof res==='object')?res:{};
+    var lines=(d.lines||[]);
+    var body='<div class="mut" style="font-size:12px;margin-bottom:8px">قيد '+esc(d.number||row.entryNumber||'')+' · '+esc(iso(d.date||row.entryDate))+(d.status?(' · '+esc(d.status)):'')+'</div>'+
+      (d.description?('<div style="font-size:12.5px;margin-bottom:8px">'+esc(d.description)+'</div>'):'')+
+      '<div class="tw"><table style="width:100%"><thead><tr><th>الحساب</th><th>مدين</th><th>دائن</th><th>البيان</th></tr></thead><tbody>'+
+      (lines.length?lines.map(function(l){return '<tr><td>'+esc(l.accountCode||'')+' '+esc(l.accountName||'')+'</td><td>'+n2(l.debit)+'</td><td>'+n2(l.credit)+'</td><td>'+esc(l.description||'')+'</td></tr>'}).join(''):'<tr><td colspan="4" class="mut" style="text-align:center;padding:14px">مفيش بنود فى الرد.</td></tr>')+
+      '</tbody></table></div>'+
+      '<div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:10px;font-size:12.5px"><span>إجمالى مدين: <b>'+n2(d.totalDebit)+'</b></span><span>إجمالى دائن: <b>'+n2(d.totalCredit)+'</b></span></div>';
+    try{modal('تفاصيل القيد',body)}catch(e){}
+  }).catch(function(er){
+    var raw=(er&&(er.message||er.details))||String(er||'');
+    try{toast('مش قادر أجيب القيد: '+raw)}catch(_){}
+  });
+},false);
+})();
+</script>
+</body></html>
