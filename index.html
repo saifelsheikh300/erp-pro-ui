@@ -254,7 +254,7 @@ if(b.hasAttribute('data-home')){select(b);return show('overview')}
 if(b.closest('#nav'))return select(b);
 if(b.parentElement&&b.parentElement.id==='seg'){$$('#seg button').forEach(x=>x.classList.toggle('on',x===b));return}
 if(b.closest('#lgw'))return;
-toast('هذه الشاشة لم تُبنَ بعد');
+if(document.querySelector('#screen .card.blank')) toast('هذه الشاشة لم تُبنَ بعد');
 });
 function showTip(e){
 const t=e.target.closest?.('[data-tip]'),tip=$('#tip'); if(!t){tip.hidden=true;return}
@@ -962,7 +962,8 @@ const sel = document.getElementById('prOrder');
 const poId = sel ? sel.value : '';
 if (!poId) { fail('اختار أمر الشراء الأول'); return; }
 const dateEl = document.getElementById('prDate');
-const date = dateEl ? String(dateEl.value || '').trim() : '';
+const date = window.__DT ? window.__DT.iso(dateEl) : String(dateEl ? dateEl.value : '').trim();
+if (window.__DT && window.__DT.bad(dateEl)) { fail('التاريخ غير صالح. اكتبه يوم/شهر/سنة (مثال 01/12/2026).'); return; }
 if (!date) { fail('تاريخ الاستلام مطلوب'); return; }
 const whSel = document.getElementById('prWh');
 const wh = whSel && whSel.value !== '' ? WH[Number(whSel.value)] : null;
@@ -1095,6 +1096,7 @@ const isNum = v => v != null && String(v).trim() !== '' && isFinite(Number(v));
 const money = v => isNum(v) ? '<bdi dir="ltr">' + Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</bdi>' : 'لم يُسجَّل'; const fmt = v => isNum(v) ? Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : 'لم يُسجَّل'; const fmtQty = v => isNum(v) ? Number(v).toLocaleString('en-US', { maximumFractionDigits: 3 }) : 'لم يُسجَّل'; const cnt = v => isNum(v) ? Number(v).toLocaleString('en-US') : 'لم يُسجَّل'; 
 const qty = v => isNum(v) ? '<bdi dir="ltr">' + Number(v).toLocaleString('en-US', { maximumFractionDigits: 3 }) + '</bdi>' : 'لم يُسجَّل';
 const txt = v => (v == null || String(v).trim() === '') ? 'لم يُسجَّل' : esc(v);
+const unknownTxt = v => (v == null || String(v).trim() === '') ? 'غير معروف' : esc(v);
 const say = t => { try { toast(t); } catch (e) {} };
 function rawErr(e) { return (e && e.message) ? String(e.message) : String(e || ''); }
 function errText(e) {
@@ -1123,9 +1125,9 @@ if (!r) { host.innerHTML = '<div class="card sec">تعذّر تحميل إذن �
 host.innerHTML = '<div class="card sec" style="margin-bottom:14px"><div class="cols" style="--n:4">' +
 '<div class="field2"><label>رقم الإذن</label><input class="ctl" readonly value="' + txt(r.receipt_number) + '"></div>' +
 '<div class="field2"><label>التاريخ</label><input class="ctl" type="date" lang="en-GB" readonly value="' + (r.receipt_date ? String(r.receipt_date).slice(0, 10) : '') + '"></div>' +
-'<div class="field2"><label>المورد</label><input class="ctl" readonly value="' + txt(r.supplier_name) + '"></div>' +
+'<div class="field2"><label>المورد</label><input class="ctl" readonly value="' + unknownTxt(r.supplier_name) + '"></div>' +
 '<div class="field2"><label>أمر الشراء</label><input class="ctl" readonly value="' + txt(r.order_number) + '"></div>' +
-'<div class="field2"><label>المخزن</label><input class="ctl" readonly value="' + txt(r.warehouse_name) + '"></div>' +
+'<div class="field2"><label>المخزن</label><input class="ctl" readonly value="' + unknownTxt(r.warehouse_name) + '"></div>' +
 '<div class="field2"><label>الحالة</label><input class="ctl" readonly value="' + txt(statusLbl(r)) + '"></div>' +
 '<div class="field2"><label>إجمالى الكمية</label><input class="ctl" readonly value="' + fmtQty(r.total_qty) + '"></div>' +
 '<div class="field2"><label>إجمالى القيمة</label><input class="ctl" readonly value="' + fmt(r.total_base) + '"></div>' +
@@ -1162,7 +1164,7 @@ w.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.45);display:
 w.innerHTML = '<div class="card sec" style="background:var(--card,#fff);border-radius:14px;padding:18px 20px;width:min(560px,96vw)">' +
 '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px"><b style="font-size:15px">إلغاء إذن الاستلام</b>' +
 '<button class="b" data-rv-close="1" type="button">إغلاق</button></div>' +
-'<div class="note" style="margin-bottom:12px;border-inline-start:4px solid #b45309;line-height:1.9">إلغاء إذن الاستلام ' + txt(r.receipt_number) + ' — هيتعمل قيد عكس كامل، والمخزون هيرجع للمخزن، والمستلم فى أمر الشراء هينقص. مش هينفع لو فيه فاتورة مورد مربوطة بالإذن، أو لو الكمية استُهلكت أو اتباعت.</div>' +
+'<div class="note" style="margin-bottom:12px;border-inline-start:4px solid #b45309;line-height:1.9">إلغاء إذن الاستلام ' + txt(r.receipt_number) + ': هيتعمل قيد عكس كامل، والمخزون هيرجع للمخزن، والمستلم فى أمر الشراء هينقص. مش هينفع لو فيه فاتورة مورد مربوطة بالإذن، أو لو الكمية استُهلكت أو اتباعت.</div>' +
 '<div class="field2" style="margin-bottom:10px"><label>سبب الإلغاء *</label><textarea class="ctl" id="rvReason" rows="3" placeholder="اكتب سبب الإلغاء (إجبارى)"></textarea></div>' +
 '<div class="mut" id="rvVoidErr" style="color:var(--red);min-height:18px"></div>' +
 '<div><button class="b p" id="rvVoidGo" type="button" disabled>تأكيد الإلغاء</button></div></div>';
@@ -1222,6 +1224,23 @@ if (!r && rows.length) r = rows[0];
 DOC.row = r;
 renderHeader(r);
 if (!r) return;
+if (!r.supplier_name || !r.warehouse_name) {
+try {
+const need = [];
+if (!r.supplier_name) need.push(SB.rpc('rpc_suppliers_list', { p_search: null, p_page: 1, p_size: 500 }).then(function (x) { return { k: 'sup', rows: rowsOf(x) }; }).catch(function () { return null; }));
+if (!r.warehouse_name) need.push(SB.rpc('rpc_warehouses_list', {}).then(function (x) { return { k: 'wh', rows: rowsOf(x) }; }).catch(function () { return null; }));
+const got = await Promise.all(need);
+if (tok !== TOK) return;
+got.forEach(function (g) {
+if (!g) return;
+const hit = g.rows.filter(function (y) { return String(y.id) === String(g.k === 'sup' ? r.supplier_id : r.warehouse_id); })[0];
+if (!hit) return;
+if (g.k === 'sup' && !r.supplier_name) r.supplier_name = hit.name || '';
+if (g.k === 'wh' && !r.warehouse_name) r.warehouse_name = hit.name || hit.warehouse_name || '';
+});
+renderHeader(r);
+} catch (e6) { console.warn('[rv] names', e6); }
+}
 try {
 const doc = await SB.rpc('rpc_purchase_receipt_get', { p_receipt_id: r.id });
 if (tok !== TOK) return;
@@ -1229,6 +1248,12 @@ if (!doc) {
 const tb0 = document.getElementById('rvLines');
 if (tb0) tb0.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:16px">الإذن مش موجود على قاعدة البيانات</td></tr>';
 return;
+}
+const rc = doc.receipt || {};
+if (rc && (rc.total_qty != null || rc.total_base != null)) {
+DOC.row = Object.assign({}, r, { total_qty: rc.total_qty != null ? rc.total_qty : r.total_qty, total_base: rc.total_base != null ? rc.total_base : r.total_base, doc_status: rc.doc_status || r.doc_status, receipt_number: rc.receipt_number || r.receipt_number, notes: rc.notes != null ? rc.notes : r.notes });
+r = DOC.row;
+renderHeader(r);
 }
 const poId = (doc.receipt && doc.receipt.purchase_order_id) || r.purchase_order_id || '';
 if (poId && doc.items && doc.items.length) {
@@ -1393,7 +1418,8 @@ const sel = document.getElementById('piOrder');
 const poId = sel ? sel.value : '';
 if (!poId) { fail('اختار أمر الشراء الأول'); return; }
 const dateEl = document.getElementById('piDate');
-const date = dateEl ? String(dateEl.value || '').trim() : '';
+const date = window.__DT ? window.__DT.iso(dateEl) : String(dateEl ? dateEl.value : '').trim();
+if (window.__DT && window.__DT.bad(dateEl)) { fail('التاريخ غير صالح. اكتبه يوم/شهر/سنة (مثال 01/12/2026).'); return; }
 if (!date) { fail('تاريخ الفاتورة مطلوب'); return; }
 const supInvEl = document.getElementById('piSupInv');
 const supInv = supInvEl ? String(supInvEl.value || '').trim() : '';
@@ -2604,7 +2630,8 @@ const supSel = document.getElementById('oiSup');
 const sup = supSel && supSel.value !== '' ? SUP[Number(supSel.value)] : null;
 if (!sup) { fail('اختار المورد'); return; }
 const dateEl = document.getElementById('oiDate');
-const date = dateEl ? String(dateEl.value || '').trim() : '';
+const date = window.__DT ? window.__DT.iso(dateEl) : String(dateEl ? dateEl.value : '').trim();
+if (window.__DT && window.__DT.bad(dateEl)) { fail('التاريخ غير صالح. اكتبه يوم/شهر/سنة (مثال 01/12/2026).'); return; }
 if (!date) { fail('تاريخ الرصيد مطلوب'); return; }
 const owedEl = document.getElementById('oiOwed');
 const owedRaw = owedEl ? String(owedEl.value == null ? '' : owedEl.value).trim() : '';
@@ -8039,8 +8066,8 @@ function panel(){
   else c2+=btn('استرجاع من ملف','upload','g','data-bk="pick"');
   c2+='<input type="file" accept=".json,application/json" data-bk-file hidden></div>';
   var c3='<div class="card sec" style="border-color:var(--red)"><h4 style="color:var(--red)">تصفير البيانات</h4><p class="mut" style="margin-bottom:12px">يمسح كل بيانات الشركة. اكتب FORMAT في الخانة لتفعيل الزر.</p>';
-  if(ST.fconf){c3+='<div style="border:1px solid var(--red);border-radius:10px;padding:14px;margin-bottom:12px"><p style="margin-bottom:12px">كل البيانات هتتمسح ومفيش رجوع. متأكد؟</p><div class="acts">'+btn('إلغاء','','g','data-bk="fcancel"')+btn('تأكيد التصفير','trash-2','','data-bk="fconfirm" style="color:var(--red);border-color:var(--red)"'+(ST.busy?' disabled':''))+'</div></div>'}
-  else c3+='<div class="acts"><input class="ctl" data-bk-fin placeholder="FORMAT-ERP-PRO" autocomplete="off" style="max-width:220px"> '+btn('تصفير البيانات','trash-2','','data-bk="fstart" disabled style="color:var(--red);border-color:var(--red)"')+'</div>';
+  if(ST.fconf){c3+='<div style="border:1px solid var(--red);border-radius:10px;padding:14px;margin-bottom:12px"><p style="margin-bottom:10px">النسخة الاحتياطية بتتنزّل على جهازك الأول، وبعد كده البيانات بتتمسح. متأكد؟</p><div class="mut" style="font-size:12.5px;line-height:1.9;margin-bottom:12px"><div><b>هيتشال:</b> العملاء · الموردين · الأصناف · الفواتير · المبيعات · القيود · المخازن · الخزائن · نقط البيع</div><div><b>هيفضل:</b> المستخدمين · الصلاحيات · شجرة الحسابات · العملات · الوحدات · الضريبة · إعدادات الشركة</div><div style="margin-top:6px">بعد التصفير لازم تختار المخزن والخزنة تانى من الإعدادات.</div></div><div class="acts">'+btn('إلغاء','','g','data-bk="fcancel"')+btn('تأكيد التصفير','trash-2','','data-bk="fconfirm" style="color:var(--red);border-color:var(--red)"'+(ST.busy?' disabled':''))+'</div></div>'}
+  else c3+='<div class="acts"><input class="ctl" data-bk-fin placeholder="FORMAT-ERP-PRO" autocomplete="off" style="max-width:220px"> '+btn('تصفير البيانات','trash-2','','data-bk="fstart" style="color:var(--red);border-color:var(--red)"')+'</div>';
   c3+='</div>';
   var res=ST.res?'<div class="card sec" data-bk-res><p>'+ST.res+'</p></div>':'';
   return '<div class="card sec"><h4>النسخ الاحتياطي</h4><p class="mut">نزّل نسخة من البيانات أو استرجعها من ملف.</p></div>'+res+c1+c2+c3;
@@ -8077,23 +8104,47 @@ async function doRestore(){
   ST.busy=false;render();
 }
 async function doFormat(){
-  ST.busy=true;render();
-  var ok=false,e0=null;
-  try{await SB.rpc('rpc_company_format',{p_confirm:true,p_backup:true});ok=true}catch(e){e0=e}
-  if(!ok){try{await SB.rpc('rpc_backup_format',{p_confirm:'FORMAT-ERP-PRO'});ok=true}catch(e2){e0=e2}}
-  ST.res=ok?'تم تصفير البيانات.':'غير متاح دلوقتي — دالة الفورمات لسه مش جاهزة.';
+  ST.busy=true;ST.res='';render();
+  var finEl=document.querySelector('[data-bk-fin]');var word=String((ST.word||'')||(finEl?finEl.value:'')||'').trim();
+  if(word!=='FORMAT-ERP-PRO'){ST.res='<b>نص التأكيد غلط.</b> لازم تكتب <bdi dir="ltr">FORMAT-ERP-PRO</bdi> بالحرف.';ST.fconf=false;ST.busy=false;render();return}
+  try{
+    var r=await SB.rpc('rpc_company_format',{p_confirm:'FORMAT-ERP-PRO',p_backup:true});
+    var bk=(r&&r.backup)?r.backup:null;
+    if(!bk||bk.payload==null){ST.res='<b style="color:#b91c1c">مش هينفع أصفّر</b>: الرد مافيهوش نسخة احتياطية، ومفيش حاجة اتمسحت.';ST.fconf=false;ST.busy=false;render();return}
+    var name=bk.name||('erp-backup-'+stamp()+'.json');
+    var payload=(typeof bk.payload==='string')?bk.payload:JSON.stringify(bk.payload);
+    var dlErr='';
+    try{
+      var blob=new Blob([payload],{type:'application/json'});
+      var url=URL.createObjectURL(blob);
+      var a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();
+      window.__bkLast={name:name,bytes:blob.size,sha256:bk.sha256||'',at:Date.now()};
+      setTimeout(function(){try{URL.revokeObjectURL(url);a.remove()}catch(e){}},2500);
+    }catch(e){dlErr=String((e&&e.message)||e)}
+    var info='<div style="margin-top:10px;font-size:13px;line-height:2">'+
+      '<div><b>اسم الملف:</b> <bdi dir="ltr">'+E(name)+'</bdi></div>'+
+      '<div><b>sha256:</b> <bdi dir="ltr" style="font-size:11.5px;word-break:break-all">'+E(bk.sha256||'لم يُسجَّل')+'</bdi></div>'+
+      '<div><b>الحجم:</b> '+(bk.bytes!=null?N(bk.bytes)+' بايت':'لم يُسجَّل')+' · <b>الجداول:</b> '+(bk.tables_count!=null?N(bk.tables_count):'لم يُسجَّل')+' · <b>الصفوف:</b> '+(bk.rows!=null?N(bk.rows):'لم يُسجَّل')+'</div></div>';
+    if(dlErr){ST.res='<b style="color:#b91c1c">النسخة اتعملت بس التنزيل فشل</b> ('+E(dlErr)+'). محتاج تنزّلها تانى قبل أى حاجة.'+info}
+    else{ST.res='<b>تم تصفير البيانات.</b> النسخة الاحتياطية نزلت على جهازك.'+info+'<div class="mut" style="margin-top:8px">لازم تختار المخزن والخزنة تانى من الإعدادات.</div>'}
+  }catch(e){
+    var raw=(e&&e.message)?String(e.message):String(e||'');
+    if(/permission denied|42501|صلاحية/i.test(raw))ST.res='<b style="color:#b91c1c">مش عندك صلاحية التصفير.</b> العملية محتاجة صلاحية «الإعدادات: تعديل».';
+    else if(/does not exist|PGRST202|42883/i.test(raw))ST.res='<b style="color:#b91c1c">دالة التصفير مش موجودة على قاعدة البيانات.</b> '+E(raw);
+    else ST.res='<b style="color:#b91c1c">الفورمات مااتنفذش.</b> '+E(raw);
+  }
   ST.fconf=false;ST.busy=false;render();
 }
 document.addEventListener('click',function(e){
   var s=document.getElementById('screen');if(!s||!e.target.closest)return;var t=e.target.closest('[data-bk-tab]');
   if(t&&s.contains(t)){e.stopPropagation();e.preventDefault();var b=body();if(!b)return;s.querySelectorAll('.side2 button').forEach(function(x){x.classList.toggle('on',x===t)});b.setAttribute('data-bk-on','1');ST={sum:'',res:'',pend:null,busy:false};render();return}
-  var a=e.target.closest('[data-bk]');if(!a||!s.contains(a)||a.disabled)return;var k=a.getAttribute('data-bk');
+  var a=e.target.closest('[data-bk]');if(!a||!s.contains(a))return;e.stopPropagation();if(a.disabled)return;var k=a.getAttribute('data-bk');
   if(k==='export')doExport();else if(k==='pick'){var f=s.querySelector('[data-bk-file]');if(f)f.click()}
   else if(k==='rcancel'){ST.pend=null;render()}else if(k==='rconfirm')doRestore();
-  else if(k==='fstart'){ST.fconf=true;render()}else if(k==='fcancel'){ST.fconf=false;render()}else if(k==='fconfirm')doFormat();
+  else if(k==='fstart'){var fin=s.querySelector('[data-bk-fin]');var wv=fin?String(fin.value||'').trim():'';if(wv!=='FORMAT-ERP-PRO'){ST.fconf=false;ST.res=(wv===''?'<b>اكتب <bdi dir="ltr">FORMAT-ERP-PRO</bdi> بالحرف عشان التصفير يتم.</b>':'<b>نص التأكيد غلط.</b> لازم تكتب <bdi dir="ltr">FORMAT-ERP-PRO</bdi> بالحرف.');render();return}ST.word=wv;ST.res='';ST.fconf=true;render()}else if(k==='fcancel'){ST.fconf=false;render()}else if(k==='fconfirm')doFormat();
 },true);
 document.addEventListener('change',function(e){var f=e.target;if(f&&f.hasAttribute&&f.hasAttribute('data-bk-file')){onFile(f.files&&f.files[0]);f.value=''}});
-document.addEventListener('input',function(e){var i=e.target;if(i&&i.hasAttribute&&i.hasAttribute('data-bk-fin')){var b=i.parentNode.querySelector('[data-bk="fstart"]');if(b)b.disabled=(i.value!=='FORMAT-ERP-PRO')}});
+document.addEventListener('input',function(e){var i=e.target;if(i&&i.hasAttribute&&i.hasAttribute('data-bk-fin')){var b=i.parentNode.querySelector('[data-bk="fstart"]');if(b)b.disabled=false}});
 var _o=window.openRoute;
 if(typeof _o==='function'&&!_o.__bkwired){window.openRoute=function(r){var ret=_o.apply(this,arguments);if(r==='settings'){[200,900,2000].forEach(function(d){setTimeout(inject,d)})}return ret};try{window.openRoute.__bkwired=1}catch(e){}}
 })();</script>
@@ -9725,4 +9776,374 @@ if(b){ev.preventDefault();ev.stopPropagation();openForm();}
 window.__openInvoiceForm=openForm;
 })();
 </script>
+<script>
+/* ---- تواريخ نصية واضحة (يوم/شهر/سنة) بدل type=date ---- */
+(() => {
+const MON = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+const AR = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+const ar = s => String(s == null ? '' : s).replace(/[0-9]/g, d => AR[Number(d)]);
+const dim = (y, m) => new Date(y, m, 0).getDate();
+function isoFromText(t) {
+const m = /^\s*(\d{1,2})\s*[\/\-.]\s*(\d{1,2})\s*[\/\-.]\s*(\d{4})\s*$/.exec(String(t == null ? '' : t));
+if (!m) return '';
+const d = +m[1], mo = +m[2], y = +m[3];
+if (mo < 1 || mo > 12) return '';
+if (d < 1 || d > dim(y, mo)) return '';
+return y + '-' + String(mo).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+}
+function textFromISO(v) {
+const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v == null ? '' : v));
+return m ? m[3] + '/' + m[2] + '/' + m[1] : '';
+}
+function words(v) {
+const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v == null ? '' : v));
+if (!m) return '';
+return ar(String(+m[3])) + ' ' + MON[+m[2] - 1] + ' ' + ar(m[1]);
+}
+function iso(el) {
+if (!el) return '';
+const raw = String(el.value == null ? '' : el.value).trim();
+if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
+return isoFromText(raw);
+}
+function bad(el) { const raw = String(el && el.value != null ? el.value : '').trim(); return raw !== '' && !iso(el); }
+function upgrade(el) {
+if (!el || el.__dtUp || el.type !== 'date' || el.getAttribute('data-dt-native') === '1') return;
+el.__dtUp = 1;
+const wrap = document.createElement('span');
+wrap.style.cssText = 'display:flex;flex-direction:column;gap:3px;width:100%';
+const row = document.createElement('span');
+row.style.cssText = 'display:flex;gap:6px;align-items:center;width:100%';
+const t = document.createElement('input');
+t.type = 'text';
+t.className = el.className || 'ctl';
+t.placeholder = 'يوم/شهر/سنة';
+t.style.flex = '1';
+t.setAttribute('data-dt', '1');
+t.readOnly = !!el.readOnly;
+if (el.disabled) t.disabled = true;
+if (el.id) t.id = el.id;
+if (el.getAttribute('lang')) t.setAttribute('lang', el.getAttribute('lang'));
+const cur = el.getAttribute('value') || el.value || '';
+t.value = textFromISO(cur) || cur;
+const btn = document.createElement('button');
+btn.type = 'button';
+btn.className = 'b sq g';
+btn.setAttribute('aria-label', 'تقويم');
+btn.style.cssText = 'flex:0 0 32px;height:32px;padding:0';
+btn.textContent = '📅';
+const nat = document.createElement('input');
+nat.type = 'date';
+nat.setAttribute('data-dt-native', '1');
+nat.style.cssText = 'position:absolute;opacity:0;width:1px;height:1px;pointer-events:none';
+const w = document.createElement('small');
+w.className = 'mut';
+w.style.cssText = 'font-size:11px;min-height:14px';
+const paint = function () {
+const v = /^\d{4}-\d{2}-\d{2}$/.test(String(t.value||'').trim()) ? String(t.value).trim() : iso(t);
+if (/^\d{4}-\d{2}-\d{2}$/.test(String(t.value||'').trim())) t.value = textFromISO(v);
+w.textContent = v ? words(v) : (String(t.value || '').trim() === '' ? '' : 'تاريخ غير صالح، اكتبه يوم/شهر/سنة');
+w.style.color = v || String(t.value || '').trim() === '' ? '' : '#b91c1c';
+t.setAttribute('data-iso', v);
+if (v) nat.value = v;
+};
+t.addEventListener('input', paint);
+t.addEventListener('blur', function () { const v = /^\d{4}-\d{2}-\d{2}$/.test(String(t.value||'').trim()) ? String(t.value).trim() : iso(t);
+if (/^\d{4}-\d{2}-\d{2}$/.test(String(t.value||'').trim())) t.value = textFromISO(v); if (v) t.value = textFromISO(v); paint(); });
+btn.addEventListener('click', function () { try { nat.showPicker ? nat.showPicker() : nat.click(); } catch (e) { nat.click(); } });
+nat.addEventListener('change', function () { if (nat.value) { t.value = textFromISO(nat.value); paint(); } });
+row.appendChild(t); row.appendChild(btn);
+wrap.appendChild(row); wrap.appendChild(w); wrap.appendChild(nat);
+if (el.parentNode) el.parentNode.replaceChild(wrap, el);
+paint();
+}
+function sweep() {
+try { [].slice.call(document.querySelectorAll('#screen input[type="date"]')).forEach(upgrade); } catch (e) {}
+}
+try {
+const mo = new MutationObserver(function () { sweep(); });
+const start = function () { const sc = document.getElementById('screen'); if (sc) { mo.observe(sc, { childList: true, subtree: true }); sweep(); } else setTimeout(start, 200); };
+start();
+} catch (e) {}
+setInterval(function () {
+try {
+[].slice.call(document.querySelectorAll('#screen input[data-dt="1"]')).forEach(function (t) {
+
+const raw = String(t.value == null ? '' : t.value).trim();
+if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) { t.value = textFromISO(raw); t.dispatchEvent(new Event('input', { bubbles: true })); }
+});
+} catch (e) {}
+}, 250);
+window.__DT = { iso: iso, isoFromText: isoFromText, toText: textFromISO, words: words, bad: bad, sweep: sweep };
+})();
+</script>
+<script>
+/* ---- أرصدة أول المدة (المسار المجمّع) ---- */
+(() => {
+let TOK = 0, REP = null, EQ_UNFILTERED = false, SRC = { cust: [], sup: [], tre: [], stk: [], eq: [] }, ROWS = { cust: [], sup: [], tre: [], stk: [], eq: [] }, busy = false;
+const esc = v => v == null ? '' : String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const rowsOf = r => Array.isArray(r) ? r : ((r && (r.rows || r.data || r.items)) || []);
+const isNum = v => v != null && String(v).trim() !== '' && isFinite(Number(v));
+const n0 = v => isNum(v) ? Number(v) : 0;
+const fmt = v => Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmtQty = v => Number(v).toLocaleString('en-US', { maximumFractionDigits: 3 });
+const money = v => '<bdi dir="ltr">' + fmt(n0(v)) + '</bdi>';
+const txt = v => (v == null || String(v).trim() === '') ? 'لم يُسجَّل' : esc(v);
+const say = t => { try { toast(t); } catch (e) {} };
+function rawErr(e) { return (e && e.message) ? String(e.message) : String(e || ''); }
+function errText(e) {
+const raw = rawErr(e);
+if (/does not exist|PGRST202|schema cache|42883/i.test(raw)) return 'دالة الأرصدة الافتتاحية مش موجودة على قاعدة البيانات';
+if (/permission denied|42501/i.test(raw)) return 'مش عندك صلاحية العملية دى';
+if (/Failed to fetch|network|timeout/i.test(raw)) return 'الاتصال بقاعدة البيانات اتقطع، جرّب تاني';
+return raw || 'خطأ غير متوقع';
+}
+const SECS = [
+{ k: 'cust', t: 'العملاء (مدينون)', cols: ['العميل', 'الموبايل'] },
+{ k: 'sup', t: 'الموردون (دائنون)', cols: ['المورد', 'الاتصال'] },
+{ k: 'tre', t: 'الخزائن والبنوك', cols: ['الخزنة', 'الرصيد الحالى'] },
+{ k: 'stk', t: 'المخزون', cols: ['الصنف', 'الكود'] },
+{ k: 'eq', t: 'حقوق الملكية', cols: ['الحساب', 'الكود'] }
+];
+function sums() {
+const assets = ROWS.cust.reduce((a, r) => a + n0(r.amount), 0) + ROWS.tre.reduce((a, r) => a + n0(r.amount), 0) + ROWS.stk.reduce((a, r) => a + n0(r.qty) * n0(r.cost), 0);
+const sup = ROWS.sup.reduce((a, r) => a + n0(r.amount), 0);
+const eq = ROWS.eq.reduce((a, r) => a + n0(r.amount), 0);
+return { assets, sup, eq, liab: sup + eq, diff: assets - (sup + eq) };
+}
+function bar() {
+const s = sums();
+const el = document.getElementById('obBar');
+if (!el) return;
+const ok = Math.abs(s.diff) < 0.005;
+el.innerHTML = '<div class="card sec" style="margin-bottom:14px;border:1px solid ' + (ok ? '#bbf7d0' : '#f3b4b4') + '">' +
+'<div style="display:flex;gap:22px;flex-wrap:wrap;align-items:center;font-size:13.5px">' +
+'<span>الأصول: <b>' + money(s.assets) + '</b></span>' +
+'<span>الخصوم + حقوق الملكية: <b>' + money(s.liab) + '</b></span>' +
+'<span>الفرق: <b style="color:' + (ok ? '#15803d' : '#b91c1c') + '">' + money(s.diff) + '</b></span>' +
+(ok ? '<span class="tag2 green">متوازن</span>' : '<span class="tag2 red">مش متوازن</span>') +
+'</div>' +
+(ok ? '' : '<div class="mut" style="font-size:12px;margin-top:8px">لازم حقوق الملكية تزيد أو تقل بـ<b>' + money(Math.abs(s.diff)) + '</b> ' + (s.diff > 0 ? 'عشان تتوازن' : '(زيادة فى الأصول أو خصم من حقوق الملكية)') + ' قبل الحفظ.</div>') +
+'</div>';
+const btn = document.getElementById('obSave');
+if (btn) btn.disabled = !(ok && (s.assets !== 0 || s.liab !== 0) && S.report && S.report.canEdit !== false && !busy);
+}
+const S = { report: null };
+function rowHtml(sec, r, ix) {
+const a = 'data-ob-ix="' + ix + '" data-ob-k="' + sec.k + '"';
+const amt = sec.k === 'stk'
+? '<input class="ctl" type="text" inputmode="decimal" ' + a + ' data-ob-f="qty" value="' + (isNum(r.qty) ? fmtQty(n0(r.qty)) : '') + '" placeholder="0" style="max-width:110px">' +
+'<input class="ctl" type="text" inputmode="decimal" ' + a + ' data-ob-f="cost" value="' + (isNum(r.cost) ? fmt(n0(r.cost)) : '') + '" placeholder="0.00" style="max-width:120px">' +
+'<span class="mut" style="margin-inline-start:8px" data-ob-sum="' + ix + '">' + money(n0(r.qty) * n0(r.cost)) + '</span>'
+: '<input class="ctl" type="text" inputmode="decimal" ' + a + ' data-ob-f="amount" value="' + (isNum(r.amount) ? fmt(n0(r.amount)) : '') + '" placeholder="0.00" style="max-width:150px">';
+let mid;
+if (sec.k === 'tre') mid = isNum(r.balance) ? money(r.balance) : 'لم يُسجَّل';
+else if (sec.k === 'cust') mid = txt(r.phone);
+else if (sec.k === 'sup') mid = txt(r.contact);
+else mid = txt(r.code);
+return '<tr data-ob-row="' + ix + '" data-ob-k="' + sec.k + '"><td>' + txt(r.name) + '</td><td class="mut">' + mid + '</td><td>' + amt + '</td></tr>';
+}
+function render() {
+const host = document.getElementById('obBody');
+if (!host) return;
+const canEdit = !(S.report && S.report.canEdit === false);
+host.innerHTML = SECS.map(function (sec) {
+const rows = ROWS[sec.k] || [];
+return '<div class="card sec" style="margin-bottom:14px"><div class="top"><h4>' + sec.t + '</h4>' +
+'<input class="ctl" data-ob-filter="' + sec.k + '" placeholder="بحث" style="max-width:180px"' + (canEdit ? '' : ' disabled') + '></div>' +
+(rows.length ? '<div class="tw"><table style="width:100%;min-width:640px"><thead><tr><th>' + sec.cols[0] + '</th><th>' + sec.cols[1] + '</th><th>' + (sec.k === 'stk' ? 'الكمية والتكلفة' : 'المبلغ') + '</th></tr></thead><tbody data-ob-tb="' + sec.k + '">' +
+rows.map(function (r, i) { return rowHtml(sec, r, i); }).join('') + '</tbody></table></div>'
+: '<div class="mut" style="padding:12px 4px">مفيش سجلات فى القسم ده. ' + (sec.k === 'eq' ? 'اتأكد إن شجرة الحسابات فيها حسابات حقوق ملكية.' : 'ضيف البيانات الأساسية الأول.') + '</div>') +
+'</div>';
+}).join('') + (EQ_UNFILTERED ? '<div class="note" style="margin-top:6px;font-size:12px">الرد مش بيقول نوع الحساب، فبعرض كل الحسابات. اكتب المبالغ على حسابات حقوق الملكية بس.</div>' : '');
+if (!canEdit) {
+[].slice.call(host.querySelectorAll('input')).forEach(function (i) { i.disabled = true; });
+}
+bar();
+}
+function collect() {
+const out = { cust: [], sup: [], tre: [], stk: [], eq: [] };
+ROWS.cust.forEach(function (r) { if (n0(r.amount) !== 0) out.cust.push({ customer_id: r.id, phone: r.phone || null, name: r.name || '', amount: n0(r.amount) }); });
+ROWS.sup.forEach(function (r) { if (n0(r.amount) !== 0) out.sup.push({ supplier_id: r.id, name: r.name || '', contact: r.contact || null, amount: n0(r.amount) }); });
+ROWS.tre.forEach(function (r) { if (n0(r.amount) !== 0) out.tre.push({ treasury_account_id: r.id, name: r.name || '', amount: n0(r.amount) }); });
+ROWS.stk.forEach(function (r) { if (n0(r.qty) !== 0 || n0(r.cost) !== 0) out.stk.push({ variant_id: r.id, variant_code: r.code || null, qty: n0(r.qty), cost: n0(r.cost) }); });
+ROWS.eq.forEach(function (r) { if (n0(r.amount) !== 0) out.eq.push({ account_id: r.id, account_name: r.name || '', amount: n0(r.amount) }); });
+return out;
+}
+function applyReport(rep) {
+S.report = rep || null;
+const byId = function (list, id) { for (let i = 0; i < list.length; i++) { if (String(list[i].id) === String(id)) return list[i]; } return null; };
+const put = function (key, src, saved, nameKey) {
+const map = {};
+(saved || []).forEach(function (x) { const nm = String(x.name || x.account_name || x.variant_code || ''); map[nm] = x; });
+ROWS[key] = src.map(function (x) {
+const hit = map[String(x.name || x.account_name || x.code || '')] || null;
+const r = { id: x.id, name: x.name || x.account_name || '', code: x.code || x.variant_code || '', phone: x.mobile_no || x.phone || '', contact: x.contact || x.mobile_no || '', balance: x.balance != null ? x.balance : x.current_balance };
+if (key === 'stk') { r.qty = hit ? n0(hit.qty) : ''; r.cost = hit ? n0(hit.cost) : ''; } else { r.amount = hit ? n0(hit.amount) : ''; }
+return r;
+});
+};
+put('cust', SRC.cust, rep && rep.customers);
+put('sup', SRC.sup, rep && rep.suppliers);
+put('tre', SRC.tre, rep && rep.treasury);
+put('stk', SRC.stk, rep && rep.stock);
+put('eq', SRC.eq, rep && rep.equity);
+}
+async function load() {
+if (typeof ROUTE === 'undefined' || ROUTE !== 'opening-balances') return;
+const tok = ++TOK;
+const note = document.getElementById('obNote');
+if (note) note.textContent = 'جاري التحميل…';
+try {
+const rep = await SB.rpc('rpc_opening_balances_report', {});
+if (tok !== TOK) return;
+const r = (rep && typeof rep === 'object' && !Array.isArray(rep)) ? (rep.report || rep) : {};
+REP = r;
+const dateEl = document.getElementById('obDate');
+if (dateEl && r.openingDate && !dateEl.value) dateEl.value = String(r.openingDate).slice(0, 10);
+const list = await Promise.all([
+SB.rpc('rpc_customers_list', { p_search: null, p_page: 1, p_size: 1000 }).catch(function () { return []; }),
+SB.rpc('rpc_suppliers_list', { p_search: null, p_page: 1, p_size: 1000 }).catch(function () { return []; }),
+SB.rpc('rpc_treasury_accounts_list', { p_include_inactive: false }).catch(function () { return []; }),
+SB.rpc('rpc_items_for_picker', { p_search: null, p_limit: 500 }).catch(function () { return []; }),
+SB.rpc('rpc_accounts_picker', { p_search: null, p_type: null }).catch(function () { return []; })
+]);
+if (tok !== TOK) return;
+SRC.cust = rowsOf(list[0]).map(function (x) { return { id: x.id, name: x.name, phone: x.mobile_no || x.phone, balance: x.balance }; });
+SRC.sup = rowsOf(list[1]).map(function (x) { return { id: x.id, name: x.name, contact: x.contact || x.mobile_no, balance: x.balance }; });
+SRC.tre = rowsOf(list[2]).map(function (x) { return { id: x.id, name: x.name, balance: (x.balance != null ? x.balance : x.current_balance) }; });
+SRC.stk = rowsOf(list[3]).map(function (x) { return { id: x.variant_id || x.id, name: x.product_name || x.name, code: x.variant_code || x.code }; });
+const eqAll = rowsOf(list[4]);
+const eqTyped = eqAll.filter(function (x) { return String((x && x.account_type) || '').indexOf('حقوق ملكية') > -1 && x.is_group !== true; });
+EQ_UNFILTERED = false;
+SRC.eq = eqTyped.map(function (x) { return { id: x.id, name: x.name, code: x.code }; });
+applyReport(r);
+render();
+const locked = r.canEdit === false || r.locked === true;
+if (note) {
+note.innerHTML = locked
+? 'الأرصدة الافتتاحية <b>مقفولة</b> من تاريخ ' + txt(r.openingDate ? String(r.openingDate).slice(0, 10) : '') + '. مفيش تعديل.'
+: (r.hasOpening ? 'فيه أرصدة محفوظة' + (r.openingDate ? ' بتاريخ ' + String(r.openingDate).slice(0, 10) : '') + '. عدّل واعتمد من جديد.' : 'مفيش أرصدة محفوظة لسه. اكتب المبالغ واضغط اعتماد.');
+}
+const save = document.getElementById('obSave');
+const lockBtn = document.getElementById('obLock');
+if (lockBtn) lockBtn.hidden = !(locked === false && r.hasOpening === true);
+} catch (e) {
+if (tok !== TOK) return;
+if (note) note.innerHTML = '<span style="color:#b91c1c">مش قادر أجيب الأرصدة: ' + esc(errText(e)) + '</span>';
+console.error('[ob] load', e);
+}
+}
+async function save() {
+if (busy) return;
+const err = document.getElementById('obErr');
+const dateEl = document.getElementById('obDate');
+const date = window.__DT ? window.__DT.iso(dateEl) : String(dateEl ? dateEl.value : '').trim();
+if (window.__DT && window.__DT.bad(dateEl)) { if (err) err.textContent = 'التاريخ غير صالح. اكتبه يوم/شهر/سنة (مثال 01/12/2026).'; return; }
+if (err) err.textContent = '';
+if (!date) { if (err) err.textContent = 'تاريخ الأرصدة مطلوب'; return; }
+const s = sums();
+if (Math.abs(s.diff) >= 0.005) { if (err) err.textContent = 'الأرصدة مش متوازنة. الفرق ' + fmt(Math.abs(s.diff)) + ' جنيه.'; return; }
+const p = collect();
+const legacyEl = document.getElementById('obLegacy');
+const replaceLegacy = !!(legacyEl && legacyEl.checked);
+busy = true;
+const btn = document.getElementById('obSave'); if (btn) btn.disabled = true;
+try {
+const res = await SB.rpc('rpc_save_opening_balances', { p_opening_date: date, p_customers: p.cust, p_suppliers: p.sup, p_treasury: p.tre, p_stock: p.stk, p_equity: p.eq, p_replace_legacy: replaceLegacy });
+const d = (res && typeof res === 'object' && !Array.isArray(res)) ? res : {};
+busy = false;
+const out = document.getElementById('obOut');
+if (out) out.innerHTML = '<div class="card sec" style="border:1px solid #bbf7d0;margin-top:14px"><b style="font-size:15px">اتحفظت الأرصدة الافتتاحية</b>' +
+'<div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:10px;font-size:13.5px">' +
+'<span>التاريخ: <b>' + esc(date) + '</b></span>' +
+'<span>الأصول: <b>' + money(s.assets) + '</b></span>' +
+'<span>الخصوم + حقوق الملكية: <b>' + money(s.liab) + '</b></span>' +
+'<span>قيد: <b>' + txt(d.journal_number || d.journalNumber || (d.journal ? 'اتعمل' : 'لم يُسجَّل')) + '</b></span>' +
+'</div><div class="mut" style="font-size:11.5px;margin-top:8px">راجع شجرة الحسابات قبل ما تقفل الأرصدة.</div></div>';
+say('اتحفظت الأرصدة الافتتاحية');
+await load();
+} catch (e) {
+busy = false; if (btn) btn.disabled = false;
+const raw = rawErr(e);
+if (err) err.textContent = raw || 'خطأ غير متوقع';
+console.error('[ob] save', e);
+}
+}
+function lockModal() {
+const w = document.createElement('div'); w.id = 'obLockBox';
+w.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:flex-start;justify-content:center;z-index:9999;padding:24px 12px;overflow:auto';
+w.innerHTML = '<div class="card sec" style="background:var(--card,#fff);border-radius:14px;padding:18px 20px;width:min(520px,96vw)">' +
+'<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px"><b style="font-size:15px">قفل الأرصدة الافتتاحية</b><button class="b" data-ob-close="1" type="button">إغلاق</button></div>' +
+'<div class="note" style="margin-bottom:12px;line-height:1.9">القفل بيمنع أى تعديل على الأرصدة الافتتاحية بعد كده. متقفلهاش غير لما تكون راجعت كل الأقسام.</div>' +
+'<div class="field2" style="margin-bottom:10px"><label>اكتب «قفل» للتأكيد *</label><input class="ctl" id="obLockWord" placeholder="قفل"></div>' +
+'<div class="mut" id="obLockErr" style="color:var(--red);min-height:18px"></div>' +
+'<div><button class="b p" id="obLockGo" type="button" disabled>تأكيد القفل</button></div></div>';
+document.body.appendChild(w);
+const word = w.querySelector('#obLockWord'), go = w.querySelector('#obLockGo'), err = w.querySelector('#obLockErr');
+word.addEventListener('input', function () { go.disabled = word.value.trim() !== 'قفل'; });
+w.addEventListener('click', function (e) { if (e.target === w || (e.target.closest && e.target.closest('[data-ob-close]'))) w.remove(); });
+go.addEventListener('click', async function () {
+if (busy) return;
+busy = true; go.disabled = true; err.textContent = '';
+try {
+const res = await SB.rpc('rpc_lock_opening_balances', {});
+w.remove(); busy = false;
+const out = document.getElementById('obOut');
+if (out) out.innerHTML = '<div class="card sec" style="border:1px solid #bbf7d0;margin-top:14px"><b>اتقفلت الأرصدة الافتتاحية</b></div>';
+say('اتقفلت الأرصدة الافتتاحية');
+await load();
+} catch (e) {
+busy = false; go.disabled = false; err.textContent = rawErr(e) || 'خطأ غير متوقع';
+}
+});
+}
+PAGES['opening-balances'] = {
+t: 'أرصدة أول المدة', sec: 'المحاسبة', up: 'chart-of-accounts',
+html: () => '<div data-form><div class="phead"><div class="ptitle"><div><h2>أرصدة أول المدة</h2><small id="obNote">جاري التحميل…</small></div></div>' +
+'<div class="acts"><button class="b" id="obLock" type="button" hidden>قفل الأرصدة</button><button class="b p" id="obSave" type="button" disabled>اعتماد الأرصدة</button></div></div>' +
+'<div class="card sec" style="margin-bottom:14px"><div class="cols" style="--n:2">' +
+'<div class="field2"><label>تاريخ الأرصدة</label><input class="ctl" type="date" lang="en-GB" id="obDate"></div>' +
+'<div class="field2" style="display:flex;align-items:end;gap:8px"><label style="display:flex;gap:6px;align-items:center;font-weight:400"><input type="checkbox" id="obLegacy"> استبدال الأرصدة القديمة</label></div>' +
+'</div></div><div id="obBar"></div><div id="obBody"></div>' +
+'<div class="mut" id="obErr" style="color:var(--red);min-height:18px;margin-top:8px"></div><div id="obOut"></div></div>',
+after: function () {
+const body = document.getElementById('obBody');
+if (body) {
+body.addEventListener('input', function (e) {
+const t = e.target;
+if (t && t.getAttribute('data-ob-filter') != null) {
+const k = t.getAttribute('data-ob-filter'), q = String(t.value || '').trim().toLowerCase();
+[].slice.call(body.querySelectorAll('[data-ob-tb="' + k + '"] tr')).forEach(function (tr) {
+tr.style.display = (!q || tr.innerText.toLowerCase().indexOf(q) > -1) ? '' : 'none';
+});
+return;
+}
+const ix = t && t.getAttribute('data-ob-ix'), k = t && t.getAttribute('data-ob-k'), f = t && t.getAttribute('data-ob-f');
+if (ix == null || !k || !f) return;
+const row = ROWS[k][Number(ix)]; if (!row) return;
+row[f] = String(t.value).replace(/,/g, '');
+if (k === 'stk') { const s = body.querySelector('[data-ob-sum="' + ix + '"]'); if (s) s.innerHTML = money(n0(row.qty) * n0(row.cost)); }
+bar();
+});
+}
+if (body) {
+body.addEventListener('focusout', function (e) {
+const t = e.target;
+const ix = t && t.getAttribute('data-ob-ix'), k = t && t.getAttribute('data-ob-k'), f = t && t.getAttribute('data-ob-f');
+if (ix == null || !k || !f) return;
+const row = ROWS[k][Number(ix)]; if (!row) return;
+const v = Number(String(t.value || '').replace(/,/g, ''));
+if (String(t.value || '').trim() !== '' && isFinite(v)) { row[f] = v; t.value = (f === 'qty') ? fmtQty(v) : fmt(v); bar(); }
+});
+}
+const sv = document.getElementById('obSave'); if (sv) sv.addEventListener('click', save);
+const lk = document.getElementById('obLock'); if (lk) lk.addEventListener('click', lockModal);
+load();
+}
+};
+})();
+</script>
+
+
 </body></html>
