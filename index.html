@@ -14022,7 +14022,7 @@ var SAVERS={
    var name=[val('الاسم الأول'),val('اسم العائلة')].filter(Boolean).join(' ');
    if(!name){say('اسم الموظف مطلوب');return}
    btn.disabled=true;
-   SB.rpc('rpc_add_employee',{p_name:name,p_job_title:val('التسمية')||null,p_base_salary:numv('المرتب')||null,p_phone:val('الموبايل')||val('الهاتف')||null})
+   SB.rpc('rpc_add_employee',{p_name:name,p_job_title:val('التسمية')||null,p_base_salary:(function(){var v=(document.getElementById('empSalary')||{}).value;var n=Number(String(v||'').replace(/,/g,''));return (v&&isFinite(n))?n:null})(),p_phone:((document.getElementById('empPhone')||{}).value||'').trim()||null})
     .then(function(){btn.disabled=false;say('اتضاف الموظف: '+name);try{window.openRoute('employees')}catch(e){}})
     .catch(function(e){btn.disabled=false;say(msg(e))});
  },
@@ -14072,6 +14072,99 @@ if(typeof _o==='function'&&!_o.__v317){
     },90);
     return ret};
   window.openRoute.__v317=1;
+}
+})();
+</script>
+
+<script>
+/* v318: حقول المرتب/الموبايل للموظف + شاشة «خزنة/بنك جديد» */
+(function(){
+function norm(t){return String(t||'').replace(/\s+/g,' ').trim()}
+function say(m){try{toast(m)}catch(e){}}
+function msg(e){return (e&&(e.message||e.details||e.hint))||'مش قادر أحفظ'}
+function valIn(sel){var el=document.querySelector(sel);return el?String(el.value||'').trim():''}
+
+// (أ) حقول الموظف
+function empFields(){
+  var sc=document.getElementById('screen');if(!sc||ROUTE!=='employee-new')return;
+  if(document.getElementById('empExtra'))return;
+  var host=sc.querySelector('.card.sec');if(!host)return;
+  var box=document.createElement('div');
+  box.id='empExtra';box.className='cols';box.style.cssText='--n:2;margin-top:12px';
+  box.innerHTML='<div class="field2"><label>المرتب الأساسى</label><input class="ctl" id="empSalary" inputmode="decimal" placeholder="0.00"></div>'+
+                '<div class="field2"><label>الموبايل</label><input class="ctl" id="empPhone" inputmode="tel" placeholder="01xxxxxxxxx"></div>';
+  host.appendChild(box);
+}
+
+// (ب) شاشة خزنة/بنك جديد
+PAGES['treasury-new']={t:'خزنة/بنك جديد',sec:'المالية',up:'bank-accounts',html:function(){
+ return '<div class="phead"><div class="ptitle"><h2>خزنة/بنك جديد</h2></div><div class="acts"><button class="b g" data-go="bank-accounts">رجوع</button></div></div>'+
+ '<div class="card sec" style="max-width:900px;margin-inline:auto"><div class="cols" style="--n:2">'+
+ '<div class="field2"><label>اسم الخزنة/البنك *</label><input class="ctl" id="trName"></div>'+
+ '<div class="field2"><label>النوع *</label><select class="ctl" id="trType"><option value="كاش">كاش</option><option value="بنك">بنك</option></select></div>'+
+ '<div class="field2"><label>اسم البنك</label><input class="ctl" id="trBank"></div>'+
+ '<div class="field2"><label>رقم الحساب</label><input class="ctl" id="trAccNo" dir="ltr"></div>'+
+ '<div class="field2"><label>الرصيد الافتتاحى</label><input class="ctl" id="trBal" inputmode="decimal" placeholder="0.00"></div>'+
+ '<div class="field2"><label>تاريخ الرصيد</label><input class="ctl" type="date" id="trDate" lang="en-GB"></div>'+
+ '</div><div class="field2" style="margin-top:10px"><label>الحساب المحاسبى</label><select class="ctl" id="trAcct"><option value="">بدون تحديد (الدالة تختار)</option></select></div>'+
+ '<div id="trErr" style="color:var(--red);font-size:12.5px;min-height:16px;margin-top:8px"></div>'+
+ '</div><div class="acts" style="max-width:900px;margin:10px auto 0"><button class="b p" data-act="save" type="button">حفظ</button></div>';
+}};
+function loadAccounts(){
+  var sel=document.getElementById('trAcct');if(!sel||sel.getAttribute('data-loaded')==='1')return;
+  if(!window.SB||typeof SB.rpc!=='function')return;
+  SB.rpc('rpc_accounts_tree',{p_search:null,p_include_zero:true,p_as_of:null}).then(function(res){
+    var rows=(res&&res.rows)||[];
+    var leaves=rows.filter(function(r){return !(r.isGroup||Number(r.childrenCount)>0)});
+    sel.innerHTML='<option value="">بدون تحديد (الدالة تختار)</option>'+leaves.map(function(r){
+      return '<option value="'+String(r.id||'')+'">'+String(r.code||'')+' — '+String(r.name||'')+'</option>';
+    }).join('');
+    sel.setAttribute('data-loaded','1');
+  }).catch(function(){});
+}
+function saveTreasury(btn){
+  var err=document.getElementById('trErr');if(err)err.textContent='';
+  var name=valIn('#trName'),type=valIn('#trType');
+  if(!name){if(err)err.textContent='اسم الخزنة/البنك مطلوب';return}
+  if(type!=='كاش'&&type!=='بنك'){if(err)err.textContent='النوع لازم يكون كاش أو بنك';return}
+  var bal=valIn('#trBal').replace(/,/g,'');
+  var balN=bal===''?null:Number(bal);
+  if(balN!=null&&(!isFinite(balN)||balN<0)){if(err)err.textContent='الرصيد الافتتاحي مينفعش يكون بالسالب';return}
+  var args={p_name:name,p_type:type,p_bank_name:valIn('#trBank')||null,p_account_number:valIn('#trAccNo')||null,
+            p_opening_balance:balN,p_as_of_date:valIn('#trDate')||null,p_account_id:valIn('#trAcct')||null};
+  btn.disabled=true;
+  SB.rpc('rpc_add_treasury_account',args).then(function(id){
+    btn.disabled=false;say('اتضافت الخزنة: '+name);try{window.openRoute('bank-accounts')}catch(e){}
+  }).catch(function(e){btn.disabled=false;if(err)err.textContent=msg(e);else say(msg(e))});
+}
+
+document.addEventListener('click',function(e){
+  var b=e.target&&e.target.closest?e.target.closest('[data-act="save"]'):null;
+  if(!b)return;
+  var r='';try{r=String(ROUTE||'')}catch(err){}
+  if(r==='treasury-new'){e.preventDefault();e.stopImmediatePropagation();saveTreasury(b);return}
+},true);
+
+var _o=window.openRoute;
+if(typeof _o==='function'&&!_o.__v318){
+  window.openRoute=function(){var ret=_o.apply(this,arguments);
+    setTimeout(function(){
+      try{
+        var r=String(ROUTE||'');
+        if(r==='employee-new')empFields();
+        if(r==='treasury-new')loadAccounts();
+        if(r==='bank-accounts'){
+          var host=document.querySelector('#screen .phead .acts');
+          if(host&&!document.getElementById('trNewBtn')){
+            var b=document.createElement('button');b.type='button';b.className='b p';b.id='trNewBtn';b.textContent='خزنة/بنك جديد';
+            b.addEventListener('click',function(ev){ev.preventDefault();ev.stopPropagation();window.openRoute('treasury-new')},true);
+            host.appendChild(b);
+          }
+        }
+      }catch(e){}
+    },120);
+    return ret};
+  window.openRoute.__v318=1;
 }
 })();
 </script>
