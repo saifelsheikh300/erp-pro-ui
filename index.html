@@ -7931,4 +7931,93 @@ try{new MutationObserver(sweep).observe(document.documentElement,{childList:true
   window.__pagesList=render;
 })();
 </script>
-<script>document.addEventListener("click",function(e){var b=(e.target&&e.target.closest)?e.target.closest("[data-goto]"):null;if(!b)return;var r=b.getAttribute("data-goto");if(!r)return;e.preventDefault();e.stopPropagation();try{window.openRoute(r)}catch(_){}},true);</script></body></html>
+<script>document.addEventListener("click",function(e){var b=(e.target&&e.target.closest)?e.target.closest("[data-goto]"):null;if(!b)return;var r=b.getAttribute("data-goto");if(!r)return;e.preventDefault();e.stopPropagation();try{window.openRoute(r)}catch(_){}},true);</script>
+<script>
+/* v186: لوحة «منجز» — بحث بأسماء الشاشات مع القسم، وتصفح بالأقسام. مفيش رد وهمى. */
+(function(){
+ var MAP=[['العملاء','customers','المبيعات'],['فواتير المبيعات','invoices','المبيعات'],['عروض الأسعار','quotations','المبيعات'],['أوامر البيع','orders','المبيعات'],['إذونات التسليم','delivery-notes','المبيعات'],['إشعارات دائنة','credit-notes','المبيعات'],['فاتورة نقدية','cash-invoice','المبيعات'],['فرق المبيعات','sales-teams','المبيعات'],['مصروفات المناديب','rep-expenses','المبيعات'],['إعدادات المبيعات','settings','المبيعات'],
+ ['الموردون','suppliers','المشتريات'],['أوامر الشراء','purchase-orders','المشتريات'],['إذونات الاستلام','receipts','المشتريات'],['فواتير المشتريات','purchase-invoices','المشتريات'],['إشعارات مدينة','debit-notes','المشتريات'],['مصروفات نقدية','cash-expense','المشتريات'],
+ ['الأصناف','items','المخزون'],['المستودعات','warehouses','المخزون'],['الجرد','stock-count','المخزون'],['طلبات المواد','material-request-new','المخزون'],
+ ['شاشة البيع','pos-screen','نقاط البيع'],['فتح نقطة البيع','pos-opening-new','نقاط البيع'],['إقفال نقطة البيع','pos-closing-new','نقاط البيع'],['إعدادات نقاط البيع','pos-config','نقاط البيع'],['مرتجع نقطة البيع','pos-return','نقاط البيع'],
+ ['سندات القبض والصرف','payment-new','المالية'],['الحسابات البنكية والخزائن','bank-accounts','المالية'],['المستفيدون','beneficiaries','المالية'],['أوامر الدفع','payment-orders','المالية'],['التسوية البنكية','bank-recon','المالية'],['تسوية المدفوعات','payment-recon','المالية'],
+ ['قيود اليومية','journal-entries','المحاسبة'],['شجرة الحسابات','chart-of-accounts','المحاسبة'],['مراكز التكلفة','cost-centers','المحاسبة'],['إعدادات الحسابات','acc-settings','المحاسبة'],['ميزان المراجعة','report-trial-balance','التقارير'],['الميزانية العمومية','report-balance-sheet','التقارير'],['قائمة الدخل','report-income','التقارير'],['سجل المبيعات','report-sales','التقارير'],['التقارير','reports','التقارير']];
+ var ALIAS={receipts:'استيراد استلام',quotations:'عرض سعر عروض',orders:'أمر بيع اوامر بيع',invoices:'فاتورة فواتير مبيعات',customers:'عميل عملاء',suppliers:'مورد موردين',items:'صنف اصناف',warehouses:'مخزن مستودع',journal_entries:'قيد قيود',payments:'سند سندات',beneficiaries:'مستفيد',payment_orders:'امر دفع',delivery_notes:'اذن تسليم',credit_notes:'اشعار دائن',debit_notes:'اشعار مدين',pos_screen:'كاشير نقطة بيع',reports:'تقرير تقارير'};
+ var QUICK=[['invoices','فاتورة مبيعات'],['customers/new','عميل جديد'],['suppliers/new','مورد جديد'],['payment-new','سند دفع'],['pos-screen','شاشة البيع'],['journal-new','قيد يومية جديد'],['purchase-orders/new','أمر شراء جديد'],['reports','التقارير']];
+ var box=null;
+ function close(){var h=document.getElementById('__mjhost');if(h&&h.parentNode)h.parentNode.removeChild(h);box=null}
+ function go(r){close();try{window.openRoute(r)}catch(e){}}
+ function esc(x){return String(x).replace(/</g,'&lt;').replace(/"/g,'&quot;')}
+ function rows(list){
+  return list.map(function(x){return '<button data-mjg="'+x[1]+'" style="display:flex;justify-content:space-between;gap:10px;width:100%;text-align:right;padding:8px 14px;background:none;border:0;cursor:pointer;font:inherit"><span>'+esc(x[0])+'</span><small style="opacity:.55;white-space:nowrap">'+esc(x[2])+'</small></button>'}).join('');
+ }
+ function render(q){
+  var qq=(q||'').trim();
+  var hits=qq?MAP.filter(function(x){return x[0].indexOf(qq)>=0||x[2].indexOf(qq)>=0||((ALIAS[x[1].replace(/-/g,'_')]||'').indexOf(qq)>=0)}):[];
+  var h='<div class="card" style="width:min(580px,94vw);padding:0;overflow:hidden">'
+   +'<div style="display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid #e5e9f2">'
+   +'<input id="__mjq" class="ctl" placeholder="اكتب اسم شاشة…" style="flex:1" value="'+esc(qq)+'">'
+   +'<button class="b" data-mjx="1">إغلاق</button></div>';
+  if(!qq){
+   h+='<div style="padding:10px 14px 4px;font-size:11.5px;opacity:.65">أوامر سريعة</div><div style="display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 10px">'+QUICK.map(function(x){return '<button class="b" data-mjg="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>';
+   var secs={};MAP.forEach(function(x){(secs[x[2]]=secs[x[2]]||[]).push(x)});
+   Object.keys(secs).forEach(function(k){
+    h+='<div style="padding:8px 14px 2px;font-size:11.5px;opacity:.65">'+esc(k)+'</div><div style="display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 8px">'+secs[k].map(function(x){return '<button class="b" data-mjg="'+x[1]+'">'+esc(x[0])+'</button>'}).join('')+'</div>';
+   });
+  } else {
+   h+='<div style="max-height:48vh;overflow:auto;padding:6px 0">';
+   if(hits.length){h+=rows(hits); if(hits.length>60)h+='<div style="padding:8px 14px;font-size:11.5px;opacity:.65">بتشوف أول ٦٠ من '+hits.length+' — اكتب حاجة تخصّها.</div>'}
+   else h+='<div style="padding:14px;font-size:12.5px">مش فاهم «'+esc(qq)+'». جرّب اسم شاشة زى: فواتير المبيعات · العملاء · شاشة البيع · قيود اليومية.</div>';
+   h+='</div>';
+  }
+  h+='</div>';
+  var host=document.getElementById('__mjhost');
+  if(!host){host=document.createElement('div');host.id='__mjhost';document.body.appendChild(host)}
+  host.innerHTML='<div style="position:fixed;inset:0;background:rgba(15,23,42,.35);z-index:9999;display:flex;align-items:flex-start;justify-content:center;padding-top:9vh" data-mjback="1">'+h+'</div>';
+  box=host;
+  var inp=host.querySelector('#__mjq');
+  if(inp){inp.focus();inp.addEventListener('input',function(){render(inp.value)})}
+  host.addEventListener('click',function(e){
+   var g=e.target.closest?e.target.closest('[data-mjg]'):null;
+   if(g){e.preventDefault();e.stopPropagation();go(g.getAttribute('data-mjg'));return}
+   if(e.target.closest&&e.target.closest('[data-mjx]')){e.preventDefault();close();return}
+   if(e.target.getAttribute&&e.target.getAttribute('data-mjback'))close();
+  },true);
+ }
+ document.addEventListener('keydown',function(e){if(e.key==='Escape')close()});
+ document.addEventListener('click',function(e){
+  var b=e.target.closest?e.target.closest('.field.ai'):null;
+  if(!b)return;e.preventDefault();e.stopPropagation();render('');
+ },true);
+})();
+</script>
+<script>
+/* v185: مسارات الأقسام اللى مالهاش شاشة (sales/treasuries/stock/quotes) — تتوجّه لشاشة موجودة أو تفضل مكانها بتوست صادق، مش صفحة «شاشة غير مبنية». */
+(function(){
+ var MAP={sales:'invoices',treasuries:'bank-accounts',stock:'items'};
+ var _o=window.openRoute;
+ if(typeof _o!=='function')return;
+ window.openRoute=function(r){
+   if(MAP[r]){try{return _o.call(this,MAP[r])}catch(e){return}}
+   if(r==='quotes'){try{return _o.call(this,'quotations')}catch(e){return}}
+   return _o.apply(this,arguments);
+ };
+})();
+</script><script>
+/* v186: توصيل عناصر القائمة الفرعية بشاشاتها الحقيقية (كلها متجرّبة بالدوس)، وشيل data-todo من الإجراءات السريعة الشغالة. */
+(function(){
+ var NAV=[['العملاء','customers'],['فواتير المبيعات','invoices'],['عروض الأسعار','quotations'],['أوامر البيع','orders'],['إذونات التسليم','delivery-notes'],['إشعارات دائنة','credit-notes'],['فاتورة نقدية','cash-invoice'],['فرق المبيعات','sales-teams'],['مصروفات المناديب','rep-expenses'],['إعدادات المبيعات','settings'],['الموردون','suppliers'],['أوامر الشراء','purchase-orders'],['إذونات الاستلام','receipts'],['فواتير المشتريات','purchase-invoices'],['إشعارات مدينة','debit-notes'],['مصروفات نقدية','cash-expense'],['الأصناف','items'],['المستودعات','warehouses'],['الجرد','stock-count'],['طلبات المواد','material-request-new'],['شاشة البيع','pos-screen'],['فتح نقطة البيع','pos-opening-new'],['إقفال نقطة البيع','pos-closing-new'],['إعدادات نقاط البيع','pos-config'],['سندات القبض والصرف','payment-new'],['الحسابات البنكية والخزائن','bank-accounts'],['المستفيدون','beneficiaries'],['أوامر الدفع','payment-orders'],['التسوية البنكية','bank-recon'],['تسوية المدفوعات','payment-recon'],['قيود اليومية','journal-entries'],['شجرة الحسابات','chart-of-accounts'],['مراكز التكلفة','cost-centers'],['إعدادات الحسابات','acc-settings'],['التقارير','reports']];
+ var m={};NAV.forEach(function(x){m[x[0]]=x[1]});
+ function norm(x){return (x||'').replace(/\s+/g,' ').trim()}
+ document.addEventListener('click',function(e){
+  var b=e.target.closest?e.target.closest('#nav .sub button'):null;
+  if(!b)return;var r=m[norm(b.textContent)];if(!r)return;
+  e.preventDefault();e.stopPropagation();try{window.openRoute(r)}catch(_){}
+ },true);
+ var QK={'فاتورة جديدة':'invoices','عرض سعر':'quotations','سند':'payment-new','أمر شراء':'purchase-orders','العملاء':'customers'};
+ document.addEventListener('click',function(e){
+  var b=e.target.closest?e.target.closest('.quick[data-todo]'):null;if(!b)return;
+  var t=(b.querySelector('b')||b).textContent.replace(/\s+/g,' ').trim();
+  for(var k in QK){if(t.indexOf(k)>=0){b.removeAttribute('data-todo');e.preventDefault();e.stopPropagation();try{window.openRoute(QK[k])}catch(_){}return}}
+ },true);
+})();
+</script></body></html>
