@@ -8499,9 +8499,16 @@ window.addEventListener('click',async function(ev){
   var tre=treEl?String(treEl.value||'').trim():'';
   if(!tre){tre=await treasuryId()}
   if(!tre){say2('اختار الخزينة اللي الوردية هتفتح عليها الأول.',true);if(treEl)treEl.focus();return}
-  var ins=[].slice.call(document.querySelectorAll('#screen input')).filter(function(i){return !i.disabled&&i.type!=='hidden'});
-  var bal=ins.length?Number(String(ins[0].value||'0').replace(/,/g,'')):0;
-  if(isNaN(bal))bal=0;
+  var balEl=document.getElementById('posOpenBal');
+  [].slice.call(document.querySelectorAll('#screen .field2, #screen label')).forEach(function(f){
+    if(balEl)return;
+    var host=f.closest?f.closest('.field2'):null; if(!host)return;
+    var l=host.querySelector('label'); if(!l)return;
+    if(/رصيد/.test(String(l.textContent||''))){var i2=host.querySelector('input');if(i2)balEl=i2}
+  });
+  var rawBal=balEl?String(balEl.value||'').trim():'';
+  var bal=rawBal===''?0:Number(rawBal.replace(/,/g,''));
+  if(!isFinite(bal)||bal<0){say2('الرصيد الافتتاحى لازم يكون رقم صحيح أكبر من أو يساوى صفر.',true);if(balEl)balEl.focus();return}
   sb.disabled=true;
   try{
    var ro=await SB.rpc('rpc_shift_open',{p_treasury_account_id:tre,p_opening_balance:bal,p_notes:'فتح وردية من شاشة نقطة البيع'});
@@ -10146,4 +10153,306 @@ load();
 </script>
 
 
+<script>
+/* ---- v210: شاشة البيع (نقطة البيع) — مالك واحد للشاشة ---- */
+(() => {
+let CART = [], PRODS = [], SHIFT = null, VAT = null, BUSY = false, TOK = 0, LASTQ = '';
+const esc = v => v == null ? '' : String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const rowsOf = r => Array.isArray(r) ? r : ((r && (r.rows || r.data || r.items)) || []);
+const isNum = v => v != null && String(v).trim() !== '' && isFinite(Number(v));
+const n0 = v => isNum(v) ? Number(v) : 0;
+const fmt = v => Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmtQ = v => Number(v).toLocaleString('en-US', { maximumFractionDigits: 3 });
+const money = v => '<bdi dir="ltr">' + fmt(n0(v)) + '</bdi>';
+const txt = v => (v == null || String(v).trim() === '') ? 'لم يُسجَّل' : esc(v);
+const say = t => { try { toast(t); } catch (e) {} };
+function rawErr(e) { return (e && e.message) ? String(e.message) : String(e || ''); }
+function errText(e) {
+const raw = rawErr(e);
+if (/does not exist|PGRST202|schema cache|42883/i.test(raw)) return 'دالة نقطة البيع مش موجودة على قاعدة البيانات';
+if (/permission denied|42501/i.test(raw)) return 'مش عندك صلاحية العملية دى';
+if (/Failed to fetch|network|timeout/i.test(raw)) return 'الاتصال بقاعدة البيانات اتقطع، جرّب تاني';
+return raw || 'خطأ غير متوقع';
+}
+const avail = p => isNum(p && p.availableQty) ? Number(p.availableQty) : (isNum(p && p.available_qty) ? Number(p.available_qty) : null);
+const pName = p => p.productName || p.name || p.variantName || '';
+const pCode = p => p.variantCode || p.variant_code || p.code || '';
+const pPrice = p => isNum(p.price) ? Number(p.price) : (isNum(p.salePrice) ? Number(p.salePrice) : (isNum(p.unitPrice) ? Number(p.unitPrice) : 0));
+const pId = p => p.variantId || p.variant_id || p.id || '';
+
+function cartTotal() { return CART.reduce((a, r) => a + n0(r.qty) * n0(r.price), 0); }
+function findInCart(id) { return CART.filter(r => String(r.id) === String(id))[0] || null; }
+function statusBar() {
+const el = document.getElementById('posShiftBar');
+if (!el) return;
+if (!SHIFT) {
+el.innerHTML = '<div class="card sec" style="border-inline-start:4px solid #b45309;margin-bottom:12px;display:flex;gap:14px;align-items:center;flex-wrap:wrap">' +
+'<b>مفيش وردية مفتوحة.</b><span class="mut">لازم تفتح وردية برصيد افتتاحى قبل البيع.</span>' +
+'<button class="b p" data-pos="openshift" type="button">فتح وردية</button></div>';
+return;
+}
+const ob = SHIFT.openingBalance != null ? SHIFT.openingBalance : null;
+el.innerHTML = '<div class="card sec" style="border-inline-start:4px solid #15803d;margin-bottom:12px;display:flex;gap:16px;align-items:center;flex-wrap:wrap">' +
+'<span>وردية: <b>' + txt(SHIFT.shiftNo || SHIFT.shift_number) + '</b></span>' +
+'<span>رصيد افتتاحى: <b>' + (isNum(ob) ? money(ob) : 'لم يُسجَّل') + '</b></span>' +
+'<span class="mut">' + txt(SHIFT.openedAt || '') + '</span>' +
+'<button class="b" data-pos="closeshift" type="button">إغلاق الوردية</button></div>';
+}
+function renderGrid() {
+const host = document.getElementById('posGrid');
+if (!host) return;
+if (!PRODS.length) {
+host.innerHTML = '<div class="mut" style="padding:18px">مفيش أصناف مطابقة. جرّب بحث تانى أو اسحب الباركود.</div>';
+return;
+}
+host.innerHTML = PRODS.map(function (p, i) {
+const a = avail(p);
+return '<button class="pcard" data-pos-add="' + i + '" type="button" style="text-align:center">' +
+'<span class="stock" style="' + (a === null ? 'background:#e2e8f0;color:#475569' : (a <= 0 ? 'background:#fee2e2;color:#b91c1c' : '')) + '">' + (a === null ? 'لم يُسجَّل' : fmtQ(a)) + '</span>' +
+'<span class="pic">' + (window.icon ? icon('package', 20) : '') + '</span>' +
+'<span>' + esc(pName(p)) + '</span><b>' + money(pPrice(p)) + '</b>' +
+'<small class="mut" style="font-size:10.5px">المتاح · ' + esc(pCode(p)) + '</small></button>';
+}).join('');
+}
+function renderCart() {
+const tb = document.getElementById('posCart');
+const tot = document.getElementById('posTotals');
+if (tb) {
+if (!CART.length) tb.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:18px">السلة فاضية. اضغط على صنف عشان تضيفه.</td></tr>';
+else tb.innerHTML = CART.map(function (r, i) {
+return '<tr><td>' + esc(r.name) + '</td>' +
+'<td><input class="ctl" type="text" inputmode="decimal" data-pos-qty="' + i + '" value="' + fmtQ(r.qty) + '" style="max-width:80px"></td>' +
+'<td>' + money(r.price) + '</td><td><b>' + money(n0(r.qty) * n0(r.price)) + '</b></td>' +
+'<td><button class="b sq g" data-pos-del="' + i + '" type="button" aria-label="إزالة">×</button></td></tr>';
+}).join('');
+}
+if (tot) {
+const t = cartTotal();
+tot.innerHTML = '<div style="display:flex;justify-content:space-between;padding:6px 0"><span>الإجمالى</span><b style="font-size:17px">' + money(t) + '</b></div>' +
+'<div class="mut" style="font-size:12px;padding:4px 0">' + (CART.length ? ('عدد السطور: ' + CART.length) : '') + '</div>';
+}
+const pay = document.getElementById('posPay');
+if (pay) pay.disabled = BUSY || !CART.length || !SHIFT;
+}
+function addToCart(p) {
+const a = avail(p);
+const id = pId(p);
+if (a !== null && a <= 0) { say('المتاح من الصنف ده ٠ — مش ممكن يتباع'); return; }
+const cur = findInCart(id);
+const want = (cur ? n0(cur.qty) : 0) + 1;
+if (a !== null && want > a) { say('المتاح من الصنف ده ' + fmtQ(a) + ' بس'); return; }
+if (cur) cur.qty = want;
+else CART.push({ id: id, code: pCode(p), name: pName(p), price: pPrice(p), qty: 1, avail: a, uom: p.uom || null });
+renderCart();
+}
+async function loadProducts(q) {
+const tok = ++TOK;
+const host = document.getElementById('posGrid');
+if (host && !PRODS.length) host.innerHTML = '<div class="mut" style="padding:18px">جاري تحميل الأصناف…</div>';
+try {
+const res = await SB.rpc('rpc_pos_products_list', { p_search: q || null, p_barcode: null, p_category_code: null, p_warehouse_id: null, p_terminal_id: null, p_page: 1, p_size: 50 });
+if (tok !== TOK) return;
+PRODS = rowsOf(res);
+renderGrid();
+if (!PRODS.length && host) host.innerHTML = '<div class="mut" style="padding:18px">مفيش أصناف مطابقة' + (q ? ' لـ«' + esc(q) + '»' : '') + '.</div>';
+} catch (e) {
+if (tok !== TOK) return;
+if (host) host.innerHTML = '<div class="card sec" style="border-inline-start:4px solid #dc2626">مش قادر أجيب الأصناف: ' + esc(errText(e)) + '</div>';
+}
+}
+async function refreshShift() {
+try { const r = await SB.rpc('rpc_shift_current', {}); SHIFT = (r && (r.open === true || r.session)) ? (r.session || r) : null; }
+catch (e) { SHIFT = null; }
+statusBar(); renderCart();
+}
+async function refreshVat() {
+try { const c = await SB.rpc('rpc_company_get', {}); const v = (c && (c.vat_enabled != null ? c.vat_enabled : (c.company && c.company.vat_enabled))); VAT = (v === true || v === false) ? v : null; }
+catch (e) { VAT = null; }
+renderCart();
+}
+async function pay() {
+if (BUSY) return;
+const err = document.getElementById('posErr');
+if (err) err.textContent = '';
+if (!CART.length) { if (err) err.textContent = 'السلة فاضية. ضيف صنف الأول.'; return; }
+if (!SHIFT) { if (err) err.textContent = 'مفيش وردية مفتوحة. افتح وردية الأول.'; return; }
+BUSY = true; renderCart();
+const btn = document.getElementById('posPay'); if (btn) btn.disabled = true;
+try {
+const items = CART.map(function (c) { const o = { variant_code: c.code, qty: n0(c.qty), price: n0(c.price) }; if (c.uom) o.uom = c.uom; return o; });
+const params = { p_items: items, p_payment_method: 'كاش', p_discount: 0 };
+const sel = document.getElementById('posCust');
+if (sel && sel.value) params.p_customer_id = sel.value;
+const res = await SB.rpc('rpc_pos_sale', params);
+const row = (Array.isArray(res) ? res[0] : res) || {};
+const no = row.saleNumber || row.sale_number || null;
+const tot = row.total != null ? row.total : cartTotal();
+const paid = cartTotal();
+const out = document.getElementById('posOut');
+if (out) out.innerHTML = '<div class="card sec" style="border:1px solid #bbf7d0;margin-top:12px">' +
+'<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><b style="font-size:15px">تم البيع</b><span class="tag2 green">مدفوعة</span></div>' +
+'<div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:10px;font-size:13.5px">' +
+'<span>رقم الفاتورة: <b>' + (no ? esc(no) : 'لم يُسجَّل') + '</b></span>' +
+'<span>الإجمالى: <b>' + money(tot) + '</b></span>' +
+'<span>طريقة الدفع: <b>كاش</b></span>' +
+'<span>عدد السطور: <b>' + CART.length + '</b></span>' +
+'</div>' +
+'<div class="mut" style="font-size:11.5px;margin-top:8px">' + (row.currency ? ('العملة: ' + esc(row.currency) + ' · ') : '') + 'الوردية: ' + txt(row.shiftNo || (SHIFT && SHIFT.shiftNo)) + '</div></div>';
+CART = []; renderCart();
+say('تم البيع' + (no ? ' — ' + no : ''));
+await loadProducts(LASTQ);
+} catch (e) {
+if (err) err.textContent = rawErr(e) || 'خطأ غير متوقع';
+} finally {
+BUSY = false; renderCart();
+}
+}
+function closeShiftModal() {
+const old = document.getElementById('posCloseBox'); if (old) old.remove();
+const w = document.createElement('div'); w.id = 'posCloseBox';
+w.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:flex-start;justify-content:center;z-index:9999;padding:24px 12px;overflow:auto';
+w.innerHTML = '<div class="card sec" style="background:var(--card,#fff);border-radius:14px;padding:18px 20px;width:min(520px,96vw)">' +
+'<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px"><b style="font-size:15px">إقفال الوردية</b>' +
+'<button class="b" data-pos-close="1" type="button">إغلاق</button></div>' +
+'<div class="mut" style="font-size:12.5px;margin-bottom:12px">اكتب المبلغ المعدود فى الدرج. الفرق = المعدود − المتوقع.</div>' +
+'<div class="field2" style="margin-bottom:10px"><label>المبلغ المعدود *</label><input class="ctl" id="posCounted" inputmode="decimal" placeholder="0.00"></div>' +
+'<div class="mut" id="posDiff" style="min-height:20px;font-size:13px"></div>' +
+'<div class="mut" id="posCloseErr" style="color:var(--red);min-height:18px"></div>' +
+'<div style="margin-top:8px"><button class="b p" id="posCloseGo" type="button" disabled>تأكيد الإقفال</button></div></div>';
+document.body.appendChild(w);
+const counted = w.querySelector('#posCounted'), go = w.querySelector('#posCloseGo'), diff = w.querySelector('#posDiff'), err = w.querySelector('#posCloseErr');
+const expected = isNum(SHIFT && SHIFT.expectedCash) ? Number(SHIFT.expectedCash) : null;
+function paint() {
+const v = Number(String(counted.value || '').replace(/,/g, ''));
+if (!isFinite(v) || String(counted.value || '').trim() === '') { diff.innerHTML = '<span class="mut">المتوقع: ' + (expected === null ? 'لم يُسجَّل' : money(expected)) + '</span>'; go.disabled = true; return; }
+go.disabled = false;
+if (expected === null) { diff.innerHTML = '<span class="mut">المتوقع مش مسجل فى الوردية، مش هقدر أحسب الفرق.</span>'; return; }
+const d = v - expected;
+diff.innerHTML = '<span>المتوقع: <b>' + money(expected) + '</b> · المعدود: <b>' + money(v) + '</b> · الفرق: <b style="color:' + (Math.abs(d) < 0.005 ? '#15803d' : '#b91c1c') + '">' + money(d) + '</b></span>' + (Math.abs(d) < 0.005 ? '' : '<div style="color:#b91c1c;font-size:12px;margin-top:4px">فيه فرق فى الخزنة.</div>');
+}
+counted.addEventListener('input', paint); paint();
+w.addEventListener('click', function (e) { if (e.target === w || (e.target.closest && e.target.closest('[data-pos-close]'))) w.remove(); });
+go.addEventListener('click', async function () {
+if (BUSY) return;
+const v = Number(String(counted.value || '').replace(/,/g, ''));
+if (!isFinite(v)) { err.textContent = 'المبلغ المعدود لازم يكون رقم.'; return; }
+BUSY = true; go.disabled = true; err.textContent = '';
+try {
+const res = await SB.rpc('rpc_shift_close', { p_shift_id: (SHIFT && (SHIFT.id || SHIFT.shift_id)) || null, p_closing_balance: v, p_notes: 'إقفال من شاشة نقطة البيع' });
+const r = (Array.isArray(res) ? res[0] : res) || {};
+w.remove();
+const exp = (r.expectedCash != null ? r.expectedCash : expected);
+const got = (r.closingBalance != null ? r.closingBalance : v);
+const dfr = (r.difference != null ? r.difference : null);
+const un = r.unassignedMovements || null;
+const out = document.getElementById('posOut');
+if (out) out.innerHTML = '<div class="card sec" style="border:1px solid #bbf7d0;margin-top:12px"><b style="font-size:15px">اتقفلت الوردية ' + txt(r.shift_number || r.shiftNumber || '') + '</b>' +
+'<div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:10px;font-size:13.5px">' +
+'<span>المتوقع: <b>' + (isNum(exp) ? money(exp) : 'لم يُسجَّل') + '</b></span>' +
+'<span>المعدود: <b>' + money(got) + '</b></span>' +
+'<span>الفرق: <b style="color:' + (isNum(dfr) && Math.abs(n0(dfr)) >= 0.005 ? '#b91c1c' : '#15803d') + '">' + (isNum(dfr) ? money(dfr) : 'لم يُسجَّل') + '</b></span>' +
+'</div>' +
+(r.differenceJournalId ? '<div class="mut" style="font-size:12px;margin-top:8px">اتعمل قيد فرق الوردية.</div>' : '') +
+(un && n0(un.count) > 0 ? '<div style="margin-top:8px;color:#b45309;font-size:12.5px">فيه ' + esc(String(un.count)) + ' حركة على نفس الخزنة مش مختومة بالوردية' + (isNum(un.amount) ? ' بإجمالى ' + money(un.amount) : '') + '.</div>' : '') +
+'</div>';
+say('اتقفلت الوردية');
+await refreshShift();
+} catch (e) {
+err.textContent = rawErr(e) || 'خطأ غير متوقع';
+go.disabled = false;
+} finally { BUSY = false; }
+});
+}
+function ensureOpenBalField() {
+if (typeof ROUTE === 'undefined' || ROUTE !== 'pos-opening-new') return;
+if (document.getElementById('posOpenBal')) return;
+const host = document.querySelector('#screen .cols') || document.querySelector('#screen .card.sec');
+if (!host) return;
+const w = document.createElement('div');
+w.className = 'field2';
+w.innerHTML = '<label>الرصيد الافتتاحى *</label><input class="ctl" id="posOpenBal" inputmode="decimal" placeholder="0.00"><small class="mut" style="font-size:11px">المبلغ اللى فى الدرج أول الوردية</small>';
+host.appendChild(w);
+}
+try {
+const mo2 = new MutationObserver(function () { ensureOpenBalField(); });
+const st2 = function () { const sc = document.getElementById('screen'); if (sc) { mo2.observe(sc, { childList: true, subtree: true }); ensureOpenBalField(); } else setTimeout(st2, 200); };
+st2();
+} catch (e) {}
+
+PAGES['pos-screen'] = {
+t: 'شاشة البيع', sec: 'نقاط البيع', up: 'pos-opening',
+html: () => '<div data-form><div class="phead"><div class="ptitle"><div><h2>شاشة البيع</h2><small id="posHint">بيع كاش من الوردية المفتوحة</small></div></div>' +
+'<div class="acts"><button class="b" id="posRefresh" type="button">تحديث الأصناف</button></div></div>' +
+'<div id="posShiftBar"></div>' +
+'<div class="bar2" style="margin-bottom:12px;display:flex;gap:10px;flex-wrap:wrap">' +
+'<div class="sbox" style="flex:1;min-width:220px"><input class="ctl" id="posQ" placeholder="ابحث باسم الصنف أو الكود"></div>' +
+'<div style="min-width:200px"><select class="ctl" id="posCust"><option value="">بدون عميل</option></select></div>' +
+'</div>' +
+'<div class="card sec" style="margin-bottom:12px"><div class="top"><h4>الأصناف</h4><small class="mut">الرقم على الكارت هو المتاح للبيع</small></div>' +
+'<div id="posGrid" class="pgrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;padding:8px 0"></div></div>' +
+'<div class="card sec"><div class="top"><h4>السلة</h4><small class="mut" id="posCartHint"></small></div>' +
+'<div class="tw"><table style="width:100%;min-width:560px"><thead><tr><th>الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالى</th><th></th></tr></thead>' +
+'<tbody id="posCart"><tr><td colspan="5" style="text-align:center;padding:18px">السلة فاضية. اضغط على صنف عشان تضيفه.</td></tr></tbody></table></div>' +
+'<div id="posTotals" style="margin-top:10px"></div>' +
+'<div class="mut" id="posErr" style="color:var(--red);min-height:18px;margin-top:6px"></div>' +
+'<div style="margin-top:6px"><button class="b p" id="posPay" type="button" disabled>ادفع الآن</button></div></div>' +
+'<div id="posOut"></div></div>',
+after: function () {
+CART = []; PRODS = []; SHIFT = null; VAT = null; LASTQ = '';
+refreshShift(); refreshVat(); loadProducts('');
+const grid = document.getElementById('posGrid');
+if (grid) grid.addEventListener('click', function (e) {
+const b = e.target.closest && e.target.closest('[data-pos-add]');
+if (!b) return;
+const p = PRODS[Number(b.getAttribute('data-pos-add'))];
+if (p) addToCart(p);
+});
+const cart = document.getElementById('posCart');
+if (cart) {
+cart.addEventListener('input', function (e) {
+const t = e.target; if (!t || t.getAttribute('data-pos-qty') == null) return;
+const i = Number(t.getAttribute('data-pos-qty'));
+const row = CART[i]; if (!row) return;
+const v = Number(String(t.value || '').replace(/,/g, ''));
+if (!isFinite(v) || v <= 0) return;
+if (row.avail !== null && v > row.avail) { say('المتاح من الصنف ده ' + fmtQ(row.avail) + ' بس'); t.value = fmtQ(row.qty); return; }
+row.qty = v; renderCart();
+});
+cart.addEventListener('focusout', function (e) {
+const t = e.target; if (!t || t.getAttribute('data-pos-qty') == null) return;
+const i = Number(t.getAttribute('data-pos-qty')); const row = CART[i];
+if (row) t.value = fmtQ(row.qty);
+});
+cart.addEventListener('click', function (e) {
+const b = e.target.closest && e.target.closest('[data-pos-del]');
+if (!b) return;
+CART.splice(Number(b.getAttribute('data-pos-del')), 1); renderCart();
+});
+}
+const q = document.getElementById('posQ');
+if (q) {
+let tm = null;
+q.addEventListener('input', function () {
+clearTimeout(tm);
+tm = setTimeout(function () { LASTQ = String(q.value || '').trim(); loadProducts(LASTQ); }, 350);
+});
+q.addEventListener('keydown', function (e) {
+if (e.key === 'Enter') { e.preventDefault(); LASTQ = String(q.value || '').trim(); loadProducts(LASTQ); }
+});
+}
+const rf = document.getElementById('posRefresh');
+if (rf) rf.addEventListener('click', function () { loadProducts(LASTQ); refreshShift(); });
+const payBtn = document.getElementById('posPay');
+if (payBtn) payBtn.addEventListener('click', pay);
+document.addEventListener('click', function (e) {
+const b = e.target.closest && e.target.closest('[data-pos]');
+if (!b) return;
+const k = b.getAttribute('data-pos');
+if (k === 'openshift') { try { openRoute('pos-opening-new'); } catch (er) {} }
+else if (k === 'closeshift') closeShiftModal();
+});
+}
+};
+})();
+</script>
 </body></html>
