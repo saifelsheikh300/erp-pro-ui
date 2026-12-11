@@ -10164,7 +10164,8 @@ function rowsOf(r){if(Array.isArray(r))return r;return (r&&(r.rows||r.data))||[]
 
 function shell(){
 return '<div class="phead"><div class="ptitle"><h2>تسوية العهد</h2><small>عهد الموظفين والمناديب: المستحق والمسدد والمتبقى</small></div>'+
-'<div class="acts" style="margin:0"><button class="b g" id="csReload">تحديث</button><button class="b p" id="csNew">تسوية جديدة</button></div></div>'+
+'<div class="acts" style="margin:0"><button class="b g" id="csReload">تحديث</button><button class="b p" id="csLoad">تحميل مندوب</button><button class="b p" id="csNew">تسوية جديدة</button></div></div>'+
+'<div class="mut" id="csGuide" style="font-size:11.5px;margin:6px 0 0">لإنشاء عهدة موظف جديدة، استخدم زر «تسوية جديدة» فى القائمة القديمة تحت. الشاشة دى للعرض والتسوية.</div>'+
 '<div class="card sec"><div class="pills"><button class="'+(TAB==='emp'?'on':'')+'" data-cstab="emp">عهد الموظفين</button><button class="'+(TAB==='rep'?'on':'')+'" data-cstab="rep">عهد المناديب</button></div>'+
 '<div class="mut" id="csNote" style="font-size:11.5px;margin:8px 0">'+(TAB==='emp'?'عهد الموظفين: بتظهر العهد اللى عليها متبقى، والمسددة بالكامل بتختفى من القائمة.':'عهد المناديب: بتظهر العهد المفتوحة بس، والمسددة بالكامل بتختفى من القائمة.')+'</div>'+
 '<div id="csStats" style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0"></div>'+
@@ -11364,6 +11365,16 @@ return;
    والحقول فى شاشة الفاتورة تظهر بس لما etaEnabled=true. مفيش أى ربط بـAPI المصلحة. */
 (function(){
 if(window.__eta245)return; window.__eta245=1;
+function etaDate(v){
+if(!v)return '';
+try{
+var d=new Date(String(v));
+if(isNaN(d.getTime()))return String(v).slice(0,10);
+var f=new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'});
+var parts=f.formatToParts(d);var g={};parts.forEach(function(p){g[p.type]=p.value});
+return g.year+'-'+g.month+'-'+g.day;
+}catch(e){return String(v).slice(0,10)}
+}
 var LAST=null,OPEN=false,BUSY=false;
 var ST=['غير مرسل','مرسل','مقبول','مرفوض'];
 function route(){try{return (typeof ROUTE!=='undefined'&&ROUTE)?String(ROUTE):''}catch(e){return ''}}
@@ -11434,7 +11445,7 @@ card.innerHTML='<div class="top"><h4>بيانات الفاتورة الإلكت�
 '<div class="cols" style="--n:2">'+
 '<div class="field2"><label>رقم UUID</label><input class="ctl" id="etaUuid" dir="ltr" value="'+esc2(inv.eta_uuid||inv.etaUuid||'')+'"></div>'+
 '<div class="field2"><label>الحالة</label><select class="ctl" id="etaStatus">'+ST.map(function(x){var cur=String(inv.eta_status||inv.etaStatus||'غير مرسل');return '<option value="'+x+'"'+(x===cur?' selected':'')+'>'+x+'</option>'}).join('')+'</select></div>'+
-'<div class="field2"><label>تاريخ الإرسال</label><input class="ctl" id="etaAt" dir="ltr" placeholder="YYYY-MM-DD" value="'+esc2(String(inv.eta_submitted_at||inv.etaSubmittedAt||'').slice(0,10))+'"></div>'+
+'<div class="field2"><label>تاريخ الإرسال</label><input class="ctl" id="etaAt" dir="ltr" placeholder="YYYY-MM-DD" value="'+esc2(etaDate(inv.eta_submitted_at||inv.etaSubmittedAt))+'"><span class="mut" style="display:block;font-size:11px;margin-top:4px">لو سبت التاريخ فاضى، بيتسجل وقت الحفظ. الحالة هى اللى بتقول الفاتورة اتبعتت ولا لأ.</span></div>'+
 '<div class="field2"><label>QR</label><textarea class="ctl" id="etaQr" rows="3" dir="ltr" placeholder="الصق نص QR هنا">'+esc2(inv.eta_qr||inv.etaQr||'')+'</textarea></div>'+
 '</div><div style="display:flex;justify-content:flex-end;margin-top:12px"><button class="b p" id="etaInvSave" type="button">حفظ بيانات الفاتورة الإلكترونية</button></div>'+
 '<div id="etaInvMsg" class="mut" style="font-size:12px;margin-top:8px"></div>';
@@ -11451,7 +11462,11 @@ if(!id){if(msg)msg.textContent='مفيش رقم فاتورة، جدد الصفح
 try{
 await call('rpc_eta_invoice_update',{p_doc_table:'invoices',p_doc_id:id,p_uuid:uuid||null,p_qr:qr||null,p_status:st,p_submitted_at:at?at+'T00:00:00+02:00':null});
 if(msg)msg.textContent='اتحفظت بيانات الفاتورة الإلكترونية.';
-}catch(e){if(msg)msg.textContent='الحفظ فشل: '+errText(e)}
+}catch(e){
+var m=String(errText(e));
+var off=/eta_enabled|مقفول|disabled|معطل/i.test(m);
+if(msg)msg.textContent=off?('الفاتورة الإلكترونية مقفولة — فعّل الإعداد «eta_enabled» الأول.'):('الحفظ فشل: '+m);
+}
 finally{BUSY=false;b.disabled=false}
 });
 }
@@ -11467,6 +11482,129 @@ return ret;
 };
 window.openRoute.__eta245o=1;
 }
+})();
+</script>
+<script>
+/* v246: تحميل مندوب (rpc_rep_load_create) + إخفاء كتلة القائمة القديمة فى تاب المناديب بس.
+   الكتلة القديمة مش بتتشال من الكود: هى المصدر الوحيد لإنشاء عهدة موظف، فبتفضل ظاهرة فى تاب الموظفين. */
+(function(){
+if(window.__repLoad246)return; window.__repLoad246=1;
+function route(){try{return (typeof ROUTE!=='undefined'&&ROUTE)?String(ROUTE):''}catch(e){return ''}}
+function esc2(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function say(m){try{if(typeof window.toast==='function')window.toast(m)}catch(e){}}
+function call(n,a){if(!window.SB||typeof SB.rpc!=='function')return Promise.reject(new Error('مفيش اتصال بالداتابيز'));return SB.rpc(n,a||{})}
+function errText(e){return (e&&(e.message||e.details||e.hint))||'خطأ غير معروف'}
+function rowsOf(r){if(Array.isArray(r))return r;return (r&&(r.rows||r.data))||[]}
+function n0(v){var n=Number(String(v==null?'':v).replace(/[^\d.\-]/g,''));return isFinite(n)?n:0}
+function today(){var d=new Date();var p=function(x){return ('0'+x).slice(-2)};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
+function repTabOn(){return !!document.querySelector('[data-cstab="rep"].on')}
+
+/* إخفاء/إرجاع كتلة القائمة القديمة حسب التاب */
+function applyTab(){
+if(route()!=='custody-settle')return;
+var sc=document.getElementById('screen');if(!sc)return;
+var rep=repTabOn();
+var keep=[];
+var body=document.getElementById('csBody');
+[].slice.call(sc.children).forEach(function(ch){
+var isMine=(body&&ch.contains(body))||ch.querySelector&&(ch.querySelector('#csNote')||ch.querySelector('#csStats'));
+var h2=ch.querySelector&&ch.querySelector('h2');
+var isHead=h2&&(h2.textContent||'').trim()==='تسوية العهد';
+if(isMine||isHead)keep.push(ch);
+});
+[].slice.call(sc.children).forEach(function(ch){
+if(keep.indexOf(ch)>=0){ch.style.display='';return}
+ch.style.display=rep?'none':'';
+});
+var g=document.getElementById('csGuide');
+if(g)g.textContent=rep?'لتحميل بضاعة على مندوب جديد، استخدم «تحميل مندوب» فوق. القائمة القديمة تحت خاصة بعهد الموظفين.':'لإنشاء عهدة موظف جديدة، استخدم زر «تسوية جديدة» فى القائمة القديمة تحت. الشاشة دى للعرض والتسوية.';
+}
+
+/* نافذة تحميل مندوب */
+async function openLoad(){
+if(!repTabOn()){say('التحميل للمناديب بس. افتح تاب «عهد المناديب».');return}
+var reps=[],whs=[];
+try{var r=await call('rpc_rep_custody_list',{p_rep_id:null,p_search:null,p_page:1,p_size:200});
+var rows=rowsOf(r);var seen={};
+rows.forEach(function(x){var id=x.repId;if(!id||seen[id])return;seen[id]=1;reps.push({id:id,name:x.repName||id})});
+}catch(e){say('مقدرناش نجيب المناديب: '+errText(e));return}
+try{var w=await call('rpc_warehouses_select_list',{});whs=rowsOf(w).map(function(x){return {id:x.id,name:x.name||x.code||x.id}})}catch(e){whs=[]}
+var lines=[{code:'',qty:'',cost:'',price:''}];
+function rowsHtml(){
+return lines.map(function(l,i){
+return '<tr><td><input class="ctl" data-rl="code" data-i="'+i+'" dir="ltr" value="'+esc2(l.code)+'" placeholder="كود الصنف"></td>'+
+'<td><input class="ctl" data-rl="qty" data-i="'+i+'" inputmode="decimal" value="'+esc2(l.qty)+'" placeholder="0" style="max-width:90px"></td>'+
+'<td><input class="ctl" data-rl="cost" data-i="'+i+'" inputmode="decimal" value="'+esc2(l.cost)+'" placeholder="اختيارى" style="max-width:100px"></td>'+
+'<td><input class="ctl" data-rl="price" data-i="'+i+'" inputmode="decimal" value="'+esc2(l.price)+'" placeholder="اختيارى" style="max-width:100px"></td></tr>';
+}).join('');
+}
+var body='<div class="cols" style="--n:2">'+
+'<div class="field2"><label>المندوب *</label><select class="ctl" id="rlRep">'+(reps.length?reps.map(function(x){return '<option value="'+esc2(x.id)+'">'+esc2(x.name)+'</option>'}).join(''):'<option value="">مفيش مناديب ليهم عهد</option>')+'</select></div>'+
+'<div class="field2"><label>المخزن *</label><select class="ctl" id="rlWh">'+(whs.length?whs.map(function(x){return '<option value="'+esc2(x.id)+'">'+esc2(x.name)+'</option>'}).join(''):'<option value="">مفيش مخازن</option>')+'</select></div>'+
+'<div class="field2"><label>تاريخ التحميل</label><input class="ctl" id="rlDate" dir="ltr" value="'+today()+'"></div>'+
+'<div class="field2"><label>ملاحظات</label><input class="ctl" id="rlNotes" placeholder="اختيارى"></div></div>'+
+'<div class="tw" style="margin-top:10px"><table style="width:100%"><thead><tr><th>كود الصنف</th><th>الكمية</th><th>تكلفة الوحدة</th><th>سعر البيع</th></tr></thead><tbody id="rlLines">'+rowsHtml()+'</tbody></table></div>'+
+'<div style="margin-top:8px"><button type="button" class="b g" id="rlAdd">أضف سطر</button><span class="mut" style="font-size:11.5px;margin-inline-start:8px">التكلفة والسعر اختياريين، لو سبتهم فاضيين بيتاخدوا من الصنف</span></div>'+
+'<div id="rlErr" style="color:#dc2626;font-size:12.5px;margin-top:8px"></div>';
+try{modal('تحميل مندوب',body,'تحميل')}catch(e){say('مقدرناش نفتح النافذة');return}
+var ov=document.querySelector('.over');if(!ov)return;
+ov.addEventListener('input',function(ev){
+var t=ev.target;if(!t||!t.getAttribute)return;
+var f=t.getAttribute('data-rl');if(!f)return;
+var i=Number(t.getAttribute('data-i'));if(lines[i])lines[i][f]=t.value;
+},true);
+ov.addEventListener('click',function(ev){
+var add=ev.target.closest&&ev.target.closest('#rlAdd');
+if(add){ev.preventDefault();ev.stopPropagation();lines.push({code:'',qty:'',cost:'',price:''});var tb=document.getElementById('rlLines');if(tb)tb.innerHTML=rowsHtml();return}
+var b=ev.target.closest&&ev.target.closest('[data-ok]');
+if(!b)return;
+ev.preventDefault();ev.stopPropagation();
+var g=function(x){var e=document.getElementById(x);return e?String(e.value||'').trim():''};
+var err=document.getElementById('rlErr');
+var rep=g('rlRep'),wh=g('rlWh'),d=g('rlDate'),notes=g('rlNotes');
+if(!rep){if(err)err.textContent='مفيش مندوب مختار. لازم مندوب ليه عهدة مسجلة عشان يظهر هنا.';return}
+if(!wh){if(err)err.textContent='مفيش مخزن مختار';return}
+if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){if(err)err.textContent='تاريخ التحميل لازم يكون بالشكل YYYY-MM-DD';return}
+var out=[];
+for(var i=0;i<lines.length;i++){
+var c=String(lines[i].code||'').trim(),q=n0(lines[i].qty);
+if(!c&&!q)continue;
+if(!c){if(err)err.textContent='فيه سطر من غير كود صنف';return}
+if(q<=0){if(err)err.textContent='الكمية لازم تكون أكبر من صفر';return}
+var o={variant_code:c,qty:q};
+if(n0(lines[i].cost)>0)o.unit_cost=n0(lines[i].cost);
+if(n0(lines[i].price)>0)o.unit_price=n0(lines[i].price);
+out.push(o);
+}
+if(!out.length){if(err)err.textContent='ضيف سطر واحد على الأقل بكود وكمية';return}
+b.disabled=true;
+call('rpc_rep_load_create',{p_rep_id:rep,p_warehouse_id:wh,p_lines:out,p_load_date:d,p_notes:notes||null})
+.then(function(r){
+try{closeModal()}catch(e){}
+var rr=(Array.isArray(r)?r[0]:r)||{};
+say('اتسجل التحميل'+(rr.loadNo?(' · رقم '+rr.loadNo):'')+(rr.totalQty!=null?(' · كمية '+rr.totalQty):''));
+setTimeout(function(){try{var btn=document.getElementById('csReload');if(btn)btn.click()}catch(e){}},200);
+}).catch(function(e){b.disabled=false;if(err)err.textContent='مقدرناش نسجل التحميل: '+errText(e)});
+},true);
+}
+
+window.addEventListener('click',function(ev){
+if(route()!=='custody-settle')return;
+var t=ev.target;if(!t||!t.closest)return;
+if(t.closest('#csLoad')){ev.preventDefault();ev.stopPropagation();openLoad();return}
+},true);
+
+/* التاب + الشيل بيتعاد رسمهم، فبنعيد التطبيق كل شوية */
+var _o=window.openRoute;
+if(typeof _o==='function'&&!_o.__rl246){
+window.openRoute=function(r){
+var ret=_o.apply(this,arguments);
+if(r==='custody-settle'){[200,700,1400,2400].forEach(function(x){setTimeout(function(){try{applyTab()}catch(e){}},x)})}
+return ret;
+};
+window.openRoute.__rl246=1;
+}
+setInterval(function(){try{applyTab()}catch(e){}},900);
 })();
 </script>
 </body></html>
