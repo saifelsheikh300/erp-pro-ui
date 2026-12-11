@@ -7723,7 +7723,8 @@ BUSY = true; renderCart();
 const btn = document.getElementById('posPay'); if (btn) btn.disabled = true;
 try {
 const items = CART.map(function (c) { const o = { variant_code: c.code, qty: n0(c.qty), price: n0(c.price) }; if (c.uom) o.uom = c.uom; return o; });
-const params = { p_items: items, p_payment_method: 'كاش', p_discount: (typeof window.__posDiscAmount === 'function' ? window.__posDiscAmount() : 0), p_warehouse_id: window.__posWh };
+const params = { p_items: items, p_payment_method: (window.__posPMName?window.__posPMName():'كاش'), p_discount: (typeof window.__posDiscAmount === 'function' ? window.__posDiscAmount() : 0), p_warehouse_id: window.__posWh };
+if(window.__posPMID){ var _pmid=window.__posPMID(); if(_pmid) params.p_payment_method_id=_pmid; }
 const sel = document.getElementById('posCust');
 if (sel && sel.value) params.p_customer_id = sel.value;
 const res = await SB.rpc('rpc_pos_sale', params);
@@ -14636,14 +14637,19 @@ window.addEventListener('load',function(){setTimeout(function(){try{refill()}cat
   if(route()!=='pos-return')return;
   e.preventDefault();e.stopImmediatePropagation();
   (async function(){
-    if(!TRE_ID){say('اختار الخزنة الأول');return}
+    if(!TRE_ID && (window.__retIsCash?window.__retIsCash():true)){say('اختار الخزنة الأول');return}
     var L=lines();
     if(!L.length){say('اكتب كمية إرجاع فى سطر واحد على الأقل');return}
     if(!SALE_ID){say('اختار البيعة الأول');return}
     sb.disabled=true;
     try{
-      var res=await SB.rpc('rpc_record_return',{p_sale_id:SALE_ID,p_items:L,p_is_full:false,p_treasury_account_id:TRE_ID,p_entry_date:null,p_notes:((document.getElementById('retNotes')||{}).value||'مرتجع من شاشة نقطة البيع')});
+      var _rm=(window.__retPMID?window.__retPMID():null);
+      var _cash=(window.__retIsCash?window.__retIsCash():true);
+      var _rargs={p_sale_id:SALE_ID,p_items:L,p_is_full:(window.__retFull===true),p_treasury_account_id:(_cash?TRE_ID:null),p_entry_date:null,p_notes:((document.getElementById('retNotes')||{}).value||'مرتجع من شاشة نقطة البيع')};
+      if(_rm) _rargs.p_payment_method_id=_rm;
+      var res=await SB.rpc('rpc_record_return',_rargs);
       var r=(Array.isArray(res)?res[0]:res)||{};
+      window.__retFull=false; var _tg=document.getElementById('retFullTag'); if(_tg)_tg.remove();
       say('تم المرتجع '+(r.returnNumber||r.return_number||'')+(r.total!=null?(' بإجمالى '+money(r.total)):''));
       try{localStorage.setItem(LAST_TRE_KEY,TRE_ID)}catch(x){}
       TRE=[];TRE_ID='';
@@ -15614,6 +15620,213 @@ window.addEventListener('load',function(){setTimeout(function(){try{refill()}cat
   window.openRoute.__treOpen355=1;
  }
  setInterval(function(){ if(route()==='bank-accounts' && !document.getElementById('treOpenSec')) loadTreas().then(paint) },1500);
+})();
+</script>
+
+<script>
+/* v356: طرق الدفع — POS + المرتجع + إعدادات طرق الدفع */
+(function(){
+ function route(){try{return String(ROUTE||'')}catch(e){return ''}}
+ function rowsOf(r){return Array.isArray(r)?r:((r&&(r.rows||r.data))||[])}
+ function esc(x){return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+ function say(m){try{toast(m)}catch(e){}}
+ var PMS=[], PMSFOR='', ALLOWCREDIT=false;
+
+ function loadPM(){
+  if(!window.SB||typeof SB.rpc!=='function') return Promise.resolve([]);
+  return SB.rpc('rpc_payment_methods_list',{p_include_inactive:false}).then(function(r){ PMS=rowsOf(r); return PMS }).catch(function(){ return [] });
+ }
+ function loadCredit(){
+  if(!window.SB||typeof SB.rpc!=='function') return Promise.resolve(false);
+  return SB.rpc('rpc_pos_settings',{}).then(function(d){ ALLOWCREDIT=!!(d&&d.allowCreditSales); return ALLOWCREDIT }).catch(function(){ return false });
+ }
+ function optsHTML(){
+  return PMS.filter(function(m){
+   var kind=String(m.kind||'');
+   if(kind==='آجل'&&!ALLOWCREDIT) return false;
+   return m.active!==false;
+  }).map(function(m){ return '<option value="'+esc(m.id)+'" data-kind="'+esc(m.kind||'')+'">'+esc(m.name||'')+'</option>' }).join('');
+ }
+ function fillSel(sel){
+  if(!sel) return;
+  if(!PMS.length){
+   loadPM().then(function(){ if(PMS.length){ fillSel(sel); } });
+   return;
+  }
+  var html=optsHTML();
+  if(!html){ sel.innerHTML='<option value="">مفيش طرق دفع نشطة</option>'; return }
+  sel.innerHTML=html;
+  var cash=[].slice.call(sel.options).filter(function(o){return /كاش/.test(String(o.textContent||''))})[0];
+  if(cash) sel.value=cash.value;
+ }
+ function syncSel(sel){
+  var o=sel&&sel.options[sel.selectedIndex];
+  var kind=o?String(o.getAttribute('data-kind')||''):'';
+  if(sel.parentElement&&sel.parentElement.querySelector('.xselbtn')){
+   var btn=sel.parentElement.querySelector('.xselbtn');
+   var span=[].slice.call(btn.querySelectorAll('span')).filter(function(x){return !x.children.length})[0];
+   if(span) span.textContent=o?String(o.textContent||'').trim():'';
+  }
+  return kind;
+ }
+ /* ===== نقطة البيع ===== */
+ window.__posPMID=function(){
+  var sel=document.getElementById('posPayMethod'); if(!sel||!sel.value) return null; return sel.value;
+ };
+ window.__posPMName=function(){
+  var sel=document.getElementById('posPayMethod'); if(!sel) return 'كاش';
+  var o=sel.options[sel.selectedIndex]; return o?String(o.textContent||'').trim():'كاش';
+ };
+ function posUI(){
+  if(route()!=='pos-screen') return;
+  var pay=document.getElementById('posPay'); if(!pay||!pay.parentNode) return;
+  if(!document.getElementById('posPayMethodWrap')){
+   var w=document.createElement('div'); w.id='posPayMethodWrap';
+   w.className='field2'; w.style.cssText='margin:8px 0';
+   w.innerHTML='<label>طريقة الدفع</label><select class="ctl" id="posPayMethod"></select>';
+   pay.parentNode.insertBefore(w,pay);
+   document.getElementById('posPayMethod').addEventListener('change',function(){ syncSel(this) });
+  }
+  var sel=document.getElementById('posPayMethod');
+  if(sel&&(!sel.options.length||String(sel.options[0].textContent||'').indexOf('مفيش طرق')>=0)) fillSel(sel);
+ }
+ /* ===== المرتجع ===== */
+ window.__retPMID=function(){
+  var sel=document.getElementById('retPayMethod'); if(!sel||!sel.value) return null; return sel.value;
+ };
+ window.__retIsCash=function(){
+  var sel=document.getElementById('retPayMethod'); if(!sel) return true;
+  var o=sel.options[sel.selectedIndex]; if(!o) return true;
+  var kind=String(o.getAttribute('data-kind')||'');
+  if(!kind) return /كاش/.test(String(o.textContent||''));
+  return kind==='نقدى';
+ };
+ function retUI(){
+  if(route()!=='pos-return') return;
+  var tre=document.getElementById('retTre');
+  var host=tre?(tre.closest('.field2')||tre.parentElement):null;
+  if(!host) return;
+  if(!document.getElementById('retPayMethodWrap')){
+   var w=document.createElement('div'); w.id='retPayMethodWrap';
+   w.className='field2'; w.style.cssText='margin:8px 0';
+   w.innerHTML='<label>طريقة الاسترداد</label><select class="ctl" id="retPayMethod"></select>';
+   host.parentNode.insertBefore(w,host);
+   document.getElementById('retPayMethod').addEventListener('change',function(){ syncSel(this); gateTre() });
+  }
+  var sel=document.getElementById('retPayMethod');
+  if(sel&&sel.options.length&&String(sel.options[0].textContent||'').indexOf('مفيش طرق')>=0){ sel.innerHTML=''; }
+  if(sel&&!sel.options.length){
+   fillSel(sel);
+   var pref=(window.__retSaleMethod||'').toString();
+   if(pref){ var hit=[].slice.call(sel.options).filter(function(o){return String(o.textContent||'').trim()===pref})[0]; if(hit) sel.value=hit.value; }
+  }
+  if(!document.getElementById('retFullBtn')){
+   var b=document.createElement('button'); b.type='button'; b.id='retFullBtn'; b.className='b g';
+   b.textContent='إرجاع الكل (كامل)'; b.style.cssText='margin:6px 0';
+   b.addEventListener('click',function(){
+    var n=0;
+    [].slice.call(document.querySelectorAll('#ret-wrap [data-ret-qty]')).forEach(function(inp){
+     var mx=Number(inp.getAttribute('data-ret-max')||0);
+     if(isFinite(mx)&&mx>0){ inp.value=String(mx); n++; inp.readOnly=true; inp.style.background='#f1f5f9'; try{inp.dispatchEvent(new Event('change',{bubbles:true}))}catch(e){} }
+    });
+    window.__retFull=true;
+    var tag=document.getElementById('retFullTag');
+    if(!tag){
+     tag=document.createElement('div'); tag.id='retFullTag';
+     tag.style.cssText='margin:6px 0;padding:6px 10px;border-radius:8px;background:#ecfdf5;color:#065f46;font-size:12px;display:flex;gap:10px;align-items:center;justify-content:space-between';
+     tag.innerHTML='<span>إرجاع كامل — كل المتبقى هيرجع والكميات مقفولة</span>';
+     var undo=document.createElement('button'); undo.type='button'; undo.className='b g'; undo.id='retFullUndo'; undo.textContent='إلغاء الإرجاع الكامل';
+     undo.addEventListener('click',function(){
+      window.__retFull=false;
+      [].slice.call(document.querySelectorAll('#ret-wrap [data-ret-qty]')).forEach(function(inp){ inp.readOnly=false; inp.style.background='' });
+      var t=document.getElementById('retFullTag'); if(t) t.remove();
+      say('بقى إرجاع جزئى — عدّل الكميات');
+     });
+     tag.appendChild(undo);
+     var host2=document.getElementById('retFullBtn');
+     if(host2&&host2.parentNode) host2.parentNode.insertBefore(tag,host2.nextSibling);
+    }
+    say(n?('إرجاع كامل: '+n+' سطر'):'مفيش سطور قابلة للإرجاع');
+   });
+   host.parentNode.insertBefore(b,host);
+  }
+  gateTre();
+ }
+ function gateTre(){
+  var tre=document.getElementById('retTre'); if(!tre) return;
+  var host=tre.closest('.field2')||tre.parentElement;
+  if(!host) return;
+  var cash=window.__retIsCash?window.__retIsCash():true;
+  host.style.display=cash?'':'none';
+ }
+ /* ===== شاشة إعدادات طرق الدفع ===== */
+ function pmScreen(){
+  if(route()!=='payment-method') return;
+  if(document.getElementById('pmRoot')) return;
+  var scr=document.getElementById('screen'); if(!scr) return;
+  var root=document.createElement('div'); root.id='pmRoot';
+  root.innerHTML='<div class="card sec"><div class="top"><h4>طرق الدفع</h4><small class="mut">الأنواع: نقدى · بنك · محفظة · آجل</small></div><div id="pmList" class="mut" style="padding:10px">بيتم التحميل…</div></div>'+
+   '<div class="card sec" style="margin-top:12px"><h4>إضافة / تعديل طريقة</h4>'+
+   '<div class="field2"><label>الاسم *</label><input class="ctl" id="pmName"></div>'+
+   '<div class="field2" style="margin-top:8px"><label>النوع *</label><select class="ctl" id="pmKind"><option value="نقدى">نقدى</option><option value="بنك">بنك</option><option value="محفظة">محفظة</option><option value="آجل">آجل</option></select></div>'+
+   '<div class="field2" id="pmTreaWrap" style="margin-top:8px"><label>الخزنة (للنقدى)</label><select class="ctl" id="pmTrea"></select></div>'+
+   '<div class="field2" id="pmAcctWrap" style="margin-top:8px"><label>الحساب المحاسبى (بنك/محفظة)</label><select class="ctl" id="pmAcct"></select></div>'+
+   '<div class="mut" id="pmErr" style="color:#b91c1c;font-size:12px;margin-top:8px"></div>'+
+   '<div style="margin-top:12px"><button class="b p" type="button" id="pmSave">حفظ</button></div></div>';
+  scr.appendChild(root);
+  var kind=document.getElementById('pmKind');
+  kind.addEventListener('change',function(){
+   var k=kind.value;
+   document.getElementById('pmTreaWrap').style.display=(k==='نقدى')?'':'none';
+   document.getElementById('pmAcctWrap').style.display=(k==='نقدى')?'none':'';
+  });
+  kind.dispatchEvent(new Event('change'));
+  loadPM().then(paintPM);
+  if(window.SB&&typeof SB.rpc==='function'){
+   SB.rpc('rpc_treasury_accounts_list',{}).then(function(r){
+    var rows=rowsOf(r), s=document.getElementById('pmTrea');
+    if(s) s.innerHTML='<option value="">بدون</option>'+rows.map(function(t){return '<option value="'+esc(t.id)+'">'+esc(t.name||'')+'</option>'}).join('');
+   }).catch(function(){});
+   SB.rpc('rpc_accounts_tree',{}).then(function(r){
+    var rows=rowsOf(r), s=document.getElementById('pmAcct');
+    if(!s) return;
+    s.innerHTML='<option value="">بدون</option>'+rows.map(function(a){return '<option value="'+esc(a.id)+'">'+esc((a.code||'')+' — '+(a.name||''))+'</option>'}).join('');
+   }).catch(function(){});
+  }
+  document.getElementById('pmSave').addEventListener('click',function(){
+   var err=document.getElementById('pmErr');
+   var name=String((document.getElementById('pmName')||{}).value||'').trim();
+   var k=document.getElementById('pmKind').value;
+   if(!name){ if(err)err.textContent='الاسم مطلوب'; return }
+   var args={p_id:null,p_name:name,p_kind:k,p_account_id:null,p_treasury_account_id:null,p_active:true,p_sort_order:0};
+   if(k==='نقدى'){ args.p_treasury_account_id=document.getElementById('pmTrea').value||null }
+   else if(k==='بنك'||k==='محفظة'){ args.p_account_id=document.getElementById('pmAcct').value||null }
+   SB.rpc('rpc_payment_method_save',args).then(function(){
+    if(err)err.textContent=''; say('اتحفظت طريقة الدفع');
+    loadPM().then(paintPM);
+   }).catch(function(e){ var m=(e&&(e.message||e.details))||'مقدرناش نحفظ'; if(err)err.textContent=String(m); say(String(m)) });
+  });
+ }
+ function paintPM(){
+  var box=document.getElementById('pmList'); if(!box) return;
+  if(!PMS.length){ box.innerHTML='<div class="mut">مفيش طرق دفع مسجلة لسه.</div>'; return }
+  box.innerHTML='<div class="tw"><table style="width:100%"><thead><tr><th>الاسم</th><th>النوع</th><th>الخزنة</th><th>الحساب</th><th>نشطة</th></tr></thead><tbody>'+
+   PMS.map(function(m){
+    return '<tr><td>'+esc(m.name||'')+'</td><td>'+esc(m.kind||'')+'</td><td>'+esc(m.treasuryName||'—')+'</td><td>'+esc((m.accountCode||'')+(m.accountName?(' — '+m.accountName):'')||'—')+'</td><td>'+(m.active===false?'لأ':'نعم')+'</td></tr>';
+   }).join('')+'</tbody></table></div>';
+ }
+ function tick(){
+  var r=route();
+  if(r==='pos-screen'){ loadCredit().then(function(){ posUI() }); posUI(); }
+  else if(r==='pos-return'){ loadCredit().then(function(){ retUI() }); retUI(); }
+  else if(r==='payment-method'){ pmScreen(); }
+ }
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__pm356){
+  window.openRoute=function(r){ var ret=_o.apply(this,arguments); if(r==='payment-method'||r==='pos-screen'||r==='pos-return'){ setTimeout(tick,300); } return ret };
+  window.openRoute.__pm356=1;
+ }
+ setInterval(tick,1200); tick();
 })();
 </script>
 </body></html>
