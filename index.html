@@ -9129,7 +9129,7 @@ return [txt(x.code),txt(x.name),txt(x.departmentName||x.department_name),txt(x.n
 }).catch(function(e){b.innerHTML='<div style="color:#dc2626">تعذّر تحميل المسميات: '+esc(errText(e))+'</div>'});
 }
 function jtNew(){
-call('rpc_departments_list',{p_search:null,p_page:1,p_size:200}).then(function(r){
+call('rpc_hr_departments_list',{p_search:null,p_page:1,p_size:200}).then(function(r){
 var rows=rowsOf(r);
 var opts=rows.map(function(x){return '<option value="'+esc(x.id)+'">'+esc(x.name||x.id)+'</option>'}).join('');
 var body='<div class="cols" style="--n:2"><div class="field2"><label>الكود</label><input class="ctl" id="jtCode" dir="ltr"></div>'+
