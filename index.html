@@ -718,7 +718,7 @@ const va=many(36,i=>i%9===4?-amount(i):amount(i));
 const pi=many(36,(i,n)=>{const s=va[i]<0?'مرتجع':pick(['غير مسدد','مدفوعة','متأخر السداد','مسدد جزئياً','مدفوعة','مسودة','ملغي'],i);
 const left=['غير مسدد','متأخر السداد'].includes(s)?va[i]:s==='مسدد جزئياً'?va[i]/2:0;
 return [code('ACC-PINV',n,i),pick(vendors,i+1),st(s),`<bdi dir="ltr">SUP-${4100+i}</bdi>`,day(8,i),day(22,i),va[i]<0?red(va[i]):egp(va[i]),egp(left)]}); const when=s=>egp(sum(pi,2,va,x=>x===s));
-list('purchase-invoices',{t:'فواتير المشتريات',add:'فاتورة جديدة',date:1,pills:['مسودة','غير مسدد','متأخر السداد','مسدد جزئياً','مدفوعة','ملغي'],pillCol:2,
+list('purchase-invoices',{t:'فواتير المشتريات',add:'فاتورة جديدة',addTo:'purchase-invoices-new',date:1,pills:['مسودة','غير مسدد','متأخر السداد','مسدد جزئياً','مدفوعة','ملغي'],pillCol:2,
 stats:[['banknote','violet',egp(sum(pi,2,va,x=>!['مسودة','ملغي'].includes(x))),'إجمالي المشتريات'],['file-text','orange',when('مسودة'),'مسودة'],['circle-alert','red',when('متأخر السداد'),'متأخرة'],['circle-check','green',when('مدفوعة'),'المسدد'],['rotate-ccw','red',egp(Math.abs(sum(pi,2,va,x=>x==='مرتجع'))),'المرتجع']],
 cols:[['رقم الفاتورة',180],['المورد',200],['الحالة',120],['رقم فاتورة المورد',130],['التاريخ',130],['تاريخ الاستحقاق',130],['المبلغ',130],['المتبقي',120]]},pi);
 const na=many(8,i=>amount(i+5));
@@ -943,13 +943,13 @@ if (qi) {
 qi.disabled = false;
 qi.setAttribute('data-rem', rem == null ? '' : String(rem));
 if (rem != null && rem > 0) qi.value = String(rem);
-qi.addEventListener('input', recalc);
+qi.addEventListener('input', function () { const e = document.getElementById('prErr'); if (e) e.textContent = ''; recalc(); });
 }
 const ci = tr.querySelector('[data-pr-cost]');
 if (ci) {
 ci.disabled = false;
 if (isNum(r[MAP.line.cost])) ci.placeholder = String(r[MAP.line.cost]);
-ci.addEventListener('input', recalc);
+ci.addEventListener('input', function () { const e = document.getElementById('prErr'); if (e) e.textContent = ''; recalc(); });
 }
 });
 recalc();
@@ -1059,7 +1059,7 @@ else whSel.innerHTML = '<option value="">المستودع الافتراضي</op
 const head = document.getElementById('prHead');
 let msgs = '';
 if (poErr) msgs += '<div class="note" style="border-inline-start:4px solid #dc2626;margin-top:12px">مش قادر أجيب أوامر الشراء: ' + esc(poErr) + '</div>';
-else if (!POs.length) msgs += '<div class="note" style="border-inline-start:4px solid #b45309;margin-top:12px">مفيش أوامر شراء مرحّلة. لازم أمر شراء مرحّل الأول عشان تعمل إذن استلام — أمر الشراء اللى لسه مسودة مش بيترحّل.</div>';
+else if (!POs.length) msgs += '<div class="note" style="border-inline-start:4px solid #b45309;margin-top:12px">مفيش أوامر شراء مرحّلة. لازم أمر شراء مرحّل الأول عشان تعمل إذن استلام. أمر الشراء اللى لسه مسودة مش بيترحّل.</div>';
 if (whErr) msgs += '<div class="note" style="border-inline-start:4px solid #dc2626;margin-top:12px">مش قادر أجيب المستودعات: ' + esc(whErr) + '</div>';
 if (head) head.innerHTML = msgs;
 recalc();
@@ -1071,7 +1071,7 @@ PAGES['receipts-new'] = { t: 'إذن استلام جديد', sec: 'المشتر�
 '<div class="note" style="margin-bottom:14px">الاستلام بيزوّد المخزون فورًا، وبيعمل قيد <b>مدين المخزون / دائن بضاعة مستلمة غير مفوترة</b>. الفاتورة بعدها بتنقل الالتزام للمورد.</div>' +
 '<div class="card sec" style="margin-bottom:14px"><div class="cols" style="--n:3">' +
 field('أمر الشراء', '<select class="ctl" id="prOrder"><option value="">جاري التحميل…</option></select>', 1) +
-field('تاريخ الاستلام', '<input class="ctl" id="prDate" type="date" value="' + todayLocal() + '">', 1) +
+field('تاريخ الاستلام', '<input class="ctl" id="prDate" type="date" lang="en-GB" value="' + todayLocal() + '">', 1) +
 field('المستودع', '<select class="ctl" id="prWh"><option value="">المستودع الافتراضي</option></select>') +
 '</div><div id="prHead"></div></div>' +
 '<div class="card sec"><div class="top"><h4>بنود أمر الشراء</h4></div>' +
@@ -1092,7 +1092,7 @@ let busy = false, TOK = 0;
 const esc = v => v == null ? '' : String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const rowsOf = r => Array.isArray(r) ? r : ((r && (r.rows || r.data)) || []);
 const isNum = v => v != null && String(v).trim() !== '' && isFinite(Number(v));
-const money = v => isNum(v) ? '<bdi dir="ltr">' + Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</bdi>' : 'لم يُسجَّل';
+const money = v => isNum(v) ? '<bdi dir="ltr">' + Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</bdi>' : 'لم يُسجَّل'; const fmt = v => isNum(v) ? Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : 'لم يُسجَّل'; const fmtQty = v => isNum(v) ? Number(v).toLocaleString('en-US', { maximumFractionDigits: 3 }) : 'لم يُسجَّل'; const cnt = v => isNum(v) ? Number(v).toLocaleString('en-US') : 'لم يُسجَّل'; 
 const qty = v => isNum(v) ? '<bdi dir="ltr">' + Number(v).toLocaleString('en-US', { maximumFractionDigits: 3 }) + '</bdi>' : 'لم يُسجَّل';
 const txt = v => (v == null || String(v).trim() === '') ? 'لم يُسجَّل' : esc(v);
 const say = t => { try { toast(t); } catch (e) {} };
@@ -1119,16 +1119,16 @@ function kvRow(k, v) { return '<div class="row"><span>' + k + '</span><b>' + v +
 function renderHeader(r) {
 const host = document.getElementById('rvHead');
 if (!host) return;
-if (!r) { host.innerHTML = '<div class="card sec">تعذّر تحميل إذن الاستلام — جرّب تفتحه من القائمة تانى.</div>'; return; }
+if (!r) { host.innerHTML = '<div class="card sec">تعذّر تحميل إذن الاستلام. جرّب تفتحه من القائمة تانى.</div>'; return; }
 host.innerHTML = '<div class="card sec" style="margin-bottom:14px"><div class="cols" style="--n:4">' +
 '<div class="field2"><label>رقم الإذن</label><input class="ctl" readonly value="' + txt(r.receipt_number) + '"></div>' +
-'<div class="field2"><label>التاريخ</label><input class="ctl" type="date" readonly value="' + (r.receipt_date ? String(r.receipt_date).slice(0, 10) : '') + '"></div>' +
+'<div class="field2"><label>التاريخ</label><input class="ctl" type="date" lang="en-GB" readonly value="' + (r.receipt_date ? String(r.receipt_date).slice(0, 10) : '') + '"></div>' +
 '<div class="field2"><label>المورد</label><input class="ctl" readonly value="' + txt(r.supplier_name) + '"></div>' +
 '<div class="field2"><label>أمر الشراء</label><input class="ctl" readonly value="' + txt(r.order_number) + '"></div>' +
 '<div class="field2"><label>المخزن</label><input class="ctl" readonly value="' + txt(r.warehouse_name) + '"></div>' +
 '<div class="field2"><label>الحالة</label><input class="ctl" readonly value="' + txt(statusLbl(r)) + '"></div>' +
-'<div class="field2"><label>إجمالى الكمية</label><input class="ctl" readonly value="' + (isNum(r.total_qty) ? String(r.total_qty) : 'لم يُسجَّل') + '"></div>' +
-'<div class="field2"><label>إجمالى القيمة</label><input class="ctl" readonly value="' + (isNum(r.total_base) ? String(r.total_base) : 'لم يُسجَّل') + '"></div>' +
+'<div class="field2"><label>إجمالى الكمية</label><input class="ctl" readonly value="' + fmtQty(r.total_qty) + '"></div>' +
+'<div class="field2"><label>إجمالى القيمة</label><input class="ctl" readonly value="' + fmt(r.total_base) + '"></div>' +
 '</div>' + (r.notes ? '<div class="mut" style="font-size:12px;margin-top:10px">ملاحظات: ' + esc(r.notes) + '</div>' : '') + '</div>';
 const title = document.getElementById('rvTitle');
 if (title) title.textContent = r.receipt_number ? String(r.receipt_number) : 'إذن استلام';
@@ -1163,7 +1163,7 @@ w.innerHTML = '<div class="card sec" style="background:var(--card,#fff);border-r
 '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px"><b style="font-size:15px">إلغاء إذن الاستلام</b>' +
 '<button class="b" data-rv-close="1" type="button">إغلاق</button></div>' +
 '<div class="note" style="margin-bottom:12px;border-inline-start:4px solid #b45309;line-height:1.9">إلغاء إذن الاستلام ' + txt(r.receipt_number) + ' — هيتعمل قيد عكس كامل، والمخزون هيرجع للمخزن، والمستلم فى أمر الشراء هينقص. مش هينفع لو فيه فاتورة مورد مربوطة بالإذن، أو لو الكمية استُهلكت أو اتباعت.</div>' +
-'<div class="field2" style="margin-bottom:10px"><label>سبب الإلغاء *</label><textarea class="ctl" id="rvReason" rows="3" placeholder="اكتب سبب الإلغاء — إجبارى"></textarea></div>' +
+'<div class="field2" style="margin-bottom:10px"><label>سبب الإلغاء *</label><textarea class="ctl" id="rvReason" rows="3" placeholder="اكتب سبب الإلغاء (إجبارى)"></textarea></div>' +
 '<div class="mut" id="rvVoidErr" style="color:var(--red);min-height:18px"></div>' +
 '<div><button class="b p" id="rvVoidGo" type="button" disabled>تأكيد الإلغاء</button></div></div>';
 document.body.appendChild(w);
@@ -1186,7 +1186,7 @@ const out = document.getElementById('rvOut');
 if (out) out.innerHTML = '<div class="card sec" style="border:1px solid #bbf7d0;margin-top:14px"><b style="font-size:15px">اتلغى إذن الاستلام ' + txt(d.receiptNumber || r.receipt_number) + '</b>' +
 '<div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:10px;font-size:13.5px">' +
 '<span>قيمة القيد العكسى: <b>' + money(d.stockValueReversed) + '</b></span>' +
-'<span>المخزون رجع: <b>' + (d.stockMoved === true ? 'أيوه' : (d.stockMoved === false ? 'لأ — الإذن ماكانش حرّك مخزون' : 'لم يُسجَّل')) + '</b></span>' +
+'<span>المخزون رجع: <b>' + (d.stockMoved === true ? 'أيوه' : (d.stockMoved === false ? 'لأ، الإذن ماكانش حرّك مخزون' : 'لم يُسجَّل')) + '</b></span>' +
 '</div><div class="mut" style="font-size:11.5px;margin-top:8px">الإذن هيفضل ظاهر فى القائمة بحالة «ملغى».</div></div>';
 say('اتلغى إذن الاستلام ' + (d.receiptNumber || r.receipt_number || ''));
 DOC.row = Object.assign({}, r, { voided: true, doc_status: 'cancelled' });
@@ -1272,6 +1272,582 @@ setTimeout(load, 600);
 }
 };
 try { Object.assign(LISTS.receipts, { open: 'receipt-view' }); } catch (e) {}
+})();
+
+/* ---- فاتورة مشتريات جديدة: شاشة واحدة على rpc_purchase_invoice_create (نفس بلوك المشتريات) ---- */
+(() => {
+const POs = [], LINES = [];
+let busy = false, TOK = 0;
+const esc = v => v == null ? '' : String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const rowsOf = r => Array.isArray(r) ? r : ((r && (r.rows || r.data)) || []);
+const isNum = v => v != null && String(v).trim() !== '' && isFinite(Number(v));
+const n0 = v => isNum(v) ? Number(v) : 0;
+const money = v => isNum(v) ? '<bdi dir="ltr">' + Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</bdi>' : 'لم يُسجَّل';
+const qty = v => isNum(v) ? '<bdi dir="ltr">' + Number(v).toLocaleString('en-US', { maximumFractionDigits: 3 }) + '</bdi>' : 'لم يُسجَّل';
+const say = t => { try { toast(t); } catch (e) {} };
+const todayLocal = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+function errText(e) {
+const raw = (e && e.message) ? String(e.message) : String(e || '');
+if (/does not exist|PGRST202|schema cache|42883/i.test(raw)) return 'دالة فاتورة المشتريات مش موجودة على قاعدة البيانات';
+if (/permission denied|42501/i.test(raw)) return 'مش عندك صلاحية إنشاء فاتورة مشتريات';
+if (/Failed to fetch|network|timeout/i.test(raw)) return 'الاتصال بقاعدة البيانات اتقطع، جرّب تاني';
+return raw || 'خطأ غير متوقع';
+}
+function fail(msg) { const el = document.getElementById('piErr'); if (el) el.textContent = msg; say(msg); }
+function emptyState(msg) {
+const tb = document.getElementById('piLines');
+if (tb) tb.innerHTML = '<tr><td colspan="9" style="text-align:center;padding:18px;line-height:1.8">' + esc(msg) + '</td></tr>';
+recalc();
+}
+function recalc() {
+let tq = 0, tb = 0;
+[].slice.call(document.querySelectorAll('#piLines tr[data-pi-row]')).forEach(function (tr) {
+const q = Number((tr.querySelector('[data-pi-qty]') || {}).value || 0) || 0;
+const p = Number((tr.querySelector('[data-pi-price]') || {}).value || 0) || 0;
+const cell = tr.querySelector('[data-pi-line]');
+if (cell) cell.innerHTML = money(q * p);
+tq += q; tb += q * p;
+});
+const t = document.getElementById('piTotal');
+if (t) t.textContent = tq.toFixed(2) + ' وحدة · ' + tb.toFixed(2);
+}
+function addLineRow(it, ix) {
+const tb = document.getElementById('piLines');
+if (!tb) return;
+const billable = n0(it.receivedQty) - n0(it.invoicedQty);
+const orig = isNum(it.unitPrice) ? Number(it.unitPrice) : null;
+const tr = document.createElement('tr');
+tr.setAttribute('data-pi-row', String(ix));
+tr.innerHTML = '<td>' + esc(it.variantCode || 'لم يُسجَّل') + '</td>' +
+'<td>' + esc(it.productName || 'لم يُسجَّل') + '</td>' +
+'<td>' + qty(it.qty) + '</td>' +
+'<td>' + qty(it.receivedQty) + '</td>' +
+'<td>' + qty(it.invoicedQty) + '</td>' +
+'<td style="font-weight:600">' + (billable > 0 ? qty(billable) : '٠') + '</td>' +
+'<td><input class="ctl" data-pi-qty type="number" min="0" step="any" placeholder="0" value="' + (billable > 0 ? String(billable) : '') + '" data-bill="' + billable + '"' + (billable > 0 ? '' : ' disabled') + '></td>' +
+'<td><input class="ctl" data-pi-price type="number" min="0" step="0.01" placeholder="0.00" value="' + (orig == null ? '' : String(orig)) + '" data-orig="' + (orig == null ? '' : String(orig)) + '"><small class="mut" data-pi-orig style="display:none;font-size:10.5px;margin-top:2px"></small></td>' +
+'<td data-pi-line>0.00</td>';
+tb.appendChild(tr);
+function clearErr() { const e = document.getElementById('piErr'); if (e) e.textContent = ''; }
+const qi = tr.querySelector('[data-pi-qty]');
+if (qi) qi.addEventListener('input', function () { clearErr(); recalc(); });
+const pi = tr.querySelector('[data-pi-price]');
+if (pi) pi.addEventListener('input', function () {
+clearErr();
+const note = tr.querySelector('[data-pi-orig]');
+const o = pi.getAttribute('data-orig');
+if (!note) return;
+if (o !== '' && String(pi.value).trim() !== '' && Number(pi.value) !== Number(o)) {
+note.style.display = 'block';
+note.textContent = 'السعر الأصلى فى أمر الشراء: ' + o;
+} else { note.style.display = 'none'; note.textContent = ''; }
+recalc();
+});
+recalc();
+}
+function showResult(row) {
+const out = document.getElementById('piOut');
+if (!out) return;
+out.innerHTML = '<div class="card sec" style="border:1px solid #bbf7d0;margin-top:14px">' +
+'<b style="font-size:15px">تم إنشاء فاتورة المشتريات ' + esc(row.invoice_number || 'لم يُسجَّل') + '</b>' +
+'<div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:10px;font-size:13.5px">' +
+'<span>الصافى: <b>' + money(row.total_net) + '</b></span>' +
+'<span>الضريبة: <b>' + money(row.total_tax) + '</b></span>' +
+'<span>الإجمالى: <b>' + money(row.total_base) + '</b></span>' +
+'</div><div class="mut" style="font-size:11.5px;margin-top:8px">الأرقام من رد قاعدة البيانات. الالتزام اتنقل من «بضاعة مستلمة غير مفوترة» للمورد.</div>' +
+'<div style="margin-top:12px"><button class="b g" data-go="purchase-invoices" type="button">فواتير المشتريات</button></div></div>';
+}
+async function loadOrder(id) {
+const tok = TOK;
+LINES.length = 0;
+if (!id) { emptyState('اختار أمر شراء مرحّل عشان تظهر بنوده.'); return; }
+let rows = [];
+try {
+const res = await SB.rpc('rpc_purchase_order_get', { p_order_id: id });
+const doc = (res && typeof res === 'object' && !Array.isArray(res)) ? res : {};
+rows = Array.isArray(doc.items) ? doc.items : rowsOf(doc.items);
+} catch (e) {
+fail('مش قادر أجيب بنود أمر الشراء: ' + errText(e));
+console.error('[pi] order lines', e);
+return;
+}
+if (tok !== TOK) return;
+LINES.length = 0;
+rows.forEach(function (r) { LINES.push(r); });
+if (!LINES.length) { emptyState('أمر الشراء مالوش بنود مسجلة.'); return; }
+const tb = document.getElementById('piLines');
+if (tb) tb.innerHTML = '';
+LINES.forEach(function (r, i) { addLineRow(r, i); });
+const anyBillable = LINES.some(function (r) { return (n0(r.receivedQty) - n0(r.invoicedQty)) > 0; });
+const anyReceived = LINES.some(function (r) { return n0(r.receivedQty) > 0; });
+const saveBtn = document.getElementById('piSave');
+if (saveBtn) saveBtn.disabled = !anyBillable;
+if (!anyBillable) fail(anyReceived ? 'الأمر ده اتفوتر بالكامل، مفيش كمية قابلة للفوترة.' : 'الأمر ده مااتستلمش منه حاجة لسه. اعمل إذن استلام الأول.');
+recalc();
+}
+async function save() {
+if (busy) return;
+const errEl = document.getElementById('piErr');
+if (errEl) errEl.textContent = '';
+const sel = document.getElementById('piOrder');
+const poId = sel ? sel.value : '';
+if (!poId) { fail('اختار أمر الشراء الأول'); return; }
+const dateEl = document.getElementById('piDate');
+const date = dateEl ? String(dateEl.value || '').trim() : '';
+if (!date) { fail('تاريخ الفاتورة مطلوب'); return; }
+const supInvEl = document.getElementById('piSupInv');
+const supInv = supInvEl ? String(supInvEl.value || '').trim() : '';
+const lines = [];
+let bad = '';
+[].slice.call(document.querySelectorAll('#piLines tr[data-pi-row]')).forEach(function (tr, i) {
+const qi = tr.querySelector('[data-pi-qty]');
+const pi = tr.querySelector('[data-pi-price]');
+if (!qi || qi.disabled) return;
+const q = Number(qi.value || 0) || 0;
+if (!(q > 0)) return;
+const bill = Number(qi.getAttribute('data-bill') || 0) || 0;
+if (q > bill) { bad = 'السطر ' + (i + 1) + ': المفوتر ' + q + ' أكبر من القابل للفوترة ' + bill; return; }
+const ix = Number(tr.getAttribute('data-pi-row'));
+const src = LINES[ix];
+if (!src || !src.id) { bad = 'السطر ' + (i + 1) + ': البند مالوش معرّف فى قاعدة البيانات'; return; }
+const line = { order_item_id: src.id, qty: q };
+const pRaw = pi ? String(pi.value == null ? '' : pi.value).trim() : '';
+const origRaw = pi ? String(pi.getAttribute('data-orig') || '') : '';
+if (pRaw !== '') {
+const pv = Number(pRaw);
+if (!isFinite(pv) || pv < 0) { bad = 'السطر ' + (i + 1) + ': سعر الوحدة مش ممكن يكون سالب'; return; }
+if (origRaw === '' || pv !== Number(origRaw)) line.unit_price = pv;
+}
+lines.push(line);
+});
+if (bad) { fail(bad); return; }
+if (!lines.length) { fail('مفيش كمية مفوترة. اكتب كمية فى سطر واحد على الأقل'); return; }
+busy = true;
+const btn = document.getElementById('piSave');
+if (btn) btn.disabled = true;
+try {
+const res = await SB.rpc('rpc_purchase_invoice_create', {
+p_order_id: poId,
+p_lines: lines,
+p_invoice_date: date,
+p_notes: '',
+p_supplier_invoice_number: supInv
+});
+const rows = rowsOf(res);
+const row = rows[0] || null;
+if (!row) throw new Error('قاعدة البيانات ردت من غير رقم فاتورة');
+say('تم إنشاء فاتورة المشتريات ' + (row.invoice_number || ''));
+showResult(row);
+try { if (window.__LST && window.__LST['purchase-invoices']) window.__LST['purchase-invoices'].done = false; } catch (e) {}
+setTimeout(function () { try { openRoute('purchase-invoices'); } catch (e) {} }, 1200);
+} catch (e) {
+busy = false;
+if (btn) btn.disabled = false;
+const raw = (e && e.message) ? String(e.message) : '';
+const friendly = errText(e);
+fail('مش قادر أنشئ فاتورة المشتريات: ' + friendly + ((raw && raw !== friendly) ? ' · نص قاعدة البيانات: ' + raw : ''));
+console.error('[pi] purchase_invoice_create', e);
+}
+}
+async function after() {
+const tok = ++TOK;
+const sel = document.getElementById('piOrder');
+const saveBtn = document.getElementById('piSave');
+if (!sel || !saveBtn) return;
+saveBtn.addEventListener('click', save);
+saveBtn.disabled = true;
+sel.addEventListener('change', function () {
+saveBtn.disabled = !sel.value;
+loadOrder(sel.value);
+});
+emptyState('اختار أمر شراء مرحّل عشان تظهر بنوده.');
+sel.innerHTML = '<option value="">جاري التحميل…</option>';
+let poErr = '';
+try {
+const res = await SB.rpc('rpc_purchase_orders_list', { p_search: null, p_supplier_id: null, p_doc_status: 'posted', p_from: null, p_to: null, p_page: 1, p_size: 200 });
+POs.length = 0;
+rowsOf(res).forEach(function (x) { if (x) POs.push(x); });
+} catch (e) { poErr = errText(e); console.error('[pi] po list', e); }
+if (tok !== TOK) return;
+if (poErr) sel.innerHTML = '<option value="">تعذّر تحميل أوامر الشراء</option>';
+else if (!POs.length) sel.innerHTML = '<option value="">مفيش أوامر شراء مرحّلة</option>';
+else sel.innerHTML = '<option value="">اختر أمر الشراء</option>' + POs.map(function (x, i) {
+return '<option value="' + esc(x.id) + '">' + esc((x.order_number || 'بدون رقم') + ' · ' + (x.supplier_name || 'بدون مورد')) + '</option>';
+}).join('');
+const head = document.getElementById('piHead');
+let msgs = '';
+if (poErr) msgs += '<div class="note" style="border-inline-start:4px solid #dc2626;margin-top:12px">مش قادر أجيب أوامر الشراء: ' + esc(poErr) + '</div>';
+else if (!POs.length) msgs += '<div class="note" style="border-inline-start:4px solid #b45309;margin-top:12px">مفيش أوامر شراء مرحّلة. الفاتورة بتحتاج أمر شراء مرحّل ومستلم الأول.</div>';
+if (head) head.innerHTML = msgs;
+recalc();
+}
+PAGES['purchase-invoices-new'] = {
+t: 'فاتورة مشتريات جديدة', sec: 'المشتريات', up: 'purchase-invoices',
+html: () => '<div data-form><div class="phead"><div class="ptitle">' +
+'<button class="b sq g" data-act="back" aria-label="رجوع">' + icon('arrow-right', 14) + '</button>' +
+'<div><h2>فاتورة مشتريات جديدة</h2><small>من أمر شراء مستلم: بتنقل الالتزام للمورد</small></div>' +
+'</div><div class="acts"><button class="b p" id="piSave" type="button">حفظ الفاتورة</button></div></div>' +
+'<div class="note" style="margin-bottom:14px">الفاتورة بتسجل مدين المخزون/ضريبة المدخلات ودائن <b>الموردون</b>، وبتنقل الالتزام من «بضاعة مستلمة غير مفوترة». الكمية المفوترة ماينفعش تزيد عن المستلم.</div>' +
+'<div class="card sec" style="margin-bottom:14px"><div class="cols" style="--n:3">' +
+field('أمر الشراء', '<select class="ctl" id="piOrder"><option value="">جاري التحميل…</option></select>', 1) +
+field('تاريخ الفاتورة', '<input class="ctl" id="piDate" type="date" lang="en-GB" value="' + todayLocal() + '">', 1) +
+field('رقم فاتورة المورد', '<input class="ctl" id="piSupInv" placeholder="الرقم اللى على ورقة المورد (اختيارى)">') +
+'</div><div id="piHead"></div></div>' +
+'<div class="card sec"><div class="top"><h4>بنود أمر الشراء</h4></div>' +
+'<div class="tw"><table style="width:100%;min-width:1040px"><thead><tr><th>كود الصنف</th><th>الصنف</th><th>المطلوب</th><th>المستلم</th><th>المفوتر قبل كده</th><th>القابل للفوترة</th><th style="width:120px">المفوتر دلوقتى *</th><th style="width:150px">سعر الوحدة</th><th>إجمالى السطر</th></tr></thead><tbody id="piLines"></tbody></table></div>' +
+'<div style="display:flex;gap:18px;margin-top:14px;font-size:13.5px"><span>الإجمالى التقديرى: <b id="piTotal">0.00</b></span><span class="mut">الضريبة والصافى بيتحسبوا فى قاعدة البيانات وبيظهروا بعد الحفظ</span></div>' +
+'<div class="mut" id="piErr" style="color:var(--red);min-height:18px;margin-top:8px"></div>' +
+'</div><div id="piOut"></div></div>',
+after: after
+};
+try { Object.assign(LISTS['purchase-invoices'], { addTo: 'purchase-invoices-new' }); } catch (e) {}
+})();
+
+/* ---- فواتير المشتريات: قائمة على rpc_purchase_invoices_list (نفس بلوك المشتريات) ---- */
+(() => {
+const ST = { page: 1, size: 20, search: '', status: '', from: '', to: '' };
+let TOK = 0, LAST = null;
+const esc = v => v == null ? '' : String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const rowsOf = r => Array.isArray(r) ? r : ((r && (r.rows || r.data)) || []);
+const isNum = v => v != null && String(v).trim() !== '' && isFinite(Number(v));
+const money = v => isNum(v) ? '<bdi dir="ltr">' + Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</bdi>' : 'لم يُسجَّل';
+const cnt = v => isNum(v) ? '<bdi dir="ltr">' + Number(v).toLocaleString('en-US') + '</bdi>' : 'لم يُسجَّل';
+const dateTxt = v => { const s = v == null ? '' : String(v).slice(0, 10); return /^\d{4}-\d{2}-\d{2}$/.test(s) ? '<bdi dir="ltr">' + s + '</bdi>' : 'لم يُسجَّل'; };
+const STL = { posted: 'مرحّل', draft: 'مسودة', cancelled: 'ملغى', canceled: 'ملغى', paid: 'مدفوعة', void: 'ملغى' };
+const statusTxt = r => { if (r && r.voided === true) return 'ملغى'; const v = String((r && r.doc_status) || '').toLowerCase(); return STL[v] || (v ? String(r.doc_status) : 'لم يُسجَّل'); };
+function errText(e) {
+const raw = (e && e.message) ? String(e.message) : String(e || '');
+if (/does not exist|PGRST202|schema cache|42883/i.test(raw)) return 'دالة فواتير المشتريات مش موجودة على قاعدة البيانات';
+if (/permission denied|42501/i.test(raw)) return 'مش عندك صلاحية عرض فواتير المشتريات';
+if (/Failed to fetch|network|timeout/i.test(raw)) return 'الاتصال بقاعدة البيانات اتقطع، جرّب تاني';
+return raw || 'خطأ غير متوقع';
+}
+function card(label, value, tone) {
+return '<div class="card sec" style="padding:14px 16px"><div class="mut" style="font-size:11.5px">' + label + '</div><div style="font-size:19px;font-weight:700;margin-top:6px;color:' + (tone || 'var(--ink)') + '">' + value + '</div></div>';
+}
+function drawCards(t) {
+const host = document.getElementById('pilCards');
+if (!host) return;
+if (!t) { host.innerHTML = ''; return; }
+host.innerHTML = card('عدد الفواتير', cnt(t.count)) +
+card('إجمالى الصافى', money(t.total_net)) +
+card('الصافى المرحّل', money(t.posted_net)) +
+card('متأخرة السداد', cnt(t.overdue_count), isNum(t.overdue_count) && Number(t.overdue_count) > 0 ? 'var(--red)' : '');
+}
+function drawTable(res) {
+const tb = document.getElementById('pilRows');
+if (!tb) return;
+const rows = rowsOf(res);
+if (!rows.length) {
+tb.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:22px;line-height:1.9">مفيش فواتير مشتريات بالفلتر الحالى.' +
+(ST.search || ST.status || ST.from || ST.to ? '<br><button class="b g" id="pilClear" type="button" style="margin-top:10px">مسح الفلتر</button>' : '<br>الفاتورة بتتعمل من أمر شراء مستلم: «فاتورة مشتريات جديدة».') + '</td></tr>';
+const c = document.getElementById('pilClear');
+if (c) c.addEventListener('click', function () { ST.search = ''; ST.status = ''; ST.from = ''; ST.to = ''; ST.page = 1; syncInputs(); load(); });
+} else {
+tb.innerHTML = rows.map(function (r, i) {
+return '<tr data-pil-row="' + i + '" style="cursor:pointer">' +
+'<td class="k">' + esc(r.invoice_number || 'لم يُسجَّل') + '</td>' +
+'<td>' + esc(r.supplier_invoice_number || 'لم يُسجَّل') + '</td>' +
+'<td>' + esc(r.supplier_name || 'لم يُسجَّل') + '</td>' +
+'<td>' + esc(r.order_number || 'لم يُسجَّل') + '</td>' +
+'<td>' + esc(statusTxt(r)) + '</td>' +
+'<td>' + dateTxt(r.invoice_date) + '</td>' +
+'<td>' + money(r.total_net) + '</td>' +
+'<td><b>' + money(r.total_base) + '</b></td></tr>';
+}).join('');
+[].slice.call(tb.querySelectorAll('tr[data-pil-row]')).forEach(function (tr) {
+tr.addEventListener('click', function () {
+const r = rows[Number(tr.getAttribute('data-pil-row'))];
+if (!r) return;
+window.__docId = r.id || '';
+window.__docNo = r.invoice_number || '';
+try { openRoute('purchase-invoice-view'); } catch (e) {}
+});
+});
+}
+const total = isNum(res && res.total) ? Number(res.total) : rows.length;
+const shown = rows.length;
+const fromIx = shown ? ((Number(res && res.page) || ST.page) - 1) * (Number(res && res.size) || ST.size) + 1 : 0;
+const toIx = shown ? fromIx + shown - 1 : 0;
+const pg = document.getElementById('pilPage');
+if (pg) pg.innerHTML = 'عرض ' + cnt(fromIx) + ' إلى ' + cnt(toIx) + ' من ' + cnt(total);
+const prev = document.getElementById('pilPrev'), next = document.getElementById('pilNext');
+if (prev) prev.disabled = ST.page <= 1;
+if (next) next.disabled = (toIx >= total);
+}
+function syncInputs() {
+const q = document.getElementById('pilQ'); if (q) q.value = ST.search;
+const st = document.getElementById('pilStatus'); if (st) st.value = ST.status;
+const f = document.getElementById('pilFrom'); if (f) f.value = ST.from;
+const t = document.getElementById('pilTo'); if (t) t.value = ST.to;
+}
+async function load() {
+const tok = ++TOK;
+const tb = document.getElementById('pilRows');
+if (tb) tb.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:18px">جاري التحميل…</td></tr>';
+const err = document.getElementById('pilErr');
+if (err) err.textContent = '';
+try {
+const res = await SB.rpc('rpc_purchase_invoices_list', {
+p_search: ST.search || null,
+p_supplier_id: null,
+p_doc_status: ST.status || null,
+p_from: ST.from || null,
+p_to: ST.to || null,
+p_page: ST.page,
+p_size: ST.size
+});
+if (tok !== TOK) return;
+LAST = res;
+drawCards((res && res.totals) || null);
+drawTable(res);
+} catch (e) {
+if (tok !== TOK) return;
+drawCards(null);
+if (tb) tb.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:18px">تعذّر التحميل: ' + esc(errText(e)) + '</td></tr>';
+if (err) err.textContent = 'مش قادر أجيب فواتير المشتريات: ' + errText(e);
+console.error('[pil] list', e);
+}
+}
+function wire() {
+const q = document.getElementById('pilQ');
+if (q) q.addEventListener('input', function () { ST.search = q.value.trim(); ST.page = 1; clearTimeout(q.__t); q.__t = setTimeout(load, 350); });
+const st = document.getElementById('pilStatus');
+if (st) st.addEventListener('change', function () { ST.status = st.value; ST.page = 1; load(); });
+const f = document.getElementById('pilFrom');
+if (f) f.addEventListener('change', function () { ST.from = f.value; ST.page = 1; load(); });
+const t = document.getElementById('pilTo');
+if (t) t.addEventListener('change', function () { ST.to = t.value; ST.page = 1; load(); });
+const prev = document.getElementById('pilPrev');
+if (prev) prev.addEventListener('click', function () { if (ST.page > 1) { ST.page--; load(); } });
+const next = document.getElementById('pilNext');
+if (next) next.addEventListener('click', function () { ST.page++; load(); });
+const add = document.getElementById('pilAdd');
+if (add) add.addEventListener('click', function () { try { openRoute('purchase-invoices-new'); } catch (e) {} });
+syncInputs();
+load();
+}
+PAGES['purchase-invoices'] = {
+t: 'فواتير المشتريات', sec: 'المشتريات',
+html: () => '<div data-form><div class="phead"><div class="ptitle">' +
+'<div><h2>فواتير المشتريات</h2><small>الفاتورة بتنقل الالتزام من «بضاعة مستلمة غير مفوترة» للمورد</small></div>' +
+'</div><div class="acts"><button class="b p" id="pilAdd" type="button">فاتورة مشتريات جديدة</button></div></div>' +
+'<div class="grid" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px" id="pilCards"></div>' +
+'<div class="card sec" style="margin-bottom:14px"><div class="cols" style="--n:4">' +
+'<div class="field2"><label>بحث</label><input class="ctl" id="pilQ" placeholder="رقم الفاتورة أو اسم المورد"></div>' +
+'<div class="field2"><label>الحالة</label><select class="ctl" id="pilStatus"><option value="">الكل</option><option value="draft">مسودة</option><option value="posted">مرحّل</option><option value="cancelled">ملغى</option></select></div>' +
+'<div class="field2"><label>من تاريخ</label><input class="ctl" id="pilFrom" type="date" lang="en-GB"></div>' +
+'<div class="field2"><label>إلى تاريخ</label><input class="ctl" id="pilTo" type="date" lang="en-GB"></div>' +
+'</div><div class="mut" id="pilErr" style="color:var(--red);min-height:18px;margin-top:6px"></div></div>' +
+'<div class="card sec"><div class="tw"><table style="width:100%;min-width:980px"><thead><tr><th>رقم الفاتورة</th><th>رقم فاتورة المورد</th><th>المورد</th><th>أمر الشراء</th><th>الحالة</th><th>التاريخ</th><th>الصافى</th><th>الإجمالى</th></tr></thead>' +
+'<tbody id="pilRows"></tbody></table></div>' +
+'<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px;font-size:12.5px">' +
+'<span class="mut" id="pilPage"></span>' +
+'<span style="display:flex;gap:8px"><button class="b g" id="pilPrev" type="button">السابق</button><button class="b g" id="pilNext" type="button">التالى</button></span>' +
+'</div></div></div>',
+after: wire
+};
+try { delete LISTS['purchase-invoices']; } catch (e) {}
+})();
+
+/* ---- فاتورة مشتريات: عرض (نفس بلوك المشتريات) ---- */
+/* ---- فاتورة مشتريات: عرض + إلغاء (نفس بلوك المشتريات) ---- */
+(() => {
+let TOK = 0, DOC = null, NAMES = {}, SUPNAME = '', RECNO = '', PONO = '', busy = false;
+const esc = v => v == null ? '' : String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const rowsOf = r => Array.isArray(r) ? r : ((r && (r.rows || r.data)) || []);
+const isNum = v => v != null && String(v).trim() !== '' && isFinite(Number(v));
+const money = v => isNum(v) ? '<bdi dir="ltr">' + Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</bdi>' : 'لم يُسجَّل'; const fmt = v => isNum(v) ? Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : 'لم يُسجَّل'; const fmtQty = v => isNum(v) ? Number(v).toLocaleString('en-US', { maximumFractionDigits: 3 }) : 'لم يُسجَّل'; const cnt = v => isNum(v) ? Number(v).toLocaleString('en-US') : 'لم يُسجَّل'; 
+const qty = v => isNum(v) ? '<bdi dir="ltr">' + Number(v).toLocaleString('en-US', { maximumFractionDigits: 3 }) + '</bdi>' : 'لم يُسجَّل';
+const txt = v => (v == null || String(v).trim() === '') ? 'لم يُسجَّل' : esc(v);
+const STL = { posted: 'مرحّل', draft: 'مسودة', cancelled: 'ملغى', canceled: 'ملغى', paid: 'مدفوعة', void: 'ملغى' };
+const isCancelled = r => !!(r && (String(r.doc_status || '').toLowerCase() === 'cancelled' || String(r.doc_status || '').toLowerCase() === 'canceled' || r.voided === true));
+const statusTxt = r => isCancelled(r) ? 'ملغى' : (STL[String((r && r.doc_status) || '').toLowerCase()] || ((r && r.doc_status) ? String(r.doc_status) : 'لم يُسجَّل'));
+function rawErr(e) { return (e && e.message) ? String(e.message) : String(e || ''); }
+function errText(e) {
+const raw = rawErr(e);
+if (/does not exist|PGRST202|schema cache|42883/i.test(raw)) return 'الدالة مش موجودة على قاعدة البيانات';
+if (/permission denied|42501/i.test(raw)) return 'مش عندك صلاحية العملية دى';
+if (/Failed to fetch|network|timeout/i.test(raw)) return 'الاتصال بقاعدة البيانات اتقطع، جرّب تاني';
+return raw || 'خطأ غير متوقع';
+}
+function setVoidBtn(inv) {
+const b = document.getElementById('pivVoid');
+if (b) b.hidden = isCancelled(inv);
+}
+function render(inv, items) {
+const head = document.getElementById('pivHead');
+const title = document.getElementById('pivTitle');
+const badge = document.getElementById('pivBadge');
+if (!inv) {
+if (head) head.innerHTML = '<div class="card sec">تعذّر تحميل الفاتورة. افتحها من القائمة تانى.</div>';
+return;
+}
+if (title) title.textContent = inv.invoice_number ? String(inv.invoice_number) : 'فاتورة مشتريات';
+if (badge) { badge.textContent = statusTxt(inv); badge.className = 'tag2 ' + (isCancelled(inv) ? 'red' : 'green'); }
+if (head) head.innerHTML = '<div class="card sec" style="margin-bottom:14px"><div class="cols" style="--n:5">' +
+'<div class="field2"><label>رقم الفاتورة</label><input class="ctl" readonly value="' + txt(inv.invoice_number) + '"></div>' +
+'<div class="field2"><label>رقم فاتورة المورد</label><input class="ctl" readonly value="' + txt(inv.supplier_invoice_number) + '"></div>' +
+'<div class="field2"><label>المورد</label><input class="ctl" readonly value="' + txt(SUPNAME) + '"></div>' +
+'<div class="field2"><label>أمر الشراء</label><input class="ctl" readonly value="' + txt(PONO) + '"></div>' +
+'<div class="field2"><label>إذن الاستلام</label><input class="ctl" readonly value="' + txt(RECNO) + '"></div>' +
+'<div class="field2"><label>تاريخ الفاتورة</label><input class="ctl" type="date" lang="en-GB" readonly value="' + (inv.invoice_date ? String(inv.invoice_date).slice(0, 10) : '') + '"></div>' +
+'<div class="field2"><label>تاريخ الاستحقاق</label><input class="ctl" type="date" lang="en-GB" readonly value="' + (inv.due_date ? String(inv.due_date).slice(0, 10) : '') + '"></div>' +
+'<div class="field2"><label>الحالة</label><input class="ctl" readonly value="' + txt(statusTxt(inv)) + '"></div>' +
+'<div class="field2"><label>إجمالى الكمية</label><input class="ctl" readonly value="' + fmtQty(inv.total_qty) + '"></div>' +
+'</div></div>' +
+'<div class="card sec" style="margin-bottom:14px"><div class="cols" style="--n:3">' +
+'<div class="field2"><label>الصافى</label><input class="ctl" readonly value="' + fmt(inv.total_net) + '"></div>' +
+'<div class="field2"><label>الضريبة</label><input class="ctl" readonly value="' + fmt(inv.total_tax) + '"></div>' +
+'<div class="field2"><label>الإجمالى</label><input class="ctl" readonly value="' + fmt(inv.total_base) + '"></div>' +
+'</div>' + (inv.notes ? '<div class="mut" style="font-size:12px;margin-top:10px">ملاحظات: ' + esc(inv.notes) + '</div>' : '') + '</div>';
+const tb = document.getElementById('pivLines');
+if (tb) {
+if (!items || !items.length) { tb.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:16px">الفاتورة مالها سطور مسجلة</td></tr>'; }
+else {
+tb.innerHTML = items.map(function (it) {
+const nm = NAMES[String(it.order_item_id || '')] || {};
+return '<tr><td>' + txt(nm.code) + '</td><td>' + txt(nm.name) + '</td><td>' + txt(it.uom) + '</td>' +
+'<td>' + qty(it.qty) + '</td><td>' + money(it.unit_price) + '</td><td><b>' + money(it.amount_base) + '</b></td></tr>';
+}).join('');
+}
+}
+setVoidBtn(inv);
+}
+function voidModal() {
+const inv = DOC;
+if (!inv || isCancelled(inv)) return;
+const old = document.getElementById('pivVoidBox'); if (old) old.remove();
+const w = document.createElement('div'); w.id = 'pivVoidBox';
+w.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:flex-start;justify-content:center;z-index:9999;overflow:auto;padding:24px 12px';
+w.innerHTML = '<div class="card sec" style="background:var(--card,#fff);border-radius:14px;padding:18px 20px;width:min(560px,96vw)">' +
+'<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px"><b style="font-size:15px">إلغاء فاتورة المشتريات</b>' +
+'<button class="b" data-piv-close="1" type="button">إغلاق</button></div>' +
+'<div class="note" style="margin-bottom:12px;border-inline-start:4px solid #b45309;line-height:1.9">إلغاء الفاتورة ' + txt(inv.invoice_number) + ': هيتعمل قيد عكس كامل، والالتزام هيرجع على «بضاعة مستلمة غير مفوترة». مش هينفع لو الفترة مقفولة أو فيه دفعات مسجلة على أمر الشراء.</div>' +
+'<div class="field2" style="margin-bottom:10px"><label>سبب الإلغاء *</label><textarea class="ctl" id="pivReason" rows="3" placeholder="اكتب سبب الإلغاء (إجبارى)"></textarea></div>' +
+'<div class="mut" id="pivVoidErr" style="color:var(--red);min-height:18px"></div>' +
+'<div><button class="b p" id="pivVoidGo" type="button" disabled>تأكيد الإلغاء</button></div></div>';
+document.body.appendChild(w);
+const reason = w.querySelector('#pivReason');
+const go = w.querySelector('#pivVoidGo');
+const err = w.querySelector('#pivVoidErr');
+reason.addEventListener('input', function () { go.disabled = reason.value.trim() === ''; });
+w.addEventListener('click', function (e) { if (e.target === w || (e.target.closest && e.target.closest('[data-piv-close]'))) w.remove(); });
+go.addEventListener('click', async function () {
+if (busy) return;
+const why = reason.value.trim();
+if (!why) { err.textContent = 'سبب الإلغاء إجبارى'; return; }
+busy = true; go.disabled = true; err.textContent = '';
+try {
+const res = await SB.rpc('rpc_void_purchase_invoice', { p_invoice_id: inv.id, p_reason: why });
+const d = (res && typeof res === 'object' && !Array.isArray(res)) ? res : (rowsOf(res)[0] || {});
+w.remove(); busy = false;
+const out = document.getElementById('pivOut');
+if (out) out.innerHTML = '<div class="card sec" style="border:1px solid #bbf7d0;margin-top:14px"><b style="font-size:15px">اتلغت الفاتورة ' + txt(d.invoiceNumber || inv.invoice_number) + '</b>' +
+'<div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:10px;font-size:13.5px">' +
+'<span>قيمة القيد العكسى: <b>' + money(d.totalBase) + '</b></span>' +
+'<span>قيود اتعكست: <b>' + cnt(d.entriesReversed) + '</b></span>' +
+'</div><div class="mut" style="font-size:11.5px;margin-top:8px">الفاتورة هتفضل ظاهرة فى القائمة بحالة «ملغى».</div></div>';
+try { toast('اتلغت الفاتورة ' + (d.invoiceNumber || inv.invoice_number || '')); } catch (e) {}
+DOC = Object.assign({}, inv, { doc_status: 'cancelled' });
+render(DOC, DOC.__items || []);
+try { if (window.__LST && window.__LST['purchase-invoices']) window.__LST['purchase-invoices'].done = false; } catch (e) {}
+} catch (e) {
+busy = false; go.disabled = false;
+const raw = rawErr(e);
+err.textContent = raw || 'خطأ غير متوقع';
+console.error('[piv] void_purchase_invoice', e);
+}
+});
+}
+async function load() {
+if (typeof ROUTE === 'undefined' || ROUTE !== 'purchase-invoice-view') return;
+const tok = ++TOK;
+let id = window.__docId || '';
+const no = window.__docNo || '';
+if (DOC && DOC.id && id && String(DOC.id) === String(id)) { render(DOC, DOC.__items || []); return; }
+const head = document.getElementById('pivHead');
+if (head) head.innerHTML = '<div class="card sec"><div class="mut">جاري تحميل الفاتورة…</div></div>';
+try {
+if (!id) {
+const lst = await SB.rpc('rpc_purchase_invoices_list', { p_search: no || null, p_supplier_id: null, p_doc_status: null, p_from: null, p_to: null, p_page: 1, p_size: no ? 5 : 1 });
+if (tok !== TOK) return;
+const rows = rowsOf(lst);
+let found = null;
+for (let i = 0; i < rows.length; i++) { if (no && String(rows[i].invoice_number || '').indexOf(no) > -1) { found = rows[i]; break; } }
+if (!found && rows.length) found = rows[0];
+id = found ? found.id : '';
+}
+if (!id) { render(null); return; }
+const res = await SB.rpc('rpc_purchase_invoice_get', { p_invoice_id: id });
+if (tok !== TOK) return;
+const doc = (res && typeof res === 'object' && !Array.isArray(res)) ? res : {};
+const inv = doc.invoice || null;
+if (!inv) { render(null); return; }
+const items = Array.isArray(doc.items) ? doc.items : [];
+NAMES = {}; SUPNAME = String(inv.supplier_name || ''); RECNO = ''; PONO = String(inv.order_number || '');
+if (items.length) {
+const poId = inv.purchase_order_id || '';
+if (poId) {
+try {
+const po = await SB.rpc('rpc_purchase_order_get', { p_order_id: poId });
+if (tok !== TOK) return;
+((po && po.items) || []).forEach(function (x) { if (x && x.id) NAMES[String(x.id)] = { code: x.variantCode, name: x.productName }; });
+} catch (e3) { console.warn('[piv] order names', e3); }
+}
+}
+if (inv.supplier_id) {
+try {
+const sup = await SB.rpc('rpc_suppliers_list', { p_search: null, p_page: 1, p_size: 500 });
+if (tok !== TOK) return;
+const hit = rowsOf(sup).filter(function (s) { return String(s.id) === String(inv.supplier_id); })[0];
+SUPNAME = hit ? String(hit.name || '') : '';
+} catch (e4) { console.warn('[piv] supplier name', e4); }
+}
+if (inv.receipt_id) {
+try {
+const rc = await SB.rpc('rpc_purchase_receipts_list', { p_search: null, p_supplier_id: null, p_doc_status: null, p_from: null, p_to: null, p_page: 1, p_size: 200 });
+if (tok !== TOK) return;
+const hit2 = rowsOf(rc).filter(function (r) { return String(r.id) === String(inv.receipt_id); })[0];
+RECNO = hit2 ? String(hit2.receipt_number || '') : '';
+} catch (e5) { console.warn('[piv] receipt number', e5); }
+}
+if (!PONO && inv.invoice_number) {
+try {
+const lr = await SB.rpc('rpc_purchase_invoices_list', { p_search: inv.invoice_number, p_supplier_id: null, p_doc_status: null, p_from: null, p_to: null, p_page: 1, p_size: 5 });
+if (tok !== TOK) return;
+const hit3 = rowsOf(lr).filter(function (r) { return String(r.id) === String(inv.id); })[0];
+if (hit3) { PONO = String(hit3.order_number || ''); if (!SUPNAME) SUPNAME = String(hit3.supplier_name || ''); if (!inv.receipt_id && hit3.receipt_id) inv.receipt_id = hit3.receipt_id; }
+} catch (e6) { console.warn('[piv] order number', e6); }
+}
+inv.__items = items;
+DOC = inv;
+render(inv, items);
+} catch (e) {
+if (tok !== TOK) return;
+if (head) head.innerHTML = '<div class="card sec" style="border-inline-start:4px solid #dc2626">مش قادر أجيب الفاتورة: ' + esc(errText(e)) + '</div>';
+console.error('[piv] load', e);
+}
+}
+PAGES['purchase-invoice-view'] = {
+t: 'فاتورة مشتريات', sec: 'المشتريات', up: 'purchase-invoices',
+html: () => '<div data-form><div class="phead"><div class="ptitle">' +
+'<button class="b sq g" data-act="back" aria-label="رجوع">' + icon('arrow-right', 14) + '</button>' +
+'<div><h2 id="pivTitle">فاتورة مشتريات</h2><small><span id="pivBadge" class="tag2">…</span></small></div>' +
+'</div><div class="acts"><button class="b" id="pivVoid" type="button" style="color:var(--red);border-color:#f3b4b4" hidden>إلغاء الفاتورة</button></div></div>' +
+'<div id="pivHead"></div>' +
+'<div class="card sec"><div class="top"><h4>سطور الفاتورة</h4></div>' +
+'<div class="tw"><table style="width:100%;min-width:760px"><thead><tr><th>كود الصنف</th><th>الصنف</th><th>الوحدة</th><th>الكمية</th><th>سعر الوحدة</th><th>إجمالى السطر</th></tr></thead>' +
+'<tbody id="pivLines"><tr><td colspan="6" style="text-align:center;padding:16px">جاري التحميل…</td></tr></tbody></table></div>' +
+'<div class="mut" id="pivErr" style="color:var(--red);min-height:18px;margin-top:8px"></div>' +
+'</div><div id="pivOut"></div></div>',
+after: function () {
+const b = document.getElementById('pivVoid');
+if (b) b.addEventListener('click', voidModal);
+load();
+setTimeout(load, 600);
+}
+};
 })();
 
 })();
@@ -2023,7 +2599,7 @@ async function save() {
 if (busy) return;
 const errEl = document.getElementById('oiErr');
 if (errEl) errEl.textContent = '';
-if (!SUP.length) { fail('مفيش موردين مسجلين. الرصيد الافتتاحي لازم يتربط بمورد — اعمل مورد جديد وارجع للشاشة دي.'); return; }
+if (!SUP.length) { fail('مفيش موردين مسجلين. الرصيد الافتتاحي لازم يتربط بمورد. اعمل مورد جديد وارجع للشاشة دي.'); return; }
 const supSel = document.getElementById('oiSup');
 const sup = supSel && supSel.value !== '' ? SUP[Number(supSel.value)] : null;
 if (!sup) { fail('اختار المورد'); return; }
@@ -2159,7 +2735,7 @@ B.P2('opening-inventory', 'رصيد افتتاحي للمخزون', () => '<div 
 '<div class="note" style="margin-bottom:14px">الشاشة دي بتسجل بضاعة موجودة قبل بدء التشغيل: بتعمل أمر شراء افتتاحي وإذن استلام وقيد <b>مدين المخزون / دائن رصيد افتتاحي</b>. لازم الصنف يكون متسجل، ولازم مورد موجود بالاسم.</div>' +
 '<div class="card sec" style="margin-bottom:14px"><div class="cols" style="--n:4">' +
 field('المورد', '<select class="ctl" id="oiSup"><option value="">جاري التحميل…</option></select><div id="oiSupBtn" style="margin-top:6px"></div>', 1) +
-field('تاريخ الرصيد', '<input class="ctl" id="oiDate" type="date" value="' + todayLocal() + '">', 1) +
+field('تاريخ الرصيد', '<input class="ctl" id="oiDate" type="date" lang="en-GB" value="' + todayLocal() + '">', 1) +
 field('المستودع', '<select class="ctl" id="oiWh"><option value="">المستودع الافتراضي</option></select>') +
 field('المستحق للمورد', '<input class="ctl" id="oiOwed" inputmode="decimal" placeholder="0.00" value="0"><small class="mut" style="display:block;margin-top:4px;font-size:11px">المبلغ اللي لسه مستحق للمورد مقابل البضاعة دي. سيبها صفر لو مفيش مستحق.</small>') +
 '</div><div id="oiHead"></div></div>' +
