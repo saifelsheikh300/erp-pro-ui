@@ -12528,7 +12528,7 @@ if(row){
 row.innerHTML=
 '<div class="card" style="padding:12px 14px;min-width:180px;flex:1;border-inline-start:4px solid #2563eb"><div class="mut" style="font-size:11.5px">إجمالى حقوق الملكية</div><div style="font-weight:700;font-size:19px;margin-top:4px">'+money(t.netShareTotal)+'</div></div>'+
 '<div class="card" style="padding:12px 14px;min-width:180px;flex:1;border-inline-start:4px solid #15803d"><div class="mut" style="font-size:11.5px">رأس المال</div><div style="font-weight:700;font-size:19px;margin-top:4px">'+money(t.capitalIn)+'</div></div>'+
-'<div class="card" style="padding:12px 14px;min-width:180px;flex:1;border-inline-start:4px solid #b45309"><div class="mut" style="font-size:11.5px">الأرباح المحتجزة</div><div style="font-weight:700;font-size:19px;margin-top:4px">'+money(t.undistributedProfit)+'</div></div>';
+'<div class="card" style="padding:12px 14px;min-width:180px;flex:1;border-inline-start:4px solid #b45309"><div class="mut" style="font-size:11.5px">الأرباح المحتجزة</div><div style="font-weight:700;font-size:19px;margin-top:4px">'+money(t.undistributedProfit)+'</div><div class="mut" style="font-size:11px;margin-top:3px">منها غير موزّع: '+(DATA.undistributedProfit==null?'لم يُسجَّل':money(DATA.undistributedProfit))+'</div></div>';
 }
 /* اخفاء صف الكروت الثابت القديم (اللى فيه «لم يُسجَّل») */
 try{
@@ -12549,7 +12549,7 @@ rec.innerHTML='<b style="color:#b91c1c">فرق مطابقة بين الدفات�
 }else{rec.style.display='none';rec.innerHTML=''}
 }
 /* جدول الشركاء */
-var ps=DATA.partners||[];
+var ps=DATA.rows||DATA.partners||[];
 if(body){
 if(!ps.length){body.innerHTML='<div class="mut" style="padding:18px;text-align:center">مفيش شركاء مسجلين. ضيف شركاء من شاشة الشركاء الأول، وبعدها الأرقام هتظهر هنا.</div>'}
 else{
@@ -12568,15 +12568,16 @@ body.innerHTML=h;
 /* الشهور الموزّعة */
 var mhost=document.getElementById('eqMonths');
 if(mhost){
-var list=DATA.distributions||DATA.months||[];
-if(!list.length){mhost.innerHTML='<div class="mut" style="text-align:center;padding:16px">مفيش شهور موزّعة فى الفترة دى.</div>'}
+var list=(window.__eqMonths||[]);
+if(window.__eqMonthsErr){mhost.innerHTML='<div class="mut" style="text-align:center;padding:16px">لم يُسجَّل — قايمة الشهور الموزّعة لسه مش متاحة من الداتابيز.</div>'}
+else if(!list.length){mhost.innerHTML='<div class="mut" style="text-align:center;padding:16px">مفيش شهور موزّعة فى السنة دى.</div>'}
 else{
 var h2='<div class="tw"><table style="width:100%"><thead><tr><th>الشهر</th><th>صافى الربح</th><th>إجمالى الموزّع</th><th>الحالة</th><th></th></tr></thead><tbody>';
 list.forEach(function(x){
-var label=x.monthLabel||x.month_label||x.label||'';
-var st=x.approvalStatus||x.approval_status||x.status||'';
+var label=x.monthLabel||'';
+var st=x.approvalStatus||'';
 var can=(st==='موافق');
-h2+='<tr><td>'+esc2(label)+'</td><td>'+money(x.netIncome||x.net_income)+'</td><td>'+money(x.totalDistributed||x.total_distributed)+'</td>'+
+h2+='<tr><td>'+esc2(label)+'</td><td>'+money(x.netProfit)+'</td><td>'+money(x.totalDistributed)+'</td>'+
 '<td>'+esc2(st||'لم يُسجَّل')+'</td><td>'+(can?('<button class="b g" type="button" data-eqcancel="'+esc2(label)+'" style="color:#b91c1c;border-color:#f3b4b4">إلغاء التوزيع</button>'):'')+'</td></tr>';
 });
 h2+='</tbody></table></div>';
@@ -12590,6 +12591,13 @@ try{
 var from=dtVal('eqFrom')||firstOfYear(),to=dtVal('eqTo')||today();
 var r=await call('rpc_equity_statement',{p_from:from,p_to:to});
 DATA=(Array.isArray(r)?r[0]:r)||{};
+window.__eqMonths=null;window.__eqMonthsErr=1;
+try{
+var yr=String(to).slice(0,4);
+var m=await call('rpc_profit_distributions_list',{p_year:yr});
+var mm=(Array.isArray(m)?m[0]:m)||{};
+window.__eqMonths=(mm.rows||[]);window.__eqMonthsErr=0;
+}catch(e){window.__eqMonthsErr=1}
 render();
 }catch(e){ERR='تعذّر تحميل حقوق الملكية: '+errText(e);render()}
 }
