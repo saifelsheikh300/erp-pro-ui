@@ -278,19 +278,19 @@ const names=[];
 const cust=n=>`${n}<small><bdi dir="ltr">+2010000000${String(n.length).padStart(2,'0')}</bdi></small>`;
 const LISTS={
 customers:{t:'العملاء',add:'عميل جديد',addTo:'customers/new',io:1,pills:['تجاري','فردي','غير ربحي','حكومي'],pillCol:7,
-stats:[['users','violet',10,'إجمالي العملاء'],['circle-check','green',10,'العملاء النشطون'],['building-2','blue',10,'عملاء الشركات'],['user-check','orange',0,'العملاء الأفراد']],
+stats:[['users','violet','غير متاح','إجمالي العملاء'],['circle-check','green','غير متاح','العملاء النشطون'],['building-2','blue','غير متاح','عملاء الشركات'],['user-check','orange','غير متاح','العملاء الأفراد']],
 cols:[['رقم العميل',190],['اسم الشركة',170],['اسم المالك',130],['المجموعة',120],['رقم الموبايل',140],['البريد الإلكتروني',170],['قناة البيع',100],['النوع',90]],
 rows:()=>[]},
 quotations:{t:'عروض الأسعار',add:'عرض سعر جديد',io:1,date:1,pills:['مسودة','مفتوح','مطلوبة','مفقودة','ملغي'],pillCol:2,
-stats:[['banknote','violet','غير متاح','الإجمالي'],['clock','orange',0,'مفتوح'],['shopping-cart','green',1,'مطلوبة'],['circle-x','red',0,'مفقودة']],
+stats:[['banknote','violet','غير متاح','الإجمالي'],['clock','orange','غير متاح','مفتوح'],['shopping-cart','green','غير متاح','مطلوبة'],['circle-x','red','غير متاح','مفقودة']],
 cols:[['رقم العرض',170],['العميل',170],['الحالة',110],['التاريخ',130],['صالح حتى',130],['المبلغ',130]],
 rows:()=>[]},
 orders:{t:'أوامر البيع',add:'أمر بيع جديد',io:1,date:1,pills:['مسودة','للتسليم والفوترة','للفوترة','للتسليم','مكتمل','ملغي'],pillCol:2,
-stats:[['banknote','violet','غير متاح','الإجمالي'],['package','orange',0,'للتسليم'],['file-text','red',0,'للفوترة'],['circle-check','green',1,'مكتمل']],
+stats:[['banknote','violet','غير متاح','الإجمالي'],['package','orange','غير متاح','للتسليم'],['file-text','red','غير متاح','للفوترة'],['circle-check','green','غير متاح','مكتمل']],
 cols:[['رقم الطلب',170],['العميل',160],['الحالة',140],['قناة البيع',120],['التاريخ',130],['تاريخ التسليم',130],['المبلغ',120],['نسبة التسليم',100],['نسبة الفوترة',100]],
 rows:()=>[]},
 'delivery-notes':{t:'إذونات التسليم',add:'جديد',io:1,date:1,pills:['مسودة','للفوترة','مكتمل','ملغي','مرتجع'],pillCol:2,open:'delivery-notes/view',
-stats:[['banknote','violet','غير متاح','إجمالي التسليمات'],['file-text','orange',1,'للفوترة'],['circle-check','green',0,'مكتملة'],['rotate-ccw','red',0,'مرتجعات']],
+stats:[['banknote','violet','غير متاح','إجمالي التسليمات'],['file-text','orange','غير متاح','للفوترة'],['circle-check','green','غير متاح','مكتملة'],['rotate-ccw','red','غير متاح','مرتجعات']],
 cols:[['الاسم',180],['العميل',170],['الحالة',120],['قناة البيع',100],['التاريخ',130],['الإجمالي',130],['نسبة الفوترة',100]],
 rows:()=>[]},
 invoices:{t:'فواتير المبيعات',add:'فاتورة جديدة',date:1,pills:['مسودة','غير مسدد','متأخر السداد','مسدد جزئياً','مدفوعة','ملغي','نقطة بيع'],pillCol:2,bulk:1,
@@ -299,11 +299,11 @@ cols:[['رقم الفاتورة',180],['العميل',170],['الحالة',120],
 rows:()=>[]
 .map(([n,c,s,v],i)=>[`ACC-SINV-2026-${String(n).padStart(5,'0')}`,names[c],st(s),tg('يدوي'),`${7-i%6} ديسمبر 2026`,`${15+i} ديسمبر 2026`,v<0?`<span style="color:var(--red)">${egp(v)}</span>`:egp(v),egp(Math.max(0,v))])},
 'credit-notes':{t:'إشعارات دائنة',date:1,pills:['مسودة','مرتجع','فاتورة مرتجعة','ملغي'],pillCol:3,
-stats:[['banknote','violet','غير متاح','إجمالي الإشعارات الدائنة'],['file-text','orange',0,'مسودة'],['circle-check','green',1,'معتمد']],
+stats:[['banknote','violet','غير متاح','إجمالي الإشعارات الدائنة'],['file-text','orange','غير متاح','مسودة'],['circle-check','green','غير متاح','معتمد']],
 cols:[['رقم الفاتورة',180],['العميل',170],['مرتجع مقابل',170],['الحالة',100],['التاريخ',130],['المبلغ',130]],
 rows:()=>[]},
 'sales-persons':{t:'مناديب المبيعات',add:'تعيين موظف كمندوب',modal:'assign',extra:['فحص بيانات المناديب','check'],io:1,pills:['مفعّل','معطل'],
-stats:[['users','violet',1,'إجمالي مناديب المبيعات'],['circle-check','green',1,'مفعّل'],['user-check','blue',0,'فردي'],['users','',1,'فرق / مجموعات']],
+stats:[['users','violet','غير متاح','إجمالي مناديب المبيعات'],['circle-check','green','غير متاح','مفعّل'],['user-check','blue','غير متاح','فردي'],['users','','غير متاح','فرق / مجموعات']],
 cols:[['المعرف',180],['مندوب المبيعات',180],['الفريق',150],['نوع المندوب',140],['مفعّل',100]],rows:()=>[]},
 'customer-groups':{t:'مجموعات العملاء',master:1,add:'مجموعة عملاء جديدة',
 cols:[['المعرف',200],['الاسم',200],['مجموعة',100],['قائمة الأسعار الافتراضية',200]],
@@ -401,7 +401,7 @@ const w=widths[L.key]||(widths[L.key]=d.cols.map(c=>c[1]));
 const total=cols.reduce((s,i)=>s+w[i],42);
 const head=`<th class="ck"><input type="checkbox" data-all aria-label="تحديد الكل" ${r.length&&r.every(x=>L.sel.has(x.id))?'checked':''}></th>`+cols.map(i=>`<th data-col="${i}" style="width:${w[i]}px">${d.cols[i][0]} ${L.sort===i?(L.dir>0?'↑':'↓'):''}<span class="rz" data-rz="${i}"></span></th>`).join('');
 const body=r.map(x=>`<tr class="${L.sel.has(x.id)?'sel':''}" data-row="${x.id}"><td class="ck"><input type="checkbox" data-ck="${x.id}" ${L.sel.has(x.id)?'checked':''} aria-label="تحديد"></td>${cols.map(i=>`<td class="${i===0?'k':''}">${x.cells[i]}</td>`).join('')}</tr>`).join('');
-$('#tbl').innerHTML=`<div class="tw ${L.paper?'paper':''}"><table style="min-width:${total}px"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>${r.length?'':(d.emptyHTML?d.emptyHTML():empty())}</div>
+$('#tbl').innerHTML=`<div class="tw ${L.paper?'paper':''}"><table style="min-width:${total}px"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>${r.length?'':(d.emptyHTML?d.emptyHTML():(empty()+(d.add?`<div style="text-align:center;margin-top:-4px;padding-bottom:8px"><button class="b p" data-act="add">${d.add}</button></div>`:'')))}</div>
 ${L.sel.size?`<div class="bulk" style="margin-top:10px"><span class="grow">${L.sel.size} عناصر محددة ${'<button data-act="unsel" aria-label="إلغاء التحديد">✕</button>'}</span>${btn('إرسال','send','','data-act="bulk"')}${btn('إلغاء','ban','','data-act="bulk"')}${btn('حذف','trash-2','','data-act="bulk"')}</div>`:''}
 <div class="pager" style="margin-top:10px"><span>عرض ${r.length?`<bdi dir="ltr">${_base+from+1}–${_base+from+r.length}</bdi> من ${_srv?(_st.total==null?'لم يُسجَّل':_st.total):all.length}`:'0'}</span><span class="acts">${btn('السابق','chevron-right','',`data-act="prev" ${(L.page||(_srv&&_st.spage))?'':'disabled'}`)}${btn('التالي','chevron-left','',`data-act="next" ${(L.page<pages-1||(_srv&&_st.total!=null&&_base+all.length<_st.total))?'':'disabled'}`)}</span></div>`;
 const clear=$('[data-act="clear"]');if(clear)clear.hidden=!(L.q||L.pill||L.sort!=null);
@@ -529,7 +529,7 @@ ${field('طريقة الدفع',select2(['أبل باي','مسودة بنكية'
 'rep-expenses':{t:'مصروفات المناديب',html:()=>`<div class="ptitle"><h2>مصروفات المناديب</h2></div><div class="note">يسجل المندوب المصروف الذي دفعه من نقديته مع صورة الإيصال. ما يزيد عن الحد ينتظر موافقة مراجع النقدية.</div><div class="card sec"><div class="pills"><button class="on" data-exp>في انتظار الموافقة</button><button data-exp>الكل</button></div>${empty('لا توجد مصروفات','')}</div>`},
 'import':{t:'استيراد',up:'customers',html:()=>`${formHead('معالج استيراد البيانات','','استيراد البيانات من ملفات CSV أو Excel مع تعيين الحقول')}
 <div class="card steps"><div class="done"><i>✓</i>اختر النوع</div><div class="on"><i>2</i>رفع الملف</div><div><i>3</i>تعيين الحقول</div><div><i>4</i>استيراد</div></div><div class="card sec"><h4>ارفع ملفك</h4><p class="mut" style="margin-bottom:12px">ارفع ملف CSV أو Excel يحتوي على بياناتك.</p><div class="drop" data-act="export">${icon('upload',22)}<b>اسحب ملفك هنا أو اضغط للتصفح</b><p class="mut">CSV, XLSX, XLS</p></div><p style="margin-top:12px">${btn('تحميل القالب','download','g','data-act="export"')}</p></div>`},
-'configuration':{t:'الإعدادات والبيانات الأساسية',html:()=>`<div class="card sec phead"><div class="ptitle"><span class="chip violet">${icon('briefcase')}</span><div><h2>إعدادات المبيعات</h2><small>إدارة إعدادات الوحدة وبياناتها الأساسية من مكان واحد.</small></div></div><div class="sbox" style="margin:0;max-width:240px">${icon('search')}<input id="cfgq" placeholder="البحث في الإعدادات..." aria-label="بحث في الإعدادات"></div></div><h3>إعدادات الوحدة <span class="count">1</span></h3><div class="cards3">${mcard(['settings','إعدادات المبيعات','تهيئة إعدادات المبيعات لهذه الوحدة.','settings','إعداد'])}</div><h3>البيانات الأساسية <span class="count">14</span></h3><div class="cards3">${MASTERS.map(mcard).join('')}</div>`},
+'configuration':{t:'الإعدادات والبيانات الأساسية',html:()=>`<div class="card sec phead"><div class="ptitle"><span class="chip violet">${icon('briefcase')}</span><div><h2>إعدادات المبيعات</h2><small>إدارة إعدادات الوحدة وبياناتها الأساسية من مكان واحد.</small></div></div><div class="sbox" style="margin:0;max-width:240px">${icon('search')}<input id="cfgq" placeholder="البحث في الإعدادات..." aria-label="بحث في الإعدادات"></div></div><h3>إعدادات الوحدة </h3><div class="cards3">${mcard(['settings','إعدادات المبيعات','تهيئة إعدادات المبيعات لهذه الوحدة.','settings','إعداد'])}</div><h3>البيانات الأساسية </h3><div class="cards3">${MASTERS.map(mcard).join('')}</div>`},
 'settings':{t:'إعدادات المبيعات',up:'configuration',html:()=>`<div class="split"><div class="card side2">${[['shopping-cart','المبيعات','settings'],['truck','المشتريات','buy-config'],['box','المخزون','inv-config'],['factory','التصنيع','settings-mfg'],['truck','الأسطول','fleet-config'],['receipt','قوالب الضرائب','settings-company'],['calculator','إعدادات الحسابات','acc-settings'],['users','المستخدمون','settings-company']].map(([i,t,r],k)=>`<button class="${k?'':'on'}" data-cfgtab="${r}">${icon(i,13)}${t}</button>`).join('')}</div><div style="display:flex;flex-direction:column;gap:14px"><div class="card sec"><h4>إعدادات المبيعات</h4><div class="cols">${field('تسمية العميل بـ',select2(['*اسم العميل']))}${field('قائمة أسعار البيع الافتراضية',select2(['*أسعار البيع']))}${field('أمر بيع مطلوب',select2(['*لا','نعم']))}${field('إذن تسليم مطلوب',select2(['*لا','نعم']))}</div><div class="acts" style="margin:16px 0">${sw('السماح بأصناف متعددة',1)}${sw('التحقق من سعر البيع')}${sw('الحفاظ على نفس سعر البيع')}</div>${btn('حفظ','save','p','data-act="save"')}</div><div class="card sec"><h4>حدود الائتمان</h4><p class="mut" style="margin-bottom:12px">عند التفعيل يُفحص حد الائتمان في أوامر البيع والفواتير.</p>${sw('استخدام حدود الائتمان',1)}</div><div class="card sec"><h4>ما يراه المندوب</h4><div class="cols">${field('العملاء',select2(['*يرى كل العملاء','يرى عملاءه فقط']))}${field('مستندات البيع والتحصيل',select2(['*يرى الكل','يرى ما يخصه']))}</div></div></div></div>`},
 'templates':{t:'قوالب أوامر البيع',up:'configuration',html:()=>`<div class="phead"><div class="ptitle"><div><h2>${TPL}</h2><small>اختر شكل المستندات عند الطباعة أو التنزيل بصيغة PDF أو الإرسال بالبريد.</small></div></div>${btn('قالب طباعة جديد','plus','p','data-go="templates/new"')}</div><div class="card sec"><div class="tw"><table style="min-width:620px"><thead><tr><th>الاسم</th><th>الشركة</th><th>الحالة</th><th>آخر تعديل</th><th style="width:200px"></th></tr></thead><tbody><tr><td class="k">Standard Sales Order ${tg('افتراضي','violet')}</td><td>لم يُسجَّل</td><td>${st('مفعّل')}</td><td>7 ديسمبر 2026</td><td>${btn('تعطيل','','g','data-act="done"')}${btn('نسخ','','g','data-act="done"')}${btn('حذف','','g d','data-act="done"')}</td></tr></tbody></table></div></div>`},
 'templates/new':{t:'قالب طباعة جديد',up:'templates',html:()=>`${formHead('قالب طباعة جديد',btn('حفظ','save','p','data-act="save"'))}
@@ -755,7 +755,7 @@ const sel=(ph='اختر...',o=[])=>select2(o,ph);
 const sets=(sec,title,sub,active,body)=>`<div class="phead" style="margin-bottom:6px"><div class="ptitle"><div><h2>${title}</h2><small>${sub}</small></div></div></div><div class="set"><nav class="card setnav"><div class="sbox" style="margin:0 0 8px">${icon('search',14)}<input placeholder="البحث في الإعدادات..." aria-label="بحث في الإعدادات"></div>${['معلومات الشركة','المبيعات','المشتريات','المخزون','التصنيع','الأسطول','قوالب الضرائب','إعدادات الحسابات','إعدادات حسابات الشركة','المستخدمون'].map(x=>``).join('')}</nav><div class="setbody">${body}</div></div>`;
 const je=[];
 R(S.acc,'journal-entries',{t:'قيود اليومية',add:'قيد يومية جديد',io:1,date:1,pills:['مسودة','معتمد','ملغي'],pillCol:7,
-stats:[['banknote','violet','غير متاح','إجمالي المدين'],['file-text','blue',1,'مسودة'],['circle-check','green',8,'معتمد'],['circle-x','',0,'ملغي']],
+stats:[['banknote','violet','غير متاح','إجمالي المدين'],['file-text','blue','غير متاح','مسودة'],['circle-check','green','غير متاح','معتمد'],['circle-x','','غير متاح','ملغي']],
 cols:[['رقم القيد',170],['النوع',110],['التاريخ',120],['رقم المرجع',130],['إجمالي المدين',130],['إجمالي الدائن',130],['البيان',190],['الحالة',100]]},
 []);
 imp(S.acc,'journal-entries');
@@ -766,11 +766,11 @@ R(S.acc,'dunning',{t:'خطابات المطالبة',add:'إشعار تحصيل 
 cols:[['الاسم',160],['التاريخ',120],['العميل',160],['المبلغ المستحق',130],['رسوم التحصيل',120],['Dunning Amount',130],['الحالة',100]]},[]);
 route(S.acc,{'قيود اليومية':'journal-entries','مراكز التكلفة':'cost-centers','خطابات المطالبة':'dunning'});
 R(S.inv,'warehouses',{t:'المستودعات',add:'مستودع جديد',pills:['عبور','مرتجعات','تالف'],pillCol:1,
-stats:[['boxes','violet',7,'إجمالي المستودعات'],['circle-check','green',6,'مستودعات نشطة'],['clock','blue',1,'مجموعات'],['ban','red',0,'معطلة']],
+stats:[['boxes','violet','غير متاح','إجمالي المستودعات'],['circle-check','green','غير متاح','مستودعات نشطة'],['clock','blue','غير متاح','مجموعات'],['ban','red','غير متاح','معطلة']],
 cols:[['الاسم',210],['النوع',110],['مجموعة',100],['الشركة',160]]},
 [['بضائع في الطريق','عبور'],['منتجات تامة',''],['تحت التصنيع',''],['المخزن',''],['جميع المستودعات','','✓'],['المرتجعات',''],['بضائع تالفة','']].map(([n,t,g])=>[n,t,g?'<span style="color:var(--green)">✓</span>':'○',__CO()]));
 R(S.inv,'stock-entries',{t:'الأذون المخزنية',add:'إنشاء',io:1,date:1,pills:['مسودة','معتمد','متوقف','ملغي'],pillCol:5,
-stats:[['layout-list','violet',3,'طلبات المواد'],['arrow-up-down','blue',1,'حركات المخزون'],['file-text','orange',0,'مسودة'],['circle-check','green',4,'معتمد']],
+stats:[['layout-list','violet','غير متاح','طلبات المواد'],['arrow-up-down','blue','غير متاح','حركات المخزون'],['file-text','orange','غير متاح','مسودة'],['circle-check','green','غير متاح','معتمد']],
 cols:[['المستند',190],['نوع الإذن',120],['التاريخ',120],['المصدر / الهدف',130],['نسبة الطلب',100],['الحالة',120]]},
 [['لم يُسجَّل','طلب مواد','شراء','3 ديسمبر 2026','لم يُسجَّل','0%','قيد الانتظار'],['لم يُسجَّل','طلب مواد','شراء','23 نوفمبر 2026','لم يُسجَّل','0%','قيد الانتظار'],['لم يُسجَّل','طلب مواد','شراء','9 نوفمبر 2026','لم يُسجَّل','0%','قيد الانتظار'],['لم يُسجَّل','حركة مخزون','إذن إضافة','8 ديسمبر 2026','المخزن','لم يُسجَّل','معتمد']]
 .map(([n,k,t,d,s,p,x])=>[`${n}<small>${k}</small>`,t,d,s,p,st(x)]));
@@ -781,7 +781,7 @@ P(S.inv,'stock-count','الجرد',()=>`<div style="max-width:620px;margin:0 aut
 ACT.countgo=()=>{if(validate(scr()))toast('الزرار ده لسه مش متاح')};
 route(S.inv,{'المستودعات':'warehouses','الأذون المخزنية':'stock-entries','تسوية المخزون':'reconciliation','الجرد':'stock-count'});
 const bank=[];
-P(S.fin,'bank-accounts','الحسابات البنكية والخزائن',()=>`<div class="phead"><div class="ptitle"><h2>الحسابات البنكية والخزائن</h2><span class="count">3</span></div><div class="acts"></div></div><div class="bar2" style="margin:14px 0"><div class="sbox">${icon('search',14)}<input placeholder="بحث..." aria-label="بحث"></div><div class="pills" id="bankpills"><button class="on" data-btype="">الكل</button><button data-btype="bank">حساب بنكي</button><button data-btype="cash">خزينة أو نقدية</button></div><div class="note" id="banknone" hidden>لا توجد حسابات من هذا النوع.</div></div>
+P(S.fin,'bank-accounts','الحسابات البنكية والخزائن',()=>`<div class="phead"><div class="ptitle"><h2>الحسابات البنكية والخزائن</h2><span class="count">0</span></div><div class="acts"></div></div><div class="bar2" style="margin:14px 0"><div class="sbox">${icon('search',14)}<input placeholder="بحث..." aria-label="بحث"></div><div class="pills" id="bankpills"><button class="on" data-btype="">الكل</button><button data-btype="bank">حساب بنكي</button><button data-btype="cash">خزينة أو نقدية</button></div><div class="note" id="banknone" hidden>لا توجد حسابات من هذا النوع.</div></div>
 ${bank.map(([c,n,v,t='cash'])=>`<div class="card sec bankc" data-btype="${t}"><div class="row1"><span class="chip violet">${icon('landmark',14)}</span><div><b>${c} - ${n} - ELS</b> ${tg(t==='bank'?'حساب بنكي':'خزينة أو نقدية',t==='bank'?'blue':'green')}<small>Cash and Cash Equivalents - ELS - ${c.slice(0,3)}00</small></div><div class="acts"></div></div><div class="kv"><span>رصيد الدفتر</span><b><bdi dir="ltr">${v}</bdi> جنيه مصري</b></div><div class="kv"><span>معرّف الحساب</span><b>${c}</b></div></div>`).join('')}`);
 R(S.fin,'beneficiaries',{t:'المستفيدون',add:'مستفيد جديد',pills:['عميل','مورد','موظف'],pillCol:4,cols:[['المعرف',120],['نوع الطرف',110],['الطرف',150],['اسم المستفيد',170],['البنك',140],['رقم الآيبان',170]],
 emptyHTML:()=>`<div class="empty2"><span class="chip">${icon('building-2',18)}</span><b>لا يوجد مستفيدون بعد</b>أضف مستفيدين للتحويلات البنكية والمدفوعات.<div style="margin-top:14px"></div></div>`},[]);
@@ -792,7 +792,7 @@ P(S.fin,'payment-recon','تسوية المدفوعات',()=>`<div class="phead">
 route(S.fin,{'الحسابات البنكية والخزائن':'bank-accounts','المستفيدون':'beneficiaries','أوامر الدفع':'payment-orders','عهد الموظفين':'employee-custody','التسوية البنكية':'bank-recon','تسوية المدفوعات':'payment-recon'});
 const pr=[];
 R(S.pos,'pos-opening',{t:'قيود فتح نقطة البيع',add:'إنشاء قيود فتح نقطة البيع جديد',io:1,pills:['مفتوح','مغلق','ملغي'],pillCol:1,
-stats:[['store','violet',2,'إجمالي الجلسات'],['clock','green',1,'مفتوحة'],['circle-check','',0,'مغلقة'],['circle-x','orange',1,'ملغي']],
+stats:[['store','violet','غير متاح','إجمالي الجلسات'],['clock','green','غير متاح','مفتوحة'],['circle-check','','غير متاح','مغلقة'],['circle-x','orange','غير متاح','ملغي']],
 cols:[['الاسم',170],['الحالة',100],['ملف نقطة البيع',200],['أمين الصندوق',160],['التاريخ',120],['بداية الفترة',120],['نهاية الفترة',120]]},
 []);
 imp(S.pos,'pos-opening');
@@ -825,9 +825,9 @@ route(S.mfg,{'تكلفة الصنف':'item-cost'});route(S.prj,{'المشاري�
 {const D=LISTS['purchase-orders'];
 const rows=[];
 Object.assign(D,{addTo:'purchase-orders/new',cols:[['المعرف',180],['المورد',200],['الحالة',150],['الإجمالي',130],['التاريخ',130],['% مستلم',100]],rows:()=>[],
-stats:[['banknote','violet','غير متاح','الإجمالي'],['package','orange',3,'للاستلام'],['file-text','red',3,'للفوترة'],['circle-check','green',1,'مكتمل']]});
+stats:[['banknote','violet','غير متاح','الإجمالي'],['package','orange','غير متاح','للاستلام'],['file-text','red','غير متاح','للفوترة'],['circle-check','green','غير متاح','مكتمل']]});
 const E=LISTS['receipts'],rr=[];
-Object.assign(E,{cols:[['الاسم',180],['المورد',200],['الحالة',110],['التاريخ',130],['الإجمالي',130],['نسبة الفوترة',100]],rows:()=>[],stats:[['banknote','violet','غير متاح','الإجمالي'],['file-text','red',2,'للفوترة'],['circle-check','green',1,'مكتمل']]});
+Object.assign(E,{cols:[['الاسم',180],['المورد',200],['الحالة',110],['التاريخ',130],['الإجمالي',130],['نسبة الفوترة',100]],rows:()=>[],stats:[['banknote','violet','غير متاح','الإجمالي'],['file-text','red','غير متاح','للفوترة'],['circle-check','green','غير متاح','مكتمل']]});
 P(S.buy,'purchase-orders/new','أمر شراء جديد',()=>form('أمر شراء جديد','',S.buy,[['',3,[['المورد',sel('ابحث عن مورد...'),1],['التاريخ',dt(),1],['التاريخ المطلوب',dt(),1],['العملة',sel('اختر...',['*جنيه مصري'])]]]],{pre:'',save:'حفظ'})+`<div class="note" style="margin-bottom:14px">احفظ الفاتورة لإرفاق المستندات الداعمة.</div><div class="pills" style="margin-bottom:6px"><button disabled style="opacity:.55">خدمة</button><button class="on" disabled style="opacity:.55">معدل ضريبي: خال من الضريبة</button><button disabled style="opacity:.55">الخصم</button></div><div class="mut" style="font-size:11.5px;margin-bottom:14px">الضريبة والخصم مش مدعومين في دالة أمر الشراء — مش متاح، قيد التفعيل. مش هيتحفظوا.</div><div class="card sec"><h4>الأصناف</h4><div class="tw"><table style="min-width:640px"><thead><tr><th>الصنف</th><th>وحدة القياس</th><th>الكمية</th><th>السعر</th><th>المستودع</th><th>المبلغ</th></tr></thead><tbody><tr><td>${sel('اختر صنف...')}</td><td></td><td>${input('مطلوب')}</td><td>${input('مطلوب')}</td><td><span class="mut">مش متاح — بيتحدد عند الاستلام</span></td><td>${'لم يُسجَّل'}</td></tr></tbody></table></div><div class="acts" style="margin-top:10px">${btn('إضافة صنف','plus','g','data-act="poAddLine"')}${btn('مسح','x','g','data-act="poClearLines"')}</div></div>`,{up:'purchase-orders'});
 }
 document.addEventListener('input',e=>{const f=e.target.closest('[data-form]');if(f){const u=f.querySelector('.unsaved');if(u)u.hidden=false}});
@@ -926,7 +926,7 @@ const depts=[];
 L2('departments',{t:'الأقسام',add:'قسم جديد',crumb:crumbs(MD,'الأقسام'),
 cols:[['المعرف',190],['الاسم',150],['الشركة',120],['مجموعة',90],['القسم الرئيسي',150]]},
 depts.map(([a,b])=>[a,b,__CO(),'<span style="color:var(--mut)">○</span>','جميع الأقسام']));
-Object.assign(LISTS['job-titles'],{count:24,crumb:crumbs(MD,'المسميات الوظيفية'),add:'مسمى وظيفي جديد'});
+Object.assign(LISTS['job-titles'],{crumb:crumbs(MD,'المسميات الوظيفية'),add:'مسمى وظيفي جديد'});
 L2('employee-grades',{t:'درجات الموظفين',add:'درجة موظف جديدة',addTo:'grade-new',tail:[['تحديث','refresh-cw','g','data-act="refresh"']],count:0,crumb:crumbs(HR,['الإعدادات والبيانات الأساسية','hr-config'],'درجات الموظفين'),
 cols:[['المعرف',150],['درجة موظف',160],['هيكل الراتب الافتراضي',190],['الراتب الأساسي الافتراضي',190]]},[]);
 P2('grade-new','درجة موظف جديدة',()=>frm('درجة موظف جديدة',[['',3,[['اسم الدرجة',input('','','data-gname'),1],['هيكل الراتب الافتراضي',sel('اختر...',['هيكل الرواتب الشهري القياسي'])],['الراتب الأساسي الافتراضي',`<div style="position:relative"><input class="ctl" inputmode="decimal" style="text-align:right;padding-inline-start:44px" value="0"><span style="position:absolute;left:11px;top:9px;color:var(--mut);direction:ltr">EGP</span></div>`]]]]),
@@ -942,15 +942,15 @@ L2('item-costs',{t:'تكلفة الصنف',count:0,add:'تكلفة صنف جدي
 cols:[['الصنف',150],['اسم الصنف',170],['كمية التشغيلة',120],['إجمالي التشغيلة',130],['عملة التكلفة',110],['تاريخ التعديل',130]]},[]);
 Object.assign(PAGES['item-cost'],{up:'item-costs',crumb:crumbs(MF,['تكلفة الصنف','item-costs'],'تكلفة صنف جديد')});
 L2('bom',{t:'قائمة المواد',nocount:1,add:'قائمة مواد جديدة',date:1,pills:['نشط','غير نشط'],pillCol:3,crumb:crumbs(MF,'قائمة المواد'),
-stats:[['layers','violet',0,'قائمة المواد'],['file-text','orange',0,'مسودة'],['circle-check','green',0,'معتمد']],
+stats:[['layers','violet','غير متاح','قائمة المواد'],['file-text','orange','غير متاح','مسودة'],['circle-check','green','غير متاح','معتمد']],
 cols:[['المعرف',150],['الصنف',170],['الكمية',100],['نشط',90],['الافتراضي',100],['الحالة',100]],
 emptyHTML:()=>em2('layers','لا توجد قوائم مواد بعد','أنشئ قوائم مواد لمنتجاتك.')},[]);
 L2('work-orders',{t:'أوامر التشغيل',nocount:1,add:'أمر تشغيل جديد',date:1,pills:['مسودة','لم يبدأ','قيد المعالجة','مكتمل'],pillCol:4,crumb:crumbs(MF,'أوامر التشغيل'),
-stats:[['users','violet',0,'إجمالي أوامر التشغيل'],['file-text','',0,'مسودة'],['circle-alert','red',0,'لم يبدأ'],['clock','orange',0,'قيد المعالجة'],['circle-check','green',0,'مكتمل']],
+stats:[['users','violet','غير متاح','إجمالي أوامر التشغيل'],['file-text','','غير متاح','مسودة'],['circle-alert','red','غير متاح','لم يبدأ'],['clock','orange','غير متاح','قيد المعالجة'],['circle-check','green','غير متاح','مكتمل']],
 cols:[['المعرف',150],['الصنف',150],['قائمة المواد',150],['الكمية',100],['الحالة',110],['التاريخ المخطط',130]],
 emptyHTML:()=>em2('factory','لا توجد أوامر عمل بعد','خطط وتتبع أوامر العمل التصنيعية.')},[]);
 L2('job-cards',{t:'بطاقات العمل',nocount:1,date:1,pills:['مفتوح','قيد التنفيذ','مكتمل','ملغي'],pillCol:5,crumb:crumbs(MF,'بطاقات العمل'),
-stats:[['wrench','violet',0,'بطاقات العمل'],['clock','orange',0,'مفتوح'],['circle-alert','orange',0,'قيد التنفيذ'],['circle-check','green',0,'مكتمل']],
+stats:[['wrench','violet','غير متاح','بطاقات العمل'],['clock','orange','غير متاح','مفتوح'],['circle-alert','orange','غير متاح','قيد التنفيذ'],['circle-check','green','غير متاح','مكتمل']],
 cols:[['المعرف',150],['أمر التشغيل',150],['العملية',140],['الكمية',100],['الكمية المنجزة',120],['الحالة',100]],
 emptyHTML:()=>em2('wrench','لا توجد بطاقات عمل بعد','تتبع بطاقات العمل لعمليات التصنيع الفردية.')},[]);
 const ITEMS=[];
@@ -1001,8 +1001,8 @@ window.__b2={AD,tgo,em2,L2,P2,rt,crumbs,HR,MF,PJ,AS,CR,MD,frm,hub,cfgHub,dt,sel,
 const {AD,tgo,em2,L2,P2,rt,crumbs,HR,MF,PJ,AS,CR,MD,frm,hub,cfgHub,dt,sel,badge,noteBox,setPage}=window.__b2;
 const CONFP=['الإعدادات والبيانات الأساسية'];
 const prj=[];
-L2('projects',{t:'المشاريع',count:2,add:'مشروع جديد',addTo:'project-new',date:1,pills:['قيد التنفيذ','مخطط','معلق','منتهي'],pillCol:2,open:'project-detail',crumb:crumbs(PJ,'المشاريع'),
-stats:[['users','violet',2,'إجمالي المشاريع'],['clock','orange',2,'مفتوح'],['circle-check','green',0,'مكتمل'],['ban','',0,'ملغي']],
+L2('projects',{t:'المشاريع',add:'مشروع جديد',addTo:'project-new',date:1,pills:['قيد التنفيذ','مخطط','معلق','منتهي'],pillCol:2,open:'project-detail',crumb:crumbs(PJ,'المشاريع'),
+stats:[['users','violet','غير متاح','إجمالي المشاريع'],['clock','orange','غير متاح','مفتوح'],['circle-check','green','غير متاح','مكتمل'],['ban','','غير متاح','ملغي']],
 cols:[['المعرف',130],['الاسم',230],['الحالة',100],['تاريخ البداية',130],['تاريخ النهاية',130],['التقدم',90]]},
 prj.map(([a,b,c,d])=>[a,b,tgo('مفتوح','blue'),AD(c),AD(d),'0%']));
 const stp=['تعريف المشروع','تحديد مواعيد التسليم','اختيار الفريق','الحفظ وتخطيط المهام'];
@@ -1019,7 +1019,7 @@ P2('task-new','مهمة جديدة',()=>frm('مهمة جديدة',[
 ['المعلومات الأساسية',3,[['الموضوع',input('','','data-tsub'),1],['المشروع',sel('اختر...',prj.map(p=>p[1]+' — '+p[0])),1],['نوع المهمة',sel('اختر...',['محطة رئيسية','مهمة مجمعة (مرحلة أو حزمة عمل)','مهمة قالب'])],['الحالة',sel('اختر...',['*مفتوح'])]],`<div class="pills"><button data-kind>محطة رئيسية</button><button data-kind>مهمة مجمعة (مرحلة أو حزمة عمل)</button><button data-kind>مهمة قالب</button></div>`]],
 {badge:true,note:'المهام المجمّعة للمراحل، والفرعية للأعمال المنظمة. حدد المواعيد والمتطلبات ثم أخطط وأسند المسؤوليات. المحطات تحدد نقاط التسليم.'}),{up:'projects',crumb:crumbs(PJ,'المهام','مهمة جديدة')});
 L2('timesheets',{t:'سجلات الوقت',count:0,add:'سجل وقت جديد',addTo:'timelog-new',date:1,pills:['مسودة','معتمد','ملغي'],pillCol:4,crumb:crumbs(PJ,'سجلات الوقت'),
-stats:[['users','violet',0,'إجمالي سجلات الوقت'],['file-text','',0,'مسودة'],['circle-check','green',0,'معتمد']],
+stats:[['users','violet','غير متاح','إجمالي سجلات الوقت'],['file-text','','غير متاح','مسودة'],['circle-check','green','غير متاح','معتمد']],
 cols:[['المعرف',140],['الاسم',160],['إجمالي الساعات',120],['الساعات القابلة للفوترة',160],['الحالة',100]],
 emptyHTML:()=>em2('timer','لا توجد جداول زمنية بعد','سجل الوقت المستغرق في المهام والمشاريع.')},[]);
 P2('timelog-new','سجل وقت جديد',()=>frm('سجل وقت جديد',[
@@ -1027,7 +1027,7 @@ P2('timelog-new','سجل وقت جديد',()=>frm('سجل وقت جديد',[
 ['سجلات الوقت',3,[['نوع النشاط',sel('اختر...',['تركيب','تنفيذ','فحص'])],['نوع النشاط (لو مش في القايمة)',input('اكتب نوع النشاط')],['من وقت',input('','','type="time"')],['إلى وقت',input('','','type="time"')]],+'']],
 {note:'سجل العمل الفعلي على المشروع ومهمة تنفيذ بصنف مستقل لكل مشروع ومهمة وناشط. الوقت القابل للفوترة مؤهل لفاتورة العميل، حفظته ولا اعتماده لا ينتج فاتورة.'}),{up:'timesheets',crumb:crumbs(PJ,['سجلات الوقت','timesheets'],'سجل وقت جديد')});
 L2('budgets',{t:'الميزانيات',count:0,add:'إنشاء ميزانية',addTo:'budget-new',date:1,crumb:crumbs(PJ,'الميزانيات'),
-stats:[['users','violet',0,'إجمالي الميزانيات'],['file-text','',0,'مسودة'],['circle-check','green',0,'معتمد']],
+stats:[['users','violet','غير متاح','إجمالي الميزانيات'],['file-text','','غير متاح','مسودة'],['circle-check','green','غير متاح','معتمد']],
 cols:[['المعرف',140],['الميزانية مقابل',140],['المشروع',150],['مركز التكلفة',140],['مبلغ الميزانية',130],['السنة المالية',120]]},[]);
 P2('budget-new','إنشاء ميزانية',()=>frm('إنشاء ميزانية',[
 ['المعلومات الأساسية',3,[['شركة',sel('اختر...',['*'+__CO()]),1],['السنة المالية',sel('اختر...'),1],['الميزانية مقابل',sel('اختر...',['*المشروع','مركز التكلفة']),1],['المشروع',sel('اختر...'),1],['الحساب',sel('اختر الحساب...'),1],['مبلغ الميزانية (EGP)',input('','','inputmode="decimal"'),1]]],
@@ -1063,14 +1063,14 @@ const cstats=a=>`<div class="stats" style="padding:0">${a.map(([i,c,v,l])=>`<div
 const csel=t=>`<select class="ctl" style="width:130px"><option value="">${t}</option></select>`;
 const cbar=(f,qp='بحث')=>`<div class="bar2"><div class="sbox">${icon('search',14)}<input placeholder="${qp}" aria-label="بحث"></div>${f.map(csel).join('')}<span class="tag2 violet">آخر تعديل</span>${btn('','refresh-cw','sq','data-act="refresh" aria-label="تحديث"')}</div>`;
 const crmList=(key,t,add,stats,filters,extra={})=>P2(key,t,()=>`<div class="phead"><div class="ptitle"><h2>${t}</h2>${extra.count!=null?`<span class="count">${extra.count}</span>`:''}</div><div class="acts">${extra.mid||''}${btn(add,'plus','p',extra.act||'data-act="na"')}</div></div>${guide()}${stats?cstats(stats):''}${extra.body||cbar(filters)}${extra.body?'':em2('layout-list','لا توجد سجلات','')}`,{crumb:crumbs(CR,t)});
-crmList('leads','العملاء المحتملين','إضافة عميل محتمل',[['users','violet',0,'إجمالي العملاء المحتملين'],['user-plus','blue',0,'جديد'],['user-check','orange',0,'مؤهل'],['circle-check','green',0,'محول'],['x-circle','red',0,'مفقود']],['الحالة','مسؤول العميل']);
-crmList('contacts','جهات الاتصال','إضافة جهة اتصال',[['users','violet',0,'إجمالي جهات الاتصال'],['clock','green',0,'مفتوح']],['الحالة']);
-crmList('accounts','الحسابات','إضافة حساب',[['building','violet',0,'إجمالي الحسابات'],['circle-check','green',0,'نشط'],['circle-alert','red',0,'في خطر'],['ban','red',0,'منقطع']],['حالة الحساب','نوع الحساب','مالك الحساب']);
-crmList('crm-tasks','المهام','إضافة مهمة',[['square-check','violet',0,'المهام'],['clock','orange',0,'في الانتظار'],['circle-alert','orange',0,'قيد التنفيذ'],['circle-check','green',0,'مكتمل']],['الحالة']);
+crmList('leads','العملاء المحتملين','إضافة عميل محتمل',[['users','violet','غير متاح','إجمالي العملاء المحتملين'],['user-plus','blue','غير متاح','جديد'],['user-check','orange','غير متاح','مؤهل'],['circle-check','green','غير متاح','محول'],['x-circle','red','غير متاح','مفقود']],['الحالة','مسؤول العميل']);
+crmList('contacts','جهات الاتصال','إضافة جهة اتصال',[['users','violet','غير متاح','إجمالي جهات الاتصال'],['clock','green','غير متاح','مفتوح']],['الحالة']);
+crmList('accounts','الحسابات','إضافة حساب',[['building','violet','غير متاح','إجمالي الحسابات'],['circle-check','green','غير متاح','نشط'],['circle-alert','red','غير متاح','في خطر'],['ban','red','غير متاح','منقطع']],['حالة الحساب','نوع الحساب','مالك الحساب']);
+crmList('crm-tasks','المهام','إضافة مهمة',[['square-check','violet','غير متاح','المهام'],['clock','orange','غير متاح','في الانتظار'],['circle-alert','orange','غير متاح','قيد التنفيذ'],['circle-check','green','غير متاح','مكتمل']],['الحالة']);
 const deals=()=>modal('صفقة جديدة',`<div class="cols" style="--n:2">${field('اسم الصفقة',input('اسم الصفقة',''),1)}${field('الشركة',input('الشركة',''),1)}${field('جهة اتصال',input('ابحث عن جهة اتصال...'))}${field('النوع',sel('اختر النوع',['بدون','New Business','Existing Business']))}${field('قيمة الصفقة',input('','','inputmode="decimal"'))}${field('صفقة نمو (بيع إضافي / ترقية)',ck('صفقة نمو (بيع إضافي / ترقية)'))}${field('الاحتمال',input('','30','inputmode="numeric"'))}${field('العملة',sel('اختر...',['*EGP']))}${field('تاريخ الإغلاق المتوقع',dt())}${field('مصدر العميل',sel('اختر المصدر'))}${field('مالك الصفقة',sel('اختر...',['*Saif']))}${field('الخطوة التالية',input('الإجراء التالي...'))}</div>${field('الوصف','<textarea class="ctl" placeholder="وصف الصفقة..."></textarea>')}`,'إنشاء');
 ACT.deal=deals;
 crmList('deals','الصفقات','إضافة صفقة',null,null,{act:'data-act="deal"',body:cbar(['الحالة'])+em2('layout-list','لا توجد سجلات','')});
-P2('crm-products','المنتجات والخدمات',()=>`<div class="phead"><div class="ptitle"><h2>المنتجات</h2><span class="count">13</span></div><div class="acts"></div></div>${guide()}${cbar([],'بحث')}<div class="tw"><table style="min-width:640px"><thead><tr><th class="ck"><input type="checkbox"></th><th>اسم المنتج</th><th>المعرف</th><th>فئة المنتج</th><th>السعر القياسي</th><th>حالة المنتج</th></tr></thead><tbody>${[].map(([n,c,p])=>`<tr><td class="ck"><input type="checkbox"></td><td class="k">${n}</td><td><bdi dir="ltr">${c}</bdi></td><td>لم يُسجَّل</td><td><b>${egp(p)}</b></td><td>لم يُسجَّل</td></tr>`).join('')}</tbody></table></div>`,{crumb:crumbs(CR,'المنتجات والخدمات')});
+P2('crm-products','المنتجات والخدمات',()=>`<div class="phead"><div class="ptitle"><h2>المنتجات</h2></div><div class="acts"></div></div>${guide()}${cbar([],'بحث')}<div class="tw"><table style="min-width:640px"><thead><tr><th class="ck"><input type="checkbox"></th><th>اسم المنتج</th><th>المعرف</th><th>فئة المنتج</th><th>السعر القياسي</th><th>حالة المنتج</th></tr></thead><tbody>${[].map(([n,c,p])=>`<tr><td class="ck"><input type="checkbox"></td><td class="k">${n}</td><td><bdi dir="ltr">${c}</bdi></td><td>لم يُسجَّل</td><td><b>${egp(p)}</b></td><td>لم يُسجَّل</td></tr>`).join('')}</tbody></table></div>`,{crumb:crumbs(CR,'المنتجات والخدمات')});
 const kd=(ic,c,v,l)=>`<div class="card bigk"><span class="chip ${c}">${icon(ic,16)}</span><b>${v}</b><span class="l">${l}</span></div>`;
 P2('crm-dashboard','لوحة التحكم',()=>`<div class="phead"><div class="ptitle"><div><h2 style="font-size:22px">لوحة التحكم</h2><small>مساء الخير 🌙</small></div></div><div class="acts"><div class="seg2">${['هذا الأسبوع','هذا الشهر','هذه السنة','مخصص','كل الأوقات'].map((x,i)=>``).join('')}</div></div></div><div class="card crmg" data-guide><button class="b sq g x" data-act="hideguide" aria-label="إغلاق">${icon('x',12)}</button><h5 style="display:flex;gap:8px;align-items:center">${icon('sparkles',14)} دليل البدء في CRM <small class="mut" style="font-weight:400">أكمل هذه الخطوات لإعداد خطوط البيع وفريقك.</small></h5><div class="stats5">${[['cloud-upload','استيراد البيانات'],['globe','التقاط العملاء من الويب'],['users','دعوة فريقك'],['workflow','توجيه العملاء'],['layers','مراحل المبيعات']].map(([i,t])=>``).join('')}</div></div><div class="stats5">${kd('user-plus','violet',0,'إجمالي العملاء المحتملين')}${kd('briefcase','blue',2,'إجمالي الصفقات')}${kd('building','green',0,'الحسابات')}${kd('square-check','orange',0,'المهام')}${kd('phone','blue',0,'سجل المكالمات')}</div>`,{crumb:crumbs(CR,'لوحة التحكم')});
 const sc=[['Qualification','تأهيل','#6b7280','مفتوح',10],['Making','عرض/تصنيع','#f97316','مستمر',25],['Proposal/Quotation','عرض سعر/اقتراح','#2563eb','مستمر',50]];
@@ -1096,7 +1096,7 @@ const rcount={'العمليات اليومية':15};
 let RCUR='كل التقارير';
 const rview=()=>{const cats=RCUR==='كل التقارير'?[...new Set(RP.map(r=>r[0]))]:[RCUR];
 return cats.map(c=>{const rs=RP.filter(r=>r[0]===c);return `<div class="rsec">${icon('chart-bar',14)}${c}<span class="count">${RCUR===c?rs.length:(rcount[c]||rs.length)}</span></div><div class="rcards">${rs.map(([cc,t,i,go])=>`<div class="rc"><div class="top2"><span class="chip violet">${icon(i,14)}</span></div><small>${cc}</small><b>${t}</b><button class="go2" ${go?`data-go="${go}"`:'data-act="na"'}><span>فتح التقرير</span>${icon('arrow-left',12)}</button></div>`).join('')}</div>`}).join('')};
-P2('reports','التقارير',()=>`<div class="rhero"><div class="sbox" style="flex:1"><input placeholder="ابحث في التقارير..." aria-label="بحث"></div><div><h2>مركز التقارير</h2><p>استعرض تقارير الأعمال الموثوقة حسب القسم وكتب التقارير الأكثر استخداماً.</p></div></div><div class="stats" style="padding:0">${[['file-chart-column','violet',61,'التقارير المتاحة'],['layers','blue',11,'التصنيفات'],['pin','orange',0,'المثبتة']].map(([i,c,v,l])=>`<div class="card stat"><span class="chip ${c}">${icon(i,13)}</span><b>${v}</b><span class="l">${l}</span></div>`).join('')}</div><div class="pills" id="rcats">${RC.map(c=>`<button data-rcat="${c}" class="${c===RCUR?'on':''}">${c}</button>`).join('')}</div><div id="rview" style="display:flex;flex-direction:column;gap:12px">${rview()}</div>`,{crumb:crumbs(['التقارير']),after:()=>{RCUR='كل التقارير'}});
+P2('reports','التقارير',()=>`<div class="rhero"><div class="sbox" style="flex:1"><input placeholder="ابحث في التقارير..." aria-label="بحث"></div><div><h2>مركز التقارير</h2><p>استعرض تقارير الأعمال الموثوقة حسب القسم وكتب التقارير الأكثر استخداماً.</p></div></div><div class="stats" style="padding:0">${[['file-chart-column','violet','غير متاح','التقارير المتاحة'],['layers','blue','غير متاح','التصنيفات'],['pin','orange','غير متاح','المثبتة']].map(([i,c,v,l])=>`<div class="card stat"><span class="chip ${c}">${icon(i,13)}</span><b>${v}</b><span class="l">${l}</span></div>`).join('')}</div><div class="pills" id="rcats">${RC.map(c=>`<button data-rcat="${c}" class="${c===RCUR?'on':''}">${c}</button>`).join('')}</div><div id="rview" style="display:flex;flex-direction:column;gap:12px">${rview()}</div>`,{crumb:crumbs(['التقارير']),after:()=>{RCUR='كل التقارير'}});
 document.getElementById('screen').addEventListener('click',e=>{const b=e.target.closest('[data-rcat]');if(!b)return;RCUR=b.dataset.rcat;$$('[data-rcat]').forEach(x=>x.classList.toggle('on',x===b));$('#rview').innerHTML=rview()});
 const bars=[]; 
 const chart=()=>{if(!bars.length)return empty('لا توجد بيانات للفترة المحددة','');const W=520,H=230,mx=10000,x0=60,bw=22,gap=(W-x0-10)/bars.length;return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;direction:ltr">${[0,2000,4000,6000,8000,10000].map(t=>`<line x1="${x0}" x2="${W}" y1="${H-30-t/mx*(H-50)}" y2="${H-30-t/mx*(H-50)}" stroke="var(--line)" stroke-dasharray="3 3"/><text x="0" y="${H-26-t/mx*(H-50)}" font-size="8" fill="#6b7385">EGP ${t.toLocaleString('en-US')}</text>`).join('')}${bars.map((v,i)=>{const h=v/mx*(H-50),x=x0+i*gap+(gap-bw)/2;return `<rect class="hbar" x="${x}" y="${H-30-h}" width="${bw}" height="${h}" rx="2" data-tip="<b>Sales Invoice</b><br>${v.toLocaleString('en-US')} EGP"/><text x="${x+bw/2}" y="${H-14}" font-size="6.5" text-anchor="middle" fill="#6b7385">Sales Invoice</text>`}).join('')}</svg>`};
@@ -1104,7 +1104,7 @@ const sv=[];
 const RTAB={
 sum:()=>`<div class="card sec"><div class="phead"><div><b style="font-size:13px">ملخص</b><br><small class="mut">${sv.length} صف</small> ${tgo('الجنيه المصري (ج.م)')}</div><div class="acts">${btn('تصدير','download','','data-act="export"')}</div></div><div class="tw" style="margin-top:10px"><table style="min-width:900px"><thead><tr><th>نوع السند</th><th style="width:170px">Voucher</th><th>تاريخ القيد</th><th>العميل</th><th>اسم العميل</th><th>مجموعة العميل</th><th>إقليم</th><th>الرقم الضريبي</th><th>حساب مدين</th></tr></thead><tbody>${(sv.length?sv.map(([a,b,c])=>`<tr><td>فاتورة مبيعات</td><td class="k" style="color:var(--pri)">${a}</td><td>${b}</td><td style="color:var(--pri)">${c}</td><td>لم يُسجَّل</td><td>كافة المجموعات</td><td>لم يُسجَّل</td><td>لم يُسجَّل</td><td>01 - Tr...</td></tr>`).join(''):empty('لا توجد بيانات للفترة المحددة',''))}</tbody></table></div></div>`,
 det:()=>`<div class="card sec"><span class="tag2 violet" style="margin-bottom:8px">المقارنة</span><h4 style="border:0;margin-bottom:2px">نظرة بيانية</h4><p class="mut" style="margin-bottom:10px">استخدم الجدول أثناء مراجعة النتائج الكاملة.</p>${chart()}</div>`};
-P2('report-sales','سجل المبيعات',()=>`<div class="phead"><div class="ptitle"><div><span class="kick">التقارير</span><h2 style="font-size:20px">سجل المبيعات</h2><small>آخر تحديث 2026/12/08 10:46 م</small></div></div><div class="tabs2"><button class="on" data-rtab="sum">${icon('layout-list',12)}ملخص</button><button data-rtab="det">${icon('chart-bar',12)}تفاصيل</button></div></div><div class="card sec"><div class="cols" style="--n:4">${field('الفترة',sel('اختر...',['*هذه السنة']))}${field('الشركة',sel('اختر...',['*'+__CO()]))}${field('من تاريخ',dt('2026-01-01'))}${field('حتى تاريخ',dt())}</div><div class="acts" style="margin-top:12px"></div></div><div id="rbody">${RTAB.sum()}</div>`,{crumb:crumbs(['المبيعات'],['التقارير','reports'],'سجل المبيعات'),up:'reports'});
+P2('report-sales','سجل المبيعات',()=>`<div class="phead"><div class="ptitle"><div><span class="kick">التقارير</span><h2 style="font-size:20px">سجل المبيعات</h2><small></small></div></div><div class="tabs2"><button class="on" data-rtab="sum">${icon('layout-list',12)}ملخص</button><button data-rtab="det">${icon('chart-bar',12)}تفاصيل</button></div></div><div class="card sec"><div class="cols" style="--n:4">${field('الفترة',sel('اختر...',['*هذه السنة']))}${field('الشركة',sel('اختر...',['*'+__CO()]))}${field('من تاريخ',dt('2026-01-01'))}${field('حتى تاريخ',dt())}</div><div class="acts" style="margin-top:12px"></div></div><div id="rbody">${RTAB.sum()}</div>`,{crumb:crumbs(['المبيعات'],['التقارير','reports'],'سجل المبيعات'),up:'reports'});
 document.getElementById('screen').addEventListener('click',e=>{const b=e.target.closest('[data-rtab]');if(!b)return;$$('[data-rtab]').forEach(x=>x.classList.toggle('on',x===b));$('#rbody').innerHTML=RTAB[b.dataset.rtab]()});
 const cts=[['مصر','Egypt','eg',0],['المملكة العربية السعودية','Saudi Arabia','sa',0],['الإمارات العربية المتحدة','United Arab Emirates','ae',0],['الكويت','Kuwait','kw',0],['قطر','Qatar','qa',0],['عُمان','Oman','om',0]];
 P2('countries','الدول والمدن',()=>`<div class="phead"><div class="ptitle"><div><h2 style="font-size:17px">الدول والمدن</h2><small>إدارة قائمة الدول المشتركة والمدن التابعة لها والمستخدمة في جميع أجزاء النظام.</small></div></div><div class="acts">${btn('تحديث','refresh-cw','','data-act="refresh"')}</div></div><div class="sbox" style="max-width:none;width:100%;margin:0">${icon('search',14)}<input placeholder="ابحث عن دولة أو مدينة بالعربية أو الإنجليزية" aria-label="بحث"></div>${cts.map(([a,b,c,n])=>`<div class="cty"><span class="nm">${icon('globe',15)}${a}<small>${b}</small><span class="tag2" dir="ltr">${c}</span><span class="tg">${n} مدينة</span></span>${icon('chevron-left',14)}</div>`).join('')}`,{crumb:crumbs(['بيانات رئيسية','job-titles'],'الدول والمدن')});
@@ -1170,7 +1170,7 @@ P2('report-attendance','سجل الحضور الشهري',()=>rep('سجل الح
 const lb=[];['إجازة سنوية','إجازة وفاة'].forEach((k,j)=>emp.forEach((n,i)=>lb.push([k,'HR-EMP-0000'+(i+1),n,0,j?0:21,0,0])));
 P2('report-leave-balance','رصيد إجازات الموظفين',()=>rep('رصيد إجازات الموظفين','2026/12/09, 10:07 ص',['هذه السنة','2026-01-01'],`<div class="card sec"><div class="phead"><div><b style="font-size:13px">ملخص</b><br><small class="mut">32 صف</small> ${tgo('الجنيه المصري (ج.م)')}</div><div class="acts">${btn('تصدير','download','','data-act="export"')}</div></div><div class="tw" style="margin-top:10px"><table style="min-width:760px"><thead><tr><th>نوع الإجازة</th><th>الموظف</th><th>اسم الموظف</th><th>الرصيد الافتتاحي</th><th>الإجازات المخصصة</th><th>الإجازات المستخدمة</th><th>الرصيد</th></tr></thead><tbody>${lb.map(r=>`<tr><td>${r[0]}</td><td class="k" style="color:var(--pri)">${r[1]}</td><td>${AD(r[2])}</td><td>${r[3]}</td><td>${r[4]}</td><td>${r[5]}</td><td>${r[6]}</td></tr>`).join('')}</tbody></table></div></div>`),{up:'leave-hub',crumb:crumbs(HL,['التقارير','reports'],'رصيد إجازات الموظفين')});
 const old=PAGES['report-sales'].html;
-PAGES['report-sales'].html=()=>old().replace('آخر تحديث 2026/12/08 10:46 م','لم يُحدَّث بعد').replace('2026-12-08','2026-12-09');
+PAGES['report-sales'].html=()=>old().replace('','لم يُحدَّث بعد').replace('2026-12-08','2026-12-09');
 const cts=[['مصر','Egypt','eg',0],['المملكة العربية السعودية','Saudi Arabia','sa',0],['الإمارات العربية المتحدة','United Arab Emirates','ae',0],['الكويت','Kuwait','kw',0],['قطر','Qatar','qa',0],['عُمان','Oman','om',0],['البحرين','Bahrain','bh',0]];
 const eg=[['أسوان','Aswan'],['أسيوط','Asyut'],['الإسكندرية','Alexandria'],['الإسماعيلية','Ismailia'],['الأقصر','Luxor'],['البحر الأحمر','Red Sea'],['البحيرة','Beheira'],['الجيزة','Giza']];
 const ctyRow=([a,b,c,n],i)=>`<div class="cty-w"><div class="cty" data-cty="${i}" style="cursor:pointer"><span class="nm">${icon('globe',15)}${a}<small>${b}</small><span class="tag2" dir="ltr">${c}</span><span class="tg">${n} مدينة</span></span><span class="chv">${icon('chevron-left',14)}</span></div><div class="cities" hidden>${i===0?eg.map(([x,y])=>`<div class="cty" style="margin:6px 28px 0 0;padding:6px 14px;background:#fcfcfe"><span class="nm" style="font-weight:600">${icon('map-pin',13)}${x}<small>${y}</small></span></div>`).join(''):''}</div></div>`;
@@ -1252,25 +1252,25 @@ o.addEventListener('click',e=>{const k=e.target.closest('[data-key]');if(k){cons
 const sub=(t,o={})=>o;
 Object.assign(LISTS['pos-opening'],{addTo:'pos-opening-new',crumb:crumbs(POS,'فتح نقطة البيع')});
 L2('pos-closing',{t:'قيود إقفال نقطة البيع',count:0,add:'إنشاء قيود إقفال نقطة البيع جديد',addTo:'pos-closing-new',io:1,exportOnly:1,pills:['مسودة','معتمد','في الانتظار','فشل','ملغي'],pillCol:3,crumb:crumbs(POS,'إقفال نقطة البيع'),
-stats:[['store','violet',0,'إجمالي الجلسات'],['file-text','orange',0,'فرق الخزينة'],['circle-check','green',0,'إقفالات مطابقة'],['banknote','violet','غير متاح','إجمالي الإيرادات']],
+stats:[['store','violet','غير متاح','إجمالي الجلسات'],['file-text','orange','غير متاح','فرق الخزينة'],['circle-check','green','غير متاح','إقفالات مطابقة'],['banknote','violet','غير متاح','إجمالي الإيرادات']],
 cols:[['الاسم',170],['قيد الافتتاح',150],['ملف نقطة البيع',170],['أمين الصندوق',150],['الحالة',100],['بداية الفترة',120],['نهاية الفترة',120]]},[]);
 const pf=[['Cash','نقدي']];
 P2('pos-opening-new','قيد فتح نقطة بيع جديد',()=>frm('قيد فتح نقطة بيع جديد',[
-['عام',3,[['أمين الصندوق',sel('اختر...'),1],['ملف نقطة البيع',sel('اختر...').replace('<select','<select disabled')+'<button class="b g" style="width:100%;margin-top:4px" data-go="pos-profile-new">'+icon('plus',12)+' إنشاء ملف نقطة بيع جديد</button>',1],['شركة',sel('اختر...',['*'+__CO()]),1],['بداية الفترة',input('',window.__now(),'type="datetime-local" disabled'),1]]],
-['تفاصيل الرصيد الافتتاحي',1,[['',`<div class="tw"><table><thead><tr><th>طريقة الدفع</th><th>المبلغ الافتتاحي</th></tr></thead><tbody><tr><td colspan="2" class="mut" style="text-align:center;padding:14px">مفيش طرق دفع مسجّلة.</td></tr></tbody></table></div>`]]]]),
+['عام',3,[['الخزينة',sel('اختر...').replace('<select','<select id="posTrea" data-pos-trea="1"'),1],['أمين الصندوق',sel('اختر...').replace('<select','<select id="posCashier"'),1],['ملف نقطة البيع',sel('اختر...').replace('<select','<select id="posTerm"')+'<button class="b g" style="width:100%;margin-top:4px" data-go="pos-profile-new">'+icon('plus',12)+' إنشاء ملف نقطة بيع جديد</button>',1],['شركة',sel('اختر...',['*'+__CO()]),1],['بداية الفترة',input('',window.__now(),'type="datetime-local" disabled'),1]]],
+['تفاصيل الرصيد الافتتاحي',1,[['',`<div class="note">الرصيد الافتتاحي بيتسجل نقدي على الخزينة المختارة فوق.</div>`]]]]),
 {up:'pos-opening',crumb:crumbs(POS,['فتح نقطة البيع','pos-opening'],'قيد فتح نقطة بيع جديد')});
 P2('pos-closing-new','قيد إقفال نقطة بيع جديد',()=>frm('قيد إقفال نقطة بيع جديد',[
 ['عام',3,[['قيد الافتتاح',sel('اختر...'),1],['ملف نقطة البيع',sel('اختر...').replace('<select','<select disabled'),1],['بداية الفترة',input('','','type="datetime-local" disabled'),1],['نهاية الفترة',input('','','type="datetime-local"'),1],['أمين الصندوق',sel('اختر...').replace('<select','<select disabled'),1],['تاريخ القيد',dt(),1],['وقت القيد',input('',window.__nowTime(),'type="time" step="1"'),1],['الرصيد المعدود',input('0.00','','inputmode="decimal" id="posCounted"'),1]]],
 ['تسوية المدفوعات',1,[['',`<div class="tw"><table><thead><tr><th>طريقة الدفع</th><th>المبلغ الافتتاحي</th><th>المتوقع</th><th>الإغلاق</th><th>الفرق</th></tr></thead><tbody><tr><td colspan="5" class="mut" style="text-align:center">لا توجد صفوف</td></tr></tbody></table></div>`]]]],{badge:false}),
 {up:'pos-closing',crumb:crumbs(POS,['إقفال نقطة البيع','pos-closing'],'قيد إقفال نقطة بيع جديد')});
-L2('pos-invoices',{t:'فواتير نقاط البيع',count:1,nocount:0,date:1,pills:['مسودة','مدفوعة','مرتجع','ملغي'],pillCol:2,open:'invoice-view',crumb:crumbs(POS,'فواتير نقاط البيع'),
-stats:[['file-text','violet',1,'إجمالي الجلسات'],['circle-check','green',1,'مدفوعة'],['rotate-ccw','orange',0,'مرتجع'],['banknote','violet','1,195.00 ج.م.','إجمالي الإيرادات']],
+L2('pos-invoices',{t:'فواتير نقاط البيع',nocount:0,date:1,pills:['مسودة','مدفوعة','مرتجع','ملغي'],pillCol:2,open:'invoice-view',crumb:crumbs(POS,'فواتير نقاط البيع'),
+stats:[['file-text','violet','غير متاح','إجمالي الجلسات'],['circle-check','green','غير متاح','مدفوعة'],['rotate-ccw','orange','غير متاح','مرتجع'],['banknote','violet','1,195.00 ج.م.','إجمالي الإيرادات']],
 cols:[['الاسم',170],['العميل',200],['الحالة',100],['ملف نقطة البيع',180],['التاريخ',110],['المجموع الإجمالي',130]],
 pre:`<div class="tabsw" style="max-width:340px;margin-bottom:12px"><button class="on">فاتورة مبيعات</button></div>`},
 []);
 L2('pos-merge',{t:'سجل دمج الفواتير',count:0,pills:['مسودة','معتمد','ملغي'],pillCol:3,crumb:crumbs(POS,'سجل دمج الفواتير'),cols:[['الاسم',160],['قيد الإغلاق',150],['التاريخ',110],['الحالة',100],['العميل',140],['الدمج بناءً على',150]],noadd:1},[]);
-L2('pos-profiles',{t:'ملفات نقاط البيع',count:1,add:'إنشاء ملف جديد',addTo:'pos-profile-new',io:1,pills:['نشطة','معطلة'],pillCol:2,crumb:crumbs(POS,[CONFP,'pos-config-hub'],'ملفات نقاط البيع'),
-stats:[['store','violet',1,'إجمالي الملفات'],['circle-check','green',1,'نشطة'],['ban','',0,'معطلة']],
+L2('pos-profiles',{t:'ملفات نقاط البيع',add:'إنشاء ملف جديد',addTo:'pos-profile-new',io:1,pills:['نشطة','معطلة'],pillCol:2,crumb:crumbs(POS,[CONFP,'pos-config-hub'],'ملفات نقاط البيع'),
+stats:[['store','violet','غير متاح','إجمالي الملفات'],['circle-check','green','غير متاح','نشطة'],['ban','','غير متاح','معطلة']],
 cols:[['المعرف',190],['الحالة',100],['أمين الصندوق',130],['شركة',110],['المستودع',110],['العملة',100]]},
 []);
 P2('pos-profile-new','ملف نقطة بيع جديد',()=>frm('ملف نقطة بيع جديد',[
@@ -1311,7 +1311,7 @@ L2('leave-alloc',{t:'تخصيصات الإجازات',nocount:1,add:'تخصيص 
 cols:[['المعرف',150],['الاسم',150],['نوع الإجازة',120],['المخصص',90],['من',120],['إلى',120],['الحالة',100]]},
 la.map(([a,b])=>[a,AD(b),'إجازة سنوية',21,AD('1 يناير 2026'),AD('31 ديسمبر 2026'),tgo('معتمد')]));
 function HL2(){return ['الموارد البشرية','leave-hub']}
-PAGES['leave-hub'].html=(o=>()=>o().replace(/(تخصيص استحقاقات الإجازات للموظفين\.<\/small><\/span>)/,'$1').replace('data-act="na"><span class="chip"><svg','data-go="leave-alloc"><span class="chip"><svg'))(PAGES['leave-hub'].html); L2('tasks',{t:'المهام',count:5,add:'مهمة جديدة',addTo:'task-new',date:1,pills:['مفتوح','جاري العمل','مكتمل','ملغي'],pillCol:4,crumb:crumbs(PJ,'المهام'), stats:[['users','violet',5,'إجمالي المهام'],['clock','red',5,'مفتوح'],['wrench','orange',0,'جاري العمل'],['circle-check','green',0,'مكتمل']], cols:[['المعرف',150],['الموضوع',200],['المشروع',110],['الأولوية',110],['الحالة',100]]}, [].map(([a,b,c])=>[a,AD(b),c,tgo('متوسطة','blue'),tgo('مفتوح','blue')]));
+PAGES['leave-hub'].html=(o=>()=>o().replace(/(تخصيص استحقاقات الإجازات للموظفين\.<\/small><\/span>)/,'$1').replace('data-act="na"><span class="chip"><svg','data-go="leave-alloc"><span class="chip"><svg'))(PAGES['leave-hub'].html); L2('tasks',{t:'المهام',count:5,add:'مهمة جديدة',addTo:'task-new',date:1,pills:['مفتوح','جاري العمل','مكتمل','ملغي'],pillCol:4,crumb:crumbs(PJ,'المهام'), stats:[['users','violet','غير متاح','إجمالي المهام'],['clock','red','غير متاح','مفتوح'],['wrench','orange','غير متاح','جاري العمل'],['circle-check','green','غير متاح','مكتمل']], cols:[['المعرف',150],['الموضوع',200],['المشروع',110],['الأولوية',110],['الحالة',100]]}, [].map(([a,b,c])=>[a,AD(b),c,tgo('متوسطة','blue'),tgo('مفتوح','blue')]));
 rt('المشاريع',{'المهام':'tasks'});
 const exec=()=>`<div class="phead"><div class="ptitle"><div><span class="kick">حزمة التقرير اليومي</span><h2 style="font-size:20px">الملخص التنفيذي اليومي</h2></div></div></div><div class="card sec"><div class="cols" style="--n:4">${field('الشركة',sel('اختر...',['*'+__CO()]),1)}${field('من تاريخ',dt('2026-11-09'))}${field('إلى تاريخ',dt('2026-12-09'))}${field('كما في تاريخ',dt('2026-12-09'))}</div><div style="margin-top:12px"></div></div><div class="stats" style="padding:0">${[['السجلات','13'],['يتطلب المتابعة','13'],['القيمة الرئيسية','0.00 ج.م.']].map(([l,v])=>`<div class="card stat"><span class="l">${l}</span><b style="font-size:22px">${v}</b></div>`).join('')}</div><div class="card sec"><span class="tag2 violet">التوزيع</span><h4 style="border:0">التصور البياني للتقرير</h4><svg viewBox="0 0 120 70" style="width:200px;display:block;margin:auto"><circle cx="60" cy="60" r="44" fill="none" stroke="#2f7bf0" stroke-width="22" stroke-dasharray="276" stroke-dashoffset="0" transform="rotate(180 60 60)"/></svg></div>`;
 P2('report-exec','الملخص التنفيذي اليومي',exec,{up:'reports',crumb:crumbs(['التقارير','reports'],['العمليات اليومية','reports'],'الملخص التنفيذي')});
@@ -1383,7 +1383,7 @@ P3('fx-settings','إعدادات أسعار الصرف',()=>`<div data-form>${fo
 P3('fin-settings','إعدادات المالية',()=>`<div class="phead"><div class="ptitle"><div><h2>إعدادات المالية</h2><small>البنوك وطرق الدفع وأسعار الصرف.</small></div></div></div><div class="grid g3" style="margin-top:14px">${[['landmark','بنك جديد','bank-new'],].map(([i,t,g])=>`<button class="card kcrm" data-go="${g}" style="text-align:start;cursor:pointer"><span class="chip violet">${icon(i,15)}</span><b style="font-size:14px">${t}</b></button>`).join('')}</div>`,{crumb:crumbs(FIN,'إعدادات المالية')});
 rt(FIN,{'سندات القبض والصرف':'payment-new','إعدادات المالية':'fin-settings'});
 L3('accounts',{t:'الحسابات',count:4,add:'إضافة الحساب',io:0,crumb:crumbs(CRMs,'الحسابات'),
-stats:[['building-2','violet',4,'إجمالي الحسابات'],['circle-check','green',0,'نشط'],['circle-x','red',0,'في خطر'],['clock','orange',0,'منقطع']],
+stats:[['building-2','violet','غير متاح','إجمالي الحسابات'],['circle-check','green','غير متاح','نشط'],['circle-x','red','غير متاح','في خطر'],['clock','orange','غير متاح','منقطع']],
 cols:[['الشركة',200],['حالة الحساب',120],['نوع الحساب',130],['مالك الحساب',130],['مؤشر الصحة',120],['حالة الصحة',110]]},
 []);
 P3('location-new','موقع جديد',()=>`<div data-form>${formHead('موقع جديد',bdg+btn('حفظ','save','p','data-act="save"'))}<div class="card sec" style="margin-bottom:14px"><h4>المعلومات الأساسية</h4><div class="cols" style="--n:2">${field('اسم الموقع',input('',''),1)}${field('الموقع الأصلي',sel('اختر...'))}</div></div>${toggleRow('مجموعة','فعّل إذا كان هذا الموقع مجموعة رئيسية')}${toggleRow('حاوية','هذا الموقع عبارة عن حاوية (مثل رف، خزانة)')}<div class="card sec"><h4>تفاصيل الموقع</h4><div class="cols" style="--n:2">${field('خط العرض',input('e.g. 24.7136'))}${field('خط الطول',input('e.g. 46.6753'))}${field('المساحة',input('','0'))}${field('وحدة قياس المساحة',sel('اختر...'))}</div></div></div>`,{up:'asset-locs',crumb:crumbs('الأصول','المواقع','موقع جديد')});
@@ -3101,49 +3101,75 @@ function renderBank(rows, limit) {
 const s = document.getElementById('screen'); if (!s) return;
 const stt = state['bank-accounts'] = state['bank-accounts'] || {};
 stt.view = rows;
-const anyCard = s.querySelector('.bankc') || s.querySelector('[data-bankhost] .card');
-const host = anyCard ? anyCard.parentNode : null;
-if (!host) return;
-const tplBank = s.querySelector('.bankc[data-btype="bank"]') || anyCard;
-const tplCash = s.querySelector('.bankc[data-btype="cash"]') || tplBank;
-const frag = document.createDocumentFragment();
-rows.slice(0, limit).forEach((r, ix) => {
-const t = (String(r.type).toLowerCase() === 'bank' ? tplBank : tplCash).cloneNode(true);
-t.setAttribute('data-btype', String(r.type || 'cash').toLowerCase());
-t.setAttribute('data-idx', String(ix));
-const b = t.querySelector('.row1 b');
-if (b) b.textContent = (r.accountNumber ? r.accountNumber + ' - ' : '') + (r.name || '');
-const tag = t.querySelector('.row1 .tag2');
-if (tag) tag.textContent = (String(r.type).toLowerCase() === 'bank' ? 'حساب بنكي' : 'خزينة') + (r.active === false ? ' · موقوف' : '');
-const sm = t.querySelector('.row1 small');
-if (sm) sm.textContent = [r.bankName, r.accountNumber].filter(Boolean).join(' - ') || (r.name || '');
-const actsBox = t.querySelector('.row1 .acts');
-if (actsBox) {
-/* v174: removed the dead تفعيل/إيقاف toggle (no write function behind it) */
+/* v190: الكارت بيتبنى بـcreateElement — مفيش قالب يتنسخ، فالشاشة بترسم من أول خزنة حقيقية */
+let host = s.querySelector('[data-bankhost]');
+if (!host) {
+host = document.createElement('div');
+host.setAttribute('data-bankhost', '1');
+const bar = s.querySelector('.bar2');
+if (bar && bar.parentNode) bar.parentNode.insertBefore(host, bar.nextSibling);
+else s.appendChild(host);
 }
-const kvs = t.querySelectorAll('.kv b');
-if (kvs[0]) kvs[0].innerHTML = MONEY(r.currentBalance) + ' جنيه مصري';
-if (kvs[1]) kvs[1].textContent = r.accountNumber || 'لم يُسجَّل';
-frag.appendChild(t);
+[].slice.call(s.querySelectorAll('.bankc')).forEach(function (x) { x.remove(); });
+const frag = document.createDocumentFragment();
+rows.slice(0, limit).forEach(function (r, ix) {
+const typ = String(r.type || 'cash').toLowerCase();
+const card = document.createElement('div');
+card.className = 'card sec bankc';
+card.setAttribute('data-btype', typ);
+card.setAttribute('data-idx', String(ix));
+const row1 = document.createElement('div'); row1.className = 'row1';
+const chip = document.createElement('span'); chip.className = 'chip violet'; chip.innerHTML = icon('landmark', 14);
+const box = document.createElement('div');
+const b = document.createElement('b');
+b.textContent = (r.accountNumber ? r.accountNumber + ' - ' : '') + (r.name || 'بدون اسم');
+const tag = document.createElement('span'); tag.className = 'tag2 ' + (typ === 'bank' ? 'blue' : 'green');
+tag.textContent = (typ === 'bank' ? 'حساب بنكي' : 'خزينة') + (r.active === false ? ' · موقوف' : '');
+const sm = document.createElement('small');
+sm.textContent = [r.bankName, r.accountNumber].filter(Boolean).join(' - ') || (r.name || '');
+box.appendChild(b); box.appendChild(document.createTextNode(' ')); box.appendChild(tag); box.appendChild(sm);
+const acts = document.createElement('div'); acts.className = 'acts';
+const tgl = document.createElement('button');
+tgl.className = 'b';
+tgl.setAttribute('data-act', 'unseen');
+tgl.setAttribute('data-btoggle', '1');
+tgl.textContent = (r.active === false ? 'تفعيل' : 'إيقاف');
+acts.appendChild(tgl);
+row1.appendChild(chip); row1.appendChild(box); row1.appendChild(acts);
+card.appendChild(row1);
+[['رصيد الدفتر', MONEY(r.currentBalance) + ' جنيه مصري'], ['معرّف الحساب', r.accountNumber || 'لم يُسجَّل']].forEach(function (pair) {
+const kv = document.createElement('div'); kv.className = 'kv';
+const sp = document.createElement('span'); sp.textContent = pair[0];
+const bb = document.createElement('b'); bb.innerHTML = pair[1];
+kv.appendChild(sp); kv.appendChild(bb); card.appendChild(kv);
 });
-[].slice.call(host.querySelectorAll('.bankc')).forEach(x => x.remove());
-const oldMore = host.parentNode.querySelector('[data-more]'); if (oldMore) oldMore.remove();
+frag.appendChild(card);
+});
 host.appendChild(frag);
+const cnt = s.querySelector('.ptitle .count');
+if (cnt) cnt.textContent = String(rows.length);
+if (!rows.length) {
+const em = document.createElement('div'); em.className = 'empty2';
+em.innerHTML = '<span class="chip">' + icon('landmark', 18) + '</span><b>مفيش خزائن مسجّلة لسه</b>الخزائن بتتضاف من «إعدادات المالية».';
+host.appendChild(em);
+}
+const oldMore = s.querySelector('[data-more]'); if (oldMore) oldMore.remove();
 if (rows.length > limit) {
 const more = document.createElement('button');
 more.className = 'b'; more.setAttribute('data-more', 'bank');
-more.style.cssText = 'margin:12px 0';
-more.textContent = 'عرض المزيد (' + (rows.length - limit) + ' متبقي)';
-host.parentNode.appendChild(more);
+more.textContent = 'عرض المزيد (' + (rows.length - limit) + ')';
+more.addEventListener('click', function () { stt.limit = rows.length; renderBank(stt.rows, stt.limit); });
+host.appendChild(more);
 }
-if (!rows.length) host.appendChild(document.createRange().createContextualFragment(emptyCard('لا توجد خزائن')));
 }
 async function loadBank(force) {
 const st = state['bank-accounts'] = state['bank-accounts'] || {};
 if (st.loading || (st.done && !force)) return;
 st.loading = true;
 try {
-const res = await SB.rpc('rpc_cash_accounts', { p_search: null, p_page: 1, p_size: 1000 });
+let res;
+try { res = await SB.rpc('rpc_treasury_accounts_list', { p_include_inactive: true }); } catch (e1) { res = null; }
+if (!A(res).length) { res = await SB.rpc('rpc_cash_accounts', { p_search: null, p_page: 1, p_size: 1000 }); }
 st.loading = false; st.done = true;
 if (ROUTE !== 'bank-accounts') return;
 st.rows = A(res); st.limit = 24;
@@ -6972,7 +6998,7 @@ var SRC={
  acc:{rpc:'rpc_accounts_picker',v:function(r){return r.id},t:function(r){return (r.code?r.code+' — ':'')+(r.name||'')}},
  jrn:{rpc:'rpc_journals_list',v:function(r){return r.id},t:function(r){return r.name||r.number||r.code||r.id}},
  term:{rpc:'rpc_pos_terminals_list',v:function(r){return r.id},t:function(r){return r.name||r.code||r.id}},
- usr:{rpc:'rpc_users_list',v:function(r){return r.id},t:function(r){return r.name||r.email||r.id}},
+ usr:{rpc:'rpc_users_list',v:function(r){return r.id},t:function(r){return r.full_name||r.name||r.username||r.email||'مستخدم غير مسمّى'}},
  tax:{rpc:'rpc_tax_definitions_list',v:function(r){return r.id},t:function(r){return r.name||r.code}},
  tre:{rpc:'rpc_treasury_accounts_list',v:function(r){return r.id},t:function(r){return r.name}}
 };
@@ -7224,8 +7250,10 @@ window.addEventListener('click',async function(ev){
  var r=route();
  if(r==='pos-opening-new'){
   ev.preventDefault();ev.stopPropagation();
-  var tre=await treasuryId();
-  if(!tre){say2('الخزينة الافتراضية مش متظبطة في الإعدادات — اضبطها من إعدادات نقطة البيع قبل فتح الوردية.',true);return}
+  var treEl=document.querySelector('#posTrea');
+  var tre=treEl?String(treEl.value||'').trim():'';
+  if(!tre){tre=await treasuryId()}
+  if(!tre){say2('اختار الخزينة اللي الوردية هتفتح عليها الأول.',true);if(treEl)treEl.focus();return}
   var ins=[].slice.call(document.querySelectorAll('#screen input')).filter(function(i){return !i.disabled&&i.type!=='hidden'});
   var bal=ins.length?Number(String(ins[0].value||'0').replace(/,/g,'')):0;
   if(isNaN(bal))bal=0;
@@ -8030,5 +8058,78 @@ try{new MutationObserver(sweep).observe(document.documentElement,{childList:true
  function strip(){try{document.querySelectorAll('.quick[data-todo]').forEach(function(b){var t=(b.querySelector('b')||b).textContent.replace(/\s+/g,' ').trim();for(var i=0;i<QK.length;i++){if(t.indexOf(QK[i])>=0){b.removeAttribute('data-todo');return}}})}catch(_){}}
  try{new MutationObserver(strip).observe(document.body,{childList:true,subtree:true})}catch(_){}
  strip();setTimeout(strip,300);setTimeout(strip,1200);setTimeout(strip,2500);
+})();
+</script><script>
+/* v189: قايمة الخزائن فى فورم فتح الوردية — من نفس الـRPC اللى الشاشة بتستخدمه، والافتراضى من إعداد pos_default_treasury_id */
+(function(){
+ function fill(){
+  var s=document.getElementById('posTrea');
+  if(!s||s.getAttribute('data-filled')==='1')return;
+  s.setAttribute('data-filled','1');
+  (async function(){
+   var rows=[];
+   try{var r=await SB.rpc('rpc_treasury_accounts_list',{p_include_inactive:false});rows=(Array.isArray(r)?r:(r&&r.rows)||[])}catch(e){}
+   if(!rows.length){try{var r2=await SB.rpc('rpc_cash_accounts',{p_search:null,p_page:1,p_size:200});rows=(Array.isArray(r2)?r2:(r2&&r2.rows)||[])}catch(e){}}
+   var def=null;
+   try{var st=await SB.table('settings','select=key,value&key=eq.pos_default_treasury_id&limit=1');def=(st&&st[0])?st[0].value:null}catch(e){}
+   var keep=s.value;
+   s.innerHTML='<option value="">اختر الخزينة...</option>'+rows.map(function(x){return '<option value="'+String(x.id||'')+'">'+String(x.name||x.accountNumber||x.code||'')+(x.active===false?' (موقوف)':'')+'</option>'}).join('');
+   var want=keep||def;
+   if(want&&rows.some(function(x){return String(x.id)===String(want)}))s.value=String(want);
+   s.dispatchEvent(new Event('change',{bubbles:true}));
+   var tsel=document.getElementById('posTerm');
+   if(tsel&&tsel.getAttribute('data-filled')!=='1'){
+    tsel.setAttribute('data-filled','1');
+    try{
+     var tr=await SB.rpc('rpc_pos_terminals_list',{});tr=(Array.isArray(tr)?tr:(tr&&(tr.rows||tr.terminals))||[]);
+     tsel.innerHTML='<option value="">اختر ملف نقطة البيع...</option>'+tr.map(function(t){
+      var nm=String(t.name||t.code||'').trim()||'ملف بدون اسم';
+      return '<option value="'+String(t.id||'')+'">'+nm+(t.warehouseName?(' · '+t.warehouseName):'')+'</option>';
+     }).join('');
+    }catch(e){}
+   }
+   var csel=document.getElementById('posCashier');
+   if(csel&&csel.getAttribute('data-filled')!=='1'){
+    csel.setAttribute('data-filled','1');
+    try{
+     var us=await SB.rpc('rpc_users_list',{});us=(Array.isArray(us)?us:(us&&(us.users||us.rows))||[]);
+     csel.innerHTML='<option value="">اختر أمين الصندوق...</option>'+us.map(function(u){
+      var nm=String(u.full_name||u.name||u.username||u.email||'').trim()||'مستخدم غير مسمّى';
+      return '<option value="'+String(u.id||'')+'">'+nm+'</option>';
+     }).join('');
+    }catch(e){}
+   }
+  })();
+ }
+ try{new MutationObserver(fill).observe(document.body,{childList:true,subtree:true})}catch(e){}
+ setTimeout(fill,400);setTimeout(fill,1200);setTimeout(fill,2500);
+})();
+</script><script>
+/* v190: خطوة تالية للحالات الفاضية اللى كانت من غير زرار */
+(function(){
+ var CTA={'credit-notes':'إشعار دائن جديد','debit-notes':'إشعار مدين جديد','cost-centers':'مركز تكلفة جديد','pos-invoices':'فاتورة نقاط بيع جديدة','payment-new':'سند جديد'};
+ function addCta(){
+  try{
+   var r=(typeof ROUTE!=='undefined'?ROUTE:'');
+   var lbl=CTA[r]; if(!lbl)return;
+   var s=document.getElementById('screen'); if(!s)return;
+   if(s.querySelector('[data-emptycta]'))return;
+   if(s.querySelectorAll('table tbody tr').length>0)return;
+   var em=s.querySelector('.empty2')||s.querySelector('.empty');
+   if(!em)return;
+   var b=document.createElement('button');
+   b.className='b p'; b.setAttribute('data-emptycta','1'); b.textContent=lbl;
+   b.style.cssText='margin-top:12px';
+   b.addEventListener('click',function(ev){
+    ev.preventDefault();
+    var add=s.querySelector('.phead [data-act="add"],.phead button.p,.phead [data-goto]');
+    if(add){add.click();return}
+    try{toast('الإنشاء مش متاح على الشاشة دي لسه')}catch(e){}
+   });
+   em.appendChild(b);
+  }catch(e){}
+ }
+ try{new MutationObserver(addCta).observe(document.body,{childList:true,subtree:true})}catch(e){}
+ setTimeout(addCta,600);setTimeout(addCta,1500);setTimeout(addCta,2600);
 })();
 </script></body></html>
