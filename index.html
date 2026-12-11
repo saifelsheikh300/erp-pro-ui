@@ -4377,7 +4377,7 @@ function fill(sm,cr,ag,cash,inv,so,po){
   D.aging.po=[n(ao.not_due)||0,n(ao.d1_30)||0,n(ao.d31_60)||0,n(ao.d61_90)||0,n(ao.over_90)||0];
   D.salesStatus=toItems(so&&so.totals&&so.totals.by_status);
   D.buyStatus=toItems(po&&po.totals&&po.totals.by_status);
-  D.cash=((cash&&cash.rows)||[]).slice(0,5).map(function(r){return [r.name,n(r.currentBalance)]});
+  D.cash=((cash&&cash.rows)||[]).slice(0,5).map(function(r){return [r.name,n(r.balance!=null?r.balance:(r.currentBalance!=null?r.currentBalance:null))]});
   var st=D.stock;
   st.value=n(inv&&inv.total_value);
   st.warehouses=((inv&&inv.by_warehouse)||[]).map(function(r){return [r.warehouse,n(r.value)]});
@@ -8805,7 +8805,9 @@ var TIMES=[],INFO=null;
 function card(){
 return '<div class="card sec" id="bkTimesCard" style="margin-top:14px"><div class="top"><h4>أوقات النسخ</h4><small class="mut">بتوقيت القاهرة · من وقت لـ٦ أوقات</small></div>'+
 '<div id="bkTimesList" style="margin-top:10px"><span class="mut">بيتم التحميل…</span></div>'+
-'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="b g" id="bkAddTime">إضافة وقت</button><button class="b p" id="bkSaveTimes">حفظ الأوقات</button></div>'+
+'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="b g" id="bkAddTime">إضافة وقت</button><button class="b p" id="bkSaveTimes">حفظ الإعدادات</button></div>'+
+'<div style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:10px"><label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="bkEnabled"> النسخ التلقائى شغال</label>'+
+'<div class="field2"><label>حساب درايف اللى النسخ بتروح عليه</label><input class="ctl" id="bkEmail" dir="ltr" placeholder="name@example.com"></div></div>'+
 '<div class="mut" id="bkTimesInfo" style="margin-top:8px;font-size:12px"></div>'+
 '<div id="bkTimesErr" style="color:#dc2626;font-size:12.5px;margin-top:6px"></div></div>';
 }
@@ -8827,6 +8829,8 @@ function load(){
 call('fn_backup_settings_json',{}).then(function(r){
 INFO=r||{};
 var t=(r&&(r.backupTimes||r.backup_times))||[];
+var en=document.getElementById('bkEnabled');if(en&&r&&r.enabled!=null)en.checked=!!r.enabled;
+var em=document.getElementById('bkEmail');if(em&&r&&(r.accountEmail||r.account_email))em.value=(r.accountEmail||r.account_email);
 TIMES=Array.isArray(t)?t.slice(0,6):[];
 paint();info();
 }).catch(function(e){var b=document.getElementById('bkTimesList');if(b)b.innerHTML='<span style="color:#dc2626">تعذّر تحميل الأوقات: '+esc(errText(e))+'</span>'});
@@ -8848,7 +8852,10 @@ var v=valid();
 var err=document.getElementById('bkTimesErr');
 if(err)err.textContent='';
 if(v.err){if(err)err.textContent=v.err;else say(v.err);return}
-call('update_backup_settings',{p_backup_times:v.times}).then(function(r){
+var enEl=document.getElementById('bkEnabled'),emEl=document.getElementById('bkEmail');
+var emVal=emEl?String(emEl.value||'').trim():'';
+if(enEl&&enEl.checked&&!emVal){var e3=document.getElementById('bkTimesErr');if(e3)e3.textContent='اختار إيميل حساب درايف الأول';return}
+call('update_backup_settings',{p_account_email:emVal||null,p_interval_hours:null,p_enabled:enEl?!!enEl.checked:null,p_backup_times:v.times}).then(function(r){
 say('اتحفظت أوقات النسخ');
 INFO=r||INFO;load();
 }).catch(function(e){var m=errText(e);var el=document.getElementById('bkTimesErr');if(el)el.textContent=m;else say(m)});
