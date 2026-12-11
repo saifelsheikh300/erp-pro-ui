@@ -7520,7 +7520,7 @@ busy = false; go.disabled = false; err.textContent = rawErr(e) || 'خطأ غير
 PAGES['opening-balances'] = {
 t: 'أرصدة أول المدة', sec: 'المحاسبة', up: 'chart-of-accounts',
 html: () => '<div data-form><div class="phead"><div class="ptitle"><div><h2>أرصدة أول المدة</h2><small id="obNote">جاري التحميل…</small></div></div>' +
-'<div class="acts"><button class="b" id="obLock" type="button" hidden>قفل الأرصدة</button><button class="b p" id="obSave" type="button" disabled>اعتماد الأرصدة</button></div></div>' +
+'<div class="acts"><button class="b" id="obLock" type="button" hidden>قفل الأرصدة</button><button class="b p" id="obSave" type="button" disabled>اعتماد الأرصدة</button><small class="mut" id="obSaveWhy" style="font-size:11.5px;align-self:center">بيتفعّل لما تعدّل رصيد فى الجدول</small></div></div>' +
 '<div class="card sec" style="margin-bottom:14px"><div class="cols" style="--n:2">' +
 '<div class="field2"><label>تاريخ الأرصدة</label><input class="ctl" type="date" lang="en-GB" id="obDate"></div>' +
 '<div class="field2" style="display:flex;align-items:end;gap:8px"><label style="display:flex;gap:6px;align-items:center;font-weight:400"><input type="checkbox" id="obLegacy"> استبدال الأرصدة القديمة</label></div>' +
@@ -12151,7 +12151,7 @@ paintTreas();
 }
 function load(){
 ERR='';
-if(!TRE){paintStmt();paintBook();return;}
+if(!TRE){try{say('اختار الخزينة الأول عشان نحدّث كشف البنك')}catch(e){}paintStmt();paintBook();return;}
 if(!FROM||!TO){
 var d0=new Date();var p2=function(x){return ('0'+x).slice(-2)};
 var f0=d0.getFullYear()+'-'+p2(d0.getMonth()+1)+'-01';
@@ -15102,6 +15102,62 @@ window.addEventListener('load',function(){setTimeout(function(){try{refill()}cat
  if(typeof PAGES==='object'){
   PAGES['ai-settings']={t:'منجز AI',sec:'الإعدادات',up:'settings-company',html:settingsHtml,after:function(){}};
  }
+})();
+</script>
+
+<script>
+/* v339: زرار «تحديث» لازم يقول للمستخدم إيه اللى حصل + وقت آخر تحديث */
+(function(){
+ function hh(){var d=new Date(),p=function(x){return ('0'+x).slice(-2)};return p(d.getHours())+':'+p(d.getMinutes())}
+ var CALLS=0, NAMES=[], TOASTS=0, LAST_AT=0;
+ /* v340: نفس الرسالة مرتين ورا بعض فى أقل من ١.٥ ثانية = تشويش، بنشيل التكرار */
+ (function(){
+  if(!window.toast||window.toast.__dedupe)return;
+  var _t=window.toast, lastTxt='', lastAt=0;
+  var w=function(m){
+   TOASTS++; LAST_AT=Date.now();
+   var s=String(m==null?'':m), n=Date.now();
+   if(s===lastTxt && n-lastAt<1500) return undefined;
+   lastTxt=s; lastAt=n;
+   return _t.apply(window,arguments);
+  };
+  w.__dedupe=1; w.__orig=_t;
+  try{window.toast=w}catch(e){}
+ })();
+ function wrap(){
+  if(!window.SB||typeof window.SB.rpc!=='function')return;
+  if(SB.rpc.__cnt)return;
+  var o=SB.rpc;
+  SB.rpc=function(n,a){CALLS++;NAMES.push(String(n||''));return o.apply(SB,arguments)};
+  SB.rpc.__cnt=1;
+ }
+ wrap(); setInterval(wrap,400);
+ window.__refreshStats=function(){return {calls:CALLS,names:NAMES.slice(-6)}};
+ function chip(txt){
+  try{
+   var head=document.querySelector('#screen .phead .ptitle'); if(!head)return;
+   var el=head.querySelector('#__lastUpd');
+   if(!el){el=document.createElement('small');el.id='__lastUpd';el.className='mut';el.style.cssText='display:block;margin-top:2px;font-size:11.5px';head.appendChild(el)}
+   el.textContent='آخر تحديث '+txt;
+  }catch(e){}
+ }
+ var SEL='[data-act="refresh"],#poReload,#brReload,#bnReload,#coaReload,#qmReload,#crmReload,#fxReload,#jtReload,#prjReload,#ptReload,#csReload,#lotReload,#eoReload,#icReload,#posRefresh,button[aria-label="تحديث"]';
+ document.addEventListener('click',function(e){
+  var t=e.target; if(!t||!t.closest)return;
+  var b=t.closest(SEL); if(!b)return;
+  var c0=CALLS, h0=((document.getElementById('screen')||{}).innerHTML||'').length;
+  var t0=TOASTS;
+  var tel0=document.getElementById('toast'), ttxt0=tel0?String(tel0.textContent||''):'';
+  setTimeout(function(){
+   if(TOASTS>t0) return; /* الشاشة نفسها قالت للمستخدم حاجة — منكررهاش */
+   if(Date.now()-LAST_AT<1600) return; /* رسالة ظهرت للتو (حتى لو اتندهت قبل ما نسجّل) */
+   var tel1=document.getElementById('toast');
+   if(tel1 && !tel1.hidden && String(tel1.textContent||'')!==ttxt0) return; /* رسالة ظاهرة على الشاشة */
+   var c1=CALLS, h1=((document.getElementById('screen')||{}).innerHTML||'').length;
+   if(c1>c0||h1!==h0){var s2=hh();try{toast('اتحدّث · '+s2)}catch(_){}chip(s2);}
+   else{try{toast('مفيش حاجة اتحدّثت — الزرار مش بيكلّم أى دالة')}catch(_){}}
+  },1200);
+ },true);
 })();
 </script>
 </body></html>
