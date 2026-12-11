@@ -3552,7 +3552,8 @@ const fill = () => {
 document.querySelectorAll('#screen select').forEach(sl => {
 if (sl.dataset.coaFilled) return;
 if (!sl.options || !sl.options.length) return;
-if (!/اسم الحساب/.test(sl.options[0].textContent || '')) return;
+var __t0 = String(sl.options[0].textContent || '');
+if (!/اسم الحساب|اختر حساب|^الحساب|حساب الخزنة/.test(__t0)) return;
 sl.innerHTML = '<option value="">اختر حساب...</option>' + opts;
 sl.dataset.coaFilled = '1';
 sl.title = 'المجموعات ممنوع الترحيل عليها، اختر حساب قابل للترحيل';
@@ -14166,6 +14167,50 @@ if(typeof _o==='function'&&!_o.__v318){
     return ret};
   window.openRoute.__v318=1;
 }
+})();
+</script>
+
+<script>
+/* v319: تعبئة قوايم الحساب في سطور القيد + تحميل دليل الحسابات لو مش محمّل */
+(function(){
+function loadCoa(){
+  if(window.__coa&&window.__coa.length)return Promise.resolve();
+  if(!window.SB||typeof SB.rpc!=='function')return Promise.resolve();
+  return SB.rpc('rpc_accounts_tree',{p_search:null,p_include_zero:true,p_as_of:null}).then(function(res){
+    var rows=(res&&res.rows)||[];
+    if(!rows.length)return;
+    window.__coa=rows.map(function(r){
+      var grp=!!(r.isGroup||Number(r.childrenCount)>0);
+      return [String(r.code==null?'':r.code), String(r.name||''), String(r.type||''), grp?'r0':'', r.balance==null?'':r.balance, r.debit==null?'':r.debit];
+    });
+  }).catch(function(){});
+}
+function refill(){
+  var sel=document.querySelectorAll('#screen select');
+  var need=false;
+  [].slice.call(sel).forEach(function(sl){
+    if(sl.dataset&&sl.dataset.coaFilled)return;
+    var t0=sl.options&&sl.options[0]?String(sl.options[0].textContent||''):'';
+    if(/اختر حساب/.test(t0)&&sl.options.length<=1)need=true;
+  });
+  if(!need)return;
+  loadCoa().then(function(){
+    setTimeout(function(){
+      // نعيد تشغيل المعبّىء الأصلى بإزالة العلامة
+      [].slice.call(document.querySelectorAll('#screen select')).forEach(function(sl){
+        var t0=sl.options&&sl.options[0]?String(sl.options[0].textContent||''):'';
+        if(/اختر حساب/.test(t0)&&sl.options.length<=1){try{delete sl.dataset.coaFilled}catch(e){sl.removeAttribute('data-coa-filled')}}
+      });
+      try{window.dispatchEvent(new Event('resize'))}catch(e){}
+    },80);
+  });
+}
+var _o=window.openRoute;
+if(typeof _o==='function'&&!_o.__v319){
+  window.openRoute=function(){var ret=_o.apply(this,arguments);setTimeout(function(){try{refill()}catch(e){}},200);setTimeout(function(){try{refill()}catch(e){}},700);return ret};
+  window.openRoute.__v319=1;
+}
+window.addEventListener('load',function(){setTimeout(function(){try{refill()}catch(e){}},300)});
 })();
 </script>
 </body></html>
