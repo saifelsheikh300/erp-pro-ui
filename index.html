@@ -8574,6 +8574,8 @@ function eoNav(){
      nb.addEventListener('click',function(ev){ev.preventDefault();ev.stopPropagation();try{openRoute(route)}catch(e){}},true);
      anchor.parentNode.insertBefore(nb,anchor.nextSibling); anchor=nb;
     };
+    add('تكامل المتاجر الإلكترونية','stores',false);
+    add('ربط متجر','store-link',false);
     if(!rows.length){ add('مفيش متاجر مربوطة — ابدأ بـ«ربط متجر»','stores',true); }
     else {
      rows.forEach(function(r){
@@ -15278,10 +15280,20 @@ window.addEventListener('load',function(){setTimeout(function(){try{refill()}cat
    var t=String(sp.textContent||'');
    if(t.indexOf('مش مدعوم')>=0 && t.length<40){ sp.textContent=''; sp.style.display='none'; removed++; }
   });
-  /* ٢) توضيح فرق نوع الفاتورة */
-  var t=byLabel('نوع الفاتورة');
-  if(!t){ t=[].slice.call(scr.querySelectorAll('*')).filter(function(el){return el.children.length===0 && String(el.textContent||'').trim()==='نوع الفاتورة'})[0]||null; }
-  if(t) note((t.closest('.field2')||t.parentElement||t),'الاتنين بيعملوا فاتورة بيع معتمدة. الفرق: «فاتورة مبيعات» بتترحّل على طول، و«فاتورة نقطة البيع» بتتجمّع وتُدمج لما تقفل الوردية.','posTypeNote');
+  /* ٢) نوع المستند: سطر مقروء بدل راديوهين مش بيتحفظوا */
+  if(!document.getElementById('posDocTypeLine')){
+   var h4=[].slice.call(scr.querySelectorAll('h4')).filter(function(h){return String(h.textContent||'').trim()==='نوع الفاتورة'})[0];
+   var card=h4?(h4.closest('.card')||h4.parentElement):null;
+   if(card){
+    [].slice.call(card.querySelectorAll('label.rcard')).forEach(function(l){l.style.display='none';l.setAttribute('aria-hidden','true')});
+    [].slice.call(card.querySelectorAll('p.mut')).forEach(function(p){p.style.display='none'});
+    var box=document.createElement('div'); box.id='posDocTypeLine';
+    box.style.cssText='margin:4px 0 10px;font-size:13px';
+    box.innerHTML='<b>نوع المستند: فاتورة مبيعات</b> <span class="mut">— ثابت حاليًا</span>'+
+      '<div class="mut" style="font-size:11.5px;margin-top:4px">فاتورة نقطة البيع بتتجمّع مع بعضها وتُدمج عند إقفال الوردية (دالة الدمج شغالة). الاختيار بين الاتنين مش متاح فى الإعدادات دلوقتى.</div>';
+    h4.parentNode.insertBefore(box,h4.nextSibling);
+   }
+  }
   /* ٣) الآجل */
   var c=byLabel('السماح بالبيع الآجل');
   if(c) note(c.closest('.field2')||c,'لسه مش مفعّلة: شاشة البيع بتبيع كاش بس لحد ما تضيف طريقة دفع «آجل».','posCreditNote');
@@ -15308,6 +15320,192 @@ window.addEventListener('load',function(){setTimeout(function(){try{refill()}cat
   else { document.body.removeAttribute('data-posfix'); document.body.removeAttribute('data-posscr'); }
  }
  setInterval(tick,600); tick();
+})();
+</script>
+
+<script>
+/* v349: قراءة إعدادات نقاط البيع صح + الأدوار من المستخدمين + وضوح الملاحظة */
+(function(){
+ function route(){try{return String(ROUTE||'')}catch(e){return ''}}
+ function pick(o,keys){ if(!o)return undefined; for(var i=0;i<keys.length;i++){ if(o[keys[i]]!=null) return o[keys[i]] } return undefined }
+ function setVal(el,v){
+  if(!el||v==null) return false;
+  if(el.tagName==='SELECT'){
+   var opts=[].slice.call(el.options);
+   var sv=String(v);
+   var hit=opts.filter(function(o){return String(o.value)===sv})[0]||opts.filter(function(o){return String(o.textContent||'').trim()===sv})[0];
+   if(!hit&&typeof v==='boolean'){ hit=opts.filter(function(o){return /نعم/.test(String(o.textContent||''))})[0]; if(!v) hit=opts.filter(function(o){return /^لا$|لا/.test(String(o.textContent||'').trim())})[0]; }
+   if(!hit&&typeof v==='string'){ hit=opts.filter(function(o){return String(o.value).toLowerCase()===sv.toLowerCase()||String(o.textContent||'').trim().toLowerCase()===sv.toLowerCase()})[0]; }
+   if(hit){ el.value=hit.value; syncXsel(el); return true }
+   return false;
+  }
+  if(el.type==='checkbox'){ el.checked=!!v; return true }
+  el.value=String(v); return true;
+ }
+ function syncXsel(el){
+  try{
+   if(!el||el.tagName!=='SELECT') return;
+   var btn=el.parentElement?el.parentElement.querySelector('.xselbtn'):null;
+   if(!btn) return;
+   var opt=el.options[el.selectedIndex];
+   var t=opt?String(opt.textContent||'').trim():'';
+   if(!t) return;
+   var span=[].slice.call(btn.querySelectorAll('span')).filter(function(x){return !x.children.length})[0];
+   if(span){ span.textContent=t; return }
+   var txt=[].slice.call(btn.childNodes).filter(function(n){return n.nodeType===3})[0];
+   if(txt){ txt.textContent=t; return }
+   btn.appendChild(document.createTextNode(t));
+  }catch(e){}
+ }
+ function labelEl(txt){
+  var labs=[].slice.call(document.querySelectorAll('#screen .field2 label, #screen label'));
+  return labs.filter(function(l){return String(l.textContent||'').indexOf(txt)>=0})[0]||null;
+ }
+ function applyPosCfg(){
+  if(route()!=='pos-config') return;
+  if(!window.SB||typeof SB.rpc!=='function') return;
+  SB.rpc('rpc_pos_settings',{}).then(function(r){
+   var d=(Array.isArray(r)?r[0]:r)||{};
+   var map=[['عملة نقطة البيع',['currency','pos_currency']],
+            ['المستودع الافتراضي',['defaultWarehouseId','pos_default_warehouse_id']],
+            ['السماح بالبيع الآجل',['allowCreditSales','pos_allow_credit_sales']],
+            ['طباعة الإيصال',['printReceipt','pos_print_receipt']],
+            ['تقريب النقدية',['cashRounding','pos_cash_rounding']],
+            ['بادئة رقم الفاتورة',['invoicePrefix','pos_invoice_prefix']]];
+   var applied=0;
+   /* الخزنة الافتراضية (754) */
+   try{
+    if(d.defaultTreasuryName||d.defaultTreasuryId){
+     var h=[].slice.call(document.querySelectorAll('#screen h4')).filter(function(x){return String(x.textContent||'').indexOf('إعدادات نقاط البيع المحفوظة')>=0})[0];
+     var card=h?(h.closest('.card')||h.parentElement):null;
+     if(card && !document.getElementById('posTreasuryLine')){
+      var t=document.createElement('div'); t.id='posTreasuryLine';
+      t.style.cssText='font-size:12.5px;margin:6px 0 0';
+      t.innerHTML='<b>الخزنة الافتراضية:</b> '+(d.defaultTreasuryName?String(d.defaultTreasuryName):'<span class="mut">معرّف محفوظ — الاسم مش راجع من الدالة</span>');
+      card.appendChild(t);
+     }
+    }
+   }catch(e){}
+   map.forEach(function(m){
+    var lab=labelEl(m[0]); if(!lab) return;
+    var host=lab.closest('.field2')||lab.parentElement; if(!host) return;
+    var el=host.querySelector('select,input,textarea'); if(!el) return;
+    var v=pick(d,m[1]); if(v===undefined) return;
+    if(setVal(el,v)) applied++;
+    /* المستودع: لو الـuuid مش فى القايمة، هات الاسم من قايمة المستودعات */
+    if(m[1][0]==='defaultWarehouseId' && el.tagName==='SELECT' && String(el.value)!==String(v)){
+     var uid=String(v);
+     if(window.SB&&typeof SB.rpc==='function'){
+      SB.rpc('rpc_warehouses_list',{}).then(function(wr){
+       var rows=Array.isArray(wr)?wr:((wr&&(wr.rows||wr.data))||[]);
+       var hit=rows.filter(function(w){return String(w.id||w.warehouse_id)===uid})[0];
+       var nm=hit?String(hit.name||hit.warehouse_name||hit.code||''):'';
+       var o=document.createElement('option');
+       o.value=uid; o.textContent=nm||'مستودع غير موجود';
+       el.appendChild(o); el.value=uid; syncXsel(el);
+       applied++;
+      }).catch(function(){});
+     }
+    }
+   });
+   document.body.setAttribute('data-posvals',String(applied));
+  }).catch(function(){});
+ }
+ /* الأدوار: من المستخدمين الحقيقيين بدل أسماء إنجليزية ثابتة */
+ function fixRoles(){
+  if(route()!=='pos-config') return;
+  var h=[].slice.call(document.querySelectorAll('#screen h4')).filter(function(x){return String(x.textContent||'').indexOf('الأدوار المؤهلة')>=0})[0];
+  if(!h) return;
+  var card=h.closest('.card'); if(!card||card.getAttribute('data-rolesfix')==='1') return;
+  if(!window.SB||typeof SB.rpc!=='function') return;
+  var render=function(items,savable){
+   card.setAttribute('data-rolesfix','1');
+   [].slice.call(card.querySelectorAll('.rowc')).forEach(function(n){n.remove()});
+   var old2=document.getElementById('posRolesBox'); if(old2) old2.remove();
+   var box=document.createElement('div'); box.id='posRolesBox';
+   box.style.cssText='font-size:12.5px;line-height:2';
+   if(!items.length){
+    box.innerHTML='<div class="mut">مفيش أدوار فى جدول roles — قول لى وأنا أظبّط المصدر.</div>';
+    card.appendChild(box); return;
+   }
+   box.innerHTML=items.map(function(it){
+    var nm=String(it.name||''), lab=String(it.label||it.name||'');
+    var on=it.eligible===true?' checked':'';
+    var dis=savable?'':' disabled';
+    return '<label style="display:flex;align-items:center;gap:8px;justify-content:flex-start;padding:2px 0">'+
+     '<input type="checkbox" data-role-elig="'+nm.replace(/"/g,'')+'"'+on+dis+'>'+
+     '<span>'+lab+'</span>'+
+     (savable?'':'<span class="mut" style="font-size:11px">— هيتفعّل مع تحديث القاعدة</span>')+
+     '</label>';
+   }).join('');
+   card.appendChild(box);
+   if(savable){
+    [].slice.call(box.querySelectorAll('input[data-role-elig]')).forEach(function(cb){
+     cb.addEventListener('change',function(){
+      var role=cb.getAttribute('data-role-elig'), want=!!cb.checked;
+      cb.disabled=true;
+      SB.rpc('rpc_role_pos_eligible_set',{p_role:role,p_eligible:want}).then(function(res){
+       cb.disabled=false;
+       var got=(res&&(res.posEligible===true||res.pos_eligible===true));
+       cb.checked=(res&&res.posEligible!=null)?got:want;
+       try{toast('اتحفظ: '+role+(cb.checked?' مؤهل لنقاط البيع':' مش مؤهل'))}catch(e){}
+       /* إعادة قراءة من الدالة بعد الحفظ */
+       setTimeout(function(){
+        try{ SB.rpc('rpc_roles_list',{}).then(function(r){
+         var rows=Array.isArray(r)?r:((r&&(r.rows||r.data))||[]);
+         if(rows&&rows.length) render(normRows(rows),true);
+        }).catch(function(){}) }catch(e){}
+       },500);
+      }).catch(function(e){
+       cb.checked=!want; cb.disabled=false;
+       try{toast('مقدرناش نحفظ: '+((e&&(e.message||e.details))||'خطأ'))}catch(x){}
+      });
+     });
+    });
+   }
+  };
+  var normRows=function(rows){
+   var out=[],seen={};
+   (rows||[]).forEach(function(r){
+    if(!r)return;
+    var nm=String(r.name||r.role_name||r.code||'').trim();
+    var lab=String(r.labelAr||r.label_ar||r.label||r.title||nm).trim();
+    if(!nm&&!lab)return;
+    var k=nm||lab; if(seen[k])return; seen[k]=1;
+    out.push({name:nm||lab,label:lab||nm,eligible:(r.posEligible===true||r.pos_eligible===true)});
+   });
+   return out;
+  };
+  var viaRpc=function(){
+   SB.rpc('rpc_roles_list',{}).then(function(r){
+    var rows=Array.isArray(r)?r:((r&&(r.rows||r.data))||[]);
+    render(normRows(rows),true);
+   }).catch(function(){ viaTable(); });
+  };
+  var viaTable=function(){
+   if(!window.SB||typeof SB.table!=='function'){ render([],false); return }
+   SB.table('roles','select=name,label_ar,is_active,sort_order&limit=200').then(function(rows){
+    var list=normRows(Array.isArray(rows)?rows:((rows&&(rows.rows||rows.data))||[]));
+    list.sort(function(a,b){return String(a.label).localeCompare(String(b.label),'ar')});
+    render(list,false);
+   }).catch(function(){ render([],false) });
+  };
+  viaRpc();
+ }
+ function fixNoteColor(){
+  if(route()!=='pos-config') return;
+  var h=[].slice.call(document.querySelectorAll('#screen h4')).filter(function(x){return String(x.textContent||'').trim()==='نوع الفاتورة'})[0];
+  var card=h&&(h.closest('.card')||h.parentElement); if(!card) return;
+  [].slice.call(card.querySelectorAll('.note')).forEach(function(n){
+   n.style.color='#334155'; n.style.background='#f8fafc'; n.style.fontSize='12px'; n.style.padding='8px 10px'; n.style.borderRadius='8px';
+  });
+ }
+ function tick(){
+  var r=route();
+  if(r==='pos-config'){ applyPosCfg(); fixRoles(); fixNoteColor(); }
+  else { document.body.removeAttribute('data-posvals'); }
+ }
+ setInterval(tick,700); tick();
 })();
 </script>
 </body></html>
