@@ -11470,7 +11470,7 @@ var msg=document.getElementById('etaInvMsg');
 if(at&&!/^\d{4}-\d{2}-\d{2}$/.test(at)){if(msg)msg.textContent='تاريخ الإرسال لازم يكون بالشكل YYYY-MM-DD';BUSY=false;b.disabled=false;return}
 if(!id){if(msg)msg.textContent='مفيش رقم فاتورة، جدد الصفحة';BUSY=false;b.disabled=false;return}
 try{
-await call('rpc_eta_invoice_update',{p_doc_table:'invoices',p_doc_id:id,p_uuid:uuid||null,p_qr:qr||null,p_status:st,p_submitted_at:at?at+'T00:00:00+02:00':null});
+await call('rpc_eta_invoice_update',{p_doc_table:'invoices',p_doc_id:id,p_uuid:uuid||null,p_qr:qr||null,p_status:st,p_submitted_at:at?at+'T00:00:00'+cairoOffset(at):null});
 if(msg)msg.textContent='اتحفظت بيانات الفاتورة الإلكترونية.';
 }catch(e){
 var m=String(errText(e));
@@ -12264,8 +12264,8 @@ return '<div class="phead"><div class="ptitle"><h2>حقوق الملكية وت�
 '<div style="display:flex;gap:10px;align-items:flex-start"><b style="color:#92400e;white-space:nowrap">تحت التجهيز</b>'+
 '<div style="color:#92400e;font-size:13px">الدوال <bdi dir="ltr">rpc_equity_statement</bdi> و<bdi dir="ltr">rpc_profit_distribute</bdi> لسه مش مرحلة على الداتابيز. الشكل جاهز والأرقام هتظهر أول ما يترحّلوا. مفيش أى رقم هنا محسوب أو مخمّن.</div></div></div>'+
 '<div class="card sec" style="margin-bottom:12px"><div class="cols" style="--n:3">'+
-'<div class="field2"><label>من تاريخ</label><input class="ctl" id="eqFrom" dir="ltr" value="'+firstOfYear()+'" placeholder="YYYY-MM-DD" disabled></div>'+
-'<div class="field2"><label>إلى تاريخ</label><input class="ctl" id="eqTo" dir="ltr" value="'+today()+'" placeholder="YYYY-MM-DD" disabled></div>'+
+'<div class="field2"><label>من تاريخ</label><input class="ctl" id="eqFrom" type="date" dir="ltr" value="'+firstOfYear()+'"></div>'+
+'<div class="field2"><label>إلى تاريخ</label><input class="ctl" id="eqTo" type="date" dir="ltr" value="'+today()+'"></div>'+
 '<div class="field2"><label>إجراء</label><div style="display:flex;gap:8px;flex-wrap:wrap;padding-top:2px">'+
 '<button class="b p" id="eqDist" type="button" disabled title="مستنى ترحيل دوال حقوق الملكية">توزيع أرباح</button>'+
 '<button class="b g" id="eqCancel" type="button" disabled title="مستنى ترحيل دوال حقوق الملكية">إلغاء توزيع</button></div></div>'+
@@ -12276,7 +12276,7 @@ card('إجمالى حقوق الملكية',null,'#2563eb')+card('رأس الم�
 '<div class="card sec" id="eqRecon" style="display:none;border:1px solid #dc2626;background:#fef2f2;margin-bottom:12px"></div>'+
 '<div class="card sec"><div class="top"><h4>الشركاء</h4><small class="mut">نسبة الملكية · نسبة الأرباح · رأس المال المدفوع · المسحوبات · الرصيد · نصيبه من الأرباح · صافى حصته</small></div>'+
 '<div id="eqBody" class="mut" style="padding:18px;text-align:center">مفيش شركاء معروضين لسه. الشاشة جاهزة، ومستنية ترحيل دوال حقوق الملكية عشان تقرا نسب الشركاء وأرصدتهم.</div></div>'+
-'<div class="card sec" style="margin-top:12px"><div class="top"><h4>الشهور الموزّعة</h4><small class="mut">كل شهر اتوزّع فيه ربح، وصافى الربح وإجمالى الموزّع</small></div>'+
+'<div class="card sec" style="margin-top:12px"><div class="top"><h4>الشهور الموزّعة</h4><small class="mut">بيعرض كل الشهور الموزّعة، مش الفترة المحددة فوق</small></div>'+
 '<div class="tw"><table style="width:100%"><thead><tr><th>الشهر</th><th>صافى الربح</th><th>إجمالى الموزّع</th><th>الحالة</th><th></th></tr></thead>'+
 '<tbody><tr><td colspan="5" class="mut" style="text-align:center;padding:18px">مفيش شهور موزّعة معروضة. بتظهر هنا أول ما دوال التوزيع تترحّل.</td></tr></tbody></table></div></div>';
 }
@@ -12387,6 +12387,289 @@ var t=ev.target;if(!t||!t.closest)return;
 if(t.closest('#poBenNew')){ev.preventDefault();ev.stopPropagation();try{closeModal()}catch(e){};try{openRoute('beneficiary-new')}catch(e){}}
 },true);
 install();
+})();
+</script>
+<script>
+/* v263: (١) إزاحة القاهرة محسوبة من التاريخ (توقيت صيفى) (٢) زراير ربح/خسارة على rpc_crm_opportunity_close */
+(function(){
+if(window.__v263)return; window.__v263=1;
+function route(){try{return (typeof ROUTE!=='undefined'&&ROUTE)?String(ROUTE):''}catch(e){return ''}}
+function esc2(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function say(m){try{if(typeof window.toast==='function')window.toast(m)}catch(e){}}
+function call(n,a){if(!window.SB||typeof SB.rpc!=='function')return Promise.reject(new Error('مفيش اتصال'));return SB.rpc(n,a||{})}
+function errText(e){return (e&&(e.message||e.details||e.hint))||'خطأ غير معروف'}
+function rowsOf(r){if(Array.isArray(r))return r;return (r&&(r.rows||r.data))||[]}
+function pick(o,ks){for(var i=0;i<ks.length;i++){if(o&&o[ks[i]]!=null&&o[ks[i]]!=='')return o[ks[i]]}return null}
+function norm(s){return String(s==null?'':s).replace(/\s+/g,' ').trim()}
+
+/* ---------- (١) إزاحة القاهرة ---------- */
+window.cairoOffset=function(iso){
+try{
+var d=new Date(String(iso)+'T12:00:00Z');
+if(isNaN(d.getTime()))return '+02:00';
+var parts=new Intl.DateTimeFormat('en-US',{timeZone:'Africa/Cairo',timeZoneName:'longOffset'}).formatToParts(d);
+var tz='';parts.forEach(function(p){if(p.type==='timeZoneName')tz=p.value});
+var m=/GMT([+-]\d{2}:\d{2})/.exec(tz);
+return m?m[1]:'+02:00';
+}catch(e){return '+02:00'}
+};
+
+/* ---------- (٢) ربح/خسارة ---------- */
+var STAGES=null,OPPS=null,BUSY=false;
+async function data(){
+if(STAGES&&OPPS)return;
+try{var s=await call('rpc_crm_opp_stages_list',{p_search:null,p_page:1,p_size:200});STAGES=rowsOf(s)}catch(e){STAGES=[]}
+try{var o=await call('rpc_crm_opportunities_list',{p_status:null,p_search:null,p_page:1,p_size:200});OPPS=rowsOf(o)}catch(e){OPPS=[]}
+}
+function stageName(flag){
+if(!STAGES)return null;
+for(var i=0;i<STAGES.length;i++){if(flag==='won'?STAGES[i].isWon:STAGES[i].isLost)return STAGES[i].name}
+return null;
+}
+function oppByNumber(num){
+if(!OPPS)return null;
+for(var i=0;i<OPPS.length;i++){if(norm(pick(OPPS[i],['number']))===norm(num))return OPPS[i]}
+return null;
+}
+function inject(){
+if(route()!=='sales-path')return;
+var box=document.getElementById('crmOpps');if(!box)return;
+var tb=box.querySelector('tbody');if(!tb)return;
+var head=box.querySelector('thead tr');
+if(head&&!head.querySelector('[data-closeh]')){var th=document.createElement('th');th.setAttribute('data-closeh','1');th.textContent='إغلاق';head.appendChild(th)}
+[].slice.call(tb.querySelectorAll('tr')).forEach(function(tr){
+if(tr.querySelector('[data-closw]'))return;
+var cells=tr.querySelectorAll('td');if(cells.length<2)return;
+var num=(cells[0].textContent||'').trim();
+var op=oppByNumber(num);
+var td=document.createElement('td');
+if(!op){td.innerHTML='<span class="mut" style="font-size:11px">—</span>'}
+else{
+td.innerHTML='<button class="b g" type="button" data-closw="'+esc2(op.id)+'" style="margin-inline-end:4px">ربح</button>'+
+'<button class="b g" type="button" data-closl="'+esc2(op.id)+'" style="color:#b91c1c;border-color:#f3b4b4">خسارة</button>';
+}
+tr.appendChild(td);
+});
+}
+function closeOpp(id,kind){
+var st=stageName(kind);
+if(!st){say(kind==='won'?'مفيش مرحلة «كسبانة» معرّفة. عرّفها من إعدادات إدارة العملاء.':'مفيش مرحلة «خسارة» معرّفة. عرّفها من إعدادات إدارة العملاء.');return}
+if(BUSY)return;
+if(kind==='lost'){
+var reason=window.prompt('سبب الخسارة (مطلوب):');
+if(reason===null)return;
+reason=String(reason).trim();
+if(!reason){say('سبب الخسارة مطلوب عشان تقفل الصفقة خسرانة');return}
+BUSY=true;
+call('rpc_crm_opportunity_close',{p_id:id,p_status:st,p_lost_reason:reason})
+.then(function(){BUSY=false;STAGES=null;OPPS=null;say('اتقفلت الصفقة خسرانة · '+st);reload()})
+.catch(function(e){BUSY=false;say('مقدرناش نقفل الصفقة: '+errText(e))});
+return;
+}
+BUSY=true;
+call('rpc_crm_opportunity_close',{p_id:id,p_status:st,p_lost_reason:null})
+.then(function(){BUSY=false;STAGES=null;OPPS=null;say('اتقفلت الصفقة كسبانة · '+st);reload()})
+.catch(function(e){BUSY=false;say('مقدرناش نقفل الصفقة: '+errText(e))});
+}
+function reload(){
+var b=document.getElementById('crmReload');if(b){b.click();return}
+try{openRoute('sales-path')}catch(e){}
+}
+document.addEventListener('click',function(ev){
+if(route()!=='sales-path')return;
+var t=ev.target;if(!t||!t.closest)return;
+var w=t.closest('[data-closw]'),l=t.closest('[data-closl]');
+if(w){ev.preventDefault();ev.stopPropagation();closeOpp(w.getAttribute('data-closw'),'won');return}
+if(l){ev.preventDefault();ev.stopPropagation();closeOpp(l.getAttribute('data-closl'),'lost');return}
+},true);
+var _o=window.openRoute;
+if(typeof _o==='function'&&!_o.__v263o){
+window.openRoute=function(r){var ret=_o.apply(this,arguments);
+if(r==='sales-path'){STAGES=null;OPPS=null;data().then(function(){[400,1200,2400].forEach(function(x){setTimeout(function(){try{inject()}catch(e){}},x)})})}
+return ret};
+window.openRoute.__v263o=1;
+}
+setInterval(function(){try{if(route()==='sales-path')inject()}catch(e){}},1100);
+})();
+</script>
+<script>
+/* v264: ربط شاشة حقوق الملكية بالدوال الحقيقية:
+   rpc_equity_statement(p_from,p_to) · rpc_profit_distribute(...) · rpc_profit_distribution_cancel(p_month_label,p_reason) */
+(function(){
+if(window.__eq264)return; window.__eq264=1;
+var DATA=null,ERR='',BUSY=false,LASTDIST=null;
+function route(){try{return (typeof ROUTE!=='undefined'&&ROUTE)?String(ROUTE):''}catch(e){return ''}}
+function esc2(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function say(m){try{if(typeof window.toast==='function')window.toast(m)}catch(e){}}
+function call(n,a){if(!window.SB||typeof SB.rpc!=='function')return Promise.reject(new Error('مفيش اتصال'));return SB.rpc(n,a||{})}
+function errText(e){return (e&&(e.message||e.details||e.hint))||'خطأ غير معروف'}
+function n0(v){var n=Number(String(v==null?'':v).replace(/[^\d.\-]/g,''));return isFinite(n)?n:0}
+function money(v){if(v==null||v===''||!isFinite(Number(v)))return '0.00';return '<bdi dir="ltr">'+Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+'</bdi>'}
+function dtVal(id){var el=document.getElementById(id);return window.__dtVal?window.__dtVal(el):(el?String(el.value||''):'')}
+function today(){var d=new Date();var p=function(x){return ('0'+x).slice(-2)};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
+function firstOfYear(){return new Date().getFullYear()+'-01-01'}
+
+function render(){
+var host=document.getElementById('screen');if(!host)return;
+var notice=document.getElementById('eqNotice');if(notice&&notice.parentNode)notice.parentNode.removeChild(notice);
+var dist=document.getElementById('eqDist'),canc=document.getElementById('eqCancel');
+if(dist)dist.disabled=false;if(canc)canc.disabled=false;
+var from=document.getElementById('eqFrom'),to=document.getElementById('eqTo');
+if(from)from.disabled=false;if(to)to.disabled=false;
+var body=document.getElementById('eqBody');
+var err=document.getElementById('eqErr');
+if(ERR){if(body)body.innerHTML='<div style="color:#dc2626;padding:14px">'+esc2(ERR)+'</div>';return}
+if(!DATA){return}
+var t=DATA.totals||{};
+var cards=host.querySelectorAll('#screen > div[style*="display:flex"] .card');
+/* الكروت */
+var row=document.getElementById('eqCards');
+if(row){
+row.innerHTML=
+'<div class="card" style="padding:12px 14px;min-width:180px;flex:1;border-inline-start:4px solid #2563eb"><div class="mut" style="font-size:11.5px">إجمالى حقوق الملكية</div><div style="font-weight:700;font-size:19px;margin-top:4px">'+money(t.netShareTotal)+'</div></div>'+
+'<div class="card" style="padding:12px 14px;min-width:180px;flex:1;border-inline-start:4px solid #15803d"><div class="mut" style="font-size:11.5px">رأس المال</div><div style="font-weight:700;font-size:19px;margin-top:4px">'+money(t.capitalIn)+'</div></div>'+
+'<div class="card" style="padding:12px 14px;min-width:180px;flex:1;border-inline-start:4px solid #b45309"><div class="mut" style="font-size:11.5px">الأرباح المحتجزة</div><div style="font-weight:700;font-size:19px;margin-top:4px">'+money(t.undistributedProfit)+'</div></div>';
+}
+/* اخفاء صف الكروت الثابت القديم (اللى فيه «لم يُسجَّل») */
+try{
+var host0=document.getElementById('screen');
+[].slice.call(host0.children).forEach(function(ch){
+if(ch.id==='eqCards')return;
+if(ch.style&&ch.style.display==='flex'&&/لم يُسجَّل/.test(ch.textContent||'')&&/إجمالى حقوق الملكية/.test(ch.textContent||'')){ch.style.display='none'}
+});
+}catch(e){}
+/* تحذير المطابقة */
+var rec=document.getElementById('eqRecon');
+var d=(DATA.reconDiffDetail||{}).diff;
+if(rec){
+if(d!=null&&Math.abs(n0(d))>0.009){
+rec.style.display='block';
+rec.innerHTML='<b style="color:#b91c1c">فرق مطابقة بين الدفاتر وأرصدة الشركاء</b>'+
+'<div style="margin-top:6px;font-size:13px">الدفاتر بتقول <b>'+money((DATA.reconDiffDetail||{}).glCapital)+'</b> · أرصدة الشركاء <b>'+money((DATA.reconDiffDetail||{}).partnersBalanceTotal)+'</b> · الفرق <b style="color:#b91c1c">'+money(d)+'</b></div>';
+}else{rec.style.display='none';rec.innerHTML=''}
+}
+/* جدول الشركاء */
+var ps=DATA.partners||[];
+if(body){
+if(!ps.length){body.innerHTML='<div class="mut" style="padding:18px;text-align:center">مفيش شركاء مسجلين. ضيف شركاء من شاشة الشركاء الأول، وبعدها الأرقام هتظهر هنا.</div>'}
+else{
+var h='<div class="tw"><table style="width:100%"><thead><tr><th>الشريك</th><th>نسبة الملكية</th><th>نسبة الأرباح</th><th>رأس مال مدفوع</th><th>مسحوبات</th><th>الرصيد</th><th>نصيبه من الأرباح</th><th>صافى حصته</th></tr></thead><tbody>';
+ps.forEach(function(p){
+h+='<tr><td>'+esc2(p.name||'لم يُسجَّل')+'</td>'+
+'<td dir="ltr">'+(p.ownershipPercent==null?'لم يُسجَّل':n0(p.ownershipPercent).toFixed(2)+'%')+'</td>'+
+'<td dir="ltr">'+(p.profitSharePercent==null?'لم يُسجَّل':n0(p.profitSharePercent).toFixed(2)+'%')+'</td>'+
+'<td>'+money(p.capitalIn)+'</td><td>'+money(p.capitalOut)+'</td><td>'+money(p.balance)+'</td>'+
+'<td>'+money(p.shareOfProfit)+'</td><td><b>'+(p.netShare==null?'<span class="mut">لم يُسجَّل</span>':money(p.netShare))+'</b></td></tr>';
+});
+h+='</tbody></table></div>';
+body.innerHTML=h;
+}
+}
+/* الشهور الموزّعة */
+var mhost=document.getElementById('eqMonths');
+if(mhost){
+var list=DATA.distributions||DATA.months||[];
+if(!list.length){mhost.innerHTML='<div class="mut" style="text-align:center;padding:16px">مفيش شهور موزّعة فى الفترة دى.</div>'}
+else{
+var h2='<div class="tw"><table style="width:100%"><thead><tr><th>الشهر</th><th>صافى الربح</th><th>إجمالى الموزّع</th><th>الحالة</th><th></th></tr></thead><tbody>';
+list.forEach(function(x){
+var label=x.monthLabel||x.month_label||x.label||'';
+var st=x.approvalStatus||x.approval_status||x.status||'';
+var can=(st==='موافق');
+h2+='<tr><td>'+esc2(label)+'</td><td>'+money(x.netIncome||x.net_income)+'</td><td>'+money(x.totalDistributed||x.total_distributed)+'</td>'+
+'<td>'+esc2(st||'لم يُسجَّل')+'</td><td>'+(can?('<button class="b g" type="button" data-eqcancel="'+esc2(label)+'" style="color:#b91c1c;border-color:#f3b4b4">إلغاء التوزيع</button>'):'')+'</td></tr>';
+});
+h2+='</tbody></table></div>';
+mhost.innerHTML=h2;
+}
+}
+}
+async function load(){
+ERR='';
+try{
+var from=dtVal('eqFrom')||firstOfYear(),to=dtVal('eqTo')||today();
+var r=await call('rpc_equity_statement',{p_from:from,p_to:to});
+DATA=(Array.isArray(r)?r[0]:r)||{};
+render();
+}catch(e){ERR='تعذّر تحميل حقوق الملكية: '+errText(e);render()}
+}
+function distribute(){
+var from=dtVal('eqFrom')||firstOfYear(),to=dtVal('eqTo')||today();
+var net=(DATA&&DATA.totals)?n0(DATA.totals.netIncome):null;
+var body='<div class="mut" style="margin-bottom:8px">الفترة: <b>'+esc2(from)+'</b> إلى <b>'+esc2(to)+'</b>'+(net==null?'':' · صافى الربح المتوقع: <b>'+money(net)+'</b>')+'</div>'+
+'<div class="cols" style="--n:2">'+
+'<div class="field2"><label>اسم الشهر *</label><input class="ctl" id="pdMonth" placeholder="مثال: 2026-12"></div>'+
+'<div class="field2"><label>تاريخ القيد</label><input class="ctl" id="pdDate" type="date" dir="ltr" value="'+today()+'"></div>'+
+'</div><div class="field2" style="margin-top:8px"><label>ملاحظات</label><textarea class="ctl" id="pdNotes"></textarea></div>'+
+'<div id="pdErr" style="color:#dc2626;font-size:12.5px;margin-top:8px"></div>';
+try{modal('توزيع أرباح',body,'توزيع')}catch(e){say('مقدرناش نفتح النافذة');return}
+var ov=document.querySelector('.over');if(!ov)return;
+ov.addEventListener('click',function(ev){
+var b=ev.target.closest&&ev.target.closest('[data-ok]');if(!b)return;
+ev.preventDefault();ev.stopPropagation();
+var g=function(id){var e=document.getElementById(id);return e?String(e.value||'').trim():''};
+var err=document.getElementById('pdErr');
+var m=g('pdMonth'),d=window.__dtVal(document.getElementById('pdDate'));
+if(!m){if(err)err.textContent='اكتب اسم الشهر';return}
+if(!d){if(err)err.textContent='تاريخ القيد مطلوب';return}
+if(BUSY)return;BUSY=true;b.disabled=true;
+call('rpc_profit_distribute',{p_from:from,p_to:to,p_month_label:m,p_entry_date:d,p_notes:g('pdNotes')||null})
+.then(function(r){BUSY=false;try{closeModal()}catch(e){};say('اتعمل التوزيع'+(r&&r.number?(' · '+r.number):''));load()})
+.catch(function(e){BUSY=false;b.disabled=false;if(err)err.textContent=errText(e)});
+},true);
+}
+function cancelDist(label){
+var reason=window.prompt('سبب إلغاء توزيع «'+label+'» (مطلوب):');
+if(reason===null)return;
+reason=String(reason).trim();
+if(!reason){say('سبب الإلغاء مطلوب');return}
+call('rpc_profit_distribution_cancel',{p_month_label:label,p_reason:reason})
+.then(function(){say('اتلغى توزيع '+label);load()})
+.catch(function(e){say('مقدرناش نلغي: '+errText(e))});
+}
+/* نبني الهيكل مرة واحدة: كروت + جسم + شهور */
+function enhance(){
+if(route()!=='equity-dist')return;
+var host=document.getElementById('screen');if(!host)return;
+if(!document.getElementById('eqCards')){
+var cards=document.createElement('div');
+cards.id='eqCards';cards.style.cssText='display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px';
+var anchor=document.getElementById('eqRecon');
+if(anchor&&anchor.parentNode)anchor.parentNode.insertBefore(cards,anchor);else host.appendChild(cards);
+}
+var mb=document.getElementById('eqMonths');
+if(!mb){
+var old=host.querySelector('.card.sec:last-of-type');
+if(old&&/الشهور الموزّعة/.test(old.textContent)){
+var tbody=old.querySelector('tbody');
+if(tbody){tbody.id='eqMonths';tbody.innerHTML='<tr><td colspan="5" class="mut" style="text-align:center;padding:16px">بيتم التحميل…</td></tr>';}
+}
+}
+if(!document.getElementById('eqErr')){
+var e=document.createElement('div');e.id='eqErr';e.style.cssText='color:#dc2626;font-size:12.5px;margin:8px 0';
+host.insertBefore(e,host.firstChild?host.firstChild.nextSibling:null);
+}
+if(!DATA&&!ERR)load();
+}
+document.addEventListener('click',function(ev){
+if(route()!=='equity-dist')return;
+var t=ev.target;if(!t||!t.closest)return;
+if(t.closest('#eqDist')){ev.preventDefault();ev.stopPropagation();distribute();return}
+var c=t.closest('[data-eqcancel]');
+if(c){ev.preventDefault();ev.stopPropagation();cancelDist(c.getAttribute('data-eqcancel'));return}
+if(t.closest('#eqCancel')){ev.preventDefault();ev.stopPropagation();say('اختار شهر من جدول الشهور الموزّعة عشان تلغى توزيعه');return}
+},true);
+document.addEventListener('change',function(ev){
+if(route()!=='equity-dist')return;
+var t=ev.target;
+if(t&&(t.id==='eqFrom'||t.id==='eqTo')){DATA=null;load()}
+},true);
+var _o=window.openRoute;
+if(typeof _o==='function'&&!_o.__eq264o){
+window.openRoute=function(r){var ret=_o.apply(this,arguments);if(r==='equity-dist'){DATA=null;ERR='';[200,800].forEach(function(x){setTimeout(function(){try{enhance()}catch(e){}},x)})}return ret};
+window.openRoute.__eq264o=1;
+}
+setInterval(function(){try{if(route()==='equity-dist')enhance()}catch(e){}},1000);
 })();
 </script>
 </body></html>
