@@ -14933,4 +14933,150 @@ window.addEventListener('load',function(){setTimeout(function(){try{refill()}cat
  setInterval(function(){try{inject()}catch(e){}},2000);
 })();
 </script>
+
+<script>
+/* v336: منجز AI — لوحة شات + قسم إعدادات + طبقة askMunjiz (النداء الفعلى لسه مش موصول بالوسيط) */
+(function(){
+ if(window.__munjiz336)return; window.__munjiz336=1;
+
+ /* ===== طبقة واحدة للنداء — لما نحدد الوسيط نغيّر جواها بس ===== */
+ window.askMunjiz = async function(question, context){
+  var err=new Error('خدمة منجز مش موصولة بالوسيط بعد — الإعدادات اتظبطت، والنداء الفعلى مستنى الوسيط على السيرفر.');
+  err.code='NOT_WIRED';
+  throw err;
+ };
+
+ /* ===== مخزن المفاتيح: مفيش تخزين آمن لسه ===== */
+ window.MunjizKeys = {
+  ready:false,
+  reason:'التخزين الآمن للمفاتيح لسه مش موصول — الإضافة مقفولة لحد ما دالة التخزين المشفّر توصل.',
+  list:function(){return Promise.resolve([])},
+  add:function(){return Promise.reject(new Error(this.reason))},
+  remove:function(){return Promise.reject(new Error(this.reason))},
+  test:function(){return Promise.reject(new Error(this.reason))}
+ };
+
+ /* ===== ملخص البيانات (مش كل الداتا) ===== */
+ window.buildMunjizContext = async function(){
+  var parts=[];
+  async function t(label, fn){
+   try{ var v=await fn(); if(v!=null) parts.push(label+': '+(typeof v==='string'?v:JSON.stringify(v).slice(0,600))); }catch(e){}
+  }
+  await t('ملخص لوحة التحكم', async function(){ var r=await SB.rpc('rpc_dashboard_summary',{}); return r; });
+  await t('تقييم المخزون', async function(){ var r=await SB.rpc('rpc_inventory_valuation',{}); return r; });
+  await t('ميزان المراجعة', async function(){ var r=await SB.rpc('rpc_trial_balance',{p_start_date:null,p_end_date:null}); var rows=(r&&r.rows)||[]; return rows.slice(0,12).map(function(x){return x.accountCode+' '+x.accountName+' مدين '+(x.finalDebit||0)+' دائن '+(x.finalCredit||0)}).join(' | '); });
+  return parts.join('\n');
+ };
+
+ /* ===== الحفظ لكل مستخدم (رسايل مش أسرار) ===== */
+ function userKey(){ var u=''; try{ u=(window.__user&&(window.__user.id||window.__user.username))||'' }catch(e){} return 'munjiz_chat_'+(u||'default'); }
+ function loadHist(){ try{ return JSON.parse(localStorage.getItem(userKey())||'[]') }catch(e){ return [] } }
+ function saveHist(h){ try{ localStorage.setItem(userKey(), JSON.stringify(h.slice(-60))) }catch(e){} }
+
+ var CHIPS=['الأصناف الراكدة إيه؟','اعمل لى خطة لتحسين المبيعات','إيه أكبر ٥ أرصدة؟','ملخص الشهر'];
+
+ function drawer(){
+  var d=document.getElementById('munjizDrawer');
+  if(d)return d;
+  d=document.createElement('div');
+  d.id='munjizDrawer';
+  d.style.cssText='position:fixed;inset-block:0;inset-inline-end:0;width:min(430px,100%);background:#fff;border-inline-start:1px solid var(--line);box-shadow:-12px 0 30px rgba(15,23,42,.12);display:flex;flex-direction:column;z-index:9000;transform:translateX(0)';
+  d.innerHTML=
+   '<div style="display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)">'+
+    '<b style="font-size:14px">منجز</b><span class="mut" style="font-size:11.5px">مساعدك الذكي</span>'+
+    '<span style="margin-inline-start:auto"></span>'+
+    '<button class="b g" type="button" id="munjizSettings" style="font-size:12px">الإعدادات</button>'+
+    '<button class="b sq g" type="button" id="munjizClose" aria-label="إغلاق">✕</button></div>'+
+   '<div id="munjizMsgs" style="flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px;font-size:13px"></div>'+
+   '<div id="munjizChips" style="display:flex;gap:6px;flex-wrap:wrap;padding:0 14px 8px"></div>'+
+   '<div style="display:flex;gap:8px;padding:10px 14px 14px;border-top:1px solid var(--line)">'+
+    '<input class="ctl" id="munjizInput" placeholder="اسأل منجز عن أرقامك..." style="flex:1">'+
+    '<button class="b p" type="button" id="munjizSend">إرسال</button>'+
+    '<button class="b g" type="button" id="munjizStop" hidden>إيقاف</button></div>';
+  document.body.appendChild(d);
+  document.getElementById('munjizClose').addEventListener('click', function(){ d.remove(); });
+  document.getElementById('munjizSettings').addEventListener('click', function(){ try{ openRoute('ai-settings') }catch(e){} d.remove(); });
+  document.getElementById('munjizSend').addEventListener('click', send);
+  document.getElementById('munjizStop').addEventListener('click', function(){ window.__munjizAbort=true; });
+  document.getElementById('munjizInput').addEventListener('keydown', function(e){ if(e.key==='Enter') send(); });
+  CHIPS.forEach(function(c){
+   var b=document.createElement('button');
+   b.className='b g'; b.type='button'; b.style.fontSize='11.5px'; b.textContent=c;
+   b.addEventListener('click', function(){ document.getElementById('munjizInput').value=c; document.getElementById('munjizInput').focus(); });
+   document.getElementById('munjizChips').appendChild(b);
+  });
+  renderMsgs(loadHist());
+  return d;
+ }
+ function bubble(role, text){
+  var wrap=document.createElement('div');
+  wrap.style.cssText='display:flex;'+(role==='user'?'justify-content:flex-start':'justify-content:flex-end');
+  var b=document.createElement('div');
+  b.style.cssText='max-width:85%;padding:9px 12px;border-radius:12px;line-height:1.7;white-space:pre-wrap;'+
+   (role==='user'?'background:#eef4ff;color:#1e3a8a':'background:#f6f7fb;color:#0f172a');
+  b.textContent=text;
+  wrap.appendChild(b);
+  return wrap;
+ }
+ function renderMsgs(h){
+  var host=document.getElementById('munjizMsgs'); if(!host)return;
+  host.innerHTML='';
+  if(!h.length){
+   var n=document.createElement('div'); n.className='mut'; n.style.fontSize='12px';
+   n.textContent='اسأل منجز عن أرقامك. الردود بتتحفظ على الجهاز ده لكل مستخدم.';
+   host.appendChild(n);
+  }
+  h.forEach(function(m){ host.appendChild(bubble(m.role, m.text)); });
+  host.scrollTop=host.scrollHeight;
+ }
+ async function send(){
+  var inp=document.getElementById('munjizInput');
+  var q=String(inp.value||'').trim();
+  if(!q)return;
+  var h=loadHist(); h.push({role:'user',text:q}); saveHist(h); renderMsgs(h);
+  inp.value='';
+  var msgs=document.getElementById('munjizMsgs');
+  var loading=document.createElement('div'); loading.className='mut'; loading.style.fontSize='12px'; loading.textContent='منجز بيفكر…';
+  msgs.appendChild(loading); msgs.scrollTop=msgs.scrollHeight;
+  document.getElementById('munjizStop').hidden=false;
+  window.__munjizAbort=false;
+  try{
+   var ctx=await buildMunjizContext();
+   var ans=await window.askMunjiz(q, ctx);
+   loading.remove();
+   h.push({role:'assistant',text:String(ans)}); saveHist(h); renderMsgs(h);
+  }catch(e){
+   loading.remove();
+   var m=(e&&e.message)||'مش قادر أرد';
+   h.push({role:'assistant',text:'⚠️ '+m}); saveHist(h); renderMsgs(h);
+  }
+  document.getElementById('munjizStop').hidden=true;
+ }
+
+ /* ===== زرار «منجز» فى الهيدر ===== */
+ document.addEventListener('click', function(e){
+  if(!e.target||!e.target.closest)return;
+  var b=e.target.closest('.field.ai');
+  if(!b)return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  drawer();
+ }, true);
+
+ /* ===== قسم الإعدادات ===== */
+ function settingsHtml(){
+  return '<div data-form><div class="phead"><div class="ptitle"><h2>منجز AI</h2><small>مفاتيح الـAPI والموديل</small></div></div>'+
+   '<div class="card sec"><div class="cols" style="--n:2">'+
+    '<div class="field2"><label>الموديل</label><input class="ctl" id="mjModel" value="gemini-flash-latest"></div>'+
+    '<div class="field2"><label>حالة التخزين الآمن</label><input class="ctl" id="mjStore" value="لسه مش موصول" disabled></div>'+
+   '</div><div class="note" style="margin-top:10px">المفاتيح أسرار — مبتتخزّنش فى الصفحة ولا فى المتصفح. الإضافة بتفتح لما دالة التخزين المشفّر توصل.</div>'+
+   '<div class="acts" style="margin-top:10px"><button class="b p" type="button" id="mjAdd" disabled>إضافة مفتاح</button></div>'+
+   '<div id="mjErr" class="mut" style="font-size:12px;margin-top:8px">التخزين الآمن للمفاتيح لسه مش موصول — الإضافة مقفولة لحد ما دالة التخزين المشفّر توصل.</div>'+
+   '</div>'+
+   '<div class="card sec"><h4>المفاتيح</h4><div id="mjList" class="mut" style="padding:10px 0">مفيش مفاتيح مسجلة.</div></div></div>';
+ }
+ if(typeof PAGES==='object'){
+  PAGES['ai-settings']={t:'منجز AI',sec:'الإعدادات',up:'settings-company',html:settingsHtml,after:function(){}};
+ }
+})();
+</script>
 </body></html>
