@@ -14522,4 +14522,114 @@ window.addEventListener('load',function(){setTimeout(function(){try{refill()}cat
  setInterval(sched,1500);
 })();
 </script>
+
+<script>
+/* v325: اختيار الخزنة فى شاشة مرتجع نقطة البيع — بالرصيد، وافتراضى خزنة البيعة/الوردية، ومرتجع يتبعت بالخزنة المختارة */
+(function(){
+ if(window.__ret325)return; window.__ret325=1;
+ var TRE=[], TRE_ID='', SALE_ID='', LAST_TRE_KEY='__lastTreasuryId';
+ function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+ function money(v){return Number(v||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
+ function say(m){try{toast(m)}catch(e){}}
+ function route(){try{return String(ROUTE||'')}catch(e){return ''}}
+ async function loadTre(){
+  if(TRE.length)return TRE;
+  try{var r=await SB.rpc('rpc_treasury_accounts_list',{p_include_inactive:false});TRE=(Array.isArray(r)?r:(r&&r.rows)||[])}catch(e){TRE=[]}
+  return TRE;
+ }
+ async function defaultId(){
+  var last=''; try{last=localStorage.getItem(LAST_TRE_KEY)||''}catch(e){}
+  var open='';
+  try{var sh=await SB.rpc('rpc_shift_current',{});open=(sh&&sh.open&&sh.treasuryAccountId)?sh.treasuryAccountId:''}catch(e){}
+  var firstPos='';
+  for(var i=0;i<TRE.length;i++){ if(Number(TRE[i].balance||0)>0){firstPos=TRE[i].id;break} }
+  return open||last||firstPos||(TRE[0]?TRE[0].id:'');
+ }
+ function paint(){
+  var w=document.getElementById('ret-wrap'); if(!w)return;
+  if(w.querySelector('#retTre'))return;
+  var box=document.createElement('div');
+  box.className='card sec';
+  box.style.cssText='margin-bottom:12px';
+  box.innerHTML='<div class="field2"><label>الخزنة اللى هيرجع منها الفلوس *</label>'+
+   '<select class="ctl" id="retTre"></select>'+
+   '<div class="mut" id="retTreHint" style="font-size:11.5px;margin-top:4px"></div></div>';
+  w.insertBefore(box,w.firstChild);
+  var s=box.querySelector('#retTre');
+  s.innerHTML='<option value="">اختر الخزنة...</option>'+TRE.map(function(x){
+    return '<option value="'+esc(x.id)+'">'+esc(x.name||'خزنة')+' · '+money(x.balance)+'</option>';
+  }).join('');
+  s.addEventListener('change',function(){
+    TRE_ID=s.value;
+    try{localStorage.setItem(LAST_TRE_KEY,s.value)}catch(e){}
+    var h=document.getElementById('retTreHint');
+    var t=TRE.filter(function(x){return x.id===s.value})[0];
+    if(h)h.textContent=t?('الرصيد الحالى: '+money(t.balance)):'';
+  });
+  if(TRE_ID){s.value=TRE_ID;s.dispatchEvent(new Event('change',{bubbles:true}))}
+ }
+ async function ensure(){
+  if(route()!=='pos-return')return;
+  await loadTre();
+  if(!TRE_ID)TRE_ID=await defaultId();
+  paint();
+  var s=document.getElementById('retTre');
+  if(s&&!s.value&&TRE_ID){s.value=TRE_ID;s.dispatchEvent(new Event('change',{bubbles:true}))}
+ }
+ function lines(){
+  var out=[];
+  [].slice.call(document.querySelectorAll('#ret-wrap [data-ret-qty]')).forEach(function(inp){
+    var q=Number(String(inp.value||'').replace(/,/g,''));
+    if(!isFinite(q)||q<=0)return;
+    var code=inp.getAttribute('data-ret-qty');
+    var tr=inp.closest('tr');
+    var price=0;
+    if(tr&&tr.cells&&tr.cells.length>=6){price=Number(String(tr.cells[5].textContent||'').replace(/[^\d.\-]/g,''))||0}
+    var o={variant_code:code,qty:q};
+    if(price>0)o.price=price;
+    out.push(o);
+  });
+  return out;
+ }
+ document.addEventListener('click',function(e){
+  if(!e.target||!e.target.closest)return;
+  var pk=e.target.closest('[data-ret-pick]');
+  if(pk){SALE_ID=pk.getAttribute('data-ret-pick')||'';setTimeout(function(){try{ensure()}catch(x){}},400);return}
+  var sb=e.target.closest('[data-ret-submit]');
+  if(!sb)return;
+  if(route()!=='pos-return')return;
+  e.preventDefault();e.stopImmediatePropagation();
+  (async function(){
+    if(!TRE_ID){say('اختار الخزنة الأول');return}
+    var L=lines();
+    if(!L.length){say('اكتب كمية إرجاع فى سطر واحد على الأقل');return}
+    if(!SALE_ID){say('اختار البيعة الأول');return}
+    sb.disabled=true;
+    try{
+      var res=await SB.rpc('rpc_record_return',{p_sale_id:SALE_ID,p_items:L,p_is_full:false,p_treasury_account_id:TRE_ID,p_entry_date:null,p_notes:'مرتجع من شاشة نقطة البيع'});
+      var r=(Array.isArray(res)?res[0]:res)||{};
+      say('تم المرتجع '+(r.returnNumber||r.return_number||'')+(r.total!=null?(' بإجمالى '+money(r.total)):''));
+      try{localStorage.setItem(LAST_TRE_KEY,TRE_ID)}catch(x){}
+      TRE=[];TRE_ID='';
+      setTimeout(function(){try{window.openRoute('pos-return')}catch(x){}},400);
+    }catch(err){
+      var m=(err&&(err.message||err.details))||'مش قادر أسجل المرتجع';
+      say(m);
+      var h=document.getElementById('retTreHint');
+      if(h)h.innerHTML=esc(m)+' <button class="b g" type="button" onclick="document.getElementById(\'retTre\').focus();document.getElementById(\'retTre\').click()">اختار خزنة تانية</button>';
+    }
+    sb.disabled=false;
+  })();
+ },true);
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__v325){
+  window.openRoute=function(){var ret=_o.apply(this,arguments);
+   setTimeout(function(){try{ensure()}catch(e){}},600);
+   setTimeout(function(){try{ensure()}catch(e){}},2000);
+   return ret};
+  window.openRoute.__v325=1;
+ }
+ setInterval(function(){try{if(route()==='pos-return')ensure()}catch(e){}},2000);
+})();
+</script>
 </body></html>
