@@ -2853,7 +2853,7 @@ setTimeout(() => openRoute('custody-cash'), 350);
 B.rt('المالية', {
 'تسليم نقدية المناديب': 'custody-cash',
 'إلغاء التسوية': 'settlement-cancel',
-'حقوق الملكية وتوزيع الأرباحقريبًا': 'equity-dist',
+
 'حقوق الملكية وتوزيع الأرباح': 'equity-dist'
 });
 })();
@@ -3433,7 +3433,7 @@ return `<div class="phead"><div class="ptitle"><h2>توزيع الأرباح</h2
 B.P2('profit-dist', 'توزيع الأرباح', () => pdHTML(), { sec: 'المالية', crumb: B.crumbs(['المالية', 'custody-cash'], 'توزيع الأرباح') });
 B.rt('المالية', {
 'حقوق الملكية وتوزيع الأرباح': 'profit-dist',
-'حقوق الملكية وتوزيع الأرباحقريبًا': 'profit-dist',
+
 'تسليم نقدية المناديب': 'custody-cash',
 'إلغاء التسوية': 'settlement-cancel'
 });
@@ -14634,4 +14634,149 @@ window.addEventListener('load',function(){setTimeout(function(){try{refill()}cat
 </script>
 
 <
+
+<script>
+/* v332: قسم «الشركاء» جوه شاشة حقوق الملكية — rpc_partners_list · rpc_capital_movements_list · rpc_add_partner_opening_capital · rpc_add_capital_movement · rpc_set_partner_rates · rpc_set_partner_active */
+(function(){
+ if(window.__eq332)return; window.__eq332=1;
+ var P=[],M=[],BUSY=false;
+ function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+ function money(v){return Number(v||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
+ function say(m){try{toast(m)}catch(e){}}
+ function rowsOf(r){return Array.isArray(r)?r:((r&&(r.rows||r.data))||[])}
+ function route(){try{return String(ROUTE||'')}catch(e){return ''}}
+ function val(id){var e=document.getElementById(id);return e?String(e.value==null?'':e.value).trim():''}
+ function num(id){var v=val(id).replace(/,/g,'');if(v==='')return null;var n=Number(v);return isFinite(n)?n:null}
+ function dt(id){var e=document.getElementById(id);if(!e)return null;return e.getAttribute('data-iso')||String(e.value||'').trim()||null}
+ function err(e){return (e&&(e.message||e.details||e.hint))||'مش قادر أنفّذ'}
+
+ async function load(){
+  try{var r=await SB.rpc('rpc_partners_list',{p_search:null,p_page:1,p_size:100});P=rowsOf(r);window.__eqTot=(r&&r.totals)||null}catch(e){P=[]}
+  try{var r2=await SB.rpc('rpc_capital_movements_list',{p_partner_id:null,p_type:null,p_from:null,p_to:null,p_search:null,p_page:1,p_size:50});M=rowsOf(r2)}catch(e){M=[]}
+  paint();
+ }
+ function paint(){
+  var host=document.getElementById('eqPartners'); if(!host)return;
+  var tot=(P||[]).reduce(function(s,x){return s+Number(x.balance||0)},0);
+  var h='<div class="top"><h4>الشركاء وحقوق الملكية</h4><small class="mut">الرصيد محسوب من الدفاتر</small></div>';
+  h+='<div class="mut" style="margin:6px 0 10px;font-size:12px">ضيف الشريك بأول حركة رأس مال ليه — مفيش شاشة «شريك جديد» منفصلة.</div>';
+  h+='<div class="acts" style="margin-bottom:10px">'+
+     '<button class="b p" type="button" data-eq="cap">إضافة رأس مال</button>'+
+     '<button class="b g" type="button" data-eq="draw">تسجيل مسحوبات</button>'+
+     '<button class="b g" type="button" data-eq="rates">نسب الشريك</button>'+
+     '<button class="b g" type="button" data-eq="toggle">إيقاف / تفعيل شريك</button></div>';
+  if(!P.length){h+='<div class="mut" style="padding:16px 0">مفيش شركاء مسجلين. اضغط «إضافة رأس مال» واكتب اسم الشريك والمبلغ — الشريك هيتعمل تلقائى.</div>';}
+  else{
+   h+='<div class="tw"><table style="min-width:720px"><thead><tr><th>الشريك</th><th>نسبة الملكية %</th><th>نسبة الأرباح %</th><th>أجر إدارة</th><th>الرصيد</th><th>الحالة</th></tr></thead><tbody>';
+   P.forEach(function(x){
+    h+='<tr><td>'+esc(x.name)+'</td><td dir="ltr">'+(x.ownershipPercent==null?'—':x.ownershipPercent)+'</td>'+
+       '<td dir="ltr">'+(x.profitSharePercent==null?'—':x.profitSharePercent)+'</td>'+
+       '<td dir="ltr">'+(x.adminRate==null?'—':(x.adminRate+(x.adminRateType?(' '+x.adminRateType):'')))+'</td>'+
+       '<td dir="ltr" style="font-weight:600">'+money(x.balance)+'</td>'+
+       '<td>'+(x.active?'مفعّل':'موقوف')+'</td></tr>';
+   });
+   h+='</tbody><tfoot><tr><td colspan="4"><b>إجمالى حقوق الملكية</b></td><td dir="ltr"><b>'+money(tot)+'</b></td><td></td></tr></tfoot></table></div>';
+  }
+  if(M.length){
+   h+='<h4 style="margin-top:16px">حركات رأس المال والمسحوبات</h4><div class="tw"><table style="min-width:640px"><thead><tr><th>التاريخ</th><th>الشريك</th><th>النوع</th><th>المبلغ</th><th>الرصيد بعد</th><th>ملاحظات</th></tr></thead><tbody>';
+   M.slice(0,25).forEach(function(x){
+    h+='<tr><td dir="ltr">'+esc(String(x.movementDate||'').slice(0,10))+'</td><td>'+esc(x.partnerName)+'</td>'+
+       '<td>'+esc(x.type)+'</td><td dir="ltr">'+money(x.amount)+'</td><td dir="ltr">'+money(x.balanceAfter)+'</td><td>'+esc(x.notes||'')+'</td></tr>';
+   });
+   h+='</tbody></table></div>';
+  }
+  host.innerHTML=h;
+ }
+ function dialog(title,fields,onOk){
+  var ov=document.createElement('div');ov.className='over';
+  ov.innerHTML='<div class="modal"><header><h4>'+esc(title)+'</h4><button data-x aria-label="إغلاق">×</button></header><div class="mb">'+
+   fields.map(function(f){return '<div class="field2" style="margin-bottom:10px"><label>'+esc(f[0])+'</label>'+f[1]+'</div>'}).join('')+
+   '<div id="eqErr" style="color:var(--red);font-size:12.5px;min-height:16px"></div></div>'+
+   '<footer><button class="b g" data-x type="button">إلغاء</button><button class="b p" data-ok type="button">حفظ</button></footer></div>';
+  document.body.appendChild(ov);
+  ov.addEventListener('click',function(ev){ if(ev.target.closest('[data-x]')) ov.remove(); });
+  ov.querySelector('[data-ok]').addEventListener('click',async function(){
+   var b=this; b.disabled=true;
+   try{ await onOk(); ov.remove(); await load(); }
+   catch(e){ var el=document.getElementById('eqErr'); if(el)el.textContent=err(e); b.disabled=false; }
+  });
+ }
+ function partnerOptions(){return P.map(function(x){return '<option value="'+esc(x.name)+'">'+esc(x.name)+'</option>'}).join('')}
+ document.addEventListener('click',function(e){
+  if(!e.target||!e.target.closest)return;
+  var b=e.target.closest('[data-eq]'); if(!b)return;
+  if(route()!=='equity-dist')return;
+  e.preventDefault();e.stopImmediatePropagation();
+  var k=b.getAttribute('data-eq');
+  var today=new Date(); var iso=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');
+  if(k==='cap'){
+   dialog('إضافة رأس مال',[
+    ['اسم الشريك','<input class="ctl" id="eqName" placeholder="اكتب اسم الشريك (لو جديد هيتعمل)">'],
+    ['المبلغ','<input class="ctl" id="eqAmt" inputmode="decimal" placeholder="0.00">'],
+    ['التاريخ','<input class="ctl" type="date" id="eqDate" value="'+iso+'">'],
+    ['الوصف','<input class="ctl" id="eqDesc" placeholder="اختيارى">']
+   ],async function(){
+    var n=val('eqName'),a=num('eqAmt'),d=dt('eqDate');
+    if(!n)throw new Error('اكتب اسم الشريك');
+    if(a===null||a<=0)throw new Error('اكتب مبلغ أكبر من صفر');
+    await SB.rpc('rpc_add_partner_opening_capital',{p_partner_name:n,p_amount:a,p_as_of_date:d||iso,p_description:val('eqDesc')||''});
+    say('اتسجل رأس مال '+money(a)+' للشريك '+n);
+   });
+  } else if(k==='draw'){
+   if(!P.length){say('ضيف شريك الأول برأس ماله');return}
+   dialog('تسجيل مسحوبات',[
+    ['الشريك','<select class="ctl" id="eqP">'+partnerOptions()+'</select>'],
+    ['النوع','<select class="ctl" id="eqType"><option value="مسحوبات">مسحوبات</option><option value="إيداع">إيداع</option></select>'],
+    ['المبلغ','<input class="ctl" id="eqAmt2" inputmode="decimal" placeholder="0.00">'],
+    ['التاريخ','<input class="ctl" type="date" id="eqDate2" value="'+iso+'">'],
+    ['ملاحظات','<input class="ctl" id="eqNotes">']
+   ],async function(){
+    var p=val('eqP'),a=num('eqAmt2');
+    if(a===null||a<=0)throw new Error('اكتب مبلغ أكبر من صفر');
+    await SB.rpc('rpc_add_capital_movement',{p_partner_name:p,p_type:val('eqType'),p_amount:a,p_notes:val('eqNotes')||'',p_treasury_account_id:null,p_entry_date:dt('eqDate2')||iso});
+    say('اتسجلت حركة '+money(a)+' للشريك '+p);
+   });
+  } else if(k==='rates'){
+   if(!P.length){say('ضيف شريك الأول');return}
+   dialog('نسب الشريك',[
+    ['الشريك','<select class="ctl" id="eqP2">'+partnerOptions()+'</select>'],
+    ['نسبة الأرباح %','<input class="ctl" id="eqShare" inputmode="decimal" placeholder="0 - 100">'],
+    ['أجر الإدارة','<input class="ctl" id="eqAdm" inputmode="decimal" placeholder="0">'],
+    ['نوع أجر الإدارة','<select class="ctl" id="eqAdmType"><option value="نسبة %">نسبة %</option><option value="مبلغ ثابت">مبلغ ثابت</option></select>']
+   ],async function(){
+    var p=val('eqP2'),s=num('eqShare');
+    if(s===null||s<0||s>100)throw new Error('نسبة الأرباح لازم تكون بين 0 و100');
+    await SB.rpc('rpc_set_partner_rates',{p_partner_name:p,p_profit_share:s,p_admin_rate:num('eqAdm')||0,p_admin_rate_type:val('eqAdmType')});
+    say('اتحفظت نسب '+p);
+   });
+  } else if(k==='toggle'){
+   if(!P.length){say('مفيش شركاء');return}
+   dialog('إيقاف / تفعيل شريك',[
+    ['الشريك','<select class="ctl" id="eqP3">'+partnerOptions()+'</select>'],
+    ['الحالة','<select class="ctl" id="eqAct"><option value="true">مفعّل</option><option value="false">موقوف</option></select>']
+   ],async function(){
+    await SB.rpc('rpc_set_partner_active',{p_partner_name:val('eqP3'),p_active:val('eqAct')==='true'});
+    say('اتغيّرت حالة '+val('eqP3'));
+   });
+  }
+ },true);
+ function inject(){
+  if(route()!=='equity-dist')return;
+  var scr=document.getElementById('screen'); if(!scr)return;
+  if(document.getElementById('eqPartners'))return;
+  var card=document.createElement('div');
+  card.className='card sec'; card.id='eqPartners';
+  card.innerHTML='<div class="mut">بيتم تحميل الشركاء…</div>';
+  scr.insertBefore(card,scr.firstChild);
+  load();
+ }
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__v332){
+  window.openRoute=function(){var ret=_o.apply(this,arguments);
+   setTimeout(inject,500);setTimeout(inject,1500);return ret};
+  window.openRoute.__v332=1;
+ }
+ setInterval(function(){try{inject()}catch(e){}},2000);
+})();
+</script>
 </body></html>
