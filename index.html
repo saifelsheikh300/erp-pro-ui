@@ -14215,7 +14215,7 @@ window.addEventListener('load',function(){setTimeout(function(){try{refill()}cat
 </script>
 
 <script>
-/* v321: إجمالى السلة فى شاشة البيع = المجموع − الخصم، ويتحدث مع الخصم والكمية */
+/* v322: إجمالى السلة = المجموع − الخصم · خصم بالنسبة وخصم بالمبلغ (متبادلين) */
 (function(){
  function n(v){var x=Number(String(v==null?'':v).replace(/[^\d.\-]/g,''));return isFinite(x)?x:0}
  function money(v){return Number(v||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
@@ -14228,59 +14228,75 @@ window.addEventListener('load',function(){setTimeout(function(){try{refill()}cat
    });
    return Math.round(s*100)/100;
  }
- function pct(){
-   var el=document.getElementById('posDiscPct'); if(!el)return 0;
-   var v=n(el.value); if(v<0)v=0; if(v>100)v=100; return v;
+ function pctVal(){var el=document.getElementById('posDiscPct');if(!el)return 0;var v=n(el.value);if(v<0)v=0;if(v>100)v=100;return v}
+ function amtVal(){var el=document.getElementById('posDiscAmtIn');if(!el)return 0;var v=n(el.value);return v>0?v:0}
+ function discOf(gross){
+   var a=amtVal();
+   if(a>0){ return {amt: Math.round(Math.min(a,gross)*100)/100, src:'amt', raw:a} }
+   var p=pctVal();
+   if(!p)return {amt:0,src:'none',raw:0};
+   var d=Math.round(Math.round(gross*p)/100*100)/100;
+   if(d>gross)d=gross;
+   return {amt:d, src:'pct', raw:p};
  }
+ function ensureAmt(){
+   var r='';try{r=String(ROUTE||'')}catch(e){}
+   if(r!=='pos-screen')return;
+   var pctEl=document.getElementById('posDiscPct');
+   if(!pctEl||document.getElementById('posDiscAmtIn'))return;
+   var host=pctEl.parentNode; if(!host)return;
+   var lab=document.createElement('label');
+   lab.setAttribute('for','posDiscAmtIn'); lab.style.cssText='margin:0 0 0 14px'; lab.textContent='خصم مبلغ (ج.م)';
+   var inp=document.createElement('input');
+   inp.className='ctl'; inp.id='posDiscAmtIn'; inp.setAttribute('inputmode','decimal'); inp.value='0'; inp.style.maxWidth='110px';
+   host.appendChild(lab); host.appendChild(inp);
+   inp.addEventListener('input',function(){
+     var p=document.getElementById('posDiscPct'); if(p&&String(p.value)!=='0'){ p.value='0'; }
+     schedule();
+   });
+   pctEl.addEventListener('input',function(){
+     if(String(inp.value)!=='0'){ inp.value='0'; }
+     schedule();
+   });
+ }
+ window.__posDiscAmount=function(){ return discOf(cartSum()).amt; };
  function apply(){
    var tot=document.getElementById('posTotals'); if(!tot)return;
-   var gross=cartSum(), p=pct();
-   var disc=Math.round(Math.round(gross*p)/100*100)/100;
-   if(disc>gross)disc=gross;
-   var net=Math.round((gross-disc)*100)/100;
+   var gross=cartSum(), d=discOf(gross), net=Math.round((gross-d.amt)*100)/100;
    var b=tot.querySelector('div > b');
-   if(b && b.getAttribute('data-gross')!=='1'){b.setAttribute('data-gross','1')}
-   if(b && String(b.textContent).replace(/\s/g,'')!==money(net).replace(/\s/g,'')){
-     b.textContent=money(net);
-   }
+   if(b && String(b.textContent).replace(/\s/g,'')!==money(net).replace(/\s/g,'')) b.textContent=money(net);
    var line=tot.querySelector('[data-disc-line]');
-   if(disc>0){
+   if(d.amt>0){
      if(!line){
-       line=document.createElement('div');
-       line.setAttribute('data-disc-line','1');
-       line.className='mut';
-       line.style.cssText='font-size:12px;padding:2px 0';
-       tot.appendChild(line);
+       line=document.createElement('div'); line.setAttribute('data-disc-line','1'); line.className='mut';
+       line.style.cssText='font-size:12px;padding:2px 0'; tot.appendChild(line);
      }
-     line.textContent='قبل الخصم '+money(gross)+' · الخصم '+money(disc)+' ('+p+'٪)';
+     var tag = d.src==='amt' ? (money(d.raw)+' ج.م') : (d.raw+'٪');
+     line.textContent='قبل الخصم '+money(gross)+' · الخصم '+money(d.amt)+' ('+tag+')';
    } else if(line){ line.remove(); }
  }
  var pending=null;
  function schedule(){ if(pending)return; pending=setTimeout(function(){pending=null;try{apply()}catch(e){}},40) }
  function bind(){
+   ensureAmt();
    var tot=document.getElementById('posTotals');
-   if(tot&&tot.getAttribute('data-v321')!=='1'){
-     tot.setAttribute('data-v321','1');
+   if(tot&&tot.getAttribute('data-v322')!=='1'){
+     tot.setAttribute('data-v322','1');
      try{new MutationObserver(function(){schedule()}).observe(tot,{childList:true,subtree:true,characterData:true})}catch(e){}
    }
-   var pc=document.getElementById('posDiscPct');
-   if(pc&&pc.getAttribute('data-v321')!=='1'){
-     pc.setAttribute('data-v321','1');
-     ['input','change','keyup'].forEach(function(ev){pc.addEventListener(ev,function(){schedule()})});
-   }
    var cart=document.getElementById('posCart');
-   if(cart&&cart.getAttribute('data-v321')!=='1'){
-     cart.setAttribute('data-v321','1');
+   if(cart&&cart.getAttribute('data-v322')!=='1'){
+     cart.setAttribute('data-v322','1');
      ['input','change','click','keyup'].forEach(function(ev){cart.addEventListener(ev,function(){setTimeout(schedule,60)})});
    }
    schedule();
  }
  var _o=window.openRoute;
- if(typeof _o==='function'&&!_o.__v321){
+ if(typeof _o==='function'&&!_o.__v322){
    window.openRoute=function(){var ret=_o.apply(this,arguments);
      setTimeout(bind,300);setTimeout(bind,1200);setTimeout(bind,2500);
      return ret};
-   window.openRoute.__v321=1;
+   window.openRoute.__v322=1;
  }
  setInterval(function(){try{bind()}catch(e){}},1500);
 })();
