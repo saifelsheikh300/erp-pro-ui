@@ -6061,11 +6061,11 @@ async function submitReturn(){
   if(q>0){items.push({variant_code:el.getAttribute('data-ret-qty'),qty:q});any=true}
  }
  if(!any){say('اكتب كمية في سطر واحد على الأقل قبل التنفيذ.',true);return}
- var tre=await treasuryId();
+ var tre=(document.getElementById('retTre')&&document.getElementById('retTre').value)||await treasuryId();
  if(!tre){say('الخزينة الافتراضية مش متظبطة في الإعدادات، اضبطها من إعدادات نقطة البيع الأول.',true);return}
  var b=w.querySelector('[data-ret-submit]'); if(b)b.disabled=true;
  try{
-  var res=await SB.rpc('rpc_record_return',{p_sale_id:SALE.id,p_items:items,p_is_full:allFull,p_treasury_account_id:tre,p_entry_date:null,p_notes:'مرتجع من شاشة نقطة البيع'});
+  var res=await SB.rpc('rpc_record_return',{p_sale_id:SALE.id,p_items:items,p_is_full:allFull,p_treasury_account_id:tre,p_entry_date:null,p_notes:((document.getElementById('retNotes')||{}).value||'مرتجع من شاشة نقطة البيع')});
   var r=(Array.isArray(res)?res[0]:res)||{};
   w.innerHTML=resultCard(r);
   say('تم تسجيل المرتجع '+(r.ref||r.returnId||''));
@@ -14553,7 +14553,7 @@ window.addEventListener('load',function(){setTimeout(function(){try{refill()}cat
   box.style.cssText='margin-bottom:12px';
   box.innerHTML='<div class="field2"><label>الخزنة اللى هيرجع منها الفلوس *</label>'+
    '<select class="ctl" id="retTre"></select>'+
-   '<div class="mut" id="retTreHint" style="font-size:11.5px;margin-top:4px"></div></div>';
+   '<div class="field2" style="margin-top:10px"><label>ملاحظات المرتجع</label><input class="ctl" id="retNotes" placeholder="سبب الإرجاع"></div><div class="mut" id="retTreHint" style="font-size:11.5px;margin-top:4px"></div></div>';
   w.insertBefore(box,w.firstChild);
   var s=box.querySelector('#retTre');
   s.innerHTML='<option value="">اختر الخزنة...</option>'+TRE.map(function(x){
@@ -14606,7 +14606,7 @@ window.addEventListener('load',function(){setTimeout(function(){try{refill()}cat
     if(!SALE_ID){say('اختار البيعة الأول');return}
     sb.disabled=true;
     try{
-      var res=await SB.rpc('rpc_record_return',{p_sale_id:SALE_ID,p_items:L,p_is_full:false,p_treasury_account_id:TRE_ID,p_entry_date:null,p_notes:'مرتجع من شاشة نقطة البيع'});
+      var res=await SB.rpc('rpc_record_return',{p_sale_id:SALE_ID,p_items:L,p_is_full:false,p_treasury_account_id:TRE_ID,p_entry_date:null,p_notes:((document.getElementById('retNotes')||{}).value||'مرتجع من شاشة نقطة البيع')});
       var r=(Array.isArray(res)?res[0]:res)||{};
       say('تم المرتجع '+(r.returnNumber||r.return_number||'')+(r.total!=null?(' بإجمالى '+money(r.total)):''));
       try{localStorage.setItem(LAST_TRE_KEY,TRE_ID)}catch(x){}
@@ -14633,19 +14633,5 @@ window.addEventListener('load',function(){setTimeout(function(){try{refill()}cat
 })();
 </script>
 
-<script>
-/* v326: إجبار الخزنة المختارة على rpc_record_return من مستوى النداء — لأن معالج الشاشة القديم بيسبق أى مستمع على الزرار */
-(function(){
- if(window.__ret326)return; window.__ret326=1;
- var _rpc=SB.rpc.bind(SB);
- SB.rpc=function(n,a){
-  if(n==='rpc_record_return'){
-   var sel=document.getElementById('retTre');
-   var id=sel?String(sel.value||''):'';
-   if(id){ a=Object.assign({},a||{},{p_treasury_account_id:id}); }
-  }
-  return _rpc(n,a);
- };
-})();
-</script>
+<
 </body></html>
