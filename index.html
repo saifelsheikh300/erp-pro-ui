@@ -10395,13 +10395,13 @@ var lv=Number(r.level)||0;
 var dep=lv>0?(lv-1):depth;
 var pad=dep*16;
 var hasKids=(Number(r.childrenCount)>0)||(KIDS[code]||[]).length>0;
-var chev=hasKids?('<span class="coa-tw" data-coa-tw="'+esc2(code)+'" style="display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;cursor:pointer;flex:none;color:inherit;transition:transform .15s;'+(open?'':'transform:rotate(-90deg)')+'">'+icon('chevron-down',12)+'</span>'):'<span style="display:inline-block;width:16px;flex:none"></span>';
+var chev=hasKids?('<span class="coa-tw" data-coa-tw="'+esc2(code)+'" style="display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;cursor:pointer;flex:none;color:inherit;font-size:12px;line-height:1">'+(open?'\u25BE':'\u25B8')+'</span>'):'<span style="display:inline-block;width:16px;flex:none"></span>';
 var grp=hasKids||!!r.isGroup;
 var bal=grp?totalOf(r):bOf(r);
 html.push('<tr class="coa-node" data-coa-code="'+esc2(code)+'" data-coa-parent="'+esc2(pcode(r))+'"'+(grp?' style="cursor:pointer"':'')+'>'+
-'<td class="k"><bdi dir="ltr">'+esc2(code)+'</bdi></td>'+
-'<td style="padding-inline-start:'+(pad+2)+'px"><span style="display:inline-flex;align-items:center;gap:5px">'+chev+(grp?'<b>':'')+esc2(r.name||'')+(grp?'</b>':'')+'</span></td>'+
-'<td>'+esc2(r.type||'')+'</td>'+
+'<td class="k">'+(grp?'<b>':'')+'<bdi dir="ltr">'+esc2(code)+'</bdi>'+(grp?'</b>':'')+'</td>'+
+'<td style="padding-inline-start:'+(pad+2)+'px;'+(dep>0?'border-inline-start:2px solid #e5e9f2;':'')+'"><span style="display:inline-flex;align-items:center;gap:5px">'+chev+(grp?'<span aria-hidden="true" style="opacity:.75">\uD83D\uDCC1</span> ':'')+esc2(r.name||'')+(grp?' <span style="display:inline-block;padding:1px 7px;border-radius:999px;background:#f1f5f9;color:#475569;font-size:10.5px;font-weight:600;white-space:nowrap">تجميعي</span>':'')+'</span></td>'+
+'<td><span style="display:inline-block;padding:2px 8px;border-radius:999px;background:#f1f5f9;color:#475569;font-size:11px;font-weight:600;white-space:nowrap">'+esc2(r.type||'')+'</span></td>'+
 '<td>'+n2(dOf(r))+'</td>'+
 '<td>'+n2(cOf(r))+'</td>'+
 '<td>'+n2(bal)+'</td></tr>');
@@ -13038,4 +13038,9 @@ function jump(){
 setInterval(function(){try{inject();jump()}catch(e){}},700);
 })();
 </script>
-</body></html>
+<style id="coaPlain">/* v281: شجرة الحسابات جدول عادى — بدون ألوان مستويات */
+#screen table.coa tr.coa-r1 td,#screen table.coa tr.coa-r2 td,#screen table.coa tr.coa-r3 td,#screen table.coa tr.coa-r4 td,#screen table.coa tr.coa-r5 td{background:transparent!important;border-inline-start:0!important;color:inherit!important;font-weight:inherit!important}
+#screen table.coa tr.coa-r1 td:nth-child(3),#screen table.coa tr.coa-r2 td:nth-child(3),#screen table.coa tr.coa-r3 td:nth-child(3),#screen table.coa tr.coa-r4 td:nth-child(3),#screen table.coa tr.coa-r5 td:nth-child(3){color:inherit!important;font-weight:inherit!important}
+#screen table.coa tr.coa-grp:hover td{filter:none!important}
+#screen table.coa .coa-tw svg{color:inherit!important}
+</style></body></html>
