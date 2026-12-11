@@ -8657,7 +8657,7 @@ var body='<div class="kv"><span>رقم الإقفال</span><b>'+esc(r.closingNo
 '<div class="kv"><span>الفرق</span><b>'+money(diff)+'</b></div>'+
 '<div class="kv"><span>عدد الفواتير</span><b>'+(r.invoicesCount==null?'لم يُسجَّل':esc(r.invoicesCount))+'</b></div>'+
 (Number(diff)!==0
-? '<p style="margin-top:12px;color:#b45309;font-size:13px">اتسجل فرق على الوردية'+(r.differenceJournalId?'، واتعمل قيد فرق.':'، ومفيش قيد فرق اتسجل.')+'</p>'
+? '<p style="margin-top:12px;color:#b45309;font-size:13px">'+(r.differenceJournalId?'فيه فرق على الوردية، واتعمل قيد فرق.':'فيه فرق على الوردية، وقيد الفرق ماتسجلش.')+'</p>'
 : '<p style="margin-top:12px;font-size:13px">الوردية اتقفلت بدون فرق.</p>');
 modal('الوردية اتقفلت',body,null);
 }
@@ -10828,6 +10828,110 @@ setTimeout(function(){try{loadRefs();renderLines()}catch(e){}},120);
 return ret;
 };
 window.openRoute.__dl240=1;
+}
+})();
+</script>
+<script>
+/* v241: فتح الوردية من شاشة البيع + شريط الوردية بالمتوقع وعدد الفواتير + تاريخ مقروء */
+(function(){
+var TREAS=null,BUSY=false;
+function route(){try{return (typeof ROUTE!=='undefined'&&ROUTE)?String(ROUTE):''}catch(e){return ''}}
+function esc2(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function say(m){try{if(typeof window.toast==='function')window.toast(m)}catch(e){}}
+function call(n,a){if(!window.SB||typeof SB.rpc!=='function')return Promise.reject(new Error('مفيش اتصال بالداتابيز'));return SB.rpc(n,a||{})}
+function errText(e){return (e&&(e.message||e.details||e.hint))||'خطأ غير معروف'}
+function rowsOf(r){if(Array.isArray(r))return r;return (r&&(r.rows||r.data))||[]}
+function money(v){if(v==null||v===''||!isFinite(Number(v)))return '<span class="mut">لم يُسجَّل</span>';return '<bdi dir="ltr">'+Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+'</bdi> ج.م'}
+function dtTime(v){
+if(!v)return 'لم يُسجَّل';
+var m=/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/.exec(String(v));
+if(m){
+var d=new Date(String(v));
+if(!isNaN(d.getTime())&&/[Zz]|[+-]\d{2}:?\d{2}$/.test(String(v))){
+var p2=function(x){return ('0'+x).slice(-2)};
+return '<bdi dir="ltr">'+p2(d.getDate())+'/'+p2(d.getMonth()+1)+'/'+d.getFullYear()+' '+p2(d.getHours())+':'+p2(d.getMinutes())+'</bdi>';
+}
+return '<bdi dir="ltr">'+m[3]+'/'+m[2]+'/'+m[1]+' '+m[4]+':'+m[5]+'</bdi>';
+}
+m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(v));
+if(m)return '<bdi dir="ltr">'+m[3]+'/'+m[2]+'/'+m[1]+'</bdi>';
+return esc2(v);
+}
+function openShiftModal(){
+var go=function(){
+var body='<div class="cols" style="--n:2">'+
+'<div class="field2"><label>الخزينة</label><select class="ctl" id="soTrea">'+(TREAS&&TREAS.length?TREAS.map(function(x){return '<option value="'+esc2(x.id)+'">'+esc2(x.name||x.id)+'</option>'}).join(''):'<option value="">مفيش خزائن</option>')+'</select></div>'+
+'<div class="field2"><label>الرصيد الافتتاحى</label><input class="ctl" id="soBal" inputmode="decimal" placeholder="0.00"></div>'+
+'</div><div class="field2" style="margin-top:8px"><label>ملاحظات</label><textarea class="ctl" id="soNotes"></textarea></div>'+
+'<div id="soErr" style="color:#dc2626;font-size:12.5px;margin-top:8px"></div>';
+try{modal('فتح وردية',body,'فتح الوردية')}catch(e){say('مقدرناش نفتح النافذة');return}
+var ov=document.querySelector('.over');if(!ov)return;
+ov.addEventListener('click',function(ev){
+var b=ev.target.closest&&ev.target.closest('[data-ok]');if(!b)return;
+ev.preventDefault();ev.stopPropagation();
+var g=function(id){var e=document.getElementById(id);return e?String(e.value||'').trim():''};
+var err=document.getElementById('soErr');
+var tre=g('soTrea'),raw=g('soBal');
+if(!tre){if(err)err.textContent='مفيش خزائن مسجلة، سجّل خزينة الأول';return}
+var bal=raw===''?0:Number(raw.replace(/,/g,''));
+if(!isFinite(bal)||bal<0){if(err)err.textContent='الرصيد الافتتاحى لازم يكون رقم أكبر من أو يساوى صفر';return}
+if(b){b.disabled=true}
+call('rpc_shift_open',{p_treasury_account_id:tre,p_opening_balance:bal,p_notes:g('soNotes')||null})
+.then(function(r){
+try{closeModal()}catch(e){}
+var rr=(Array.isArray(r)?r[0]:r)||{};
+var warn=rr.warn||rr.warning||null;
+say('الوردية اتفتحت'+(rr.shiftNo||rr.number?(' — رقم '+(rr.shiftNo||rr.number)):'')+' · رصيد افتتاحى '+Number(bal).toFixed(2));
+if(warn){try{if(typeof window.banner==='function')window.banner(String(warn),'warn');else say(String(warn))}catch(e){}}
+setTimeout(function(){try{openRoute('pos-screen')}catch(e){}},200);
+}).catch(function(e){if(b)b.disabled=false;if(err)err.textContent='مقدرناش نفتح الوردية: '+errText(e)});
+},true);
+};
+if(TREAS&&TREAS.length){go();return}
+call('rpc_treasury_accounts_list',{p_search:null,p_page:1,p_size:100}).then(function(r){
+TREAS=rowsOf(r);go();
+}).catch(function(e){TREAS=[];say('مقدرناش نجيب الخزائن: '+errText(e));go()});
+}
+function paintBar(){
+var bar=document.getElementById('posShiftBar');if(!bar)return;
+call('rpc_shift_current',{}).then(function(r){
+var s=(Array.isArray(r)?r[0]:r)||{};
+if(!s||s.open!==true){
+bar.innerHTML='<div class="card sec" style="border-inline-start:4px solid #b45309;margin-bottom:12px;display:flex;gap:14px;align-items:center;flex-wrap:wrap">'+
+'<b>مفيش وردية مفتوحة.</b><span class="mut">لازم تفتح وردية برصيد افتتاحى قبل البيع.</span>'+
+'<button class="b p" data-pos="openshift" type="button">فتح وردية</button></div>';
+return;
+}
+var exp=s.expectedCash!=null?s.expectedCash:s.expected_cash;
+var inv=s.invoicesCount!=null?s.invoicesCount:s.invoices_count;
+var ob=s.openingBalance!=null?s.openingBalance:s.opening_balance;
+bar.innerHTML='<div class="card sec" style="border-inline-start:4px solid #15803d;margin-bottom:12px;display:flex;gap:16px;align-items:center;flex-wrap:wrap">'+
+'<span>وردية: <b>'+esc2(s.shiftNo||s.shift_number||'')+'</b></span>'+
+'<span>رصيد افتتاحى: <b>'+(ob==null?'لم يُسجَّل':money(ob))+'</b></span>'+
+'<span>النقدية المتوقعة: <b>'+(exp==null?'لم يُسجَّل':money(exp))+'</b></span>'+
+'<span>عدد الفواتير: <b>'+(inv==null?'لم يُسجَّل':esc2(inv))+'</b></span>'+
+'<span class="mut">'+dtTime(s.openedAt||s.opened_at||'')+'</span>'+
+'<button class="b" data-pos="closeshift" type="button">إغلاق الوردية</button></div>';
+}).catch(function(){});
+}
+document.addEventListener('click',function(e){
+if(route()!=='pos-screen')return;
+var t=e.target;if(!t||!t.closest)return;
+var b=t.closest('[data-pos="openshift"]');
+if(!b)return;
+e.preventDefault();e.stopPropagation();
+if(BUSY)return;
+BUSY=true;setTimeout(function(){BUSY=false},800);
+openShiftModal();
+},true);
+var _o=window.openRoute;
+if(typeof _o==='function'&&!_o.__pos241){
+window.openRoute=function(r){
+var ret=_o.apply(this,arguments);
+if(r==='pos-screen'){[200,700,1500,2600].forEach(function(t){setTimeout(function(){try{paintBar()}catch(e){}},t)})}
+return ret;
+};
+window.openRoute.__pos241=1;
 }
 })();
 </script>
