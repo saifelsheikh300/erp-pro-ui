@@ -10373,6 +10373,7 @@ var v=(b==null?0:Number(b));
 var tag='';
 if(d&&!c)tag='<span class="coa-dr">مدين</span>';
 else if(c&&!d)tag='<span class="coa-dr">دائن</span>';
+else if(!d&&!c&&v!==0)tag='<span class="coa-dr">'+(v>0?'مدين':'دائن')+'</span>';
 return '<span class="coa-amt"><bdi dir="ltr">'+v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+'</bdi></span>'+tag;
 }
 function row(r,depth){
