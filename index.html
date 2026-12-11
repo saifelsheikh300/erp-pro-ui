@@ -5886,7 +5886,7 @@ window.addEventListener('click',async function(ev){
    var sh=await shiftCurrent(true);
    if(!sh){ok.disabled=false;say2('مفيش وردية مفتوحة على نقطة البيع، افتح وردية من «فتح نقطة البيع» الأول.',true);return}
    var wh=await whId();
-   var params={p_items:items,p_payment_method:'كاش',p_discount:0};
+   var params={p_items:items,p_payment_method:'كاش',p_discount:(typeof window.__posDiscAmount==='function'?window.__posDiscAmount():0)};
    if(custId)params.p_customer_id=custId;
    if(custName)params.p_customer_name=custName;
    if(wh)params.p_warehouse_id=wh;
@@ -5940,7 +5940,11 @@ window.addEventListener('click',async function(ev){
    var ro=await SB.rpc('rpc_shift_open',{p_treasury_account_id:tre,p_opening_balance:bal,p_notes:'فتح وردية من شاشة نقطة البيع'});
    var rr=(Array.isArray(ro)?ro[0]:ro)||{};
    SHIFT=undefined;
-   say2('تم فتح الوردية '+(rr.shiftNo||'')+' برصيد افتتاحي '+bal.toFixed(2));
+   if(rr.warn&&typeof window.posWarn242==='function'){
+    window.posWarn242(typeof rr.warn==='string'&&rr.warn?rr.warn:('رصيد الخزينة أقل من الرصيد الافتتاحى ('+bal.toFixed(2)+'). الوردية اتفتحت، بس راجع الخزينة قبل ما تبيع.'));
+   } else {
+    say2('تم فتح الوردية '+(rr.shiftNo||'')+' برصيد افتتاحي '+bal.toFixed(2));
+   }
    try{if(typeof openRoute==='function')openRoute('pos-screen')}catch(e){}
   }catch(e){sb.disabled=false;say2('الحي رفض فتح الوردية: '+(e&&e.message?e.message:'خطأ'),true);console.error('[pos] shift_open',e)}
   return;
@@ -7739,24 +7743,42 @@ BUSY = true; renderCart();
 const btn = document.getElementById('posPay'); if (btn) btn.disabled = true;
 try {
 const items = CART.map(function (c) { const o = { variant_code: c.code, qty: n0(c.qty), price: n0(c.price) }; if (c.uom) o.uom = c.uom; return o; });
-const params = { p_items: items, p_payment_method: 'كاش', p_discount: 0 };
+const params = { p_items: items, p_payment_method: 'كاش', p_discount: (typeof window.__posDiscAmount === 'function' ? window.__posDiscAmount() : 0) };
 const sel = document.getElementById('posCust');
 if (sel && sel.value) params.p_customer_id = sel.value;
 const res = await SB.rpc('rpc_pos_sale', params);
 const row = (Array.isArray(res) ? res[0] : res) || {};
-const no = row.saleNumber || row.sale_number || null;
+const no = row.saleNumber || row.sale_number || row.invoiceNumber || row.invoice_number || row.invoiceNo || row.number || null;
 const tot = row.total != null ? row.total : cartTotal();
 const paid = cartTotal();
 const out = document.getElementById('posOut');
 if (out) out.innerHTML = '<div class="card sec" style="border:1px solid #bbf7d0;margin-top:12px">' +
 '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><b style="font-size:15px">تم البيع</b><span class="tag2 green">مدفوعة</span></div>' +
 '<div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:10px;font-size:13.5px">' +
-'<span>رقم الفاتورة: <b>' + (no ? esc(no) : 'لم يُسجَّل') + '</b></span>' +
+'<span style="display:flex;align-items:center;gap:6px">رقم الفاتورة: ' + (no ?
+ ('<b id="posSaleNo" dir="ltr" style="font-size:16px;letter-spacing:.4px;user-select:text;-webkit-user-select:text;cursor:text;padding:1px 4px;border-radius:5px;background:#f1f5f9">' + esc(no) + '</b>' +
+  '<button type="button" class="b sq g" id="posCopyNo" title="نسخ رقم الفاتورة" aria-label="نسخ رقم الفاتورة" style="padding:0 6px">نسخ</button>')
+ : ('<b style="color:#b45309">الرد رجع بدون رقم فاتورة</b>')) + '</span>' +
 '<span>الإجمالى: <b>' + money(tot) + '</b></span>' +
 '<span>طريقة الدفع: <b>كاش</b></span>' +
 '<span>عدد السطور: <b>' + CART.length + '</b></span>' +
 '</div>' +
 '<div class="mut" style="font-size:11.5px;margin-top:8px">' + (row.currency ? ('العملة: ' + esc(row.currency) + ' · ') : '') + 'الوردية: ' + txt(row.shiftNo || (SHIFT && SHIFT.shiftNo)) + '</div></div>';
+try{
+var cp = document.getElementById('posCopyNo');
+if (cp && no) cp.addEventListener('click', function () {
+  var done = function () { try { toast('اتنسخ رقم الفاتورة ' + no); } catch (e) {} };
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(String(no)).then(done, function(){ throw 0; }); return; }
+    throw 0;
+  } catch (e) {
+    try {
+      var ta = document.createElement('textarea'); ta.value = String(no); ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); done();
+    } catch (e2) { toast('مقدرناش ننسخ، حدد الرقم بالماوس'); }
+  }
+});
+}catch(e){}
 CART = []; renderCart();
 say('تم البيع' + (no ? '، ' + no : ''));
 await loadProducts(LASTQ);
@@ -10881,8 +10903,18 @@ call('rpc_shift_open',{p_treasury_account_id:tre,p_opening_balance:bal,p_notes:g
 try{closeModal()}catch(e){}
 var rr=(Array.isArray(r)?r[0]:r)||{};
 var warn=rr.warn||rr.warning||null;
-say('الوردية اتفتحت'+(rr.shiftNo||rr.number?(' — رقم '+(rr.shiftNo||rr.number)):'')+' · رصيد افتتاحى '+Number(bal).toFixed(2));
-if(warn){try{if(typeof window.banner==='function')window.banner(String(warn),'warn');else say(String(warn))}catch(e){}}
+var _num=rr.shiftNo||rr.shift_number||rr.number||'';
+var _okTxt='الوردية اتفتحت'+(_num?(' · رقم '+_num):'')+' · رصيد افتتاحى '+Number(bal).toFixed(2);
+if(warn){
+ setTimeout(function(){
+  try{
+   if(typeof window.posWarn242==='function')window.posWarn242(_okTxt+' · تحذير: '+String(warn));
+   else say(String(warn));
+  }catch(e){}
+ },1100);
+} else {
+ say(_okTxt);
+}
 setTimeout(function(){try{openRoute('pos-screen')}catch(e){}},200);
 }).catch(function(e){if(b)b.disabled=false;if(err)err.textContent='مقدرناش نفتح الوردية: '+errText(e)});
 },true);
@@ -10933,6 +10965,111 @@ return ret;
 };
 window.openRoute.__pos241=1;
 }
+})();
+</script>
+<script>
+/* v242: خصم الفاتورة بالنسبة فى الواجهة، والمبلغ بالجنيه هو اللى بيتبعت */
+(function(){
+function route(){try{return (typeof ROUTE!=='undefined'&&ROUTE)?String(ROUTE):''}catch(e){return ''}}
+function money(v){return '<bdi dir="ltr">'+Number(v||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+'</bdi> ج.م'}
+function num(v){var s=String(v==null?'':v).replace(/[^\d.\-]/g,'');var n=Number(s);return isFinite(n)?n:0}
+function cartSum(){
+var tb=document.getElementById('posCart');if(!tb)return 0;
+var rows=[].slice.call(tb.querySelectorAll('tr'));
+var sum=0;
+rows.forEach(function(tr){
+if(!tr.cells||tr.cells.length<4)return;
+sum+=num(tr.cells[3].textContent);
+});
+return Math.round(sum*100)/100;
+}
+function pct(){
+var el=document.getElementById('posDiscPct');
+if(!el)return 0;
+var v=num(el.value);
+if(v<0)v=0;
+if(v>100)v=100;
+return v;
+}
+window.__posDiscAmount=function(){
+var p=pct();
+if(!p)return 0;
+var s=cartSum();
+var amt=Math.round(s*p)/100;
+amt=Math.round(amt*100)/100;
+if(amt>s)amt=s;
+return amt;
+};
+function paint(){
+var el=document.getElementById('posDiscAmt');
+if(!el)return;
+var p=pct(),amt=window.__posDiscAmount(),s=cartSum();
+el.innerHTML=(p?('يعنى '+money(amt)+(s?(' من '+money(s)):'')):'مفيش خصم');
+}
+function ensure(){
+if(route()!=='pos-screen')return;
+var totals=document.getElementById('posTotals');
+var pay=document.getElementById('posPay');
+if(!totals||!pay)return;
+if(document.getElementById('posDiscPct'))return;
+var box=document.createElement('div');
+box.className='field2';
+box.style.cssText='margin:8px 0;display:flex;align-items:center;gap:8px;flex-wrap:wrap';
+box.innerHTML='<label style="margin:0">خصم ٪</label>'+
+'<input class="ctl" id="posDiscPct" inputmode="decimal" value="0" style="max-width:90px">'+
+'<span id="posDiscAmt" class="mut" style="font-size:12px">مفيش خصم</span>';
+totals.parentNode.insertBefore(box,pay.parentNode);
+var inp=document.getElementById('posDiscPct');
+inp.addEventListener('input',function(){paint()});
+inp.addEventListener('change',function(){paint()});
+try{
+var mo=new MutationObserver(function(){paint()});
+var tb=document.getElementById('posCart');
+if(tb)mo.observe(tb,{childList:true,subtree:true,characterData:true});
+}catch(e){}
+paint();
+}
+var _o=window.openRoute;
+if(typeof _o==='function'&&!_o.__pos242){
+window.openRoute=function(r){
+var ret=_o.apply(this,arguments);
+if(r==='pos-screen'){[150,500,1200,2200].forEach(function(t){setTimeout(function(){try{ensure()}catch(e){}},t)})}
+return ret;
+};
+window.openRoute.__pos242=1;
+}
+})();
+</script>
+<script>
+/* v242: تحذير أصفر (warn) لفتح الوردية لما رصيد الخزينة أقل من الافتتاحى */
+(function(){
+if(window.__posWarn242)return; window.__posWarn242=1;
+window.posWarn242=function(msg){
+var sc=document.getElementById('screen')||document.body;
+var old=document.getElementById('posWarnBox');
+if(old&&old.parentNode)old.parentNode.removeChild(old);
+var d=document.createElement('div');
+d.id='posWarnBox';
+d.setAttribute('role','status');
+d.style.cssText='margin:10px 0;padding:10px 12px;border:1px solid #f59e0b;border-inline-start:4px solid #f59e0b;background:#fffbeb;color:#92400e;border-radius:8px;display:flex;gap:10px;align-items:flex-start;font-size:13px';
+d.innerHTML='<b style="white-space:nowrap">تحذير</b><span style="flex:1">'+String(msg==null?'':msg).replace(/[<>&]/g,function(c){return {'<':'&lt;','>':'&gt;','&':'&amp;'}[c]})+'</span>'+
+'<button type="button" class="b sq g" aria-label="إغلاق التحذير" style="padding:0 6px">×</button>';
+d.querySelector('button').addEventListener('click',function(){ if(d.parentNode)d.parentNode.removeChild(d); });
+sc.insertBefore(d, sc.firstChild ? sc.firstChild.nextSibling : null);
+var t0=Date.now();
+try{
+var mo=new MutationObserver(function(){
+if(Date.now()-t0>20000)return;
+var cur=document.getElementById('posWarnBox');
+var host=document.getElementById('screen');
+if(host&&!cur){host.insertBefore(d, host.firstChild);}
+});
+var host0=document.getElementById('screen');
+if(host0)mo.observe(host0,{childList:true});
+}catch(e){}
+setTimeout(function(){ try{mo.disconnect()}catch(e){} if(d.parentNode)d.parentNode.removeChild(d); },15000);
+return d;
+};
 })();
 </script>
 </body></html>
