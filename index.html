@@ -5938,8 +5938,9 @@ window.addEventListener('click',async function(ev){
    var ro=await SB.rpc('rpc_shift_open',{p_treasury_account_id:tre,p_opening_balance:bal,p_notes:'فتح وردية من شاشة نقطة البيع'});
    var rr=(Array.isArray(ro)?ro[0]:ro)||{};
    SHIFT=undefined;
-   if(rr.warn&&typeof window.posWarn242==='function'){
-    window.posWarn242(typeof rr.warn==='string'&&rr.warn?rr.warn:('رصيد الخزينة أقل من الرصيد الافتتاحى ('+bal.toFixed(2)+'). الوردية اتفتحت، بس راجع الخزينة قبل ما تبيع.'));
+   if(rr.warn){
+    window.__shiftWarn={msg:(typeof rr.warn==='string'&&rr.warn?rr.warn:'رصيد الخزينة أقل من الرصيد الافتاحى'),opening:bal,treasury:(rr.treasuryBalance!=null?rr.treasuryBalance:null)};
+    if(typeof window.paintShiftWarn==='function')window.paintShiftWarn();
    } else {
     say2('تم فتح الوردية '+(rr.shiftNo||'')+' برصيد افتتاحي '+bal.toFixed(2));
    }
@@ -10920,12 +10921,8 @@ var warn=rr.warn||rr.warning||null;
 var _num=rr.shiftNo||rr.shift_number||rr.number||'';
 var _okTxt='الوردية اتفتحت'+(_num?(' · رقم '+_num):'')+' · رصيد افتتاحى '+Number(bal).toFixed(2);
 if(warn){
- setTimeout(function(){
-  try{
-   if(typeof window.posWarn242==='function')window.posWarn242(_okTxt+' · تحذير: '+String(warn));
-   else say(String(warn));
-  }catch(e){}
- },1100);
+ window.__shiftWarn={msg:String(warn),opening:bal,treasury:(rr.treasuryBalance!=null?rr.treasuryBalance:null)};
+ setTimeout(function(){try{if(typeof window.paintShiftWarn==='function')window.paintShiftWarn()}catch(e){}},600);
 } else {
  say(_okTxt);
 }
@@ -12768,6 +12765,34 @@ window.openRoute=function(r){var ret=_o.apply(this,arguments);if(r==='equity-dis
 window.openRoute.__eq264o=1;
 }
 setInterval(function(){try{if(route()==='equity-dist')enhance()}catch(e){}},1000);
+})();
+</script>
+<script>
+/* v269: تحذير الافتتاحى بانر ثابت تحت شريط الوردية (مش توست بيختفى) */
+(function(){
+if(window.__shiftWarn269)return; window.__shiftWarn269=1;
+function route(){try{return (typeof ROUTE!=='undefined'&&ROUTE)?String(ROUTE):''}catch(e){return ''}}
+function esc2(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function money(v){if(v==null||v===''||!isFinite(Number(v)))return 'لم يُسجَّل';return '<bdi dir="ltr">'+Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+'</bdi> ج.م'}
+window.paintShiftWarn=function(){
+if(route()!=='pos-screen')return;
+var bar=document.getElementById('posShiftBar');
+if(!bar)return;
+var w=window.__shiftWarn;
+var old=document.getElementById('shiftWarnBox');
+if(!w){if(old&&old.parentNode)old.parentNode.removeChild(old);return}
+var html='<b>الافتتاحى مش مسجل فى الخزينة.</b> الخزينة فى الدفاتر '+(w.treasury==null?'لم يُسجَّل':money(w.treasury))+
+' والافتتاحى '+(w.opening==null?'لم يُسجَّل':money(w.opening))+
+' — الفرق هيفضل فى الوردية لحد ما يتسجل.';
+if(old){old.innerHTML=html;return}
+var d=document.createElement('div');
+d.id='shiftWarnBox';
+d.setAttribute('role','status');
+d.style.cssText='margin:10px 0;padding:10px 12px;border:1px solid #f59e0b;border-inline-start:4px solid #f59e0b;background:#fffbeb;color:#92400e;border-radius:8px;font-size:13px';
+d.innerHTML=html;
+bar.parentNode.insertBefore(d,bar.nextSibling);
+};
+setInterval(function(){try{if(route()==='pos-screen')window.paintShiftWarn()}catch(e){}},1200);
 })();
 </script>
 </body></html>
