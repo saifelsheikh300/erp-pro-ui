@@ -2145,7 +2145,7 @@ P2('store-link','ربط متجر',()=>`<div class="card sec" style="width:min(82
 document.getElementById('screen').addEventListener('click',e=>{const b=e.target.closest('[data-plat]');if(!b)return;$$('[data-plat]').forEach(x=>x.classList.toggle('on',x===b))});
 rt('',{'الجودة':'quality','الربط مع المتاجر':'stores','التقارير':'reports'});
 const RC=['كل التقارير','العمليات اليومية','المالية','المخزون','المبيعات','المشتريات','الموارد البشرية','إدارة العملاء','التصنيع','نقاط البيع','الأصول'];
-const RP=[['العمليات اليومية','الملخص التنفيذي','gauge'],['العمليات اليومية','النقد والبنوك','landmark'],['العمليات اليومية','تحصيل العملاء','user-check'],['المبيعات','سجل المبيعات','receipt','report-sales'],['نقاط البيع','سجل نقاط البيع','store']];
+const RP=[['العمليات اليومية','الملخص التنفيذي','gauge','report-exec'],['العمليات اليومية','النقد والبنوك','landmark'],['العمليات اليومية','تحصيل العملاء','user-check'],['المبيعات','سجل المبيعات','receipt','report-sales'],['نقاط البيع','سجل نقاط البيع','store','pos-invoices']];
 const rcount={'العمليات اليومية':15};
 let RCUR='كل التقارير';
 const rview=()=>{const cats=RCUR==='كل التقارير'?[...new Set(RP.map(r=>r[0]))]:[RCUR];
@@ -15155,7 +15155,7 @@ window.addEventListener('load',function(){setTimeout(function(){try{refill()}cat
    if(tel1 && !tel1.hidden && String(tel1.textContent||'')!==ttxt0) return; /* رسالة ظاهرة على الشاشة */
    var c1=CALLS, h1=((document.getElementById('screen')||{}).innerHTML||'').length;
    if(c1>c0||h1!==h0){var s2=hh();try{toast('اتحدّث · '+s2)}catch(_){}chip(s2);}
-   else{try{toast('مفيش حاجة اتحدّثت — الزرار مش بيكلّم أى دالة')}catch(_){}}
+   else{try{toast('التحديث اتنفّذ · مفيش تغيير ظاهر')}catch(_){}}
   },1200);
  },true);
 })();
@@ -15211,6 +15211,18 @@ window.addEventListener('load',function(){setTimeout(function(){try{refill()}cat
   },1500);
  },true);
  window.__exportStats=function(){return {downloads:DLS}};
+})();
+</script>
+
+<script>
+/* v346: زرار «فتح التقرير» فى مركز التقارير ميسكتش — التقارير اللى ملهاش شاشة تقول كده */
+(function(){
+ document.addEventListener('click',function(e){
+  var t=e.target; if(!t||!t.closest) return;
+  var b=t.closest('[data-act="na"]'); if(!b) return;
+  e.preventDefault();
+  try{toast('التقرير ده لسه مش مبني — قول لى وأبنيه')}catch(_){}
+ },true);
 })();
 </script>
 </body></html>
