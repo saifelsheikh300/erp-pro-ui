@@ -14807,4 +14807,130 @@ window.addEventListener('load',function(){setTimeout(function(){try{refill()}cat
  sync();
 })();
 </script>
+
+<script>
+/* v334: الرواتب — تجهيز المسير · اعتماد · صرف · إعادة حساب · كشف بنكى، على دوال rpc_payroll_* */
+(function(){
+ if(window.__payroll334)return; window.__payroll334=1;
+ var ENT=[],LASTOUT='';
+ function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+ function money(v){return Number(v||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
+ function say(m){try{toast(m)}catch(e){}}
+ function rowsOf(r){return Array.isArray(r)?r:((r&&(r.rows||r.data))||[])}
+ function route(){try{return String(ROUTE||'')}catch(e){return ''}}
+ function val(id){var e=document.getElementById(id);return e?String(e.value==null?'':e.value).trim():''}
+ function err(e){return (e&&(e.message||e.details||e.hint))||'مش قادر أنفّذ'}
+ var MONTHLBL={مسودة:'orange',معتمد:'blue',مدفوع:'green',ملغي:'red',paid:'green',approved:'blue',draft:'orange'};
+
+ function monthOf(){var v=val('prMonth');return /^\d{4}-\d{2}$/.test(v)?v:null}
+ function bounds(m){var y=Number(m.slice(0,4)),mo=Number(m.slice(5,7));var last=new Date(y,mo,0).getDate();return [m+'-01',m+'-'+String(last).padStart(2,'0')]}
+
+ function paint(){
+  var host=document.getElementById('payrollBox'); if(!host)return;
+  var m=val('prMonth')||'';
+  var h='<div class="top"><h4>مسير الرواتب</h4><small class="mut">تجهيز ← اعتماد ← صرف (الصرف بيعمل القيد)</small></div>';
+  h+='<div class="cols" style="--n:3;margin-top:10px">'+
+     '<div class="field2"><label>الشهر (YYYY-MM)</label><input class="ctl" id="prMonth" placeholder="2026-12" value="'+esc(m)+'"></div>'+
+     '<div class="field2"><label>حساب الأجور المستحقة</label><input class="ctl" id="prPayable" value="أجور مستحقة الدفع"></div>'+
+     '<div class="field2"><label>الخزنة (اسم الحساب)</label><input class="ctl" id="prTreas" value="الخزينة"></div></div>'+
+     '<div class="acts" style="margin-top:10px">'+
+     '<button class="b p" type="button" data-pr="prepare">تجهيز المسير</button>'+
+     '<button class="b g" type="button" data-pr="bank">كشف البنك</button>'+
+     '<button class="b g" type="button" data-pr="reload">تحديث القايمة</button></div>'+
+     '<div id="prOut">'+LASTOUT+'</div>';
+  h+='<h4 style="margin-top:16px">المسيرات</h4>';
+  if(!ENT.length){h+='<div class="mut" style="padding:14px 0">مفيش مسيرات بعد. اختار الشهر واضغط «تجهيز المسير».</div>';}
+  else{
+   h+='<div class="tw"><table style="min-width:820px"><thead><tr><th>الشهر</th><th>من</th><th>إلى</th><th>الحالة</th><th>إجمالى الاستحقاقات</th><th>إجمالى الخصومات</th><th>الصافى</th><th>عدد الكسوف</th><th>قيد الصرف</th><th>إجراءات</th></tr></thead><tbody>';
+   ENT.forEach(function(x){
+    var st=String(x.status||'');
+    h+='<tr><td dir="ltr">'+esc(x.monthLabel)+'</td><td dir="ltr">'+esc(String(x.periodStart||'').slice(0,10))+'</td><td dir="ltr">'+esc(String(x.periodEnd||'').slice(0,10))+'</td>'+
+       '<td><span class="tag2 '+(MONTHLBL[st]||'')+'">'+esc(st)+'</span></td>'+
+       '<td dir="ltr">'+money(x.earnings_total)+'</td><td dir="ltr">'+money(x.deductions_total)+'</td><td dir="ltr" style="font-weight:600">'+money(x.net_total)+'</td>'+
+       '<td dir="ltr">'+esc(x.slipsCount==null?'—':x.slipsCount)+'</td><td dir="ltr">'+esc(x.paidJournalNumber||x.journalNumber||'—')+'</td>'+
+       '<td><button class="b g" type="button" data-pr-act="submit" data-id="'+esc(x.id)+'">اعتماد</button> '+
+       '<button class="b p" type="button" data-pr-act="pay" data-id="'+esc(x.id)+'">صرف</button> '+
+       '<button class="b g" type="button" data-pr-act="recalc" data-id="'+esc(x.id)+'">إعادة حساب</button></td></tr>';
+   });
+   h+='</tbody></table></div>';
+  }
+  host.innerHTML=h;
+ }
+ async function load(){
+  try{var r=await SB.rpc('rpc_payroll_entries_list',{p_page:1,p_size:25,p_search:null,p_status:null});ENT=rowsOf(r)}catch(e){ENT=[]}
+  paint();
+ }
+ function out(html){LASTOUT=html||'';var el=document.getElementById('prOut');if(el)el.innerHTML=LASTOUT}
+ async function prepare(btn){
+  var m=monthOf(); if(!m){say('اكتب الشهر بالشكل 2026-12');return}
+  var b=bounds(m); btn.disabled=true;
+  try{
+   var r=await SB.rpc('rpc_payroll_prepare',{p_month_label:m,p_period_start:b[0],p_period_end:b[1],p_payable_account:val('prPayable')||'أجور مستحقة الدفع',p_treasury_account:val('prTreas')||'الخزينة',p_payment_method:'تحويل بنكي'});
+   var d=(Array.isArray(r)?r[0]:r)||{};
+   say('اتجهّز مسير '+m+' — الصافى '+money(d.net));
+   out('<div class="card sec" style="border:1px solid #bbf7d0;margin-top:10px"><b>المسير اتجهّز</b><div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:8px;font-size:13px">'+
+    '<span>الشهر: <b dir="ltr">'+esc(d.month||m)+'</b></span><span>عدد الكسوف: <b>'+esc(d.slips==null?'—':d.slips)+'</b></span>'+
+    '<span>الاستحقاقات: <b>'+money(d.earnings)+'</b></span><span>الخصومات: <b>'+money(d.deductions)+'</b></span>'+
+    '<span>الصافى: <b>'+money(d.net)+'</b></span><span>قيود: <b>'+esc(d.journalEntries==null?'—':d.journalEntries)+'</b></span></div></div>');
+   await load();
+  }catch(e){say(err(e))}
+  btn.disabled=false;
+ }
+ async function bank(btn){
+  var m=monthOf(); if(!m){say('اكتب الشهر');return}
+  btn.disabled=true;
+  try{
+   var r=await SB.rpc('rpc_payroll_bank_sheet',{p_month_label:m});
+   var d=(Array.isArray(r)?r[0]:r)||{};
+   var rows=rowsOf(d.rows?d:{rows:d.rows});
+   var list=(d.rows||[]);
+   var h='<div class="card sec" style="margin-top:10px"><b>كشف البنك — '+esc(d.month||m)+'</b>'+
+    '<div class="mut" style="font-size:12px;margin:6px 0">عدد: '+esc(d.count==null?'—':d.count)+' · إجمالى الصافى: '+money(d.totalNet)+' · ناقص بيانات بنك: '+esc(d.missingBank==null?'—':d.missingBank)+'</div>';
+   if(list.length){h+='<div class="tw"><table style="min-width:640px"><thead><tr><th>الموظف</th><th>البنك</th><th>الحساب</th><th>الصافى</th><th>مدفوع</th></tr></thead><tbody>'+
+     list.map(function(x){return '<tr><td>'+esc(x.name)+'</td><td>'+esc(x.bankName||'—')+'</td><td dir="ltr">'+esc(x.bankAccount||'—')+'</td><td dir="ltr">'+money(x.net)+'</td><td>'+(x.paid?'✓':'—')+'</td></tr>'}).join('')+'</tbody></table></div>';}
+   h+='</div>'; out(h);
+  }catch(e){say(err(e))}
+  btn.disabled=false;
+ }
+ document.addEventListener('click',function(e){
+  if(!e.target||!e.target.closest)return;
+  if(route()!=='salary-slips')return;
+  var b=e.target.closest('[data-pr]');
+  if(b){e.preventDefault();e.stopImmediatePropagation();
+   var k=b.getAttribute('data-pr');
+   if(k==='prepare')prepare(b); else if(k==='bank')bank(b); else load();
+   return}
+  var a=e.target.closest('[data-pr-act]');
+  if(a){e.preventDefault();e.stopImmediatePropagation();
+   var id=a.getAttribute('data-id'),act=a.getAttribute('data-pr-act');
+   a.disabled=true;
+   (async function(){
+    try{
+     if(act==='submit'){var r=await SB.rpc('rpc_payroll_submit',{p_entry_id:id});say('تم الاعتماد '+(r&&r.journalNumber?('· قيد '+r.journalNumber):''));}
+     else if(act==='pay'){var r2=await SB.rpc('rpc_payroll_pay',{p_entry_id:id,p_entry_date:null});say('تم الصرف '+(r2&&r2.journalNumber?('· قيد '+r2.journalNumber):''));}
+     else {var r3=await SB.rpc('rpc_payroll_recalc',{p_entry_id:id});say('اتعمل إعادة حساب'+(r3&&r3.journalNumber?(' · '+r3.journalNumber):''));}
+     await load();
+    }catch(e2){say(err(e2))}
+    a.disabled=false;
+   })();
+  }
+ },true);
+ function inject(){
+  if(route()!=='salary-slips')return;
+  var scr=document.getElementById('screen'); if(!scr)return;
+  if(document.getElementById('payrollBox'))return;
+  var card=document.createElement('div'); card.className='card sec'; card.id='payrollBox';
+  card.innerHTML='<div class="mut">بيتم التحميل…</div>';
+  scr.insertBefore(card,scr.firstChild);
+  var m=new Date(); var lbl=m.getFullYear()+'-'+String(m.getMonth()+1).padStart(2,'0');
+  load().then(function(){var el=document.getElementById('prMonth');if(el&&!el.value)el.value=lbl;});
+ }
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__v334){
+  window.openRoute=function(){var ret=_o.apply(this,arguments);setTimeout(inject,500);setTimeout(inject,1500);return ret};
+  window.openRoute.__v334=1;
+ }
+ setInterval(function(){try{inject()}catch(e){}},2000);
+})();
+</script>
 </body></html>
