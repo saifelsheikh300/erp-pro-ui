@@ -10296,7 +10296,7 @@ return '<div class="phead"><div class="ptitle"><h2>شجرة الحسابات</h2
 '<button class="b" data-act="coacol">قفل الكل</button>'+
 '<button class="b g" id="coaReload">تحديث</button></div></div>'+
 '<div class="bar2" style="margin:14px 0"><div class="sbox" style="flex:1"><input id="coaq" placeholder="ابحث في الحسابات بالاسم أو الرقم..." aria-label="بحث"></div><label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;white-space:nowrap"><input type="checkbox" id="coaHideZero" checked> إخفاء الحسابات الصفرية</label></div>'+
-'<div id="coaSel" style="display:none;margin:0 0 10px"></div>'+
+
 '<div class="tw"><table class="coa" style="min-width:720px"><thead><tr><th>الحساب</th><th style="width:170px">الرصيد</th></tr></thead><tbody></tbody></table></div>';
 }
 function sortRows(rows){
@@ -13118,7 +13118,6 @@ function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'
 function say(m){try{toast(m)}catch(e){}}
 function bar(){
   var host=document.getElementById('coaSel');
-  if(!host)return;
   if(SEL){
     document.querySelectorAll('#screen tr.coa-node').forEach(function(t){
       var on=t.getAttribute('data-coa-code')===SEL.code;
@@ -13126,6 +13125,7 @@ function bar(){
       t.style.background=on?'var(--active-bg)':'';
     });
   }
+  if(!host)return;
   if(!SEL){host.style.display='none';host.innerHTML='';return}
   var g=SEL.group==='1';
   host.style.display='';
@@ -13627,6 +13627,11 @@ function openMenu(x,y,t){
   m.appendChild(mkItem('دفتر الأستاذ',function(){window.__ledgerTarget={id:t.id,code:t.code,name:t.name,group:t.group};try{window.openRoute('account-ledger')}catch(e){}},false));
   m.appendChild(mkItem('تعديل الاسم',function(){renameDlg(t)},false));
   m.appendChild(mkItem('حذف الحساب',function(){deleteDlg(t)},true));
+  var cv=mkItem('تحويل لمجموعة / لحساب ورقة',function(){},false);
+  cv.disabled=true;cv.setAttribute('aria-disabled','true');
+  cv.style.opacity='.45';cv.style.cursor='default';
+  cv.title='مفيش دالة تحويل في الداتابيز لسه — محتاج قرار محاسبى ودالة جديدة';
+  m.appendChild(cv);
   document.body.appendChild(m);
   var w=m.offsetWidth||200,hh=m.offsetHeight||160;
   m.style.left=Math.max(8,Math.min(x,window.innerWidth-w-8))+'px';
@@ -13691,6 +13696,125 @@ document.addEventListener('click',function(e){
 document.addEventListener('keydown',function(e){if(e.key==='Escape')closeMenu()},true);
 window.addEventListener('scroll',closeMenu,true);
 window.addEventListener('resize',closeMenu);
+})();
+</script>
+
+<script>
+/* v313: دفتر الأستاذ من القايمة + اختيار الحساب */
+(function(){
+function sleep(ms){return new Promise(function(r){setTimeout(r,ms)})}
+function norm(t){return String(t||'').replace(/\s+/g,' ').trim()}
+function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function addNav(){
+  var nav=document.getElementById('nav');if(!nav)return;
+  var gs=[].slice.call(nav.querySelectorAll('.item[aria-expanded]'));
+  var g=gs.filter(function(b){return norm(b.textContent)==='المحاسبة'})[0];if(!g)return;
+  var sub=g.nextElementSibling;if(!sub||!sub.classList.contains('sub'))return;
+  var inner=sub.querySelector('div')||sub;
+  if(inner.querySelector('[data-v313]'))return;
+  var b=document.createElement('button');b.textContent='دفتر الأستاذ';b.setAttribute('data-v313','1');
+  b.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();window.__ledgerTarget=null;try{window.openRoute('account-ledger')}catch(err){}},true);
+  var anchor=[].slice.call(inner.querySelectorAll('button')).filter(function(x){return norm(x.textContent)==='شجرة الحسابات'})[0];
+  if(anchor&&anchor.nextSibling)inner.insertBefore(b,anchor.nextSibling);else inner.appendChild(b);
+}
+function picker(){
+  var t=window.__ledgerTarget||{};
+  if(t.id){var old=document.getElementById('alPick');if(old)old.remove();return}
+  var from=document.getElementById('alFrom');if(!from)return;
+  if(document.getElementById('alPick'))return;
+  var card=from.closest('.card');if(!card)return;
+  var host=document.createElement('div');host.id='alPick';host.className='card sec';host.style.marginBottom='12px';
+  host.innerHTML='<div class="field2"><label>اختار الحساب</label><select class="ctl" id="alPickSel"><option value="">بيتم التحميل…</option></select></div>';
+  card.parentNode.insertBefore(host,card);
+  var tb=document.getElementById('alRows');
+  var er=document.getElementById('alErr');if(er)er.textContent='';
+  if(tb)tb.innerHTML='<tr><td colspan="7" class="mut" style="text-align:center;padding:20px">اختار حساب من القايمة فوق عشان تشوف حركته.</td></tr>';
+  if(!window.SB||typeof SB.rpc!=='function')return;
+  SB.rpc('rpc_accounts_tree',{p_search:null,p_include_zero:true,p_as_of:null}).then(function(res){
+    var rows=(res&&res.rows)||[];
+    var sel=document.getElementById('alPickSel');if(!sel)return;
+    if(!rows.length){sel.innerHTML='<option value="">مفيش حسابات</option>';return}
+    sel.innerHTML='<option value="">اختار حساب…</option>'+rows.map(function(r){
+      var c=String(r.code==null?'':r.code),n=String(r.name||'');
+      return '<option value="'+esc(r.id)+'">'+esc(c)+' — '+esc(n)+'</option>';
+    }).join('');
+    sel.addEventListener('change',function(){
+      var id=sel.value;if(!id)return;
+      var row=rows.filter(function(x){return String(x.id)===String(id)})[0]||{};
+      window.__ledgerTarget={id:id,code:String(row.code||''),name:String(row.name||''),group:(row.isGroup||Number(row.childrenCount)>0)?'1':'0'};
+      try{window.openRoute('account-ledger')}catch(e){}
+    });
+  }).catch(function(){var sel=document.getElementById('alPickSel');if(sel)sel.innerHTML='<option value="">مش قادر أجيب الحسابات</option>'});
+}
+function boot(){try{addNav()}catch(e){}try{picker()}catch(e){}}
+var _o=window.openRoute;
+if(typeof _o==='function'&&!_o.__v313){
+  window.openRoute=function(){var ret=_o.apply(this,arguments);setTimeout(function(){try{boot()}catch(e){}},90);return ret};
+  window.openRoute.__v313=1;
+}
+window.addEventListener('load',function(){setTimeout(boot,120);setTimeout(boot,900)});
+if(document.readyState==='complete'){setTimeout(boot,120)}
+})();
+</script>
+
+<style id="coaTouch">
+#screen tr.coa-node{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:pan-y}
+#screen tr.coa-node td{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+</style>
+<script>
+/* v314: ضغطة مطولة على صفوف الشجرة + تلميح أول مرة */
+(function(){
+var HINT='coaCtxHint314';
+function norm(t){return String(t||'').replace(/\s+/g,' ').trim()}
+function rowFrom(t){return t&&t.closest?t.closest('tr.coa-node'):null}
+function fireMenu(row,x,y){
+  var ev=new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:x,clientY:y,button:2,buttons:2});
+  row.dispatchEvent(ev);
+}
+// قايمة المتصفح: امنعها على الصف نفسه كمان
+document.addEventListener('contextmenu',function(e){
+  var row=rowFrom(e.target);
+  if(!row)return;
+  e.preventDefault();e.stopPropagation();
+  try{e.returnValue=false}catch(err){}
+  try{localStorage.setItem(HINT,'1')}catch(err){}
+},true);
+// ضغطة مطولة
+var timer=null,lp=null;
+document.addEventListener('touchstart',function(e){
+  var row=rowFrom(e.target);if(!row)return;
+  var t=(e.touches&&e.touches[0])||null;if(!t)return;
+  lp={row:row,x:t.clientX,y:t.clientY};
+  clearTimeout(timer);
+  timer=setTimeout(function(){
+    if(!lp)return;
+    fireMenu(lp.row,lp.x,lp.y);
+    lp=null;
+  },500);
+},{passive:true,capture:true});
+function cancel(){clearTimeout(timer);lp=null}
+document.addEventListener('touchmove',cancel,{passive:true,capture:true});
+document.addEventListener('touchend',cancel,{passive:true,capture:true});
+document.addEventListener('touchcancel',cancel,{passive:true,capture:true});
+// تلميح أول مرة
+function hint(){
+  try{if(localStorage.getItem(HINT)==='1')return}catch(e){return}
+  var scr=document.getElementById('screen');if(!scr)return;
+  var h2=scr.querySelector('h2');if(!h2||norm(h2.textContent)!=='شجرة الحسابات')return;
+  if(document.getElementById('coaHint'))return;
+  var d=document.createElement('div');
+  d.id='coaHint';d.className='mut';d.style.cssText='font-size:12px;margin:2px 0 8px';
+  d.textContent='كليك يمين أو ضغطة مطولة على أى حساب تفتح خياراته';
+  var head=scr.querySelector('.phead')||h2.parentNode;
+  head.parentNode.insertBefore(d,head.nextSibling);
+}
+var _o=window.openRoute;
+if(typeof _o==='function'&&!_o.__v314){
+  window.openRoute=function(){var ret=_o.apply(this,arguments);setTimeout(function(){try{hint()}catch(e){}},110);return ret};
+  window.openRoute.__v314=1;
+}
+window.addEventListener('load',function(){setTimeout(hint,150)});
+if(document.readyState==='complete')setTimeout(hint,150);
 })();
 </script>
 </body></html>
