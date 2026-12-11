@@ -13157,7 +13157,9 @@ document.addEventListener('click',function(e){
     tr.classList.add('sel');tr.style.background='var(--active-bg)';
     SEL={code:tr.getAttribute('data-coa-code'),id:tr.getAttribute('data-coa-id'),name:tr.getAttribute('data-coa-name'),group:tr.getAttribute('data-coa-group')};
     bar();
-    if(tr.getAttribute('data-coa-group')==='1'){setTimeout(function(){try{bar()}catch(e){}},0)}
+    if(SEL.group==='1'){setTimeout(function(){try{bar()}catch(e){}},0);return}
+    window.__ledgerTarget={id:SEL.id,code:SEL.code,name:SEL.name,group:SEL.group};
+    try{window.openRoute('account-ledger')}catch(e){}
     return;
   }
   var act=e.target&&e.target.closest?e.target.closest('[data-coa-act]'):null;
@@ -13221,7 +13223,7 @@ function yearStart(){var d=new Date();return d.getFullYear()+'-01-01'}
 PAGES['account-ledger']={t:'دفتر الأستاذ',sec:'المحاسبة',up:'chart-of-accounts',html:function(){
 var t=window.__ledgerTarget||{};
 return '<div class="phead"><div class="ptitle"><h2>دفتر الأستاذ</h2><small id="alHead">'+esc(t.name||'')+(t.code?(' · <bdi dir="ltr">'+esc(t.code)+'</bdi>'):'')+'</small></div>'+
-'<div class="acts"><button class="b g" data-go="chart-of-accounts">رجوع للشجرة</button></div></div>'+
+'<div class="acts"><span id="alSrc"></span><button class="b g" data-go="chart-of-accounts">رجوع للشجرة</button></div></div>'+
 '<div class="card sec" style="margin-bottom:12px"><div class="cols" style="--n:3">'+
 '<div class="field2"><label>من تاريخ</label><input class="ctl" type="date" lang="en-GB" id="alFrom" value="'+yearStart()+'"></div>'+
 '<div class="field2"><label>إلى تاريخ</label><input class="ctl" type="date" lang="en-GB" id="alTo" value="'+today()+'"></div>'+
@@ -13274,7 +13276,18 @@ function load(){
     if(tb)tb.innerHTML='<tr><td colspan="7" style="text-align:center;padding:18px;color:#b91c1c">تعذّر تحميل الحركة: '+esc(raw)+'</td></tr>';
   });
 }
+var SRC={'الأصول الثابتة':'assets','الخزينة':'bank-accounts','العملاء (مدينون)':'customers','العهدة':'employee-custody','الموردون':'suppliers','المرتبات':'salary-slips','رأس المال':'equity-dist','المصروفات':'cash-expense'};
+function srcLink(){
+  var host=document.getElementById('alSrc');if(!host)return;
+  var t=window.__ledgerTarget||{};
+  var nm=String(t.name||'').trim();
+  var key=null;
+  var noMap=(nm==='المصروفات: إهلاك');
+  if(!noMap){for(var k in SRC){if(nm===k||nm.indexOf(k)===0){key=k;break}}}
+  host.innerHTML=key?('<button class="b" data-go="'+SRC[key]+'">فتح شاشة «'+key+'»</button>'):'';
+}
 function wire(){
+  srcLink();
   var b=document.getElementById('alRun');
   if(b&&b.getAttribute('data-al')!=='1'){b.setAttribute('data-al','1');b.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();load()})}
 }
@@ -13306,6 +13319,280 @@ document.addEventListener('click',function(e){
     try{toast('مش قادر أجيب القيد: '+raw)}catch(_){}
   });
 },false);
+})();
+</script>
+
+<script>
+/* v303: شاشة تصنيفات الأصناف — رئيسى/فرعى من rpc_create_category + rpc_item_groups_list */
+(function(){
+function route(){try{return (typeof ROUTE!=='undefined'&&ROUTE)?String(ROUTE):''}catch(e){return ''}}
+function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function say(m){try{toast(m)}catch(e){}}
+function rowsOf(r){return Array.isArray(r)?r:((r&&(r.rows||r.data))||[])}
+function codeOf(g){return String((g&&(g.code||g.group_code))||'')}
+function nameOf(g){return String((g&&(g.name||g.group_name))||'')}
+function parentOf(g){return String((g&&(g.parentCode||g.parent_code||g.parent))||'')}
+
+PAGES['item-categories']={t:'تصنيفات الأصناف',sec:'المخزون',up:'items',html:function(){
+return '<div class="phead"><div class="ptitle"><h2>تصنيفات الأصناف</h2><small id="icCount">بيتم التحميل…</small></div>'+
+'<div class="acts"><button class="b p" id="icNewRoot" type="button">تصنيف رئيسى</button>'+
+'<button class="b g" id="icReload" type="button">تحديث</button></div></div>'+
+'<div class="bar2" style="margin:14px 0"><div class="sbox" style="flex:1"><input id="icq" placeholder="ابحث فى التصنيفات..." aria-label="بحث"></div></div>'+
+'<div id="icBody" class="mut" style="padding:16px">بيتم التحميل…</div>';
+}};
+
+var ROOTS=[],SUBS=[];
+function rowHtml(g,depth,isRoot){
+  var code=codeOf(g),nm=nameOf(g);
+  var kids=SUBS.filter(function(x){return parentOf(x)===code});
+  var pad=depth*18;
+  var out='<div style="padding-inline-start:'+pad+'px;border-bottom:1px solid #eef2f7">'+
+   '<div class="list-item" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 4px">'+
+    '<span style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap">'+
+     '<span aria-hidden="true">'+(isRoot?'\uD83D\uDCC1':'\uD83D\uDCC4')+'</span>'+
+     '<b>'+esc(code)+'</b> — '+esc(nm)+
+     (isRoot?' <span style="display:inline-block;padding:1px 7px;border-radius:6px;background:rgba(127,127,127,.12);font-size:10.5px;font-weight:600">رئيسى</span>':'')+
+     (isRoot?'<button class="b" type="button" data-ic-sub="'+esc(code)+'" style="height:22px;padding:0 8px;font-size:11px;border-radius:6px;line-height:1">+ تصنيف فرعى</button>':'')+
+    '</span>'+
+    '<span style="display:inline-flex;gap:6px"></span>'+
+   '</div></div>';
+  if(isRoot&&kids.length){out+=kids.map(function(k){return rowHtml(k,depth+1,false)}).join('')}
+  return out;
+}
+function render(){
+  var host=document.getElementById('icBody');if(!host)return;
+  var q=String((document.getElementById('icq')||{}).value||'').trim().toLowerCase();
+  var filt=function(g){return !q||(codeOf(g)+' '+nameOf(g)).toLowerCase().indexOf(q)>=0};
+  var roots=ROOTS.filter(filt);
+  var cnt=document.getElementById('icCount');
+  if(cnt)cnt.textContent=ROOTS.length+' رئيسى · '+SUBS.length+' فرعى';
+  if(!roots.length){host.innerHTML='<div class="card sec" style="padding:22px;text-align:center">مفيش تصنيفات لسه. اضغط «تصنيف رئيسى» وابدأ بتصنيف زى «موبيليا».<div style="margin-top:12px"><button class="b p" type="button" data-ic-root="1">تصنيف رئيسى</button></div></div>';return}
+  host.innerHTML=roots.map(function(g){return rowHtml(g,0,true)}).join('');
+}
+function load(){
+  var host=document.getElementById('icBody');
+  if(host)host.innerHTML='<div class="mut" style="padding:16px">بيتم التحميل…</div>';
+  Promise.all([
+    SB.rpc('rpc_item_groups_list',{p_search:null,p_type:'رئيسية',p_page:1,p_size:500}).catch(function(){return []}),
+    SB.rpc('rpc_item_groups_list',{p_search:null,p_type:'فرعية',p_page:1,p_size:1000}).catch(function(){return []})
+  ]).then(function(res){
+    ROOTS=rowsOf(res[0]);SUBS=rowsOf(res[1]);
+    render();
+  }).catch(function(e){
+    if(host)host.innerHTML='<div style="color:#b91c1c;padding:16px">تعذّر تحميل التصنيفات: '+esc((e&&e.message)||e)+'</div>';
+  });
+}
+function openForm(kind,parentCode){
+  var isSub=kind==='sub';
+  var body='<div class="field2"><label>اسم التصنيف *</label><input class="ctl" id="icName" autocomplete="off"></div>'+
+   (isSub?('<div class="field2" style="margin-top:10px"><label>التصنيف الرئيسى *</label><select class="ctl" id="icParent">'+ROOTS.map(function(g){return '<option value="'+esc(codeOf(g))+'"'+(codeOf(g)===parentCode?' selected':'')+'>'+esc(codeOf(g)+' — '+nameOf(g))+'</option>'}).join('')+'</select></div>'):'')+
+   '<div id="icErr" style="color:var(--red);min-height:16px;margin-top:8px;font-size:12.5px"></div>';
+  modal(isSub?'تصنيف فرعى جديد':'تصنيف رئيسى جديد',body,'إضافة');
+  var ov=document.querySelector('.over');if(!ov)return;
+  ov.addEventListener('click',function(ev){
+    var ok=ev.target&&ev.target.closest?ev.target.closest('[data-ok]'):null;
+    if(!ok)return;
+    ev.preventDefault();ev.stopImmediatePropagation();
+    var nm=(ov.querySelector('#icName').value||'').trim();
+    var par=isSub?((ov.querySelector('#icParent')||{}).value||''):'';
+    var err=ov.querySelector('#icErr');
+    if(!nm){err.textContent='اسم التصنيف مطلوب';return}
+    if(isSub&&!par){err.textContent='اختار التصنيف الرئيسى';return}
+    ok.disabled=true;
+    SB.rpc('rpc_create_category',{p_name:nm,p_type:(isSub?'فرعية':'رئيسية'),p_parent_code:(isSub?par:null)}).then(function(res){
+      var row=rowsOf(res)[0]||res||{};
+      var code=codeOf(row)||'';
+      ov.remove();
+      say(code?('اتعمل التصنيف بكود '+code):'اتعمل التصنيف');
+      load();
+    }).catch(function(e){
+      ok.disabled=false;
+      err.textContent=((e&&(e.message||e.details||e.hint))||'مش قادر أضيف التصنيف');
+    });
+  },true);
+}
+function wire(){
+  var a=document.getElementById('icNewRoot');
+  if(a&&a.getAttribute('data-ic')!=='1'){a.setAttribute('data-ic','1');a.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();openForm('root')})}
+  var b=document.getElementById('icReload');
+  if(b&&b.getAttribute('data-ic')!=='1'){b.setAttribute('data-ic','1');b.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();load()})}
+  var q=document.getElementById('icq');
+  if(q&&q.getAttribute('data-ic')!=='1'){q.setAttribute('data-ic','1');q.addEventListener('input',function(){render()})}
+}
+document.addEventListener('click',function(e){
+  if(route()!=='item-categories')return;
+  var sub=e.target&&e.target.closest?e.target.closest('[data-ic-sub]'):null;
+  if(sub){e.preventDefault();e.stopPropagation();openForm('sub',sub.getAttribute('data-ic-sub'));return}
+  var root=e.target&&e.target.closest?e.target.closest('[data-ic-root]'):null;
+  if(root){e.preventDefault();e.stopPropagation();openForm('root');return}
+},true);
+var _o=window.openRoute;
+if(typeof _o==='function'&&!_o.__ic303){
+  window.openRoute=function(r){var ret=_o.apply(this,arguments);if(r==='item-categories'){setTimeout(function(){try{wire();load()}catch(e){}},80)}return ret};
+  window.openRoute.__ic303=1;
+}
+})();
+</script>
+
+<script>
+/* v304: مدخل لشاشة تصنيفات الأصناف من شاشة الأصناف وفورم الصنف */
+(function(){
+function route(){try{return (typeof ROUTE!=='undefined'&&ROUTE)?String(ROUTE):''}catch(e){return ''}}
+setInterval(function(){
+  var r=route();
+  if(r!=='items'&&r!=='item-new')return;
+  if(document.getElementById('icEntry'))return;
+  var head=document.querySelector('#screen .phead');if(!head)return;
+  var acts=head.querySelector('.acts');
+  if(!acts){acts=document.createElement('div');acts.className='acts';head.appendChild(acts)}
+  if(!document.getElementById('iaEntry')){
+    var nb=document.createElement('button');nb.type='button';nb.className='b p';nb.id='iaEntry';nb.textContent='صنف جديد';
+    nb.addEventListener('click',function(ev){ev.preventDefault();ev.stopPropagation();try{window.openRoute('item-add')}catch(e){}});
+    acts.appendChild(nb);
+  }
+  var b=document.createElement('button');b.type='button';b.className='b';b.id='icEntry';b.textContent='تصنيفات الأصناف';
+  b.addEventListener('click',function(ev){ev.preventDefault();ev.stopPropagation();try{window.openRoute('item-categories')}catch(e){}});
+  acts.appendChild(b);
+},700);
+})();
+</script>
+
+<script>
+/* v305: شاشة إضافة صنف — rpc_add_product / rpc_add_product_with_variants */
+(function(){
+function route(){try{return (typeof ROUTE!=='undefined'&&ROUTE)?String(ROUTE):''}catch(e){return ''}}
+function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function say(m){try{toast(m)}catch(e){}}
+function rowsOf(r){return Array.isArray(r)?r:((r&&(r.rows||r.data))||[])}
+function num(v){var n=Number(String(v==null?'':v).replace(/,/g,''));return isFinite(n)?n:null}
+
+PAGES['item-add']={t:'صنف جديد',sec:'المخزون',up:'items',html:function(){
+return '<div class="phead"><div class="ptitle"><h2>صنف جديد</h2><small id="iaCount">بيتم التحميل…</small></div>'+
+'<div class="acts"><button class="b g" data-go="items">رجوع للأصناف</button></div></div>'+
+'<div class="card sec" style="width:100%;max-width:900px;margin-inline:auto"><div class="cols" style="--n:2">'+
+ '<div class="field2"><label>اسم الصنف *</label><input class="ctl" id="iaName" autocomplete="off"></div>'+
+ '<div class="field2"><label>الفئة الفرعية *</label><select class="ctl" id="iaSub"><option value="">بيتم التحميل…</option></select></div>'+
+ '<div class="field2"><label>السعر الأساسى *</label><input class="ctl" id="iaPrice" inputmode="decimal" placeholder="0.00"></div>'+
+ '<div class="field2"><label>الكود اليدوى (٨ أرقام، اختيارى)</label><input class="ctl" id="iaCode" inputmode="numeric" maxlength="8" placeholder="٨ أرقام (اختيارى)"></div>'+
+ '</div>'+
+ '<div class="field2" style="margin-top:10px"><label>الوصف</label><input class="ctl" id="iaDesc" autocomplete="off"></div>'+
+ '<div class="field2" style="margin-top:10px"><label>رابط الصورة (اختيارى)</label><input class="ctl" id="iaImg" dir="ltr" autocomplete="off"></div>'+
+ '<div class="mut" style="margin-top:10px;font-size:12px">الصنف بيتعمل بكمية صفر. سجّل الرصيد من شاشة المخزون (رصيد افتتاح أو استلام).</div>'+
+ '</div>'+
+ '<div class="card sec" style="width:100%;max-width:900px;margin-inline:auto"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap"><h4 style="margin:0;font-size:13.5px">المتغيرات (اختيارى)</h4><small class="mut" style="font-size:11.5px">لو مضفتش ولا متغير، هيتعمل متغير واحد فاضى</small></div>'+
+ '<div id="iaVars"></div>'+
+ '<div style="margin-top:10px"><button class="b" id="iaAddVar" type="button">إضافة متغير</button></div></div>'+
+ '<div id="iaErr" style="color:var(--red);min-height:18px;font-size:12.5px;width:100%;max-width:900px;margin-inline:auto"></div>'+
+ '<div class="acts" style="margin-top:6px;width:100%;max-width:900px;margin-inline:auto"><button class="b p" id="iaSave" type="button">حفظ الصنف</button></div>'+
+ '<div id="iaOut" style="margin-top:12px;width:100%;max-width:900px;margin-inline:auto"></div>';
+}};
+
+var VARS=[];
+function varRow(i){
+  var v=VARS[i]||{};
+  return '<div data-var-row="'+i+'" style="border:1px solid #eef2f7;border-radius:10px;padding:10px 12px;margin-top:10px;background:#fcfdff">'+
+   '<div class="cols" style="--n:3">'+
+   '<div class="field2"><label>اللون</label><input class="ctl" data-var="color" value="'+esc(v.color||'')+'"></div>'+
+   '<div class="field2"><label>المقاس</label><input class="ctl" data-var="size" value="'+esc(v.size||'')+'"></div>'+
+   '<div class="field2"><label>التكلفة</label><input class="ctl" data-var="cost" inputmode="decimal" value="'+esc(v.cost==null?'':v.cost)+'"></div>'+
+   '</div>'+
+   '<div class="cols" style="--n:3;margin-top:8px">'+
+   '<div class="field2"><label>سعر خاص</label><input class="ctl" data-var="specialPrice" inputmode="decimal" value="'+esc(v.specialPrice==null?'':v.specialPrice)+'"></div>'+
+   '<div class="field2"><label>حد التنبيه</label><input class="ctl" data-var="lowStockThreshold" inputmode="numeric" value="'+esc(v.lowStockThreshold==null?'':v.lowStockThreshold)+'"></div>'+
+   '<div class="field2" style="display:flex;align-items:flex-end"><button class="b" type="button" data-var-del="'+i+'" style="height:32px">حذف المتغير</button></div>'+
+   '</div></div>';
+}
+function paintVars(){
+  var host=document.getElementById('iaVars');if(!host)return;
+  host.innerHTML=VARS.length?VARS.map(function(_,i){return varRow(i)}).join(''):'<div class="mut" style="font-size:12px">مفيش متغيرات.</div>';
+}
+function collectVars(){
+  var out=[];
+  var host=document.getElementById('iaVars');if(!host)return out;
+  [].slice.call(host.querySelectorAll('[data-var-row]')).forEach(function(row){
+    var o={};
+    ['color','size','cost','specialPrice','lowStockThreshold'].forEach(function(k){
+      var el=row.querySelector('[data-var="'+k+'"]');if(!el)return;
+      var val=String(el.value||'').trim();
+      if(val==='')return;
+      if(k==='color'||k==='size')o[k]=val;else{var n=num(val);if(n!=null)o[k]=n}
+    });
+    if(Object.keys(o).length)out.push(o);
+  });
+  return out;
+}
+function loadSubs(){
+  SB.rpc('rpc_item_groups_list',{p_search:null,p_type:'فرعية',p_page:1,p_size:1000}).then(function(res){
+    var rows=rowsOf(res),sel=document.getElementById('iaSub');
+    if(!sel)return;
+    if(!rows.length){sel.innerHTML='<option value="">مفيش فئات فرعية. اعملها من «تصنيفات الأصناف» الأول</option>';return}
+    sel.innerHTML='<option value="">اختر الفئة الفرعية…</option>'+rows.map(function(g){
+      var c=String(g.code||g.group_code||''),n=String(g.name||g.group_name||'');
+      return '<option value="'+esc(c)+'">'+esc(c+' — '+n)+'</option>';
+    }).join('');
+    var cnt=document.getElementById('iaCount');if(cnt)cnt.textContent=rows.length+' فئة فرعية';
+  }).catch(function(){
+    var sel=document.getElementById('iaSub');if(sel)sel.innerHTML='<option value="">مش قادر أجيب الفئات</option>';
+  });
+}
+function save(){
+  var err=document.getElementById('iaErr');if(err)err.textContent='';
+  var name=(document.getElementById('iaName').value||'').trim();
+  var sub=(document.getElementById('iaSub').value||'').trim();
+  var price=num(document.getElementById('iaPrice').value);
+  var manual=(document.getElementById('iaCode').value||'').trim();
+  var desc=(document.getElementById('iaDesc').value||'').trim();
+  var img=(document.getElementById('iaImg').value||'').trim();
+  if(!name){err.textContent='اسم المنتج مطلوب';return}
+  if(!sub){err.textContent='اختار الفئة الفرعية';return}
+  if(price==null){err.textContent='السعر الأساسى مطلوب ورقم';return}
+  if(manual&&!/^[0-9]{8}$/.test(manual)){err.textContent='الكود اليدوي لازم يكون ٨ أرقام بالظبط';return}
+  var vars=collectVars();
+  var btn=document.getElementById('iaSave');btn.disabled=true;
+  var p=vars.length
+    ? SB.rpc('rpc_add_product_with_variants',{p_name:name,p_sub_category_code:sub,p_base_price:price,p_variants:vars,p_image:img,p_description:desc,p_manual_code:manual||null})
+    : SB.rpc('rpc_add_product',{p_name:name,p_sub_category_code:sub,p_base_price:price,p_image:img,p_description:desc,p_manual_code:manual||null});
+  p.then(function(res){
+    btn.disabled=false;
+    var code='',vcodes=[];
+    if(typeof res==='string')code=res;
+    else if(Array.isArray(res)&&res.length)code=String(res[0].code||'');
+    else if(res&&typeof res==='object'){
+      code=String(res.productCode||res.code||'');
+      vcodes=(res.variantCodes||[]).map(String);
+    }
+    var out=document.getElementById('iaOut');
+    if(out)out.innerHTML='<div class="card sec" style="border:1px solid #bbf7d0"><b style="font-size:14px">اتضاف الصنف</b>'+
+      (code?('<div style="margin-top:8px">كود الصنف: <b><bdi dir="ltr">'+esc(code)+'</bdi></b></div>'):'')+
+      (vcodes.length?('<div style="margin-top:6px;font-size:12.5px">أكواد المتغيرات: '+vcodes.map(function(c){return '<bdi dir="ltr">'+esc(c)+'</bdi>'}).join(' · ')+'</div>'):'')+
+      '<div class="mut" style="margin-top:8px;font-size:12px">الكمية صفر. سجّل الرصيد من شاشة المخزون.</div></div>';
+    ['iaName','iaPrice','iaCode','iaDesc','iaImg'].forEach(function(id){var el=document.getElementById(id);if(el)el.value=''});
+    VARS=[];paintVars();
+    say(code?('اتضاف بكود '+code):'اتضاف الصنف');
+  }).catch(function(e){
+    btn.disabled=false;
+    err.textContent=((e&&(e.message||e.details||e.hint))||'مش قادر أضيف الصنف');
+  });
+}
+function wire(){
+  var a=document.getElementById('iaAddVar');
+  if(a&&a.getAttribute('data-ia')!=='1'){a.setAttribute('data-ia','1');a.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();VARS.push({});paintVars()})}
+  var b=document.getElementById('iaSave');
+  if(b&&b.getAttribute('data-ia')!=='1'){b.setAttribute('data-ia','1');b.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();save()})}
+  var host=document.getElementById('iaVars');
+  if(host&&host.getAttribute('data-ia')!=='1'){host.setAttribute('data-ia','1');host.addEventListener('click',function(e){
+    var d=e.target&&e.target.closest?e.target.closest('[data-var-del]'):null;
+    if(!d)return;e.preventDefault();e.stopPropagation();
+    VARS.splice(Number(d.getAttribute('data-var-del')),1);paintVars();
+  })}
+  paintVars();
+  loadSubs();
+}
+var _o=window.openRoute;
+if(typeof _o==='function'&&!_o.__ia305){
+  window.openRoute=function(r){var ret=_o.apply(this,arguments);if(r==='item-add'){setTimeout(function(){try{wire()}catch(e){}},80)}return ret};
+  window.openRoute.__ia305=1;
+}
 })();
 </script>
 </body></html>
