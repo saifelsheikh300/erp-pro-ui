@@ -10163,9 +10163,10 @@ function errText(e){return (e&&(e.message||e.details||e.hint))||'خطأ غير �
 function rowsOf(r){if(Array.isArray(r))return r;return (r&&(r.rows||r.data))||[]}
 
 function shell(){
-return '<div class="phead"><div class="ptitle"><h2>تسوية عهدة الموظفين</h2><small>العهد المستحقة، والكميات المسددة والمتبقية</small></div>'+
+return '<div class="phead"><div class="ptitle"><h2>تسوية العهد</h2><small>عهد الموظفين والمناديب: المستحق والمسدد والمتبقى</small></div>'+
 '<div class="acts" style="margin:0"><button class="b g" id="csReload">تحديث</button><button class="b p" id="csNew">تسوية جديدة</button></div></div>'+
 '<div class="card sec"><div class="pills"><button class="'+(TAB==='emp'?'on':'')+'" data-cstab="emp">عهد الموظفين</button><button class="'+(TAB==='rep'?'on':'')+'" data-cstab="rep">عهد المناديب</button></div>'+
+'<div class="mut" id="csNote" style="font-size:11.5px;margin:8px 0">'+(TAB==='emp'?'عهد الموظفين: بتظهر العهد اللى عليها متبقى، والمسددة بالكامل بتختفى من القائمة.':'عهد المناديب: بتظهر العهد المفتوحة بس، والمسددة بالكامل بتختفى من القائمة.')+'</div>'+
 '<div id="csStats" style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0"></div>'+
 '<div id="csBody" class="mut">بيتم التحميل…</div></div>';
 }
@@ -10186,7 +10187,9 @@ box.innerHTML=h;
 var LABELS={qty:'الكمية',qtyLoaded:'المحمّل',qtySettled:'المسدد',qtyRemaining:'المتبقى',valueRemaining:'قيمة المتبقى',
 employeeName:'الموظف',employee_name:'الموظف',repName:'المندوب',rep_name:'المندوب',itemName:'الصنف',item_name:'الصنف',
 variantCode:'الكود',variant_code:'الكود',custodyDate:'التاريخ',custody_date:'التاريخ',date:'التاريخ',
-status:'الحالة',notes:'ملاحظات',warehouseName:'المستودع',warehouse_name:'المستودع',unit:'الوحدة',uom:'الوحدة'};
+status:'الحالة',notes:'ملاحظات',warehouseName:'المستودع',warehouse_name:'المستودع',unit:'الوحدة',uom:'الوحدة',
+custodyNo:'رقم العهدة',employeeId:'كود الموظف',repId:'كود المندوب',productName:'الصنف',color:'اللون',size:'المقاس',
+unitCost:'تكلفة الوحدة',createdAt:'تاريخ الإنشاء',variantCode:'الكود',qtyLoaded:'المحمّل',qty:'الكمية'};
 function label(k){
 if(LABELS[k])return LABELS[k];
 if(/Amount|Value|Price|Cost|value|amount|price|cost/.test(k))return k;
@@ -10216,7 +10219,7 @@ else if(isNum(k))cell=num(v);
 else cell=esc2(v);
 h+='<td>'+cell+'</td>';
 });
-h+='<td><button class="b g" data-cssettle="'+esc2(r.id||'')+'">تسوية</button></td></tr>';
+h+='<td><button class="b g" data-cssettle="'+esc2(r.id||r.repId||'')+'">تسوية</button></td></tr>';
 });
 h+='</tbody></table></div>';
 box.innerHTML=h;
@@ -10233,7 +10236,10 @@ if(TAB==='emp')EMP={rows:rows,totals:(r&&r.totals)||null};else REP={rows:rows,to
 stats(r&&r.totals);
 table(rows);
 }).catch(function(e){
-if(box)box.innerHTML='<div style="color:#dc2626">تعذّر تحميل العهد: '+esc2(errText(e))+'</div>';
+var _m=String(errText(e));
+var _perm=/permission|42501|صلاحي/i.test(_m);
+var _msg=_perm?(TAB==='emp'?'محتاج صلاحية الموارد البشرية (عرض) عشان تشوف عهد الموظفين.':'محتاج صلاحية المبيعات (عرض) عشان تشوف عهد المناديب.'):('تعذّر تحميل العهد: '+esc2(_m));
+if(box)box.innerHTML='<div style="color:#dc2626">'+_msg+'</div>';
 });
 }
 function modalSettle(id){
@@ -10266,7 +10272,7 @@ var t=e.target;if(!t||!t.closest)return;
 if(t.closest('#csReload')){e.preventDefault();load();return}
 if(t.closest('#csNew')){e.preventDefault();var first=(TAB==='emp'&&EMP&&EMP.rows&&EMP.rows[0])?EMP.rows[0].id:(TAB==='rep'&&REP&&REP.rows&&REP.rows[0]?REP.rows[0].id:'');if(!first){say('مفيش عهدة مفتوحة تعمل عليها تسوية');return}modalSettle(first);return}
 var st=t.closest('[data-cstab]');
-if(st){e.preventDefault();TAB=st.getAttribute('data-cstab');document.querySelectorAll('[data-cstab]').forEach(function(x){x.classList.toggle('on',x===st)});load();return}
+if(st){e.preventDefault();TAB=st.getAttribute('data-cstab');document.querySelectorAll('[data-cstab]').forEach(function(x){x.classList.toggle('on',x===st)});var nt=document.getElementById('csNote');if(nt)nt.textContent=(TAB==='emp'?'عهد الموظفين: بتظهر العهد اللى عليها متبقى، والمسددة بالكامل بتختفى من القائمة.':'عهد المناديب: بتظهر العهد المفتوحة بس، والمسددة بالكامل بتختفى من القائمة.');load();return}
 var sb=t.closest('[data-cssettle]');
 if(sb){e.preventDefault();modalSettle(sb.getAttribute('data-cssettle'));return}
 },true);
@@ -11086,10 +11092,9 @@ function rowsOf(r){if(Array.isArray(r))return r;return (r&&(r.rows||r.data))||[]
 function n0(v){var n=Number(String(v==null?'':v).replace(/[^\d.\-]/g,''));return isFinite(n)?n:0}
 function today(){var d=new Date();var p=function(x){return ('0'+x).slice(-2)};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
 function pick(o,names){for(var i=0;i<names.length;i++){if(o&&o[names[i]]!=null&&o[names[i]]!=='')return o[names[i]]}return null}
-function repId(r){return pick(r,['rep_id','repId','rep_id_fk','employee_id','employeeId'])}
-function loadId(r){return pick(r,['load_id','loadId','driver_load_id','driverLoadId'])}
-function code(r){return pick(r,['variant_code','variantCode','code','item_code','itemCode'])}
-function remaining(r){var v=pick(r,['qty_remaining','qtyRemaining','remaining','qty_loaded','qtyLoaded','qty']);return v==null?null:n0(v)}
+function repId(r){return pick(r,['repId'])}
+function code(r){return pick(r,['variantCode'])}
+function remaining(r){var v=pick(r,['qtyRemaining']);return v==null?null:n0(v)}
 function repName(r){return pick(r,['repName','rep_name','employeeName','employee_name','name'])||'المندوب'}
 
 function openModal(custodyRow, allRows){
@@ -11147,8 +11152,6 @@ payload.push({variant_code:String(lines[i].code),qty:q});
 if(!payload.length){if(err)err.textContent='اكتب كمية مسددة فى سطر واحد على الأقل';return}
 b.disabled=true;
 var args={p_rep_id:String(rep),p_lines:payload,p_settle_date:d,p_notes:notes||null};
-var lid=loadId(custodyRow);
-if(lid)args.p_load_id=String(lid);
 call('rpc_rep_custody_settle',args).then(function(r){
 try{closeModal()}catch(e){}
 var rr=(Array.isArray(r)?r[0]:r)||{};
@@ -11176,7 +11179,7 @@ var id=b.getAttribute('data-cssettle');
 call('rpc_rep_custody_list',{p_rep_id:null,p_search:null,p_page:1,p_size:200}).then(function(r){
 var rows=rowsOf(r);
 var row=null;
-rows.forEach(function(x){if(String(x.id)===String(id))row=x});
+rows.forEach(function(x){if(String(x.id||x.repId)===String(id))row=x});
 if(!row){say('مقدرناش نلاقى الصف. جدد الصفحة وجرب.');return}
 openModal(row,rows);
 }).catch(function(e){
