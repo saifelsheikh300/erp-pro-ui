@@ -1636,7 +1636,9 @@ showResult(row);
 } catch (e) {
 busy = false;
 if (btn) btn.disabled = false;
-fail('مش قادر أسجل الرصيد الافتتاحي: ' + errText(e));
+var rawMsg = (e && e.message) ? String(e.message) : '';
+var friendly = errText(e);
+fail('مش قادر أسجل الرصيد الافتتاحي: ' + friendly + ((rawMsg && rawMsg !== friendly) ? ' · نص قاعدة البيانات: ' + rawMsg : ''));
 console.error('[oi] add_opening_inventory', e);
 }
 }
@@ -1652,11 +1654,14 @@ if (!supSel || !whSel || !saveBtn) return;
 saveBtn.addEventListener('click', save);
 if (addBtn) addBtn.addEventListener('click', function () { addRow(); recalc(); });
 const nbHost = document.getElementById('oiSupBtn');
-if (nbHost) {
-nbHost.innerHTML = '<button class="b g" type="button" id="oiNewSup">' + icon('plus', 13) + 'مورد جديد</button>';
+function drawNewSup() {
+if (!nbHost) return;
+nbHost.innerHTML = '<button class="b g" type="button" id="oiNewSup">' + icon('plus', 13) + 'مورد جديد</button>' +
+(SUP.length >= 500 ? '<div class="mut" style="font-size:11px;margin-top:4px">فيه أكتر من كده، اللي معروض أول ٥٠٠ مورد بس.</div>' : '');
 const nb = document.getElementById('oiNewSup');
 if (nb) nb.addEventListener('click', function () { try { openRoute('suppliers/new'); } catch (e) {} });
 }
+drawNewSup();
 if (!document.querySelector('#oiLines tr')) addRow();
 supSel.innerHTML = '<option value="">جاري تحميل الموردين…</option>';
 whSel.innerHTML = '<option value="">جاري تحميل المستودعات…</option>';
@@ -1698,7 +1703,9 @@ if (head) head.innerHTML = msgs;
 let itMsgs = '';
 if (itErr) itMsgs = '<div class="note" style="border-inline-start:4px solid #dc2626;margin-top:12px">مش قادر أجيب الأصناف: ' + esc(itErr) + '</div>';
 else if (!ITEMS.length) itMsgs = '<div class="note" style="border-inline-start:4px solid #b45309;margin-top:12px">مفيش أصناف مسجلة. الصنف لازم يتعمل الأول من «صنف جديد»، وبعدها ترجع هنا وتسجل رصيده الافتتاحي.</div>';
+if (ITEMS.length >= 300) itMsgs += '<div class="mut" style="font-size:11.5px;margin-top:6px">فيه أكتر من كده، اللي معروض أول ٣٠٠ صنف بس.</div>';
 if (notes) notes.innerHTML = itMsgs;
+drawNewSup();
 if (!SUP.length || !ITEMS.length) saveBtn.disabled = true;
 recalc();
 }
@@ -5808,19 +5815,13 @@ function stamp(){try{
 var s=document.getElementById('screen'); if(!s)return;
 var r=(typeof ROUTE!=='undefined')?ROUTE:'';
 if(C.has(r))return;
-[].slice.call(s.querySelectorAll('table tbody')).forEach(function(tb){try{if(!tb.closest('[data-form]'))tb.innerHTML=''}catch(e){}});
+if(!LISTS[r])return;
+var lt=s.querySelector('#tbl table'); if(!lt)return;
+var ltb=lt.querySelector('tbody'); if(ltb){ltb.innerHTML=''}
 [].slice.call(s.querySelectorAll('.stats .stat,.kpi')).forEach(function(c){[].slice.call(c.querySelectorAll('*')).forEach(function(e){if(!e.children.length&&/^[0-9,\.\(\)\- ]+$/.test((e.textContent||'').trim()))e.textContent='غير متاح'})});
 var c0=s.querySelector('.ptitle .count');if(c0)c0.textContent='غير متاح';
 var pg=s.querySelector('.pager span');if(pg)pg.textContent='\u0639\u0631\u0636 0';
 if(!LISTS[r])return;
-var t=s.querySelector('table'); if(!t)return;
-if(t.closest('[data-form]'))return;
-var card=t.closest('.card')||t.parentNode; if(!card)return;
-if(1)return;
-var d=document.createElement('div'); d.className='unwired-note';
-d.style.cssText='margin:10px 0;padding:10px 12px;border-radius:8px;background:rgba(180,83,9,.08);border-inline-start:3px solid #b45309;font-size:13px;font-weight:600';
-d.textContent='';
-card.insertBefore(d,card.firstChild);
 }catch(_){}}
 var _o=window.openRoute;
 if(typeof _o==='function'&&!_o.__sweepwired){
