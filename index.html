@@ -11446,11 +11446,22 @@ card.innerHTML='<div class="top"><h4>بيانات الفاتورة الإلكت�
 '<div class="field2"><label>رقم UUID</label><input class="ctl" id="etaUuid" dir="ltr" value="'+esc2(inv.eta_uuid||inv.etaUuid||'')+'"></div>'+
 '<div class="field2"><label>الحالة</label><select class="ctl" id="etaStatus">'+ST.map(function(x){var cur=String(inv.eta_status||inv.etaStatus||'غير مرسل');return '<option value="'+x+'"'+(x===cur?' selected':'')+'>'+x+'</option>'}).join('')+'</select></div>'+
 '<div class="field2"><label>تاريخ الإرسال</label><input class="ctl" id="etaAt" dir="ltr" placeholder="YYYY-MM-DD" value="'+esc2(etaDate(inv.eta_submitted_at||inv.etaSubmittedAt))+'"><span class="mut" style="display:block;font-size:11px;margin-top:4px">لو سبت التاريخ فاضى، بيتسجل وقت الحفظ. الحالة هى اللى بتقول الفاتورة اتبعتت ولا لأ.</span></div>'+
-'<div class="field2"><label>QR</label><textarea class="ctl" id="etaQr" rows="3" dir="ltr" placeholder="الصق نص QR هنا">'+esc2(inv.eta_qr||inv.etaQr||'')+'</textarea></div>'+
+'<div class="field2"><label>QR</label><textarea class="ctl" id="etaQr" rows="3" dir="ltr" placeholder="الصق نص QR هنا">'+esc2(inv.eta_qr||inv.etaQr||'')+'</textarea>'+
+'<span id="etaQrPrev" style="display:block;margin-top:6px"></span></div>'+
 '</div><div style="display:flex;justify-content:flex-end;margin-top:12px"><button class="b p" id="etaInvSave" type="button">حفظ بيانات الفاتورة الإلكترونية</button></div>'+
 '<div id="etaInvMsg" class="mut" style="font-size:12px;margin-top:8px"></div>';
 var last=null;host.querySelectorAll('.card.sec').forEach(function(x){if(x!==card)last=x});
 if(last&&last.parentNode)last.parentNode.insertBefore(card,last.nextSibling);else host.appendChild(card);
+function paintQrPrev(){
+var t=document.getElementById('etaQr'),h=document.getElementById('etaQrPrev');
+if(!t||!h)return;
+var v=String(t.value||'').trim();
+if(/^data:image\//i.test(v)){h.innerHTML='<img src="'+esc2(v)+'" alt="QR" style="max-width:140px;max-height:140px;width:auto;height:auto;image-rendering:pixelated;border:1px solid #e2e8f0;border-radius:6px">';}
+else{h.innerHTML='';}
+}
+var _q=document.getElementById('etaQr');
+if(_q)_q.addEventListener('input',paintQrPrev);
+paintQrPrev();
 var b=document.getElementById('etaInvSave');
 if(b)b.addEventListener('click',async function(){
 if(BUSY)return;BUSY=true;b.disabled=true;
@@ -11680,7 +11691,7 @@ var h='<div style="direction:rtl;font-family:Tahoma,Arial,sans-serif;color:#0f17
 if(qr){
 var qs=String(qr).trim();
 if(/^data:image\//i.test(qs)){
-h+='<div class="qrbox" style="text-align:center"><div style="font-size:11px;color:#334155;margin-bottom:2px">QR الفاتورة الإلكترونية</div><img src="'+esc2(qs)+'" alt="QR" style="display:block;margin:8px auto 0;width:110px;height:110px"></div>';
+h+='<div class="qrbox" style="text-align:center"><div style="font-size:11px;color:#334155;margin-bottom:2px">QR الفاتورة الإلكترونية</div><img src="'+esc2(qs)+'" alt="QR" style="display:block;margin:8px auto 0;max-width:140px;max-height:140px;width:auto;height:auto;image-rendering:pixelated"></div>';
 }else{
 h+='<div class="qrbox"><div style="font-size:11px;color:#334155;margin-bottom:4px">QR الفاتورة الإلكترونية (نص مسجل من بوابة المصلحة، مش صورة)</div>'+esc2(qs)+'</div>';
 }
@@ -11701,7 +11712,14 @@ document.body.appendChild(area);
 try{window.print()}catch(e){}
 setTimeout(function(){area.style.display='none'},1500);
 }
+function qrImgCss(){
+if(document.getElementById('qrImgCss'))return;
+var st=document.createElement('style');st.id='qrImgCss';
+st.textContent='#etaInvCard img[alt="QR"],#ivPrintArea img[alt="QR"]{max-width:140px;max-height:140px;width:auto;height:auto;image-rendering:pixelated}';
+document.head.appendChild(st);
+}
 function addBtn(){
+qrImgCss();
 if(route()!=='invoice-view')return;
 if(document.getElementById('ivPrintBtn'))return;
 var acts=document.querySelector('#screen .phead .acts');
