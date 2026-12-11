@@ -8402,10 +8402,10 @@ return '<div class="phead"><div class="ptitle"><h2>ربط المتجر: إيزي
 function renderBlockers(list){
 var box=document.getElementById('eoBlockers');if(!box)return;
 if(list===null||list===undefined){box.innerHTML='<div class="card sec" style="border-color:#fecaca;background:#fef2f2"><b style="font-size:13px">تعذّر تحميل حالة العوائق</b><div class="mut" style="margin-top:4px">اضغط «تحديث» تانى. البيانات اللى تحت مش كاملة.</div></div>';return}
-var uniq=[];list.forEach(function(k){if(k!=null&&uniq.indexOf(k)<0)uniq.push(k)});
+function _blNorm(k){ if(k==null)return null; if(typeof k==='string'){return {code:k,msg:(BL[k]||'')}} if(typeof k==='object'){var c=k.code||k.key||k.id||k.reason_code||k.reasonCode||'';var m=k.message||k.msg||k.reason||k.detail||k.text||k.description||'';if(!m&&c&&BL[c])m=BL[c]; if(!m){try{console.warn('[eo] blocker without text',k)}catch(e){} } return {code:String(c||''),msg:String(m||'')}} return {code:String(k),msg:''} } var uniq=[],seen={};list.forEach(function(k){var n=_blNorm(k);if(!n)return;var key=n.code+'|'+n.msg;if(seen[key])return;seen[key]=1;uniq.push(n)});
 if(!uniq.length){box.innerHTML='<div class="card sec" style="border-color:#bbf7d0;background:#f0fdf4"><b style="font-size:13px">مفيش عوائق مسجلة</b><div class="mut" style="margin-top:4px">كل مؤشرات الربط سليمة.</div></div>';return}
 box.innerHTML='<div class="card sec" style="border-color:#fed7aa;background:#fff7ed"><b style="font-size:13px">عوائق لازم تتظبط ('+uniq.length+')</b><ul style="margin:8px 0 0;padding-inline-start:18px;font-size:12.5px;line-height:2">'+
-uniq.map(function(k){return '<li><bdi dir="ltr">'+esc(k)+'</bdi> · '+(BL[k]||'سبب غير معروف. ابعت القيمة دى للدعم.')+'</li>'}).join('')+'</ul></div>';
+uniq.map(function(n){var line=n.msg?n.msg:'المتجر محتاج مراجعة، والتفاصيل اتسجلت فى الكونسول.';return '<li>'+(n.code?'<bdi dir="ltr">'+esc(n.code)+'</bdi> · ':'')+esc(line)+'</li>'}).join('')+'</ul></div>';
 }
 function renderStats(d){
 var box=document.getElementById('eoStats');if(!box)return;
