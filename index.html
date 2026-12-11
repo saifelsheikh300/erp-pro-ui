@@ -15508,4 +15508,112 @@ window.addEventListener('load',function(){setTimeout(function(){try{refill()}cat
  setInterval(tick,700); tick();
 })();
 </script>
+
+<script>
+/* v355: رصيد افتتاحى لأى خزنة موجودة — rpc_add_treasury_opening_balance */
+(function(){
+ function route(){try{return String(ROUTE||'')}catch(e){return ''}}
+ function esc(x){return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+ function money(v){var n=Number(v);if(!isFinite(n))return '—';return n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
+ function today(){var d=new Date(),p=function(x){return ('0'+x).slice(-2)};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
+ function rowsOf(r){return Array.isArray(r)?r:((r&&(r.rows||r.data))||[])}
+ function say(m,err){try{toast(m)}catch(e){}}
+
+ var CACHE=[];
+ function loadTreas(){
+  if(!window.SB||typeof SB.rpc!=='function') return Promise.resolve([]);
+  return SB.rpc('rpc_treasury_accounts_list',{}).then(function(r){ CACHE=rowsOf(r); return CACHE }).catch(function(){ return [] });
+ }
+ function paint(){
+  if(route()!=='bank-accounts') return;
+  var host=document.getElementById('treOpenSec');
+  var scr=document.getElementById('screen'); if(!scr) return;
+  if(!host){
+   host=document.createElement('div'); host.id='treOpenSec';
+   host.className='card sec'; host.style.cssText='margin-top:14px';
+   scr.appendChild(host);
+  }
+  var rows=CACHE||[];
+  var h='<div class="top"><h4>الأرصدة الافتتاحية للخزائن</h4><small class="mut">لو الخزنة رصيدها صفر، الكاشير مش هيقدر يفتح وردية</small></div>';
+  if(!rows.length){
+   h+='<div class="mut" style="padding:14px">مفيش خزائن مسجّلة. اعمل خزنة من «خزنة/بنك جديد» الأول.</div>';
+  } else {
+   h+='<div class="tw"><table style="width:100%"><thead><tr><th>الخزنة</th><th>الرصيد الحالى</th><th>الرصيد الافتتاحى</th><th></th></tr></thead><tbody>';
+   rows.forEach(function(t){
+    var id=String(t.id||t.treasury_account_id||'');
+    var nm=String(t.name||t.treasury_name||'خزنة');
+    var bal=t.balance!=null?t.balance:(t.current_balance!=null?t.current_balance:null);
+    var op=t.opening_balance!=null?t.opening_balance:(t.openingBalance!=null?t.openingBalance:null);
+    h+='<tr data-tre="'+esc(id)+'"><td>'+esc(nm)+'</td>'+
+       '<td><bdi dir="ltr">'+money(bal)+'</bdi></td>'+
+       '<td><bdi dir="ltr">'+money(op)+'</bdi></td>'+
+       '<td><button class="b p" type="button" data-tre-open="'+esc(id)+'" data-tre-name="'+esc(nm)+'" data-tre-op="'+(op==null?'':esc(op))+'">رصيد افتتاحى</button></td></tr>';
+   });
+   h+='</tbody></table></div>';
+  }
+  host.innerHTML=h;
+ }
+ function modal(id,name,opening){
+  var old=document.getElementById('treOpenBox'); if(old) old.remove();
+  var box=document.createElement('div'); box.id='treOpenBox'; box.className='over';
+  var opN=(opening===''||opening==null)?0:Number(opening);
+  var warn=(isFinite(opN)&&opN>0)?('<div class="note" id="treOpenWarn" style="margin:8px 0;color:#92400e;background:#fffbeb;padding:8px 10px;border-radius:8px">الخزنة «'+esc(name)+'» ليها رصيد افتتاحى مسجل بالفعل ('+money(opN)+' ج.م)</div>'):'';
+  box.innerHTML='<div class="card" style="width:min(520px,94vw);padding:16px">'+
+   '<h4 style="margin:0 0 10px">رصيد افتتاحى — '+esc(name)+'</h4>'+
+   warn+
+   '<div class="field2"><label>المبلغ *</label><input class="ctl" id="treOpenAmt" inputmode="decimal" placeholder="0.00"></div>'+
+   '<div class="field2" style="margin-top:8px"><label>التاريخ</label><input class="ctl" type="date" id="treOpenDate" value="'+today()+'" lang="en-GB"></div>'+
+   '<div class="field2" style="margin-top:8px"><label>ملاحظات</label><input class="ctl" id="treOpenDesc" placeholder="سبب الرصيد الافتتاحى"></div>'+
+   ((isFinite(opN)&&opN>0)?'<label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="treOpenForce"><span>تجاوز (متقدم)</span><span class="mut" style="font-size:11px">— محتاج صلاحية تعديل الإعدادات</span></label>':'')+
+   '<div class="mut" id="treOpenErr" style="color:#b91c1c;font-size:12px;margin-top:8px"></div>'+
+   '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">'+
+    '<button class="b g" type="button" id="treOpenCancel">إلغاء</button>'+
+    '<button class="b p" type="button" id="treOpenSave">حفظ</button></div>'+
+   '</div>';
+  document.body.appendChild(box);
+  var amt=document.getElementById('treOpenAmt');
+  if(amt) amt.focus();
+  box.addEventListener('click',function(e){
+   if(e.target===box||e.target.id==='treOpenCancel'){ box.remove(); return }
+   if(e.target.id!=='treOpenSave') return;
+   var err=document.getElementById('treOpenErr');
+   var raw=String((document.getElementById('treOpenAmt')||{}).value||'').replace(/,/g,'').trim();
+   var n=Number(raw);
+   if(raw===''||!isFinite(n)||n===0){ if(err)err.textContent='المبلغ مطلوب'; return }
+   if(n<0 && !window.confirm('مبلغ سالب — هينقص رصيد الخزنة. متأكد؟')) return;
+   var d=String((document.getElementById('treOpenDate')||{}).value||'').trim()||null;
+   var desc=String((document.getElementById('treOpenDesc')||{}).value||'').trim();
+   var forceEl=document.getElementById('treOpenForce');
+   var args={p_treasury_account_id:id,p_amount:n,p_as_of_date:d,p_description:desc||''};
+   if(forceEl&&forceEl.checked) args.p_force=true;
+   var btn=document.getElementById('treOpenSave'); if(btn)btn.disabled=true;
+   SB.rpc('rpc_add_treasury_opening_balance',args).then(function(){
+    box.remove(); say('اتسجل الرصيد الافتتاحى');
+    loadTreas().then(paint);
+   }).catch(function(e){
+    if(btn)btn.disabled=false;
+    var m=(e&&(e.message||e.details||e.hint))||'مقدرناش نسجل الرصيد';
+    if(err) err.textContent=String(m);
+    say(String(m));
+   });
+  },true);
+ }
+ document.addEventListener('click',function(e){
+  var t=e.target; if(!t||!t.closest) return;
+  var b=t.closest('[data-tre-open]'); if(!b) return;
+  e.preventDefault(); e.stopPropagation();
+  modal(b.getAttribute('data-tre-open'),b.getAttribute('data-tre-name')||'خزنة',b.getAttribute('data-tre-op'));
+ },true);
+ var _o=window.openRoute;
+ if(typeof _o==='function' && !_o.__treOpen355){
+  window.openRoute=function(r){
+   var ret=_o.apply(this,arguments);
+   if(r==='bank-accounts'){ setTimeout(function(){ loadTreas().then(paint) },250); }
+   return ret;
+  };
+  window.openRoute.__treOpen355=1;
+ }
+ setInterval(function(){ if(route()==='bank-accounts' && !document.getElementById('treOpenSec')) loadTreas().then(paint) },1500);
+})();
+</script>
 </body></html>
