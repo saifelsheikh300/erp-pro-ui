@@ -6517,10 +6517,10 @@ try{
     args:function(q,pg){return {p_search:q||null,p_include_inactive:true,p_page:pg||1,p_size:50}},
     cols:[['اسم الفريق',240],['القائد',200],['عدد المناديب',140],['الحالة',120]],
     map:function(r){return [
-      T(pick(r,['name','teamName','team_name','nameAr'])),
-      T(pick(r,['leaderName','leader_name','managerName','manager_name'])),
-      T(pick(r,['membersCount','members_count','members','repCount','rep_count'])),
-      LBL(pick(r,['status','active']))
+      T(r.name),
+      T(r.leader_name),
+      T(r.reps_count),
+      T(r.active===false?'موقوف':'نشط')
     ]}};
 
   /* شاشة المستخدمين: كانت صفوف ديمو ثابتة، بقت من rpc_users_list */
@@ -6813,9 +6813,9 @@ tb.innerHTML = '<tr><td colspan="4" style="text-align:center;padding:24px"><div 
 return;
 }
 tb.innerHTML = rows.map(function(r){
-var name = pick(r, ['name', 'teamName', 'team_name', 'nameAr', 'name_ar']) || NA;
-var leader = pick(r, ['leaderName', 'leader_name', 'leadersNames', 'leaders_names', 'leaders', 'managerName', 'manager_name', 'leader']);
-var members = pick(r, ['membersCount', 'members_count', 'members', 'repCount', 'rep_count']);
+var name = pick(r, ['name']) || NA;
+var leader = pick(r, ['leader_name']);
+var members = pick(r, ['reps_count']);
 return '<tr><td class="k">' + esc(name) + '</td>' +
 '<td' + (leader ? '' : ' class="mut"') + '>' + (leader ? esc(leader) : 'لا يوجد قائد') + '</td>' +
 '<td>' + (members == null ? NA : esc(members)) + '</td>' +
@@ -8690,7 +8690,7 @@ var body='<div class="field2"><label>القالب</label><select class="ctl" id=
 modal('فحص جودة جديد',body,'حفظ الفحص');
 var ov=document.querySelector('.over');if(!ov)return;
 ov.addEventListener('click',function(ev){
-var b=ev.target.closest&&ev.target.closest('[data-ok]');if(!b)return;ev.preventDefault();
+var b=ev.target.closest&&ev.target.closest('[data-ok]');if(!b)return;ev.preventDefault();ev.stopPropagation();
 var g=function(id){var e=document.getElementById(id);return e?String(e.value||'').trim():''};
 var args={p_id:null,p_template_id:g('qmTpl')||null,p_reference_type:g('qmRefType')||null,p_reference_name:g('qmRefName')||null,p_child_row:null,p_item_id:null,p_sample_size:Number(g('qmSample')||1),p_report_date:g('qmDate')||null,p_readings:[],p_notes:g('qmNotes')||null};
 call('rpc_qm_inspection_save',args).then(function(r){try{closeModal()}catch(e){};say('اتحفظ الفحص '+((r&&r.number)||''));qmLoad()})
@@ -8703,7 +8703,7 @@ var body='<div class="field2"><label>اسم القالب</label><input class="ct
 modal('قالب جودة جديد',body,'حفظ القالب');
 var ov=document.querySelector('.over');if(!ov)return;
 ov.addEventListener('click',function(ev){
-var b=ev.target.closest&&ev.target.closest('[data-ok]');if(!b)return;ev.preventDefault();
+var b=ev.target.closest&&ev.target.closest('[data-ok]');if(!b)return;ev.preventDefault();ev.stopPropagation();
 var nm=((document.getElementById('qmTplName')||{}).value||'').trim();
 if(!nm){var e2=document.getElementById('qmErr2');if(e2)e2.textContent='اكتب اسم القالب';return}
 call('rpc_qm_template_save',{p_id:null,p_name:nm,p_item_id:null,p_lines:[],p_notes:((document.getElementById('qmTplNotes')||{}).value||null)})
@@ -8717,18 +8717,22 @@ function crmShell(){
 return '<div class="phead"><div class="ptitle"><h2>مسار المبيعات</h2><small>من العميل المحتمل للفرصة للأنشطة</small></div>'+
 '<div class="acts" style="margin:0"><button class="b g" id="crmReload">تحديث</button><button class="b p" id="crmNewLead">عميل محتمل جديد</button><button class="b p" id="crmNewOpp">فرصة جديدة</button></div></div>'+
 '<div class="card sec"><h4>العملاء المحتملون</h4><div id="crmLeads" class="mut">بيتم التحميل…</div></div>'+
-'<div class="card sec"><h4>الفرص</h4><div id="crmOpps" class="mut">بيتم التحميل…</div></div>';
+'<div class="card sec"><h4>الفرص</h4><div id="crmOpps" class="mut">بيتم التحميل…</div></div>'+
+'<div class="card sec"><div class="rowc" style="justify-content:space-between;align-items:center;gap:10px"><h4 style="margin:0">الأنشطة</h4><button class="b p" id="crmNewAct">نشاط جديد</button></div><div id="crmActs" style="margin-top:10px"></div></div>'+
+'<div class="card sec"><div class="rowc" style="justify-content:space-between;align-items:center;gap:10px"><h4 style="margin:0">المواعيد</h4><button class="b p" id="crmNewAppt">ميعاد جديد</button></div><div id="crmAppts" style="margin-top:10px"></div></div>';
 }
 function crmLoad(){
 var l=document.getElementById('crmLeads'),o=document.getElementById('crmOpps');
 if(l)call('rpc_crm_leads_list',{p_status:null,p_search:null,p_page:1,p_size:50}).then(function(r){
 var rows=rowsOf(r);
+CRM_LEADS=rows;
 l.innerHTML=tbl(['الرقم','الاسم','المنظمة','الهاتف','النوع','الحالة','المصدر',''],rows,{
 empty:'مفيش عملاء محتملين مسجلين',
 row:function(x){return [txt(x.number),txt(x.personName),txt(x.organizationName),txt(x.phone),txt(x.type),txt(x.status),txt(x.source),x.id?'<button class="b g" data-lead-convert="'+esc(x.id)+'">تحويل لعميل</button>':'']}});
 }).catch(function(e){l.innerHTML='<div style="color:#dc2626">تعذّر تحميل العملاء المحتملين: '+esc(errText(e))+'</div>'});
 if(o)call('rpc_crm_opportunities_list',{p_status:null,p_search:null,p_page:1,p_size:50}).then(function(r){
 var rows=rowsOf(r);
+CRM_OPPS=rows;
 o.innerHTML=tbl(['الرقم','الطرف','من','الحالة','التاريخ','الإيراد المتوقع','الاحتمال %','قيمة البنود'],rows,{
 empty:'مفيش فرص مسجلة',
 row:function(x){return [txt(x.number),txt(x.partyName),txt(x.from),txt(x.status),dt(x.transactionDate),money(x.expectedRevenue),txt(x.probability),money(x.itemsValue)]}});
@@ -8742,7 +8746,7 @@ var body='<div class="cols" style="--n:2"><div class="field2"><label>الاسم<
 modal('عميل محتمل جديد',body,'حفظ');
 var ov=document.querySelector('.over');if(!ov)return;
 ov.addEventListener('click',function(ev){
-var b=ev.target.closest&&ev.target.closest('[data-ok]');if(!b)return;ev.preventDefault();
+var b=ev.target.closest&&ev.target.closest('[data-ok]');if(!b)return;ev.preventDefault();ev.stopPropagation();
 var g=function(id){var e=document.getElementById(id);return e?String(e.value||'').trim():''};
 if(!g('clName')){document.getElementById('clErr').textContent='اكتب الاسم';return}
 call('rpc_crm_lead_save',{p_id:null,p_person_name:g('clName'),p_organization_name:g('clOrg')||null,p_email:g('clEmail')||null,p_phone:g('clPhone')||null,p_lead_type:g('clType')||'عميل',p_status:g('clStatus')||'جديد',p_source:g('clSource')||null,p_notes:g('clNotes')||null})
@@ -8757,7 +8761,7 @@ var body='<div class="cols" style="--n:2"><div class="field2"><label>اسم ال
 modal('فرصة جديدة',body,'حفظ');
 var ov=document.querySelector('.over');if(!ov)return;
 ov.addEventListener('click',function(ev){
-var b=ev.target.closest&&ev.target.closest('[data-ok]');if(!b)return;ev.preventDefault();
+var b=ev.target.closest&&ev.target.closest('[data-ok]');if(!b)return;ev.preventDefault();ev.stopPropagation();
 var g=function(id){var e=document.getElementById(id);return e?String(e.value||'').trim():''};
 if(!g('coParty')){document.getElementById('coErr').textContent='اكتب اسم الطرف';return}
 call('rpc_crm_opportunity_save',{p_id:null,p_lead_id:null,p_customer_id:null,p_party_name:g('coParty'),p_status:g('coStatus')||'مفتوح',p_transaction_date:g('coDate')||null,p_expected_close_date:g('coClose')||null,p_expected_revenue:Number(g('coRev')||0),p_probability:Number(g('coProb')||0),p_lost_reason:null,p_items:[],p_notes:null})
@@ -8769,14 +8773,127 @@ function crmConvert(id,label){
 modal('تحويل عميل محتمل','<p>هيتحول «'+esc(label||'')+'» لعميل فى شاشة العملاء. التحويل مش بيتمسح بعد كده.</p>','تحويل');
 var ov=document.querySelector('.over');if(!ov)return;
 ov.addEventListener('click',function(ev){
-var b=ev.target.closest&&ev.target.closest('[data-ok]');if(!b)return;ev.preventDefault();
+var b=ev.target.closest&&ev.target.closest('[data-ok]');if(!b)return;ev.preventDefault();ev.stopPropagation();
 call('rpc_crm_lead_convert',{p_lead_id:id}).then(function(r){try{closeModal()}catch(e){};say('اتحول لعميل'+(r&&r.customer&&r.customer.name?(' · '+r.customer.name):''));crmLoad()})
 .catch(function(e){var b2=document.querySelector('.over');if(b2)b2.insertAdjacentHTML('beforeend','<div style="color:#dc2626;font-size:12.5px;margin-top:8px">مقدرناش نحول: '+esc(errText(e))+'</div>')});
 },true);
 }
 
+/* v226: أنشطة ومواعيد مسار المبيعات على rpc_crm_activity_save / rpc_crm_appointment_save */
+var CRM_LEADS=[],CRM_OPPS=[],CRM_ACTS=[],CRM_APPTS=[];
+function normDate(s){
+var v=String(s==null?'':s).trim();if(!v)return '';
+var y,mo,da,a,b;
+a=/^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(v);
+b=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(v);
+if(a){y=Number(a[1]);mo=Number(a[2]);da=Number(a[3])}
+else if(b){y=Number(b[3]);mo=Number(b[2]);da=Number(b[1])}
+else return '';
+if(mo<1||mo>12||da<1||da>31)return '';
+var d=new Date(y,mo-1,da);
+if(d.getFullYear()!==y||d.getMonth()!==mo-1||d.getDate()!==da)return '';
+return y+'-'+('0'+mo).slice(-2)+'-'+('0'+da).slice(-2);
+}
+function dtTime(v){
+if(!v)return 'لم يُسجَّل';
+var d=new Date(v);if(isNaN(d.getTime()))return esc(v);
+var p=function(x){return ('0'+x).slice(-2)};
+return '<bdi dir="ltr">'+p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+d.getFullYear()+' '+p(d.getHours())+':'+p(d.getMinutes())+'</bdi>';
+}
+function toISO(s){
+var m=/^(\d{4})-(\d{2})-(\d{2})[ T](\d{1,2}):(\d{2})$/.exec(String(s==null?'':s).trim());
+if(!m)return '';
+var y=Number(m[1]),mo=Number(m[2]),da=Number(m[3]),hh=Number(m[4]),mi=Number(m[5]);
+if(mo<1||mo>12||da<1||da>31||hh>23||mi>59)return '';
+var d=new Date(y,mo-1,da,hh,mi,0,0);
+if(isNaN(d.getTime()))return '';
+if(d.getFullYear()!==y||d.getMonth()!==mo-1||d.getDate()!==da)return '';
+return d.toISOString();
+}
+function leadOpts(){
+return CRM_LEADS.map(function(x){var l=((x.number?x.number+' · ':'')+(x.personName||x.organizationName||''))||String(x.id);return '<option value="'+esc(x.id)+'">'+esc(l)+'</option>'}).join('');
+}
+function oppOpts(){
+return CRM_OPPS.map(function(x){var l=((x.number?x.number+' · ':'')+(x.partyName||''))||String(x.id);return '<option value="'+esc(x.id)+'">'+esc(l)+'</option>'}).join('');
+}
+function crmLogs(){
+var a=document.getElementById('crmActs');
+if(a){
+var tail='<div class="mut" style="font-size:11.5px;margin-top:8px">اللى فوق ده اللى اتسجل من الشاشة دى بعد فتحها. مفيش دالة عرض للأنشطة فى اللايف لسه، فلما تبقى موجودة الجدول هيتعبى باللى فى الداتابيز.</div>';
+if(!CRM_ACTS.length)a.innerHTML='<div class="mut">مفيش نشاط متسجل من الشاشة دى. اضغط «نشاط جديد» وسجّل مكالمة أو زيارة أو اجتماع مع عميل محتمل أو فرصة، واللى الداتابيز تحفظه هيظهر هنا.</div>'+tail;
+else a.innerHTML=tbl(['النوع','الموضوع','الاستحقاق','الحالة'],CRM_ACTS,{empty:'',row:function(x){return [txt(x.type),txt(x.subject),dt(x.due),txt(x.status)]}})+tail;
+}
+var p=document.getElementById('crmAppts');
+if(p){
+var tail2='<div class="mut" style="font-size:11.5px;margin-top:8px">اللى فوق ده اللى اتسجل من الشاشة دى بعد فتحها. مفيش دالة عرض للمواعيد فى اللايف لسه، فلما تبقى موجودة الجدول هيتعبى باللى فى الداتابيز.</div>';
+if(!CRM_APPTS.length)p.innerHTML='<div class="mut">مفيش ميعاد متسجل من الشاشة دى. اضغط «ميعاد جديد» واكتب اسم العميل ووقت الميعاد، واللى الداتابيز تحفظه هيظهر هنا.</div>'+tail2;
+else p.innerHTML=tbl(['الرقم','العميل','الميعاد','الحالة'],CRM_APPTS,{empty:'',row:function(x){return [txt(x.number),txt(x.name),dtTime(x.when),txt(x.status)]}})+tail2;
+}
+}
+function crmNewAct(){
+var body='<div class="cols" style="--n:2">'+
+'<div class="field2"><label>نوع النشاط</label><select class="ctl" id="caType"><option value="مكالمة">مكالمة</option><option value="زيارة">زيارة</option><option value="اجتماع">اجتماع</option><option value="بريد">بريد</option><option value="مهمة">مهمة</option></select></div>'+
+'<div class="field2"><label>الموضوع</label><input class="ctl" id="caSubject"></div>'+
+'<div class="field2"><label>تاريخ الاستحقاق</label><input class="ctl" id="caDue" dir="ltr" placeholder="YYYY-MM-DD"></div>'+
+'<div class="field2"><label>الحالة</label><input class="ctl" id="caStatus" value="مفتوح"></div>'+
+'<div class="field2"><label>العميل المحتمل</label><select class="ctl" id="caLead"><option value="">بدون</option>'+leadOpts()+'</select></div>'+
+'<div class="field2"><label>الفرصة</label><select class="ctl" id="caOpp"><option value="">بدون</option>'+oppOpts()+'</select></div>'+
+'</div><div class="field2" style="margin-top:8px"><label>النتيجة</label><textarea class="ctl" id="caOutcome"></textarea></div><div id="caErr" style="color:#dc2626;font-size:12.5px;margin-top:8px"></div>';
+modal('نشاط جديد',body,'حفظ النشاط');
+var ov=document.querySelector('.over');if(!ov)return;
+ov.addEventListener('click',function(ev){
+var b=ev.target.closest&&ev.target.closest('[data-ok]');if(!b)return;ev.preventDefault();ev.stopPropagation();
+var g=function(id){var e=document.getElementById(id);return e?String(e.value||'').trim():''};
+var err=document.getElementById('caErr');
+var subj=g('caSubject');
+if(!subj){if(err)err.textContent='اكتب موضوع النشاط';return}
+var dueRaw=g('caDue'),due='';
+if(dueRaw){due=normDate(dueRaw);if(!due){if(err)err.textContent='تاريخ الاستحقاق لازم يكون YYYY-MM-DD أو DD/MM/YYYY';return}}
+var typ=g('caType')||'مكالمة',st=g('caStatus')||'مفتوح',outc=g('caOutcome'),lead=g('caLead'),opp=g('caOpp');
+if(b)b.disabled=true;
+call('rpc_crm_activity_save',{p_id:null,p_activity_type:typ,p_subject:subj,p_lead_id:lead||null,p_opportunity_id:opp||null,p_customer_id:null,p_due_date:due||null,p_status:st,p_outcome:outc||null})
+.then(function(r){
+try{closeModal()}catch(e){}
+CRM_ACTS.unshift({type:typ,subject:subj,due:due,status:(r&&r.status)||st});
+crmLogs();
+say('اتسجل النشاط: '+subj);
+})
+.catch(function(e){if(b)b.disabled=false;if(err)err.textContent='مقدرناش نحفظ النشاط: '+errText(e)});
+},true);
+}
+function crmNewAppt(){
+var body='<div class="cols" style="--n:2">'+
+'<div class="field2"><label>اسم العميل</label><input class="ctl" id="cpName"></div>'+
+'<div class="field2"><label>بريد العميل</label><input class="ctl" id="cpEmail" dir="ltr"></div>'+
+'<div class="field2"><label>العميل المحتمل</label><select class="ctl" id="cpLead"><option value="">بدون</option>'+leadOpts()+'</select></div>'+
+'<div class="field2"><label>الميعاد</label><input class="ctl" id="cpWhen" dir="ltr" placeholder="YYYY-MM-DD HH:MM"></div>'+
+'<div class="field2"><label>الحالة</label><input class="ctl" id="cpStatus" value="مفتوح"></div>'+
+'</div><div class="field2" style="margin-top:8px"><label>ملاحظات</label><textarea class="ctl" id="cpNotes"></textarea></div><div id="cpErr" style="color:#dc2626;font-size:12.5px;margin-top:8px"></div>';
+modal('ميعاد جديد',body,'حفظ الميعاد');
+var ov=document.querySelector('.over');if(!ov)return;
+ov.addEventListener('click',function(ev){
+var b=ev.target.closest&&ev.target.closest('[data-ok]');if(!b)return;ev.preventDefault();ev.stopPropagation();
+var g=function(id){var e=document.getElementById(id);return e?String(e.value||'').trim():''};
+var err=document.getElementById('cpErr');
+var nm=g('cpName');
+if(!nm){if(err)err.textContent='اكتب اسم العميل';return}
+var iso=toISO(g('cpWhen'));
+if(!iso){if(err)err.textContent='الميعاد لازم يكون YYYY-MM-DD HH:MM، مثال 2026-12-20 10:30';return}
+var st=g('cpStatus')||'مفتوح',mail=g('cpEmail'),notes=g('cpNotes'),lead=g('cpLead');
+if(b)b.disabled=true;
+call('rpc_crm_appointment_save',{p_id:null,p_customer_id:null,p_lead_id:lead||null,p_customer_name:nm,p_customer_email:mail||null,p_scheduled_at:iso,p_status:st,p_notes:notes||null})
+.then(function(r){
+try{closeModal()}catch(e){}
+CRM_APPTS.unshift({number:(r&&r.number)||'',name:nm,when:iso,status:(r&&r.status)||st});
+crmLogs();
+say('اتحفظ الميعاد'+(r&&r.number?(' · '+r.number):''));
+})
+.catch(function(e){if(b)b.disabled=false;if(err)err.textContent='مقدرناش نحفظ الميعاد: '+errText(e)});
+},true);
+}
+
 PAGES['quality']={t:'الجودة',sec:'الجودة',html:function(){setTimeout(qmLoad,40);return qualityShell()}};
-PAGES['sales-path']={t:'مسار المبيعات',sec:'إدارة العملاء',up:'crm-settings',html:function(){setTimeout(crmLoad,40);return crmShell()}};
+PAGES['sales-path']={t:'مسار المبيعات',sec:'إدارة العملاء',up:'crm-settings',html:function(){setTimeout(function(){crmLoad();crmLogs()},40);return crmShell()}};
 document.addEventListener('click',function(e){
 var t=e.target;if(!t||!t.closest)return;
 if(!document.getElementById('qmBody')&&!document.getElementById('crmLeads'))return;
@@ -8788,6 +8905,8 @@ if(qt){e.preventDefault();QTAB=qt.getAttribute('data-qtab');var b=document.getEl
 if(t.closest('#crmReload')){e.preventDefault();crmLoad();return}
 if(t.closest('#crmNewLead')){e.preventDefault();crmNewLead();return}
 if(t.closest('#crmNewOpp')){e.preventDefault();crmNewOpp();return}
+if(t.closest('#crmNewAct')){e.preventDefault();crmNewAct();return}
+if(t.closest('#crmNewAppt')){e.preventDefault();crmNewAppt();return}
 var cv=t.closest('[data-lead-convert]');
 if(cv){e.preventDefault();var tr=cv.closest('tr');crmConvert(cv.getAttribute('data-lead-convert'),tr&&tr.cells[1]?tr.cells[1].textContent.trim():'');return}
 },true);
@@ -8940,7 +9059,7 @@ var body='<div class="cols" style="--n:3"><div class="field2"><label>العمل�
 modal('سعر صرف جديد',body,'حفظ السعر');
 var ov=document.querySelector('.over');if(!ov)return;
 ov.addEventListener('click',function(ev){
-var b=ev.target.closest&&ev.target.closest('[data-ok]');if(!b)return;ev.preventDefault();
+var b=ev.target.closest&&ev.target.closest('[data-ok]');if(!b)return;ev.preventDefault();ev.stopPropagation();
 var g=function(id){var e=document.getElementById(id);return e?String(e.value||'').trim():''};
 if(!g('fxCur')){document.getElementById('fxErr').textContent='اكتب كود العملة';return}
 if(!g('fxRate')){document.getElementById('fxErr').textContent='اكتب السعر';return}
@@ -8953,7 +9072,7 @@ function fxDel(id,label){
 modal('حذف سعر صرف','<p>هيتحذف سعر «'+esc(label||'')+'». الإجراء مش بيترجع.</p>','تأكيد الحذف');
 var ov=document.querySelector('.over');if(!ov)return;
 ov.addEventListener('click',function(ev){
-var b=ev.target.closest&&ev.target.closest('[data-ok]');if(!b)return;ev.preventDefault();
+var b=ev.target.closest&&ev.target.closest('[data-ok]');if(!b)return;ev.preventDefault();ev.stopPropagation();
 call('rpc_delete_exchange_rate',{p_id:id}).then(function(){try{closeModal()}catch(e){};say('اتحذف السعر');fxLoad()})
 .catch(function(e){say('مقدرناش نحذف: '+errText(e))});
 },true);
@@ -8987,7 +9106,7 @@ var body='<div class="cols" style="--n:2"><div class="field2"><label>الكود<
 modal('مسمى وظيفى جديد',body,'حفظ');
 var ov=document.querySelector('.over');if(!ov)return;
 ov.addEventListener('click',function(ev){
-var b=ev.target.closest&&ev.target.closest('[data-ok]');if(!b)return;ev.preventDefault();
+var b=ev.target.closest&&ev.target.closest('[data-ok]');if(!b)return;ev.preventDefault();ev.stopPropagation();
 var g=function(id){var e=document.getElementById(id);return e?String(e.value||'').trim():''};
 if(!g('jtName')){document.getElementById('jtErr').textContent='اكتب الاسم';return}
 call('rpc_job_title_save',{p_id:null,p_code:g('jtCode')||null,p_name:g('jtName'),p_department_id:g('jtDept')||null,p_notes:g('jtNotes')||null})
@@ -9187,7 +9306,7 @@ var body='<div class="cols" style="--n:2"><div class="field2"><label>الكود<
 modal(row.id?'تعديل مشروع':'مشروع جديد',body,'حفظ');
 var ov=document.querySelector('.over');if(!ov)return;
 ov.addEventListener('click',function(ev){
-var b=ev.target.closest&&ev.target.closest('[data-ok]');if(!b)return;ev.preventDefault();
+var b=ev.target.closest&&ev.target.closest('[data-ok]');if(!b)return;ev.preventDefault();ev.stopPropagation();
 var g=function(id){var e=document.getElementById(id);return e?String(e.value||'').trim():''};
 if(!g('pjName')){document.getElementById('pjErr').textContent='اكتب اسم المشروع';return}
 call('rpc_project_save',{p_id:row.id||null,p_code:g('pjCode')||null,p_name:g('pjName'),p_customer_id:null,p_manager_id:null,p_start_date:g('pjStart')||null,p_end_date:g('pjEnd')||null,p_status:g('pjStatus')||'مخطط',p_budget:Number(g('pjBudget')||0),p_contract_value:Number(g('pjContract')||0),p_notes:g('pjNotes')||null,p_estimated_costing:Number(g('pjEst')||0)})
@@ -9225,7 +9344,7 @@ var body='<div class="cols" style="--n:2"><div class="field2"><label>الكود<
 modal(row.id?'تعديل قالب':'قالب جديد',body,'حفظ');
 var ov=document.querySelector('.over');if(!ov)return;
 ov.addEventListener('click',function(ev){
-var b=ev.target.closest&&ev.target.closest('[data-ok]');if(!b)return;ev.preventDefault();
+var b=ev.target.closest&&ev.target.closest('[data-ok]');if(!b)return;ev.preventDefault();ev.stopPropagation();
 var g=function(id){var e=document.getElementById(id);return e?String(e.value||'').trim():''};
 if(!g('ptCode')){document.getElementById('ptErr').textContent='اكتب كود القالب';return}
 if(!g('ptName')){document.getElementById('ptErr').textContent='اكتب اسم القالب';return}
@@ -9302,7 +9421,7 @@ if(typeof modal!=='function')return;
 modal('حذف قالب طباعة','<p>هيتحذف القالب «'+esc(label)+'». القالب الافتراضى محمى ومش بيتحذف.</p><div id="ptDelErr" style="color:#dc2626;font-size:12.5px;margin-top:8px"></div>','تأكيد الحذف');
 var ov=document.querySelector('.over');if(!ov)return;
 ov.addEventListener('click',function(ev){
-var b=ev.target.closest&&ev.target.closest('[data-ok]');if(!b)return;ev.preventDefault();
+var b=ev.target.closest&&ev.target.closest('[data-ok]');if(!b)return;ev.preventDefault();ev.stopPropagation();
 call('rpc_print_template_delete',{p_id:id}).then(function(){try{closeModal()}catch(x){};say('اتحذف القالب');try{if(window.__ptLoad)window.__ptLoad()}catch(x){}})
 .catch(function(er){
 var m=errText(er);
