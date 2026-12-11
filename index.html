@@ -6669,9 +6669,17 @@ try{new MutationObserver(sweep).observe(document.documentElement,{childList:true
   },true);
  }
  document.addEventListener('keydown',function(e){if(e.key==='Escape')close()});
- document.addEventListener('click',function(e){
-  var b=e.target.closest?e.target.closest('.field.ai'):null;
-  if(!b)return;e.preventDefault();e.stopPropagation();render('');
+ /* v337: لوحة الأوامر على مربع البحث و ⌘K — مش على زرار «منجز» (كان بيخلط اللوحتين) */
+window.addEventListener('click',function(e){
+  var b=e.target.closest?e.target.closest('.field.search'):null;
+  if(!b)return;e.preventDefault();e.stopImmediatePropagation();
+  var _d=document.getElementById('munjizDrawer'); if(_d)_d.remove();
+  render('');
+ },true);
+window.addEventListener('keydown',function(e){
+  if((e.metaKey||e.ctrlKey)&&(e.key==='k'||e.key==='K')){e.preventDefault();e.stopImmediatePropagation();
+   var _d2=document.getElementById('munjizDrawer'); if(_d2)_d2.remove();
+   render('');}
  },true);
 })();
 </script>
@@ -15054,12 +15062,29 @@ window.addEventListener('load',function(){setTimeout(function(){try{refill()}cat
  }
 
  /* ===== زرار «منجز» فى الهيدر ===== */
+ /* v337: «منجز» تفتح لوحة منجز بس — تقفل أى overlay تانى قبلها، ودوسة تانية تقفلها */
+ function munjizCloseOthers(){
+  try{var h=document.getElementById('__mjhost'); if(h&&h.parentNode)h.parentNode.removeChild(h);}catch(e){}
+  try{Array.prototype.forEach.call(document.querySelectorAll('.over'),function(el){ if(el.id!=='munjizDrawer') el.remove(); });}catch(e){}
+  try{Array.prototype.forEach.call(document.querySelectorAll('.pop'),function(el){ el.remove(); });}catch(e){}
+  try{Array.prototype.forEach.call(document.querySelectorAll('#shade'),function(el){ el.classList.remove('on','show'); el.hidden=true; });}catch(e){}
+ }
+ function munjizToggle(){
+  var d=document.getElementById('munjizDrawer');
+  if(d){ d.remove(); return; }
+  munjizCloseOthers();
+  drawer();
+ }
  document.addEventListener('click', function(e){
   if(!e.target||!e.target.closest)return;
   var b=e.target.closest('.field.ai');
   if(!b)return;
   e.preventDefault(); e.stopImmediatePropagation();
-  drawer();
+  munjizToggle();
+ }, true);
+ document.addEventListener('keydown', function(e){
+  if(e.key!=='Escape')return;
+  var d=document.getElementById('munjizDrawer'); if(d) d.remove();
  }, true);
 
  /* ===== قسم الإعدادات ===== */
