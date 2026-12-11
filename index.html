@@ -9256,15 +9256,25 @@ var inputs=[].slice.call(sc.querySelectorAll('input'));
 for(var i=0;i<inputs.length;i++){if(inputs[i].type==='date'){dateEl=inputs[i];break}}
 var date=dateEl?dateEl.value:'';
 var rows=[].slice.call(sc.querySelectorAll('tbody tr'));
+var heads=[].slice.call(sc.querySelectorAll('thead th')).map(function(t){return String(t.textContent||'').replace(/\s+/g,' ').trim()});
+var iDeb=-1,iCre=-1,iDesc=-1;
+heads.forEach(function(h,i){if(iDeb<0&&/مدين/.test(h))iDeb=i;if(iCre<0&&/دائن/.test(h))iCre=i;if(iDesc<0&&/بيان|وصف|شرح/.test(h))iDesc=i});
 var lines=[],sumD=0,sumC=0,bad='';
 rows.forEach(function(tr,i){
 var sel=tr.querySelector('select');
 var ins=[].slice.call(tr.querySelectorAll('input'));
 if(!sel||ins.length<3)return;
 var acc=sel.value;
-var debit=n0(ins[1]?ins[1].value:0);
-var credit=n0(ins[2]?ins[2].value:0);
-var desc=ins[3]?String(ins[3].value||'').trim():'';
+var cellIn=function(idx){
+if(idx<0)return null;
+var c=tr.cells&&tr.cells[idx];if(!c)return null;
+return c.querySelector('input,textarea');
+};
+var dEl=cellIn(iDeb),cEl=cellIn(iCre),dsEl=cellIn(iDesc);
+/* احتياطى لو الرأس مالوش الأعمدة المتوقعة: الترتيب القديم */
+var debit=n0(dEl?dEl.value:(ins[1]?ins[1].value:0));
+var credit=n0(cEl?cEl.value:(ins[2]?ins[2].value:0));
+var desc=dsEl?String(dsEl.value||'').trim():(ins[3]?String(ins[3].value||'').trim():'');
 if(!acc&&!debit&&!credit)return;
 if(!acc){bad='السطر '+(i+1)+': اختر حساب';return}
 if(debit<0||credit<0){bad='السطر '+(i+1)+': المبلغ مش ممكن يكون سالب';return}
@@ -11908,8 +11918,11 @@ if(!party){if(err)err.textContent='اكتب اسم المستفيد';return}
 if(!(n0(amt)>0)){if(err)err.textContent='المبلغ لازم يكون أكبر من صفر';return}
 if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){if(err)err.textContent='التاريخ لازم يكون YYYY-MM-DD';return}
 if(!tre){if(err)err.textContent='مفيش خزينة مختارة';return}
+var ben=document.getElementById('poBen');
+var benId=ben?String(ben.value||'').trim():'';
+if(!benId){if(err)err.textContent='اختر المستفيد الأول. لو مش مسجل، اضغط «مستفيد جديد».';return}
 if(BUSY)return;BUSY=true;b.disabled=true;
-var args={p_id:row?(pick(row,['id'])||null):null,p_beneficiary_id:pick(row||{},['beneficiaryId','beneficiary_id'])||null,
+var args={p_id:row?(pick(row,['id'])||null):null,p_beneficiary_id:benId,
 p_party_name:party,p_entry_date:d,p_amount:n0(amt),p_payment_method:g('poMethod')||'نقدي',
 p_treasury_account_id:tre,p_notes:g('poNotes')||null,p_status:g('poStatus')||'مسودة'};
 call('rpc_payment_order_save',args).then(function(r){
@@ -11968,7 +11981,7 @@ var rows=await SB.table('settings','select=key,value&key=eq.pos_default_warehous
 var v=(rows&&rows[0]&&rows[0].value)?String(rows[0].value).trim():'';
 var prev=window.__posWh||null;
 window.__posWh=v||null;
-if(window.__posWh&&window.__posWh!==prev&&!window.__posWhRefreshed){
+if(window.__posWh&&window.__posWh!==prev){
 window.__posWhRefreshed=1;
 setTimeout(function(){try{var b=document.getElementById('posRefresh');if(b)b.click()}catch(e){}},250);
 }
@@ -12080,6 +12093,13 @@ paintTreas();
 function load(){
 ERR='';
 if(!TRE){paintStmt();paintBook();return;}
+if(!FROM||!TO){
+var d0=new Date();var p2=function(x){return ('0'+x).slice(-2)};
+var f0=d0.getFullYear()+'-'+p2(d0.getMonth()+1)+'-01';
+var t0=d0.getFullYear()+'-'+p2(d0.getMonth()+1)+'-'+p2(d0.getDate());
+if(!FROM){FROM=f0;var ef=document.getElementById('brFrom');if(ef){ef.value=f0}}
+if(!TO){TO=t0;var et=document.getElementById('brTo');if(et){et.value=t0}}
+}
 var a={p_treasury_account_id:TRE,p_from:FROM||null,p_to:TO||null,p_search:Q||null,p_page:1,p_size:200};
 var s=document.getElementById('brStmt');if(s)s.innerHTML='<div class="mut">بيتم التحميل…</div>';
 call('rpc_bank_recon_list',a).then(function(r){STMT=rowsOf(r);STOT=(r&&typeof r.total==='number')?r.total:null;paintStmt()})
@@ -12293,8 +12313,7 @@ window.__dtVal=function(el){
 if(!el)return '';
 var iso=el.getAttribute&&el.getAttribute('data-iso');
 if(iso)return String(iso).trim();
-/* المحوّل لسه مابصمّش: نشغّل نفس الحدث اللى بيصمّم data-iso، وبعدها نقرا */
-try{el.dispatchEvent(new Event('input',{bubbles:true}))}catch(e){}
+/* لو المحوّل لسه مابصمّش: نقرا نص الحقل ونحوّله بنفس منطق المحوّل، من غير إطلاق أحداث */
 iso=el.getAttribute&&el.getAttribute('data-iso');
 if(iso)return String(iso).trim();
 /* حقل تاريخ أصلى (مش محوّل) قيمته ISO أصلاً */
@@ -12312,6 +12331,7 @@ function say(m){try{if(typeof window.toast==='function')window.toast(m)}catch(e)
 function call(n,a){if(!window.SB||typeof SB.rpc!=='function')return Promise.reject(new Error('مفيش اتصال'));return SB.rpc(n,a||{})}
 function errText(e){return (e&&(e.message||e.details||e.hint))||'خطأ غير معروف'}
 function pick(o,ks){for(var i=0;i<ks.length;i++){if(o&&o[ks[i]]!=null&&o[ks[i]]!=='')return o[ks[i]]}return null}
+function rowsOf(r){if(Array.isArray(r))return r;return (r&&(r.rows||r.data))||[]}
 /* تحقق IBAN: نقل أول ٤ حروف للآخر، تحويل الحروف لأرقام، ثم mod 97 = 1 */
 function ibanOk(v){
 try{
@@ -12349,7 +12369,7 @@ function mount(){
 if(route()!=='beneficiary-new')return;
 var sc=document.getElementById('screen');if(!sc)return;
 if(document.getElementById('bfName'))return;
-sc.innerHTML=form(null);
+sc.innerHTML=form(window.__benRow||null);
 }
 function save(){
 var err=document.getElementById('bfErr');if(err)err.textContent='';
@@ -12365,20 +12385,51 @@ if(!isLocal&&!ibanOk(a)){
 if(err)err.textContent='رقم الـIBAN شكله صح لكن رقم التحقق غلط (mod 97). راجعه من البنك.';return}
 }
 var btn=document.getElementById('bfSave');if(btn)btn.disabled=true;
-call('rpc_beneficiary_save',{p_id:null,p_name:name,p_phone:g('bfPhone')||null,p_account_number:acc||null,
+var editing=(window.__benRow&&window.__benRow.id)?String(window.__benRow.id):null;
+call('rpc_beneficiary_save',{p_id:editing,p_name:name,p_phone:g('bfPhone')||null,p_account_number:acc||null,
 p_bank_name:g('bfBank')||null,p_category:g('bfCat')||null,p_notes:g('bfNotes')||null,
 p_active:g('bfActive')!=='false'})
 .then(function(){say('اتحفظ المستفيد '+name);try{openRoute('beneficiaries')}catch(e){}})
 .catch(function(e){if(btn)btn.disabled=false;if(err)err.textContent='مقدرناش نحفظ: '+errText(e)});
 }
+function listShell(){
+return '<div class="phead"><div class="ptitle"><h2>المستفيدون</h2><small>حسابات دفع للموردين والموظفين وأوامر الدفع</small></div>'+
+'<div class="acts" style="margin:0"><button class="b g" id="bnReload" type="button">تحديث</button><button class="b p" id="bnNew" type="button">مستفيد جديد</button></div></div>'+
+'<div class="card sec"><div class="sbox" style="max-width:280px;margin-bottom:10px"><input class="ctl" id="bnQ" placeholder="ابحث بالاسم أو الكود"></div>'+
+'<div id="bnBody" class="mut">بيتم التحميل…</div></div>';
+}
+function paintList(){
+var b=document.getElementById('bnBody');if(!b)return;
+var rows=window.__bensView||window.__bens||[];
+if(window.__bensErr){b.innerHTML='<div style="color:#dc2626">تعذّر تحميل المستفيدين: '+esc2(window.__bensErr)+'</div>';return}
+if(!rows.length){b.innerHTML='<div class="mut" style="text-align:center;padding:24px">مفيش مستفيدين مسجلين. اضغط «مستفيد جديد» وأول مستفيد هيظهر هنا.</div>';return}
+var h='<div class="tw"><table style="width:100%"><thead><tr><th>الكود</th><th>الاسم</th><th>الهاتف</th><th>البنك</th><th>الحساب</th><th>الحالة</th><th></th></tr></thead><tbody>';
+rows.forEach(function(x){
+h+='<tr><td dir="ltr">'+esc2(x.code||'')+'</td><td>'+esc2(x.name||'لم يُسجَّل')+'</td>'+
+'<td dir="ltr">'+esc2(x.phone||'')+'</td><td>'+esc2(x.bankName||x.bank_name||'')+'</td>'+
+'<td dir="ltr">'+esc2(x.accountNumber||x.account_number||'')+'</td>'+
+'<td>'+(x.active===false?'موقوف':'نشط')+'</td>'+
+'<td><button class="b g" type="button" data-bnedit="'+esc2(x.id)+'">تعديل</button></td></tr>';
+});
+h+='</tbody></table></div>';
+b.innerHTML=h;
+}
+function loadBens(){
+var b=document.getElementById('bnBody');if(b)b.innerHTML='<div class="mut">بيتم التحميل…</div>';
+call('rpc_beneficiaries_list',{p_search:null,p_page:1,p_size:200})
+.then(function(r){window.__bens=rowsOf(r);window.__bensView=null;window.__bensErr=null;paintList()})
+.catch(function(e){window.__bens=[];window.__bensErr=errText(e);paintList()});
+}
 function install(){
+try{if(typeof LISTS!=='undefined'&&LISTS['beneficiaries']){window.__benOldList=LISTS['beneficiaries'];delete LISTS['beneficiaries']}}catch(e){}
 PAGES['beneficiary-new']={t:'مستفيد جديد',sec:'المالية',up:'beneficiaries',html:function(){setTimeout(mount,10);return '<div class="mut">بيتم التحميل…</div>'}};
+PAGES['beneficiaries']={t:'المستفيدون',sec:'المالية',up:'bank-accounts',html:function(){setTimeout(loadBens,60);return listShell()}};
 }
 document.addEventListener('click',function(ev){
 if(route()!=='beneficiary-new')return;
 var t=ev.target;if(!t||!t.closest)return;
 if(t.closest('#bfSave')){ev.preventDefault();ev.stopPropagation();save();return}
-if(t.closest('#bfBack')){ev.preventDefault();ev.stopPropagation();try{openRoute('beneficiaries')}catch(e){}return}
+if(t.closest('#bfBack')){ev.preventDefault();ev.stopPropagation();window.__benRow=null;try{openRoute('beneficiaries')}catch(e){}return}
 },true);
 /* «مستفيد جديد» فى أمر الدفع يفتح نفس الشاشة بدل فورم تانى */
 document.addEventListener('click',function(ev){
@@ -12387,6 +12438,25 @@ var t=ev.target;if(!t||!t.closest)return;
 if(t.closest('#poBenNew')){ev.preventDefault();ev.stopPropagation();try{closeModal()}catch(e){};try{openRoute('beneficiary-new')}catch(e){}}
 },true);
 install();
+document.addEventListener('click',function(ev){
+if(route()!=='beneficiaries')return;
+var t=ev.target;if(!t||!t.closest)return;
+if(t.closest('#bnReload')){ev.preventDefault();loadBens();return}
+if(t.closest('#bnNew')){ev.preventDefault();window.__benRow=null;try{openRoute('beneficiary-new')}catch(e){};return}
+var e=t.closest('[data-bnedit]');
+if(e){ev.preventDefault();var id=e.getAttribute('data-bnedit');var rows=window.__bens||[];
+for(var i=0;i<rows.length;i++){if(String(rows[i].id)===String(id)){window.__benRow=rows[i];break}}
+try{openRoute('beneficiary-new')}catch(e2){};return}
+},true);
+document.addEventListener('input',function(ev){
+if(route()!=='beneficiaries')return;
+var t=ev.target;if(t&&t.id==='bnQ'){
+var q=String(t.value||'').trim().toLowerCase();
+var all=window.__bens||[];
+window.__bensView=all.filter(function(x){return !q||String(x.name||'').toLowerCase().indexOf(q)>=0||String(x.code||'').toLowerCase().indexOf(q)>=0});
+paintList();
+}
+},true);
 })();
 </script>
 <script>
@@ -12606,7 +12676,7 @@ var from=dtVal('eqFrom')||firstOfYear(),to=dtVal('eqTo')||today();
 var net=(DATA&&DATA.totals)?n0(DATA.totals.netIncome):null;
 var body='<div class="mut" style="margin-bottom:8px">الفترة: <b>'+esc2(from)+'</b> إلى <b>'+esc2(to)+'</b>'+(net==null?'':' · صافى الربح المتوقع: <b>'+money(net)+'</b>')+'</div>'+
 '<div class="cols" style="--n:2">'+
-'<div class="field2"><label>اسم الشهر *</label><input class="ctl" id="pdMonth" placeholder="مثال: 2026-12"></div>'+
+'<div class="field2"><label>شهر التوزيع *</label><input class="ctl" id="pdMonth" type="month" dir="ltr" value="'+String(to).slice(0,7)+'"></div>'+
 '<div class="field2"><label>تاريخ القيد</label><input class="ctl" id="pdDate" type="date" dir="ltr" value="'+today()+'"></div>'+
 '</div><div class="field2" style="margin-top:8px"><label>ملاحظات</label><textarea class="ctl" id="pdNotes"></textarea></div>'+
 '<div id="pdErr" style="color:#dc2626;font-size:12.5px;margin-top:8px"></div>';
@@ -12618,12 +12688,34 @@ ev.preventDefault();ev.stopPropagation();
 var g=function(id){var e=document.getElementById(id);return e?String(e.value||'').trim():''};
 var err=document.getElementById('pdErr');
 var m=g('pdMonth'),d=window.__dtVal(document.getElementById('pdDate'));
-if(!m){if(err)err.textContent='اكتب اسم الشهر';return}
+if(!/^\d{4}-\d{2}$/.test(m)){if(err)err.textContent='اختار الشهر بالشكل سنة-شهر (YYYY-MM)';return}
 if(!d){if(err)err.textContent='تاريخ القيد مطلوب';return}
 if(BUSY)return;BUSY=true;b.disabled=true;
 call('rpc_profit_distribute',{p_from:from,p_to:to,p_month_label:m,p_entry_date:d,p_notes:g('pdNotes')||null})
 .then(function(r){BUSY=false;try{closeModal()}catch(e){};say('اتعمل التوزيع'+(r&&r.number?(' · '+r.number):''));load()})
 .catch(function(e){BUSY=false;b.disabled=false;if(err)err.textContent=errText(e)});
+},true);
+}
+function pickMonthToCancel(){
+var list=(window.__eqMonths||[]).filter(function(x){return (x.approvalStatus||'')==='موافق'});
+if(!list.length){say('مفيش شهور موزّعة حالتها «موافق» عشان تتلغى');return}
+var body='<div class="field2"><label>الشهر</label><select class="ctl" id="pcMonth">'+
+list.map(function(x){return '<option value="'+esc2(x.monthLabel||'')+'">'+esc2(x.monthLabel||'')+' · موزّع '+money(x.totalDistributed)+'</option>'}).join('')+
+'</select></div><div class="field2" style="margin-top:8px"><label>سبب الإلغاء *</label><input class="ctl" id="pcReason"></div>'+
+'<div id="pcErr" style="color:#dc2626;font-size:12.5px;margin-top:8px"></div>';
+try{modal('إلغاء توزيع أرباح',body,'إلغاء التوزيع')}catch(e){say('مقدرناش نفتح النافذة');return}
+var ov=document.querySelector('.over');if(!ov)return;
+ov.addEventListener('click',function(ev2){
+var b=ev2.target.closest&&ev2.target.closest('[data-ok]');if(!b)return;
+ev2.preventDefault();ev2.stopPropagation();
+var m=document.getElementById('pcMonth'),r=document.getElementById('pcReason');
+var label=m?String(m.value||''):'',reason=r?String(r.value||'').trim():'';
+var err=document.getElementById('pcErr');
+if(!reason){if(err)err.textContent='سبب الإلغاء مطلوب';return}
+b.disabled=true;
+call('rpc_profit_distribution_cancel',{p_month_label:label,p_reason:reason})
+.then(function(){try{closeModal()}catch(e){};say('اتلغى توزيع '+label);load()})
+.catch(function(e){b.disabled=false;if(err)err.textContent=errText(e)});
 },true);
 }
 function cancelDist(label){
@@ -12665,7 +12757,7 @@ var t=ev.target;if(!t||!t.closest)return;
 if(t.closest('#eqDist')){ev.preventDefault();ev.stopPropagation();distribute();return}
 var c=t.closest('[data-eqcancel]');
 if(c){ev.preventDefault();ev.stopPropagation();cancelDist(c.getAttribute('data-eqcancel'));return}
-if(t.closest('#eqCancel')){ev.preventDefault();ev.stopPropagation();say('اختار شهر من جدول الشهور الموزّعة عشان تلغى توزيعه');return}
+if(t.closest('#eqCancel')){ev.preventDefault();ev.stopPropagation();pickMonthToCancel();return}
 },true);
 document.addEventListener('change',function(ev){
 if(route()!=='equity-dist')return;
