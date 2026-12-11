@@ -4624,43 +4624,6 @@ if((ev.metaKey||ev.ctrlKey)&&k==='k'){ev.preventDefault();ev.stopPropagation();o
 if(k==='/'&&!OPEN&&!/input|textarea|select/i.test((document.activeElement&&document.activeElement.tagName)||'')){ev.preventDefault();open()}
 },true);
 })();</script><script>(function(){
-function paintCoa(){if(!(window.__coa&&window.__coa.length))return;
-try{
-var tb=document.querySelector('#screen table.coa tbody');if(!tb)return;
-var rows=[].slice.call(tb.rows);
-if(!rows.length)return;
-var byCode={};
-rows.forEach(function(r){var c=(r.cells[0].textContent||'').trim();if(c)byCode[c]=r});
-function rootOf(r){
-var cur=r,guard=0;
-while(guard++<12){
-var p=cur.getAttribute('data-coa-parent');
-if(!p||!byCode[p])break;
-cur=byCode[p];
-}
-return cur}
-var order={},n=0;
-rows.forEach(function(r){
-if(r.getAttribute('data-coa-parent'))return;
-var c=(r.cells[0].textContent||'').trim();
-if(!c)return;
-n++;order[c]=n});
-rows.forEach(function(r){
-var rt=rootOf(r),c=(rt.cells[0].textContent||'').trim();
-var idx=order[c]||0;
-for(var i=1;i<=5;i++)r.classList.remove('coa-r'+i);
-if(idx>=1&&idx<=5)r.classList.add('coa-r'+idx);
-});
-}catch(e){}}
-var _o=window.openRoute;
-if(typeof _o==='function'&&!_o.__coapaint){
-var w=function(r){var ret=_o.apply(this,arguments);
-if(r==='chart-of-accounts'){[120,400,900,1600].forEach(function(t){setTimeout(paintCoa,t)})}
-return ret};
-w.__coapaint=1;window.openRoute=w;}
-[300,900].forEach(function(t){setTimeout(function(){if(typeof ROUTE!=='undefined'&&ROUTE==='chart-of-accounts')paintCoa()},t)});
-window.__paintCoa=paintCoa;
-})();</script><script>(function(){
 var F=['name','nameEn','phone','address','taxRegistrationNumber','commercialRegister'];
 function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
 function el(n){return document.querySelector('[data-cof="'+n+'"]')}
@@ -10319,10 +10282,12 @@ return '<bdi dir="ltr">'+n.toLocaleString('en-US',{minimumFractionDigits:2,maxim
 function shell(){
 return '<div class="phead"><div class="ptitle"><h2>شجرة الحسابات</h2><small id="coaCount">بيتم التحميل…</small></div>'+
 '<div class="acts">'+'<button class="b p" data-act="coaadd">إضافة حساب</button>'+
-'<button class="b" data-act="coaexp">توسيع الكل</button>'+
+'<button class="b" data-act="coaexp">فتح الكل</button>'+
+'<button class="b" data-act="coacol">قفل الكل</button>'+
 '<button class="b g" id="coaReload">تحديث</button></div></div>'+
-'<div class="bar2" style="margin:14px 0"><div class="sbox" style="flex:1"><input id="coaq" placeholder="ابحث في الحسابات بالاسم أو الرقم أو النوع..." aria-label="بحث"></div><label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;white-space:nowrap"><input type="checkbox" id="coaHideZero" checked> إخفاء الحسابات الصفرية</label></div>'+
-'<div class="tw"><table class="coa" style="min-width:900px"><thead><tr><th style="width:110px">الكود</th><th>اسم الحساب</th><th style="width:140px">النوع</th><th style="width:130px">مدين</th><th style="width:130px">دائن</th><th style="width:140px">الرصيد</th></tr></thead><tbody></tbody></table></div>';
+'<div class="bar2" style="margin:14px 0"><div class="sbox" style="flex:1"><input id="coaq" placeholder="ابحث في الحسابات بالاسم أو الرقم..." aria-label="بحث"></div><label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;white-space:nowrap"><input type="checkbox" id="coaHideZero" checked> إخفاء الحسابات الصفرية</label></div>'+
+'<div id="coaSel" style="display:none;margin:0 0 10px"></div>'+
+'<div class="tw"><table class="coa" style="min-width:720px"><thead><tr><th>الحساب</th><th style="width:170px">الرصيد</th></tr></thead><tbody></tbody></table></div>';
 }
 function sortRows(rows){
 return rows.slice().sort(function(a,b){
@@ -10385,7 +10350,21 @@ var t=totals&&totals.count!=null?Number(totals.count):ROWS.length;
 cnt.textContent=(q?(Object.keys(matchSet||{}).length+' نتيجة من '+ROWS.length+' حساب'):(t+' حساب'))+(totals&&totals.leafCount!=null?(' · '+totals.leafCount+' قابل للترحيل'):'');
 }
 function totalOf(r){var t=pickNum(r,['totalBalance','total_balance']);return t!=null?t:bOf(r)}
+function guides(dep){
+var g='';
+for(var i=0;i<dep;i++){g+='<span aria-hidden="true" style="display:inline-block;width:16px;height:15px;border-inline-start:2px solid #e5e9f2;margin-inline-start:0"></span>'}
+return g;
+}
 var html=[];
+function balHtml(r,grp){
+var d=pickNum(r,['debit','debitAmount','totalDebit','total_debit']),c=pickNum(r,['credit','creditAmount','totalCredit','total_credit']);
+var b=grp?totalOf(r):bOf(r);
+var v=(b==null?0:Number(b));
+var tag='';
+if(d&&!c)tag='<span class="coa-dr">مدين</span>';
+else if(c&&!d)tag='<span class="coa-dr">دائن</span>';
+return '<span class="coa-amt"><bdi dir="ltr">'+v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+'</bdi></span>'+tag;
+}
 function row(r,depth){
 var code=String(r.code==null?'':r.code);
 if(!vis[code]&&!(q&&matchSet&&matchSet[code]))return;
@@ -10393,25 +10372,22 @@ var ch=(KIDS[code]||[]).filter(function(c){return vis[String(c.code)]||(q&&match
 var open=q?true:(OPEN[code]===true);
 var lv=Number(r.level)||0;
 var dep=lv>0?(lv-1):depth;
-var pad=dep*16;
 var hasKids=(Number(r.childrenCount)>0)||(KIDS[code]||[]).length>0;
-var chev=hasKids?('<span class="coa-tw" data-coa-tw="'+esc2(code)+'" style="display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;cursor:pointer;flex:none;color:inherit;font-size:12px;line-height:1">'+(open?'\u25BE':'\u25B8')+'</span>'):'<span style="display:inline-block;width:16px;flex:none"></span>';
-var grp=hasKids||!!r.isGroup;
-var bal=grp?totalOf(r):bOf(r);
-html.push('<tr class="coa-node" data-coa-code="'+esc2(code)+'" data-coa-parent="'+esc2(pcode(r))+'"'+(grp?' style="cursor:pointer"':'')+'>'+
-'<td class="k">'+(grp?'<b>':'')+'<bdi dir="ltr">'+esc2(code)+'</bdi>'+(grp?'</b>':'')+'</td>'+
-'<td style="padding-inline-start:'+(pad+2)+'px;'+(dep>0?'border-inline-start:2px solid #e5e9f2;':'')+'"><span style="display:inline-flex;align-items:center;gap:5px">'+chev+(grp?'<span aria-hidden="true" style="opacity:.75">\uD83D\uDCC1</span> ':'')+esc2(r.name||'')+(grp?' <span style="display:inline-block;padding:1px 7px;border-radius:999px;background:#f1f5f9;color:#475569;font-size:10.5px;font-weight:600;white-space:nowrap">تجميعي</span>':'')+'</span></td>'+
-'<td><span style="display:inline-block;padding:2px 8px;border-radius:999px;background:#f1f5f9;color:#475569;font-size:11px;font-weight:600;white-space:nowrap">'+esc2(r.type||'')+'</span></td>'+
-'<td>'+n2(dOf(r))+'</td>'+
-'<td>'+n2(cOf(r))+'</td>'+
-'<td>'+n2(bal)+'</td></tr>');
+var chev=hasKids?('<span class="coa-tw" data-coa-tw="'+esc2(code)+'" style="display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;cursor:pointer;flex:none;font-size:11px;line-height:1">'+(open?'\u25BE':'\u25B8')+'</span>'):'<span style="display:inline-block;width:14px;flex:none"></span>';
+html.push('<tr class="coa-node" data-coa-code="'+esc2(code)+'" data-coa-id="'+esc2(r.id==null?'':r.id)+'" data-coa-name="'+esc2(r.name||'')+'" data-coa-group="'+(hasKids?'1':'0')+'" style="cursor:pointer">'+
+'<td class="coa-name" style="padding-inline-start:2px">'+guides(dep)+'<span class="coa-line">'+chev+
+'<span class="coa-ic" aria-hidden="true">'+icon(hasKids?'folder-kanban':'file-text',13)+'</span>'+
+(hasKids?'<b>':'')+esc2(r.name||'')+(hasKids?'</b>':'')+
+'<span class="coa-code"><bdi dir="ltr">'+esc2(code)+'</bdi></span>'+
+'</span></td>'+
+'<td class="coa-bal">'+balHtml(r,hasKids)+'</td></tr>');
 if(ch.length&&open)ch.forEach(function(c){row(c,dep+1)});
 }
 roots.forEach(function(r){row(r,0)});
 if(!html.length){tb.innerHTML='<tr><td colspan="6" class="mut" style="text-align:center;padding:22px">مفيش حساب مطابق لـ«'+esc2(q)+'».</td></tr>';return}
 tb.innerHTML=html.join('');
 var ex=document.querySelector('[data-act="coaexp"]');
-if(ex){var allOpen=GROUPN>0;for(var kk1 in KIDS){if(OPEN[kk1]!==true){allOpen=false;break}}ex.textContent=allOpen?'طي الكل':'توسيع الكل'}
+if(ex){var allOpen=GROUPN>0;for(var kk1 in KIDS){if(OPEN[kk1]!==true){allOpen=false;break}}ex.textContent=allOpen?'قفل الكل':'فتح الكل'}
 }
 document.addEventListener('click',function(e){
 var t=(e.target&&e.target.closest)?e.target.closest('[data-coa-tw]'):null;
@@ -10422,8 +10398,11 @@ if(!code||!KIDS[code]||!KIDS[code].length)return;
 e.preventDefault();e.stopPropagation();
 OPEN[code]=!(OPEN[code]===true);
 render(null);
+try{if(window.__coaPick)window.__coaPick(code)}catch(e){}
 },true);
 document.addEventListener('click',function(e){
+var c=(e.target&&e.target.closest)?e.target.closest('[data-act="coacol"]'):null;
+if(c){e.preventDefault();e.stopImmediatePropagation();for(var kc in KIDS)OPEN[kc]=false;render(null);return}
 var b=(e.target&&e.target.closest)?e.target.closest('[data-act="coaexp"]'):null;
 if(!b)return;
 e.preventDefault();e.stopPropagation();
@@ -13038,9 +13017,183 @@ function jump(){
 setInterval(function(){try{inject();jump()}catch(e){}},700);
 })();
 </script>
-<style id="coaPlain">/* v281: شجرة الحسابات جدول عادى — بدون ألوان مستويات */
-#screen table.coa tr.coa-r1 td,#screen table.coa tr.coa-r2 td,#screen table.coa tr.coa-r3 td,#screen table.coa tr.coa-r4 td,#screen table.coa tr.coa-r5 td{background:transparent!important;border-inline-start:0!important;color:inherit!important;font-weight:inherit!important}
-#screen table.coa tr.coa-r1 td:nth-child(3),#screen table.coa tr.coa-r2 td:nth-child(3),#screen table.coa tr.coa-r3 td:nth-child(3),#screen table.coa tr.coa-r4 td:nth-child(3),#screen table.coa tr.coa-r5 td:nth-child(3){color:inherit!important;font-weight:inherit!important}
-#screen table.coa tr.coa-grp:hover td{filter:none!important}
-#screen table.coa .coa-tw svg{color:inherit!important}
+
+<script>
+/* v284: فورم «إضافة حساب» — اسم + بند الأب + (النوع للجذرى) + تجميعى، والكود بيتولّد من الدالة */
+(function(){
+function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function say(m){try{toast(m)}catch(e){}}
+function codeOf(res){
+  try{
+    if(Array.isArray(res)&&res.length)return String(res[0].code||'');
+    if(res&&res.rows&&res.rows.length)return String(res.rows[0].code||'');
+    if(res&&res.code)return String(res.code);
+  }catch(e){}
+  return '';
+}
+function openForm(){
+  if(!window.SB||typeof SB.rpc!=='function'){say('مفيش اتصال بالداتابيز');return}
+  SB.rpc('rpc_accounts_tree',{p_search:null,p_include_zero:true,p_as_of:null}).then(function(res){
+    var rows=(res&&res.rows)||[];
+    var groups=rows.filter(function(r){return !!r.isGroup||Number(r.childrenCount)>0});
+    var opts=groups.map(function(r){return '<option value="'+esc(r.code)+'">'+esc(String(r.code)+' — '+String(r.name||''))+'</option>'}).join('');
+    var body='<div class="field2"><label>اسم الحساب *</label><input class="ctl" id="naName" autocomplete="off"></div>'+
+      '<div class="field2" style="margin-top:10px"><label>البند الأب *</label><select class="ctl" id="naParent"><option value="">اختر البند الأب…</option>'+opts+'</select></div>'+
+      '<label style="display:flex;align-items:center;gap:6px;margin-top:10px;font-size:12.5px"><input type="checkbox" id="naRoot"> حساب جذرى (بدون أب)</label>'+
+      '<div class="field2" id="naTypeWrap" style="margin-top:10px;display:none"><label>النوع *</label><select class="ctl" id="naType"><option value="">اختر النوع…</option><option>أصول</option><option>خصوم</option><option>حقوق ملكية</option><option>إيرادات</option><option>مصروفات</option></select></div>'+
+      '<label style="display:flex;align-items:center;gap:6px;margin-top:10px;font-size:12.5px"><input type="checkbox" id="naGroup"> حساب تجميعى</label>'+
+      '<div class="mut" style="font-size:11.5px;margin-top:8px">الكود بيتولّد تلقائى من كود البند الأب.</div>'+
+      '<div id="naErr" style="color:var(--red);min-height:16px;margin-top:6px;font-size:12.5px"></div>';
+    modal('إضافة حساب', body, 'إضافة الحساب');
+    var ov=document.querySelector('.over');
+    if(!ov)return;
+    try{ if(window.__coaPresetParent){var ps=ov.querySelector('#naParent');if(ps){ps.value=window.__coaPresetParent}window.__coaPresetParent=null} }catch(e){}
+    ov.addEventListener('change',function(ev){
+      if(ev.target&&ev.target.id==='naRoot'){
+        var w=ov.querySelector('#naTypeWrap'),p=ov.querySelector('#naParent'),on=!!ev.target.checked;
+        w.style.display=on?'':'none';
+        if(p){p.disabled=on;if(on)p.value=''}
+      }
+    },true);
+    ov.addEventListener('click',function(ev){
+      var ok=ev.target&&ev.target.closest?ev.target.closest('[data-ok]'):null;
+      if(!ok)return;
+      ev.preventDefault();ev.stopImmediatePropagation();
+      var err=ov.querySelector('#naErr');
+      var nameEl=ov.querySelector('#naName'),parEl=ov.querySelector('#naParent'),typeEl=ov.querySelector('#naType'),grpEl=ov.querySelector('#naGroup'),rootEl=ov.querySelector('#naRoot');
+      var name=(nameEl&&nameEl.value||'').trim();
+      var root=!!(rootEl&&rootEl.checked);
+      var parent=(parEl&&parEl.value||'').trim();
+      var type=root?((typeEl&&typeEl.value||'').trim()):'';
+      if(!name){if(err)err.textContent='اسم الحساب مطلوب';if(nameEl)nameEl.focus();return}
+      if(!root&&!parent){if(err)err.textContent='اختار البند الأب، أو علّم «حساب جذرى»';return}
+      if(root&&!type){if(err)err.textContent='اختار النوع للحساب الجذرى';return}
+      if(!root){
+        var prow=null;
+        for(var i=0;i<rows.length;i++){if(String(rows[i].code)===parent){prow=rows[i];break}}
+        type=prow?String(prow.type||''):'';
+        if(!type){if(err)err.textContent='مش قادر أحدد نوع البند الأب';return}
+      }
+      var args={p_name:name,p_type:type,p_parent_code:root?null:parent,p_is_group:!!(grpEl&&grpEl.checked),p_manual_code:null};
+      ok.disabled=true;
+      SB.rpc('rpc_add_account',args).then(function(r){
+        var code=codeOf(r);
+        ov.remove();
+        say(code?('اتضاف بكود '+code):'اتضاف الحساب');
+        var rl=document.getElementById('coaReload');if(rl){rl.click()}else{try{window.openRoute('chart-of-accounts')}catch(e){}}
+      }).catch(function(e){
+        ok.disabled=false;
+        var raw=(e&&(e.message||e.details||e.hint))||String(e||'');
+        if(err)err.textContent=raw||'مش قادر أضيف الحساب';
+      });
+    },true);
+  }).catch(function(e){say('مش قادر أجيب الحسابات')});
+}
+window.__coaAddForm=openForm;
+document.addEventListener('click',function(e){
+  var b=e.target&&e.target.closest?e.target.closest('[data-act="coaadd"]'):null;
+  if(!b)return;
+  e.preventDefault();e.stopImmediatePropagation();
+  openForm();
+},true);
+})();
+</script>
+
+<script>
+/* v287: اختيار صف فى الشجرة → أزرار ERPNext (إضافة فرعى · دفتر الأستاذ · تعديل الاسم · تحويل) */
+(function(){
+var SEL=null;
+function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function say(m){try{toast(m)}catch(e){}}
+function bar(){
+  var host=document.getElementById('coaSel');
+  if(!host)return;
+  if(SEL){
+    document.querySelectorAll('#screen tr.coa-node').forEach(function(t){
+      var on=t.getAttribute('data-coa-code')===SEL.code;
+      t.classList.toggle('sel',on);
+      t.style.background=on?'var(--active-bg)':'';
+    });
+  }
+  if(!SEL){host.style.display='none';host.innerHTML='';return}
+  var g=SEL.group==='1';
+  host.style.display='';
+  host.innerHTML='<div class="card sec" style="padding:10px 12px"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">'+
+   '<span style="font-size:12.5px">مختار: <b>'+esc(SEL.name)+'</b> <span class="mut" style="font-size:11px">('+esc(SEL.code)+')</span></span>'+
+   (g?'<button class="b p" data-coa-act="child" type="button">إضافة حساب فرعى</button>':'')+
+   '<button class="b" data-coa-act="ledger" type="button" disabled title="شاشة دفتر الأستاذ مش موجودة عندنا">دفتر الأستاذ</button>'+
+   '<button class="b" data-coa-act="rename" type="button">تعديل الاسم</button>'+
+   (g?'<button class="b" data-coa-act="togroup" type="button" disabled title="مفيش دالة تحويل عندنا">تحويل لمجموعة</button>'
+     :'<button class="b" data-coa-act="toungroup" type="button" disabled title="مفيش دالة تحويل عندنا">تحويل لحساب ورقة</button>')+
+   '</div></div>';
+}
+window.__coaPick=function(code){
+  var tr=document.querySelector('#screen tr.coa-node[data-coa-code="'+String(code).replace(/"/g,'')+'"]');
+  if(!tr)return;
+  SEL={code:tr.getAttribute('data-coa-code'),id:tr.getAttribute('data-coa-id'),name:tr.getAttribute('data-coa-name'),group:tr.getAttribute('data-coa-group')};
+  bar();
+};
+function clearSel(){
+  SEL=null;
+  document.querySelectorAll('#screen tr.coa-node.sel').forEach(function(t){t.classList.remove('sel');t.style.background=''});
+  bar();
+}
+document.addEventListener('click',function(e){
+  var tw=e.target&&e.target.closest?e.target.closest('[data-coa-tw]'):null;
+  if(tw)return;
+  var tr=e.target&&e.target.closest?e.target.closest('tr.coa-node'):null;
+  if(tr){
+    document.querySelectorAll('#screen tr.coa-node.sel').forEach(function(t){t.classList.remove('sel');t.style.background=''});
+    tr.classList.add('sel');tr.style.background='var(--active-bg)';
+    SEL={code:tr.getAttribute('data-coa-code'),id:tr.getAttribute('data-coa-id'),name:tr.getAttribute('data-coa-name'),group:tr.getAttribute('data-coa-group')};
+    bar();
+    if(tr.getAttribute('data-coa-group')==='1'){setTimeout(function(){try{bar()}catch(e){}},0)}
+    return;
+  }
+  var act=e.target&&e.target.closest?e.target.closest('[data-coa-act]'):null;
+  if(act){
+    var k=act.getAttribute('data-coa-act');
+    if(!SEL)return;
+    if(k==='child'){window.__coaPresetParent=SEL.code;if(window.__coaAddForm)window.__coaAddForm();return}
+    if(k==='rename'){
+      var ov=document.createElement('div');ov.className='over';
+      ov.innerHTML='<div class="modal"><header><h4>تعديل اسم الحساب</h4><button data-x aria-label="إغلاق">×</button></header><div class="mb"><div class="field2"><label>الاسم الجديد</label><input class="ctl" id="rnName" value="'+esc(SEL.name)+'"></div><div id="rnErr" style="color:var(--red);min-height:16px;margin-top:6px;font-size:12.5px"></div></div><div class="mf"><button class="b p" data-rn-ok type="button">حفظ</button><button class="b" data-x type="button">إلغاء</button></div></div>';
+      document.body.append(ov);
+      ov.addEventListener('click',function(ev){
+        if(ev.target===ov||ev.target.closest('[data-x]')){ov.remove();return}
+        var ok=ev.target.closest('[data-rn-ok]');
+        if(!ok)return;
+        ev.preventDefault();ev.stopImmediatePropagation();
+        var nm=(ov.querySelector('#rnName').value||'').trim();
+        var err=ov.querySelector('#rnErr');
+        if(!nm){err.textContent='الاسم مطلوب';return}
+        ok.disabled=true;
+        SB.rpc('rpc_rename_account',{p_account_id:SEL.id,p_new_name:nm}).then(function(){
+          ov.remove();say('اتعدّل الاسم');
+          var rl=document.getElementById('coaReload');if(rl)rl.click();
+        }).catch(function(er){
+          ok.disabled=false;
+          err.textContent=(er&&(er.message||er.details||er.hint))||'مش قادر أعدّل الاسم';
+        });
+      },true);
+      return;
+    }
+    if(k==='ledger'||k==='togroup'||k==='toungroup')return;
+    return;
+  }
+  if(!e.target.closest||!e.target.closest('#coaSel'))clearSel();
+},false);
+document.addEventListener('click',function(e){
+  if(e.target&&e.target.closest&&e.target.closest('[data-act="coaadd"],[data-act="coaexp"],[data-act="coacol"],#coaReload')){clearSel()}
+},true);
+})();
+</script>
+<style id="coaErp">
+#screen table.coa .coa-line{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;min-width:0}
+#screen table.coa .coa-ic{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;flex:none;opacity:.75}
+#screen table.coa .coa-ic svg{width:13px;height:13px;display:block}
+#screen table.coa .coa-code{display:inline-block;padding:2px 7px;border-radius:6px;background:rgba(127,127,127,.12);font-size:11px;font-weight:600;white-space:nowrap}
+#screen table.coa .coa-bal{white-space:nowrap;text-align:start}
+#screen table.coa .coa-amt{display:inline-block;min-width:92px;text-align:start}
+#screen table.coa .coa-dr{font-size:10.5px;opacity:.65;margin-inline-start:6px;white-space:nowrap}
 </style></body></html>
