@@ -609,7 +609,7 @@ if(d.kind||d.exp!==undefined){[...b.parentElement.children].forEach(x=>x.classLi
 if(d.act)return ACT[d.act]?.(b);
 }
 const row=t.closest('tr[data-row]');
-if(row&&!t.closest('.ck'))return L.d.open?openRoute(L.d.open):toast('تفاصيل هذا السجل لم تظهر في الفيديو');
+if(row&&!t.closest('.ck'))if(L.d.open)return openRoute(L.d.open);return; /* v188: مفيش توست اعتذار — صف مالوش شاشة مفيش عليه دوسة */
 }
 scr().addEventListener('click',e=>{if(!e.target.closest('[data-act="cols"],[data-act="sort"],[data-act="date"],[data-act="more"],[data-act="quick"],[data-act="fields"]'))closePop();salesClick(e)});
 scr().addEventListener('input',e=>{
@@ -1380,7 +1380,7 @@ P3('bank-new','بنك جديد',()=>frm('بنك جديد',[['المعلومات 
 P3('payment-method','طريقة دفع',()=>frm('طريقة دفع',[['المعلومات الأساسية',3,[['الاسم بالإنجليزية',input('اسم طريقة الدفع'),1],['النوع',sel('اختر...',['*نقدي'])]]]],{del:1})+`<div class="card sec"><div class="kv"><h4 style="border:0;margin:0">الحسابات الافتراضية</h4></div><div class="mut" style="text-align:center;padding:14px">إضافة حساب</div></div>`,{up:'fin-settings',crumb:crumbs(FIN,'طرق الدفع','طريقة دفع')});
 P3('fx-settings','إعدادات أسعار الصرف',()=>`<div data-form>${formHead('إعدادات أسعار الصرف',btn('حفظ','save','p','data-act="save"'))}
 <div class="card sec" style="margin-bottom:14px"><h4>إعدادات جلب أسعار الصرف التلقائية</h4><div class="kv"><span><b style="color:var(--ink)">الحسابات التلقائية</b><br><small class="mut">جلب أسعار الصرف تلقائياً من الخدمات الخارجية أثناء المعاملات.</small></span>${sw('',0)}</div>${field('مقدم الخدمة',sel('',['*open.er-api.com (Free, Recommended)']),1)}</div><div class="card sec" style="margin-bottom:14px"><h4>API Details</h4><div class="cols" style="--n:2">${field('رابط API للخدمة',input('','https://open.er-api.com/v6/latest/{from_currency}'),1)}${field('مفتاح الوصول (Access Key)',input('Access Key'))}</div></div><div class="card sec"><h4>معلمات الطلب</h4><div class="tw"><table><thead><tr><th>المفتاح</th><th>القيمة</th></tr></thead><tbody><tr><td>base</td><td dir="ltr">{from_currency}</td></tr><tr><td>date</td><td dir="ltr">{transaction_date}</td></tr></tbody></table></div></div></div>`,{up:'fin-settings',crumb:crumbs('بيانات رئيسية','إعدادات أسعار الصرف')});
-P3('fin-settings','إعدادات المالية',()=>`<div class="phead"><div class="ptitle"><div><h2>إعدادات المالية</h2><small>البنوك وطرق الدفع وأسعار الصرف.</small></div></div></div><div class="grid g3" style="margin-top:14px">${[['landmark','بنك جديد','bank-new'],['banknote','طريقة دفع','payment-method'],['circle-dollar-sign','إعدادات أسعار الصرف','fx-settings']].map(([i,t,g])=>`<button class="card kcrm" data-go="${g}" style="text-align:start;cursor:pointer"><span class="chip violet">${icon(i,15)}</span><b style="font-size:14px">${t}</b></button>`).join('')}</div>`,{crumb:crumbs(FIN,'إعدادات المالية')});
+P3('fin-settings','إعدادات المالية',()=>`<div class="phead"><div class="ptitle"><div><h2>إعدادات المالية</h2><small>البنوك وطرق الدفع وأسعار الصرف.</small></div></div></div><div class="grid g3" style="margin-top:14px">${[['landmark','بنك جديد','bank-new'],].map(([i,t,g])=>`<button class="card kcrm" data-go="${g}" style="text-align:start;cursor:pointer"><span class="chip violet">${icon(i,15)}</span><b style="font-size:14px">${t}</b></button>`).join('')}</div>`,{crumb:crumbs(FIN,'إعدادات المالية')});
 rt(FIN,{'سندات القبض والصرف':'payment-new','إعدادات المالية':'fin-settings'});
 L3('accounts',{t:'الحسابات',count:4,add:'إضافة الحساب',io:0,crumb:crumbs(CRMs,'الحسابات'),
 stats:[['building-2','violet',4,'إجمالي الحسابات'],['circle-check','green',0,'نشط'],['circle-x','red',0,'في خطر'],['clock','orange',0,'منقطع']],
@@ -2556,6 +2556,7 @@ if (tr) setName(tr.cells[1], window.__xnames[c]);
 Array.prototype.forEach.call(tb.rows, tr => {
 const cell = tr.cells[tr.cells.length - 1];
 if (!cell || cell.querySelector('.xact')) return;
+return; /* v188: أيقونتى تعديل/مسح الحساب اتشالوا — مفيش RPC بيحفظ، فالتغيير كان بيرجع بعد التحديث */
 const code = (tr.cells[0].textContent || '').trim();
 const n = nameNode(tr.cells[1]);
 const name = n ? n.nodeValue.trim() : code;
@@ -3056,7 +3057,7 @@ cells[cells.length - 1] = '<button class="b" data-sup-edit="' + rix + '">تعد�
 if (route === 'warehouses') {
 var n = cells.length;
 cells[n - 2] = r.isActive === false ? '<span class="tag2">موقوف</span>' : '<span class="tag2 green">نشط</span>';
-cells[n - 1] = '<button class="b" data-wh-toggle="' + TX(r.id) + '" data-wh-active="' + (r.isActive === false ? '0' : '1') + '">' + (r.isActive === false ? 'تفعيل' : 'إيقاف') + '</button>';
+cells[n - 1] = '<button class="b" data-wh-toggle="' + TX(r.id) + '" data-wh-active="' + (r.isActive === false ? '0' : '1') + '" data-wh-name="' + TX(r.name || '') + '">' + (r.isActive === false ? 'تفعيل' : 'إيقاف') + '</button>';
 }
 return cells;
 });
@@ -3909,7 +3910,7 @@ journalNewErr('الحي رفض القيد: ' + humanErr(e));
 console.error('[wire] journal_entry_create', e);
 }
 }
-const SHELLS = { 'pos-config':'','pos-opening-new':'','pos-closing-new':'','tax-new':'','payment-method':'','fx-settings':'' };
+const SHELLS = { 'pos-config':'','tax-new':'','payment-method':'','fx-settings':'' }; /* v188: فتح/إقفال الوردية اتفكّوا — الـRPC موجودة وشغالة */
 function shellGuard(route) {
 const s2 = document.getElementById('screen'); if (!s2) return;
 const why = SHELLS[route]; if (!why) return;
@@ -5193,6 +5194,8 @@ var whB = ev.target.closest ? ev.target.closest('[data-wh-toggle]') : null;
 if (whB) {
 var wid = whB.getAttribute('data-wh-toggle');
 var wasActive = whB.getAttribute('data-wh-active') === '1';
+var whName = whB.getAttribute('data-wh-name') || 'المستودع ده';
+if (!confirm((wasActive ? 'إيقاف' : 'تفعيل') + ' «' + whName + '»؟' + (wasActive ? '\n\nهيخفى من شاشات الاختيار ومش هيتمسح — تقدر ترجّعه بتفعيله تاني.' : ''))) return;
 whB.disabled = true;
 SB.rpc('rpc_set_warehouse_active', { p_id: wid, p_active: !wasActive })
 .then(function () {
@@ -8015,9 +8018,17 @@ try{new MutationObserver(sweep).observe(document.documentElement,{childList:true
  },true);
  var QK={'فاتورة جديدة':'invoices','عرض سعر':'quotations','سند':'payment-new','أمر شراء':'purchase-orders','العملاء':'customers'};
  document.addEventListener('click',function(e){
-  var b=e.target.closest?e.target.closest('.quick[data-todo]'):null;if(!b)return;
+  var b=e.target.closest?e.target.closest('.quick'):null;if(!b)return;
   var t=(b.querySelector('b')||b).textContent.replace(/\s+/g,' ').trim();
   for(var k in QK){if(t.indexOf(k)>=0){b.removeAttribute('data-todo');e.preventDefault();e.stopPropagation();try{window.openRoute(QK[k])}catch(_){}return}}
  },true);
+})();
+</script><script>
+/* v187: data-todo يتشال من الإجراءات السريعة من أول تحميل — الحاجة اللى شكلها معطلة بتعلّم المستخدم إن البرنامج بيكدب */
+(function(){
+ var QK=['فاتورة جديدة','عرض سعر','سند','أمر شراء','العملاء'];
+ function strip(){try{document.querySelectorAll('.quick[data-todo]').forEach(function(b){var t=(b.querySelector('b')||b).textContent.replace(/\s+/g,' ').trim();for(var i=0;i<QK.length;i++){if(t.indexOf(QK[i])>=0){b.removeAttribute('data-todo');return}}})}catch(_){}}
+ try{new MutationObserver(strip).observe(document.body,{childList:true,subtree:true})}catch(_){}
+ strip();setTimeout(strip,300);setTimeout(strip,1200);setTimeout(strip,2500);
 })();
 </script></body></html>
