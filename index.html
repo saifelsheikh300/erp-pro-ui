@@ -14301,4 +14301,175 @@ window.addEventListener('load',function(){setTimeout(function(){try{refill()}cat
  setInterval(function(){try{bind()}catch(e){}},1500);
 })();
 </script>
+
+<script>
+/* v323: شاشة «أمر شراء جديد» شغالة على rpc_create_purchase_order — نفس حقول الفورم القديم، والأصناف بقت حقيقية */
+(function(){
+ if(window.__po323)return; window.__po323=1;
+ var SUP=[], ITEMS=[], WH=[];
+ function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+ function rowsOf(r){return Array.isArray(r)?r:((r&&(r.rows||r.data))||[])}
+ function n(v){var x=Number(String(v==null?'':v).replace(/,/g,''));return isFinite(x)?x:null}
+ function money(v){return Number(v||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
+ function say(m){try{toast(m)}catch(e){}}
+ function msg(e){return (e&&(e.message||e.details||e.hint))||'مش قادر أحفظ'}
+
+ function html(){
+  return '<div data-form><div class="phead"><div class="ptitle"><h2>أمر شراء جديد</h2><small>مستند طلب فقط: مش بيسجل دفع ولا التزام. الدفع من سند صرف المورد بعد الاستلام والفاتورة.</small></div>'+
+   '<div class="acts"><button class="b g" data-go="purchase-orders" type="button">رجوع</button></div></div>'+
+   '<div class="card sec"><div class="cols" style="--n:2">'+
+   '<div class="field2"><label>المورد *</label><select class="ctl" id="poSup"><option value="">ابحث عن مورد...</option></select></div>'+
+   '<div class="field2"><label>التاريخ *</label><input class="ctl" type="date" id="poDate"></div>'+
+   '<div class="field2"><label>التاريخ المطلوب</label><input class="ctl" type="date" id="poDue"></div>'+
+   '<div class="field2"><label>العملة</label><select class="ctl" id="poCur"><option value="EGP" selected>جنيه مصري</option></select></div>'+
+   '<div class="field2"><label>المخزن</label><select class="ctl" id="poWh"><option value="">اختر المخزن...</option></select></div>'+
+   '</div><div class="field2" style="margin-top:10px"><label>ملاحظات</label><input class="ctl" id="poNotes"></div></div>'+
+   '<div class="card sec"><h4>الأصناف</h4><div class="tw"><table style="min-width:720px"><thead><tr><th>الصنف</th><th>وحدة القياس</th><th>الكمية</th><th>السعر</th><th>المبلغ</th><th></th></tr></thead>'+
+   '<tbody id="poLines"><tr><td colspan="6" style="text-align:center;padding:16px" class="mut">ضيف صنف بالزرار تحت.</td></tr></tbody></table></div>'+
+   '<div class="acts" style="margin-top:10px"><button class="b g" data-act="poAddLine" type="button">إضافة صنف</button><button class="b g" data-act="poClearLines" type="button">مسح</button></div>'+
+   '<div id="poTotal" style="margin-top:10px;font-weight:600">الإجمالى: 0.00</div></div>'+
+   '<div id="poErr" style="color:var(--red);font-size:12.5px;min-height:16px;margin-top:8px"></div>'+
+   '<div class="acts"><button class="b p" data-act="save" type="button">حفظ</button></div>'+
+   '<div id="poOut"></div></div>';
+ }
+
+ function fillItemSelect(sel){
+  if(!ITEMS.length){sel.innerHTML='<option value="">مفيش أصناف مسجلة</option>';return}
+  sel.innerHTML='<option value="">اختر صنف...</option>'+ITEMS.map(function(x,i){
+   var code=String(x.variant_code||'');
+   var nm=(x.product_name||x.name||'')+(x.variant_name?(' · '+x.variant_name):'');
+   return '<option value="'+i+'" data-code="'+esc(code)+'" data-cost="'+(x.cost!=null?x.cost:'')+'" data-uom="'+esc(x.uom||'')+'">'+esc((code?code+' · ':'')+nm)+'</option>';
+  }).join('');
+ }
+ function addRow(){
+  var tb=document.getElementById('poLines'); if(!tb)return;
+  if(tb.querySelector('[data-po-item]')===null)tb.innerHTML='';
+  var tr=document.createElement('tr');
+  tr.innerHTML='<td><select class="ctl" data-po-item><option value="">اختر صنف...</option></select></td>'+
+   '<td data-po-uom class="mut">—</td>'+
+   '<td><input class="ctl" data-po-qty inputmode="decimal" style="max-width:90px" placeholder="0"></td>'+
+   '<td><input class="ctl" data-po-price inputmode="decimal" style="max-width:110px" placeholder="0.00"></td>'+
+   '<td data-po-line style="font-weight:600">0.00</td>'+
+   '<td><button class="b sq g" type="button" data-po-del aria-label="شيل السطر">✕</button></td>';
+  tb.appendChild(tr);
+  var isel=tr.querySelector('[data-po-item]'); fillItemSelect(isel);
+  isel.addEventListener('change',function(){
+   var o=isel.options[isel.selectedIndex];
+   var cost=o?o.getAttribute('data-cost'):'';
+   var uom=o?o.getAttribute('data-uom'):'';
+   var u=tr.querySelector('[data-po-uom]'); if(u)u.textContent=uom||'—';
+   var p=tr.querySelector('[data-po-price]'); if(p&&!p.value&&cost!=='')p.value=String(cost);
+   recalc();
+  });
+  [].slice.call(tr.querySelectorAll('input')).forEach(function(inp){inp.addEventListener('input',recalc)});
+  tr.querySelector('[data-po-del]').addEventListener('click',function(){
+   var rows=tb.querySelectorAll('[data-po-item]');
+   if(rows.length<=1){say('السطر الأخير مش بيتشال — استخدم «مسح»');return}
+   tr.parentNode.removeChild(tr); recalc();
+  });
+  recalc();
+ }
+ function recalc(){
+  var tb=document.getElementById('poLines'); if(!tb)return;
+  var tot=0;
+  [].slice.call(tb.querySelectorAll('tr')).forEach(function(tr){
+   var q=tr.querySelector('[data-po-qty]'), p=tr.querySelector('[data-po-price]');
+   if(!q||!p)return;
+   var v=(n(q.value)||0)*(n(p.value)||0);
+   var cell=tr.querySelector('[data-po-line]'); if(cell)cell.textContent=money(v);
+   tot+=v;
+  });
+  var t=document.getElementById('poTotal'); if(t)t.textContent='الإجمالى: '+money(tot);
+ }
+ function fail(m){var e=document.getElementById('poErr');if(e)e.textContent=m;say(m)}
+
+ async function loadLists(){
+  try{var r=await SB.rpc('rpc_suppliers_list',{p_search:null,p_page:1,p_size:200});SUP=rowsOf(r)}catch(e){SUP=[]}
+  try{var r2=await SB.rpc('rpc_items_for_picker',{p_search:null,p_limit:200});ITEMS=rowsOf(r2)}catch(e){ITEMS=[]}
+  try{var r3=await SB.rpc('rpc_warehouses_list',{});WH=rowsOf(r3)}catch(e){WH=[]}
+  var s=document.getElementById('poSup');
+  if(s){
+   s.innerHTML='<option value="">ابحث عن مورد...</option>'+(SUP.length?SUP.map(function(x){return '<option value="'+esc(x.id)+'">'+esc(x.name||x.supplier_name||'مورد')+'</option>'}).join(''):'<option value="">مفيش موردين — اعمل مورد الأول</option>');
+  }
+  var w=document.getElementById('poWh');
+  if(w){w.innerHTML='<option value="">اختر المخزن...</option>'+WH.map(function(x){return '<option value="'+esc(x.id)+'">'+esc(x.name||x.code||'مخزن')+'</option>'}).join('');}
+  var tb=document.getElementById('poLines');
+  if(tb&&!tb.querySelector('[data-po-item]'))addRow();
+ }
+ async function save(btn){
+  var err=document.getElementById('poErr'); if(err)err.textContent='';
+  var supSel=document.getElementById('poSup');
+  var supId=supSel?String(supSel.value||''):'';
+  var supName='';
+  if(supSel&&supSel.selectedIndex>=0){var o=supSel.options[supSel.selectedIndex];supName=String(o.textContent||'').trim()}
+  if(!supName||supName.indexOf('ابحث')===0||supName.indexOf('مفيش')===0){fail('اختار المورد');return}
+  var dateEl=document.getElementById('poDate');
+  var date=dateEl?(dateEl.getAttribute('data-iso')||String(dateEl.value||'').trim()||null):null;
+  if(!date){fail('التاريخ مطلوب');return}
+  var dueEl=document.getElementById('poDue');
+  var due=dueEl?(dueEl.getAttribute('data-iso')||String(dueEl.value||'').trim()||null):null;
+  var whEl=document.getElementById('poWh');
+  var wh=whEl?String(whEl.value||''):'';
+  var items=[],bad='';
+  [].slice.call(document.querySelectorAll('#poLines tr')).forEach(function(tr,i){
+   var isel=tr.querySelector('[data-po-item]'); if(!isel)return;
+   if(bad)return;
+   if(!isel.value){bad='السطر '+(i+1)+': اختار الصنف';return}
+   var o=isel.options[isel.selectedIndex];
+   var code=o?String(o.getAttribute('data-code')||''):'';
+   var q=n((tr.querySelector('[data-po-qty]')||{}).value);
+   var p=n((tr.querySelector('[data-po-price]')||{}).value);
+   if(!code){bad='السطر '+(i+1)+': الصنف مش ليه كود';return}
+   if(q===null||q<=0){bad='السطر '+(i+1)+': الكمية لازم أكبر من صفر';return}
+   if(p===null||p<0){bad='السطر '+(i+1)+': السعر مينفعش يكون بالسالب';return}
+   var uom=o?String(o.getAttribute('data-uom')||''):'';
+   var it={variant_code:code,qty:q,price:p,unit_price:p};
+   if(uom)it.uom=uom;
+   items.push(it);
+  });
+  if(bad){fail(bad);return}
+  if(!items.length){fail('لازم صنف واحد على الأقل');return}
+  var notesEl=document.getElementById('poNotes');
+  var args={p_supplier_name:supName,p_items:items,p_warehouse_id:wh||null,
+            p_entry_date:date,p_supplier_id:supId||null,p_due_date:due||null,
+            p_notes:(notesEl?String(notesEl.value||'').trim():'')||null};
+  btn.disabled=true;
+  try{
+   var res=await SB.rpc('rpc_create_purchase_order',args);
+   var row=rowsOf(res)[0]||{};
+   say('اتعمل أمر الشراء '+(row.order_number||'')+' بإجمالى '+money(row.total));
+   var outEl=document.getElementById('poOut');
+   if(outEl){
+    outEl.innerHTML='<div class="card sec" style="border:1px solid #bbf7d0;margin-top:14px">'+
+     '<b style="font-size:15px">أمر الشراء اتسجل</b>'+
+     '<div style="margin-top:8px">رقم الأمر: <b>'+esc(row.order_number||'')+'</b> · الإجمالى: <b>'+money(row.total)+'</b></div>'+
+     '<div class="mut" style="font-size:12px;margin-top:6px">الأرقام من رد قاعدة البيانات.</div>'+
+     '<div class="acts" style="margin-top:10px"><button class="b g" type="button" data-go="purchase-orders">قايمة أوامر الشراء</button>'+
+     '<button class="b g" type="button" data-go="receipts-new">إذن استلام</button></div></div>';
+   }
+   btn.disabled=false;
+  }catch(e){btn.disabled=false;fail('مش قادر أحفظ أمر الشراء: '+msg(e))}
+ }
+
+ if(typeof PAGES==='object'){PAGES['purchase-orders/new']={t:'أمر شراء جديد',sec:'المشتريات',up:'purchase-orders',html:html,after:function(){loadLists()}}}
+ document.addEventListener('click',function(e){
+  if(!e.target||!e.target.closest)return;
+  var r='';try{r=String(ROUTE||'')}catch(x){}
+  if(r!=='purchase-orders/new')return;
+  var add=e.target.closest('[data-act="poAddLine"]');
+  if(add){e.preventDefault();e.stopImmediatePropagation();addRow();return}
+  var clr=e.target.closest('[data-act="poClearLines"]');
+  if(clr){e.preventDefault();e.stopImmediatePropagation();var tb=document.getElementById('poLines');if(tb){tb.innerHTML='';addRow();}return}
+  var sv=e.target.closest('[data-act="save"]');
+  if(sv){e.preventDefault();e.stopImmediatePropagation();save(sv);return}
+ },true);
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__v323){
+  window.openRoute=function(r){var ret=_o.apply(this,arguments);
+   if(String(r||'')==='purchase-orders/new'){setTimeout(function(){try{loadLists()}catch(e){}},250)}
+   return ret};
+  window.openRoute.__v323=1;
+ }
+})();
+</script>
 </body></html>
