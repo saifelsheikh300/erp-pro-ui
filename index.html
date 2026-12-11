@@ -7709,6 +7709,7 @@ renderCart();
 }
 async function loadProducts(q) {
 const tok = ++TOK;
+if(!window.__posWhReady&&window.__posWhReadyPromise){try{await Promise.race([window.__posWhReadyPromise,new Promise(function(r){setTimeout(r,3000)})])}catch(e){}}
 const host = document.getElementById('posGrid');
 if (host && !PRODS.length) host.innerHTML = '<div class="mut" style="padding:18px">جاري تحميل الأصناف…</div>';
 try {
@@ -9283,9 +9284,6 @@ if(c.lines.length<2){if(err)err.textContent='القيد محتاج سطرين ع
 if(Math.abs(c.sumD-c.sumC)>0.01){if(err)err.textContent='مدين ≠ دائن · الفرق '+ (c.sumD-c.sumC).toFixed(2);return}
 if(c.sumD<=0){if(err)err.textContent='المبلغ لازم يكون أكبر من صفر';return}
 if(!c.date){if(err)err.textContent='تاريخ القيد مطلوب';return}
-var today=new Date();today.setHours(0,0,0,0);
-var dd=new Date(c.date+'T00:00:00');
-if(!isNaN(dd.getTime())&&dd>today){if(err)err.textContent='ممنوع تاريخ مستقبلى';return}
 var status=((document.getElementById('jvStatus')||{}).value)||'draft';
 var btn=document.querySelector('#screen [data-act="save"]');
 if(btn)btn.disabled=true;
@@ -11947,6 +11945,7 @@ install();
 /* v253: المخزن الافتراضى لنقطة البيع - من settings.pos_default_warehouse_id، ومفيش بيع من غيره */
 (function(){
 if(window.__posWh253)return; window.__posWh253=1;
+if(!window.__posWhReadyPromise){window.__posWhReadyPromise=new Promise(function(res){window.__posWhResolve=res})}
 function route(){try{return (typeof ROUTE!=='undefined'&&ROUTE)?String(ROUTE):''}catch(e){return ''}}
 function say(m){try{if(typeof window.toast==='function')window.toast(m)}catch(e){}}
 function whBar(){
@@ -11974,6 +11973,8 @@ window.__posWhRefreshed=1;
 setTimeout(function(){try{var b=document.getElementById('posRefresh');if(b)b.click()}catch(e){}},250);
 }
 }catch(e){window.__posWh=null}
+window.__posWhReady=1;
+try{if(window.__posWhResolve)window.__posWhResolve(window.__posWh)}catch(e){}
 whBar();
 }
 var _o=window.openRoute;
@@ -11982,6 +11983,184 @@ window.openRoute=function(r){var ret=_o.apply(this,arguments);if(r==='pos-screen
 window.openRoute.__pw253=1;
 }
 setInterval(function(){try{whBar()}catch(e){}},1200);
+})();
+</script>
+<script>
+/* v254: تسوية البنك - كشف البنك (rpc_bank_recon_list) جانب حركة الدفاتر (rpc_bank_recon_book_lines)
+   + إدخال/حذف سطر كشف + تسوية/إلغاء تسوية عبر rpc_bank_statement_lines_reconcile.
+   ملاحظة: التسوية مطابقة بس - مفيش توليد قيد يومية. */
+(function(){
+if(window.__bankRecon254)return; window.__bankRecon254=1;
+var TREAS=null,STMT=[],BOOK=[],STOT=null,BTOT=null;
+var TRE='',FROM='',TO='',Q='',RECF='',SEL={},BUSY=false,ERR='';
+function route(){try{return (typeof ROUTE!=='undefined'&&ROUTE)?String(ROUTE):''}catch(e){return ''}}
+function esc2(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function say(m){try{if(typeof window.toast==='function')window.toast(m)}catch(e){}}
+function call(n,a){if(!window.SB||typeof window.SB.rpc!=='function')return Promise.reject(new Error('مفيش اتصال'));return SB.rpc(n,a||{})}
+function errText(e){return (e&&(e.message||e.details||e.hint))||'خطأ غير معروف'}
+function rowsOf(r){if(Array.isArray(r))return r;return (r&&(r.rows||r.data))||[]}
+function n0(v){var n=Number(String(v==null?'':v).replace(/[^\d.\-]/g,''));return isFinite(n)?n:0}
+function money(v){if(v==null||v===''||!isFinite(Number(v)))return '0.00';return '<bdi dir="ltr">'+Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+'</bdi>'}
+function dt(v){if(!v)return 'لم يُسجَّل';var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(v));return m?('<bdi dir="ltr">'+m[3]+'/'+m[2]+'/'+m[1]+'</bdi>'):esc2(v)}
+function pick(o,ks){for(var i=0;i<ks.length;i++){if(o&&o[ks[i]]!=null&&o[ks[i]]!=='')return o[ks[i]]}return null}
+function today(){var d=new Date();var p=function(x){return ('0'+x).slice(-2)};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
+
+function shell(){
+return '<div class="phead"><div class="ptitle"><h2>تسوية البنك</h2><small>مطابقة كشف البنك مع حركة الدفاتر. التسوية مطابقة بس، مش قيد.</small></div>'+
+'<div class="acts" style="margin:0"><button class="b g" id="brReload" type="button">تحديث</button><button class="b p" id="brNew" type="button">سطر كشف جديد</button></div></div>'+
+'<div class="card sec"><div class="cols" style="--n:4">'+
+'<div class="field2"><label>الخزينة / البنك *</label><select class="ctl" id="brTrea"></select></div>'+
+'<div class="field2"><label>من تاريخ</label><input class="ctl" id="brFrom" dir="ltr" placeholder="YYYY-MM-DD"></div>'+
+'<div class="field2"><label>إلى تاريخ</label><input class="ctl" id="brTo" dir="ltr" placeholder="YYYY-MM-DD"></div>'+
+'<div class="field2"><label>بحث</label><input class="ctl" id="brQ" placeholder="الوصف أو المرجع"></div>'+
+'</div></div>'+
+'<div id="brErr" style="color:#dc2626;font-size:12.5px;margin:8px 0"></div>'+
+'<div class="card sec" style="margin-bottom:12px"><div class="top"><h4>كشف البنك</h4><small class="mut">حدد الصفوف واعمل تسوية أو إلغاء تسوية</small></div>'+
+'<div class="pills" style="margin:8px 0"><button type="button" class="'+(!RECF?'on':'')+'" data-brf="">الكل</button><button type="button" class="'+(RECF==='1'?'on':'')+'" data-brf="1">متسوى</button><button type="button" class="'+(RECF==='0'?'on':'')+'" data-brf="0">غير متسوى</button></div>'+
+'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"><button class="b p" id="brDo" type="button">تسوية المحدد</button><button class="b g" id="brUndo" type="button">إلغاء تسوية المحدد</button><span class="mut" id="brSelCount" style="align-self:center;font-size:12px">مفيش صفوف محددة</span></div>'+
+'<div id="brStmt" class="mut">اختر الخزينة الأول</div></div>'+
+'<div class="card sec"><div class="top"><h4>حركة الدفاتر</h4><small class="mut">للمقارنة بس، مابيتسجلش عليها تسوية</small></div>'+
+'<div id="brBook" class="mut">اختر الخزينة الأول</div></div>';
+}
+function paintTreas(){
+var s=document.getElementById('brTrea');if(!s)return;
+if(!TREAS){s.innerHTML='<option value="">بيتم التحميل…</option>';return}
+if(!TREAS.length){s.innerHTML='<option value="">مفيش خزائن مسجلة</option>';return}
+s.innerHTML='<option value="">اختر…</option>'+TREAS.map(function(x){return '<option value="'+esc2(x.id)+'"'+(String(x.id)===String(TRE)?' selected':'')+'>'+esc2(x.name||x.id)+'</option>'}).join('');
+}
+function selCount(){
+var el=document.getElementById('brSelCount');if(!el)return;
+var n=Object.keys(SEL).filter(function(k){return SEL[k]}).length;
+el.textContent=n?('محدد: '+n+' صف'):'مفيش صفوف محددة';
+}
+function paintStmt(){
+var b=document.getElementById('brStmt');if(!b)return;
+if(!TRE){b.innerHTML='<div class="mut" style="padding:18px">اختر الخزينة الأول.</div>';return}
+if(ERR){b.innerHTML='<div style="color:#dc2626">'+esc2(ERR)+'</div>';return}
+var rows=STMT.filter(function(r){if(!RECF)return true;var v=(r.reconciled===true||String(r.reconciled)==='true');return RECF==='1'?v:!v});
+if(!rows.length){b.innerHTML='<div class="mut" style="text-align:center;padding:20px">مفيش سطور فى الفلتر ده. '+(Q?'جرّب تمسح البحث.':'')+'</div>';return}
+var h='<div class="tw"><table style="width:100%"><thead><tr><th style="width:36px"></th><th>التاريخ</th><th>الوصف</th><th>المرجع</th><th>مدين</th><th>دائن</th><th>الحالة</th><th></th></tr></thead><tbody>';
+rows.forEach(function(r){
+var id=String(pick(r,['id'])||'');
+var rec=(r.reconciled===true||String(r.reconciled)==='true');
+h+='<tr><td><input type="checkbox" data-brsel="'+esc2(id)+'" '+(SEL[id]?'checked':'')+'></td>'+
+'<td>'+dt(pick(r,['lineDate','line_date']))+'</td>'+
+'<td>'+esc2(pick(r,['description'])||'لم يُسجَّل')+'</td>'+
+'<td dir="ltr">'+esc2(pick(r,['reference'])||'')+'</td>'+
+'<td>'+money(pick(r,['debit']))+'</td>'+
+'<td>'+money(pick(r,['credit']))+'</td>'+
+'<td><span class="tag2 '+(rec?'green':'')+'">'+(rec?'متسوى':'غير متسوى')+'</span></td>'+
+'<td><button class="b g" type="button" data-brdel="'+esc2(id)+'">حذف</button></td></tr>';
+});
+h+='</tbody></table></div>';
+if(STOT!=null&&STOT>STMT.length)h+='<div class="mut" style="font-size:11.5px;margin-top:6px">ظاهر '+STMT.length+' من '+STOT+' سطر</div>';
+b.innerHTML=h;selCount();
+}
+function paintBook(){
+var b=document.getElementById('brBook');if(!b)return;
+if(!TRE){b.innerHTML='<div class="mut" style="padding:18px">اختر الخزينة الأول.</div>';return}
+if(!BOOK.length){b.innerHTML='<div class="mut" style="text-align:center;padding:20px">مفيش حركة دفاتر على الخزينة فى الفترة دى.</div>';return}
+var h='<div class="tw"><table style="width:100%"><thead><tr><th>التاريخ</th><th>البيان</th><th>المرجع</th><th>مدين</th><th>دائن</th></tr></thead><tbody>';
+BOOK.forEach(function(r){
+h+='<tr><td>'+dt(pick(r,['lineDate','line_date','entryDate','entry_date']))+'</td>'+
+'<td>'+esc2(pick(r,['description','memo','notes'])||'لم يُسجَّل')+'</td>'+
+'<td dir="ltr">'+esc2(pick(r,['reference','docNo','doc_no'])||'')+'</td>'+
+'<td>'+money(pick(r,['debit']))+'</td><td>'+money(pick(r,['credit']))+'</td></tr>';
+});
+h+='</tbody></table></div>';
+if(BTOT!=null&&BTOT>BOOK.length)h+='<div class="mut" style="font-size:11.5px;margin-top:6px">ظاهر '+BOOK.length+' من '+BTOT+' حركة</div>';
+b.innerHTML=h;
+}
+async function loadTreas(){
+if(TREAS)return;
+try{var r=await call('rpc_treasury_accounts_list',{p_search:null,p_page:1,p_size:100});TREAS=rowsOf(r)}catch(e){TREAS=[]}
+paintTreas();
+}
+function load(){
+ERR='';
+if(!TRE){paintStmt();paintBook();return;}
+var a={p_treasury_account_id:TRE,p_from:FROM||null,p_to:TO||null,p_search:Q||null,p_page:1,p_size:200};
+var s=document.getElementById('brStmt');if(s)s.innerHTML='<div class="mut">بيتم التحميل…</div>';
+call('rpc_bank_recon_list',a).then(function(r){STMT=rowsOf(r);STOT=(r&&typeof r.total==='number')?r.total:null;paintStmt()})
+.catch(function(e){STMT=[];ERR='تعذّر تحميل كشف البنك: '+errText(e);paintStmt()});
+call('rpc_bank_recon_book_lines',a).then(function(r){BOOK=rowsOf(r);BTOT=(r&&typeof r.total==='number')?r.total:null;paintBook()})
+.catch(function(e){BOOK=[];paintBook()});
+}
+function newLine(){
+if(!TRE){say('اختر الخزينة الأول');return}
+var body='<div class="cols" style="--n:2">'+
+'<div class="field2"><label>التاريخ *</label><input class="ctl" id="bsDate" dir="ltr" value="'+today()+'"></div>'+
+'<div class="field2"><label>المرجع</label><input class="ctl" id="bsRef" dir="ltr"></div>'+
+'<div class="field2"><label>الوصف *</label><input class="ctl" id="bsDesc"></div>'+
+'<div class="field2"><label>مدين</label><input class="ctl" id="bsDebit" inputmode="decimal" placeholder="0.00"></div>'+
+'<div class="field2"><label>دائن</label><input class="ctl" id="bsCredit" inputmode="decimal" placeholder="0.00"></div>'+
+'<div class="field2"><label>ملاحظات</label><input class="ctl" id="bsNotes"></div></div>'+
+'<div id="bsErr" style="color:#dc2626;font-size:12.5px;margin-top:8px"></div>';
+try{modal('سطر كشف بنك جديد',body,'حفظ')}catch(e){say('مقدرناش نفتح النافذة');return}
+var ov=document.querySelector('.over');if(!ov)return;
+ov.addEventListener('click',function(ev){
+var b=ev.target.closest&&ev.target.closest('[data-ok]');if(!b)return;
+ev.preventDefault();ev.stopPropagation();
+var g=function(id){var e=document.getElementById(id);return e?String(e.value||'').trim():''};
+var err=document.getElementById('bsErr');
+var d=g('bsDate'),desc=g('bsDesc'),deb=n0(g('bsDebit')),cre=n0(g('bsCredit'));
+if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){if(err)err.textContent='التاريخ لازم يكون YYYY-MM-DD';return}
+if(!desc){if(err)err.textContent='اكتب الوصف';return}
+if(deb<=0&&cre<=0){if(err)err.textContent='اكتب مبلغ مدين أو دائن أكبر من صفر';return}
+if(deb>0&&cre>0){if(err)err.textContent='السطر إما مدين أو دائن، مش الاتنين';return}
+if(BUSY)return;BUSY=true;b.disabled=true;
+call('rpc_bank_statement_line_save',{p_id:null,p_treasury_account_id:TRE,p_line_date:d,p_description:desc,p_reference:g('bsRef')||null,p_debit:deb||null,p_credit:cre||null,p_notes:g('bsNotes')||null})
+.then(function(){BUSY=false;try{closeModal()}catch(e){};say('اتسجل سطر الكشف');load()})
+.catch(function(e){BUSY=false;b.disabled=false;if(err)err.textContent='مقدرناش نحفظ: '+errText(e)});
+},true);
+}
+function reconcile(flag){
+var ids=Object.keys(SEL).filter(function(k){return SEL[k]});
+if(!ids.length){say('حدد صف واحد على الأقل من كشف البنك');return}
+if(BUSY)return;BUSY=true;
+call('rpc_bank_statement_lines_reconcile',{p_ids:ids,p_reconciled:!!flag})
+.then(function(){BUSY=false;SEL={};say(flag?'اتعملت التسوية':'اتلغت التسوية');load()})
+.catch(function(e){BUSY=false;say('مقدرناش نسجل التسوية: '+errText(e))});
+}
+function delLine(id){
+if(!window.confirm('حذف سطر الكشف ده؟'))return;
+call('rpc_bank_statement_line_delete',{p_id:id}).then(function(){say('اتحذف السطر');load()})
+.catch(function(e){say('مقدرناش نحذف: '+errText(e))});
+}
+function install(){
+PAGES['bank-recon']={t:'التسوية البنكية',sec:'المالية',up:'bank-accounts',html:function(){setTimeout(function(){loadTreas();load()},60);return shell()}};
+}
+document.addEventListener('click',function(ev){
+if(route()!=='bank-recon')return;
+var t=ev.target;if(!t||!t.closest)return;
+if(t.closest('#brReload')){ev.preventDefault();load();return}
+if(t.closest('#brNew')){ev.preventDefault();newLine();return}
+if(t.closest('#brDo')){ev.preventDefault();reconcile(true);return}
+if(t.closest('#brUndo')){ev.preventDefault();reconcile(false);return}
+var f=t.closest('[data-brf]');
+if(f){ev.preventDefault();RECF=f.getAttribute('data-brf')||'';document.querySelectorAll('[data-brf]').forEach(function(x){x.classList.toggle('on',x===f)});paintStmt();return}
+var d=t.closest('[data-brdel]');
+if(d){ev.preventDefault();delLine(d.getAttribute('data-brdel'));return}
+},true);
+document.addEventListener('change',function(ev){
+if(route()!=='bank-recon')return;
+var t=ev.target;
+if(t&&t.getAttribute&&t.getAttribute('data-brsel')!=null){
+var id=t.getAttribute('data-brsel');SEL[id]=!!t.checked;selCount();return;
+}
+if(t&&t.id==='brTrea'){TRE=String(t.value||'');SEL={};load();return}
+},true);
+document.addEventListener('input',function(ev){
+if(route()!=='bank-recon')return;
+var t=ev.target;if(!t)return;
+if(t.id==='brFrom'||t.id==='brTo'||t.id==='brQ'){
+if(t.id==='brFrom')FROM=String(t.value||'').trim();
+if(t.id==='brTo')TO=String(t.value||'').trim();
+if(t.id==='brQ')Q=String(t.value||'').trim();
+clearTimeout(t.__t);t.__t=setTimeout(load,400);
+}
+},true);
+install();
 })();
 </script>
 </body></html>
