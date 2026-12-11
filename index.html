@@ -5749,14 +5749,17 @@ async function loadProds(){
   var wh=await whId();
   if(wh){window.__posNoWh=0}
   if(!wh){if(!window.__posNoWh){window.__posNoWh=1;say2('مفيش مستودع افتراضي مضبوط لنقطة البيع، اضبطه من إعدادات نقطة البيع.',true)}return}
-  var r=await SB.rpc('rpc_items_list',{p_warehouse_id:wh,p_size:200,p_status:'active'});
-  var rows=(r&&r.rows)||[];
+  var r=await SB.rpc('rpc_pos_products_list',{p_search:null,p_barcode:null,p_category_code:null,p_warehouse_id:wh,p_terminal_id:null,p_page:1,p_size:200});
+  var rows=(r&&(r.rows||r.data||r.items))||[];
   P.PRODS.length=0;
   rows.forEach(function(x){
-   if(!x||!x.variant_code)return;
-   var nm=(x.product_name||'')+(x.variant_label?('، '+x.variant_label):'');
-   var pr=(x.price!=null?Number(x.price):(x.item_price!=null?Number(x.item_price):0));
-   P.PRODS.push([x.variant_code,nm,pr,Number(x.quantity||0),x.uom||'']);
+   if(!x)return;
+   var vc=x.variant_code||x.variantCode;
+   if(!vc)return;
+   var nm=(x.product_name||x.productName||'')+((x.variant_label||x.variantName)?('، '+(x.variant_label||x.variantName)):'');
+   var pr=(x.price!=null?Number(x.price):(x.unitPrice!=null?Number(x.unitPrice):(x.item_price!=null?Number(x.item_price):0)));
+   var av=(x.availableQty!=null?Number(x.availableQty):(x.available_qty!=null?Number(x.available_qty):Number(x.quantity||0)));
+   P.PRODS.push([vc,nm,pr,av,x.uom||'']);
   });
   P.redraw();
  }catch(e){console.warn('[pos] load',e);say2('مش قادر أجيب أصناف المخزن: '+(e&&e.message?e.message:'خطأ'),true)}
