@@ -798,7 +798,7 @@ cols:[['الاسم',170],['الحالة',100],['ملف نقطة البيع',200]
 imp(S.pos,'pos-opening');
 let cart=[];
 const posTot=()=>cart.reduce((s,x)=>s+x.p*x.q,0);
-P(S.pos,'pos-screen','شاشة البيع',()=>{cart=[];return `<div class="phead"><div class="ptitle"><button class="b sq g" data-go="pos-opening" aria-label="رجوع">${icon('arrow-right',14)}</button><h2>شاشة البيع</h2></div><div class="acts"><span class="mut" dir="ltr">2026/12/08 · 9:04</span></div></div><div class="posg"><div><div class="bar2" style="margin:12px 0"><div class="sbox">${icon('search',14)}<input id="posq" placeholder="ابحث عن الأصناف..." aria-label="بحث"></div><div style="flex:1;max-width:240px">${sel('اختر العميل')}</div></div><div class="mut" style="margin-bottom:6px">التصنيفات</div><div class="pills" style="margin-bottom:12px"><button class="on">الكل</button></div><div class="pgrid" id="pgrid">${pr.map((x,i)=>`<button class="pcard" data-add="${i}">${x[3]!=null?`<span class="stock">${x[3]}</span>`:''}<span class="pic">${icon('package',20)}</span><span>${x[1]}</span><b>${egp(x[2])}</b></button>`).join('')}</div></div><aside class="card cartp"><h4>السلة</h4><div id="cartl" class="mut" style="padding:28px 0;text-align:center">أضف أصنافاً لبدء البيع</div><div class="cfoot"><div class="kv"><span>المجموع الفرعي</span><b id="csub">0.00 ج.م</b></div><div class="kv"><span>المجموع الإجمالي</span><b id="ctot" style="font-size:15px">0.00 ج.م</b></div>${btn('الدفع','banknote','p','data-act="pay" style="width:100%;justify-content:center;margin-top:8px"')}</div></aside></div>`});
+P(S.pos,'pos-screen','شاشة البيع',()=>{cart=[];return `<div class="phead"><div class="ptitle"><button class="b sq g" data-go="pos-opening" aria-label="رجوع">${icon('arrow-right',14)}</button><h2>شاشة البيع</h2></div><div class="acts"></div></div><div class="posg"><div><div class="bar2" style="margin:12px 0"><div class="sbox">${icon('search',14)}<input id="posq" placeholder="ابحث عن الأصناف..." aria-label="بحث"></div><div style="flex:1;max-width:240px">${sel('اختر العميل')}</div></div><div class="mut" style="margin-bottom:6px">التصنيفات</div><div class="pills" style="margin-bottom:12px"><button class="on">الكل</button></div><div class="pgrid" id="pgrid">${pr.map((x,i)=>`<button class="pcard" data-add="${i}">${x[3]!=null?`<span class="stock">${x[3]}</span>`:''}<span class="pic">${icon('package',20)}</span><span>${x[1]}</span><b>${egp(x[2])}</b></button>`).join('')}</div></div><aside class="card cartp"><h4>السلة</h4><div id="cartl" class="mut" style="padding:28px 0;text-align:center">أضف أصنافاً لبدء البيع</div><div class="cfoot"><div class="kv"><span>المجموع الفرعي</span><b id="csub">0.00 ج.م</b></div><div class="kv"><span>المجموع الإجمالي</span><b id="ctot" style="font-size:15px">0.00 ج.م</b></div>${btn('الدفع','banknote','p','data-act="pay" style="width:100%;justify-content:center;margin-top:8px"')}</div></aside></div>`});
 const drawCart=()=>{$('#cartl').innerHTML=cart.length?cart.map((x,i)=>`<div class="citem"><button data-rm="${i}" aria-label="حذف">✕</button><div><b>${x.n}</b><small>${egp(x.p)}</small></div><span class="qty"><button data-q="${i}|-1">−</button>${x.q}<button data-q="${i}|1">+</button></span></div>`).join(''):'أضف أصنافاً لبدء البيع';const t=egp(posTot());$('#csub').innerHTML=t;$('#ctot').innerHTML=t};
 document.addEventListener('click',e=>{const a=e.target.closest('[data-add]'),r=e.target.closest('[data-rm]'),q=e.target.closest('[data-q]');
 if(a){const x=pr[+a.dataset.add],f=cart.find(c=>c.n===x[1]);f?f.q++:cart.push({n:x[1],p:x[2],q:1});drawCart()}
@@ -8131,5 +8131,26 @@ try{new MutationObserver(sweep).observe(document.documentElement,{childList:true
  }
  try{new MutationObserver(addCta).observe(document.body,{childList:true,subtree:true})}catch(e){}
  setTimeout(addCta,600);setTimeout(addCta,1500);setTimeout(addCta,2600);
+})();
+</script><script>
+/* v191: كروت الإحصاء — رقم محسوب أو مفيش كارت. مفيش «غير متاح» فوق جدول فاضى */
+(function(){
+ function fix(){
+  try{
+   var s=document.getElementById('screen'); if(!s)return;
+   var r=(typeof ROUTE!=='undefined'?ROUTE:'');
+   var conn=false; try{conn=!!(window.__CONNECTED&&window.__CONNECTED.has(r))}catch(e){}
+   var rows=s.querySelectorAll('table tbody tr').length;
+   [].slice.call(s.querySelectorAll('.card.stat')).forEach(function(c){
+    var b=c.querySelector('b'); if(!b)return;
+    var v=(b.textContent||'').trim();
+    if(v!=='غير متاح'&&v!=='لم يُسجَّل')return;
+    if(conn&&rows===0){b.textContent='0';return}
+    c.remove();
+   });
+  }catch(e){}
+ }
+ try{new MutationObserver(fix).observe(document.body,{childList:true,subtree:true})}catch(e){}
+ setTimeout(fix,700);setTimeout(fix,1600);setTimeout(fix,2800);
 })();
 </script></body></html>
