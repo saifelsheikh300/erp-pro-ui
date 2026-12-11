@@ -12291,12 +12291,16 @@ install();
 /* v259: قراءة تواريخ الحقول الموحّدة (data-iso) + تحويل حقول التاريخ لـtype=date */
 window.__dtVal=function(el){
 if(!el)return '';
+var iso=el.getAttribute&&el.getAttribute('data-iso');
+if(iso)return String(iso).trim();
+/* المحوّل لسه مابصمّش: نشغّل نفس الحدث اللى بيصمّم data-iso، وبعدها نقرا */
+try{el.dispatchEvent(new Event('input',{bubbles:true}))}catch(e){}
+iso=el.getAttribute&&el.getAttribute('data-iso');
+if(iso)return String(iso).trim();
+/* حقل تاريخ أصلى (مش محوّل) قيمته ISO أصلاً */
 var v=String(el.value==null?'':el.value).trim();
 if(/^\d{4}-\d{2}-\d{2}$/.test(v))return v;
-var m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(v);
-if(m)return m[3]+'-'+('0'+m[2]).slice(-2)+'-'+('0'+m[1]).slice(-2);
-var iso=el.getAttribute&&el.getAttribute('data-iso');
-return iso?String(iso).trim():v;
+return '';
 };
 /* v258: شاشة «مستفيد جديد» موحّدة على rpc_beneficiary_save (حقول الجدول بس)،
    و«مستفيد جديد» فى أمر الدفع بيفتح نفس الشاشة. + جدول الشهور الموزّعة فى حقوق الملكية. */
@@ -12308,6 +12312,23 @@ function say(m){try{if(typeof window.toast==='function')window.toast(m)}catch(e)
 function call(n,a){if(!window.SB||typeof SB.rpc!=='function')return Promise.reject(new Error('مفيش اتصال'));return SB.rpc(n,a||{})}
 function errText(e){return (e&&(e.message||e.details||e.hint))||'خطأ غير معروف'}
 function pick(o,ks){for(var i=0;i<ks.length;i++){if(o&&o[ks[i]]!=null&&o[ks[i]]!=='')return o[ks[i]]}return null}
+/* تحقق IBAN: نقل أول ٤ حروف للآخر، تحويل الحروف لأرقام، ثم mod 97 = 1 */
+function ibanOk(v){
+try{
+var s=String(v||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase();
+if(s.length<5)return false;
+var rearr=s.slice(4)+s.slice(0,4);
+var num='';
+for(var i=0;i<rearr.length;i++){
+var ch=rearr.charAt(i);
+if(ch>='0'&&ch<='9'){num+=ch}
+else{var c=ch.charCodeAt(0)-55;if(c<10)num+='0'+c;else num+=String(c)}
+}
+var rem=0;
+for(var j=0;j<num.length;j++){rem=(rem*10+Number(num.charAt(j)))%97}
+return rem===1;
+}catch(e){return false}
+}
 
 /* ---------- شاشة المستفيد ---------- */
 function form(row){
@@ -12337,8 +12358,11 @@ var name=g('bfName'),acc=g('bfAcc');
 if(!name){if(err)err.textContent='اكتب اسم المستفيد';return}
 if(acc){
 var a=acc.replace(/\s+/g,'').toUpperCase();
-if(!/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(a)&&!/^\d{8,}$/.test(a)){
+var isLocal=/^\d{8,}$/.test(a);
+if(!isLocal&&!/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(a)){
 if(err)err.textContent='رقم الحساب/IBAN مش بالشكل الصحيح: حرفين ورقمين وبعدهم أرقام (IBAN)، أو أرقام بس لحساب محلى';return}
+if(!isLocal&&!ibanOk(a)){
+if(err)err.textContent='رقم الـIBAN شكله صح لكن رقم التحقق غلط (mod 97). راجعه من البنك.';return}
 }
 var btn=document.getElementById('bfSave');if(btn)btn.disabled=true;
 call('rpc_beneficiary_save',{p_id:null,p_name:name,p_phone:g('bfPhone')||null,p_account_number:acc||null,
