@@ -8045,6 +8045,8 @@ r => dateTxt(r.closedAt),
 r => txt(r.cashierName),
 r => money(r.expectedCash),
 r => money(r.countedCash),
+r => money(r.salesCash),
+r => money(r.cashIn),
 r => isNum(r.difference) ? '<b style="color:' + (Math.abs(n0(r.difference)) < 0.005 ? '#15803d' : '#b91c1c') + '">' + money(r.difference) + '</b>' : 'لم يُسجَّل',
 r => cnt(r.invoicesCount),
 r => txt(r.terminalName)
@@ -8106,7 +8108,7 @@ html: () => '<div data-form><div class="phead"><div class="ptitle"><div><h2>إق
 '<div class="card sec"><div class="bar2" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px">' +
 '<div><label class="mut" style="font-size:11.5px">من تاريخ</label><input class="ctl" type="date" lang="en-GB" data-posf="from"></div>' +
 '<div><label class="mut" style="font-size:11.5px">إلى تاريخ</label><input class="ctl" type="date" lang="en-GB" data-posf="to"></div>' +
-'</div><div class="tw"><table style="width:100%;min-width:960px"><thead><tr><th>رقم الإقفال</th><th>الوردية</th><th>التاريخ</th><th>الكاشير</th><th>المتوقع</th><th>المعدود</th><th>الفرق</th><th>الفواتير</th><th>الجهاز</th></tr></thead><tbody id="pcRows"></tbody></table></div>' +
+'</div><div class="tw"><table style="width:100%;min-width:960px"><thead><tr><th>رقم الإقفال</th><th>الوردية</th><th>التاريخ</th><th>الكاشير</th><th>المتوقع</th><th>المعدود</th><th>صافى مبيعات كاش</th><th>إجمالى داخل الخزنة</th><th>الفرق</th><th>الفواتير</th><th>الجهاز</th></tr></thead><tbody id="pcRows"></tbody></table></div>' +
 '<div class="mut" id="pcPage" style="display:flex;justify-content:space-between;align-items:center;margin-top:10px"></div></div></div>',
 after: () => wire({ key: 'pos-closing', stats: 'pcStats' }, CLOSINGS)
 };
