@@ -267,7 +267,8 @@ document.addEventListener('pointerdown',showTip);
 $('#scroll').addEventListener('scroll',()=>$('#tip').hidden=true,{passive:true});
 let lastW=0,timer;
 new ResizeObserver(([r])=>{const w=Math.round(r.contentRect.width);if(w===lastW)return;lastW=w;clearTimeout(timer);timer=setTimeout(draw,120)}).observe($('#pane'));
-show(current);
+var __bootDraw=function(){try{show(current)}catch(e){}try{draw()}catch(e){}};
+if(window.requestAnimationFrame){requestAnimationFrame(function(){requestAnimationFrame(__bootDraw)})}else{setTimeout(__bootDraw,0)}
 document.fonts.ready.then(draw);
 </script><script>
 const egp=v=>`<bdi dir="ltr">${v.toLocaleString('en-US',{minimumFractionDigits:2})}</bdi>`+'\u00A0'+'<span dir="rtl" style="unicode-bidi:isolate">ج.م</span>';
@@ -4191,10 +4192,11 @@ d.id = 'repLinks';
 d.className = 'card sec';
 d.style.cssText = 'margin:12px 0;padding:12px 14px';
 d.innerHTML = '<h4 style="margin-bottom:10px">تقارير محاسبية</h4><div class="acts">'
-+ Object.keys(REP).map(k => '<button class="b g" data-crumb="' + k + '">' + REP[k].t + '</button>').join('')
++ Object.keys(REP).map(k => '<button class="b g" data-rep-go="' + k + '">' + REP[k].t + '</button>').join('')
 + '</div>';
 const host = s2.querySelector('.phead');
 if (host && host.parentNode === s2) s2.insertBefore(d, host.nextSibling); else s2.insertBefore(d, s2.firstChild);
+d.querySelectorAll('[data-rep-go]').forEach(function(b){b.onclick=function(){try{window.openRoute(b.getAttribute('data-rep-go'))}catch(e){}}});
 }
 }
 }, 50);
@@ -16156,34 +16158,7 @@ window.addEventListener('load',function(){setTimeout(function(){try{refill()}cat
  setInterval(tick,1000); tick();
 })();
 </script>
-<script>
-/* v369: التقارير المحاسبية التلاتة كبنود تحت «المحاسبة» فى القايمة الجانبية
-   (نفس شاشات مركز التقارير — مفيش شاشة جديدة ولا منطق مكرر، ومركز التقارير زى ما هو) */
-(function(){
-if(window.__nav369)return; window.__nav369=1;
-var ITEMS=[['ميزان المراجعة','report-trial-balance'],['الميزانية العمومية','report-balance-sheet'],['قائمة الدخل','report-income']];
-function inject(){
- try{
-  var all=[].slice.call(document.querySelectorAll('button[data-r]'));
-  var led=null; for(var i=0;i<all.length;i++){ if(all[i].getAttribute('data-r')==='account-ledger'){ led=all[i]; break; } }
-  if(!led||!led.parentElement) return;
-  var host=led.parentElement;
-  if(host.querySelector('[data-v369]')) return;
-  var anchor=led;
-  for(var j=0;j<ITEMS.length;j++){
-   var x=document.createElement('button');
-   x.setAttribute('data-v369','1');
-   x.setAttribute('data-r',ITEMS[j][1]);
-   x.textContent=ITEMS[j][0];
-   if(anchor.nextSibling){ host.insertBefore(x,anchor.nextSibling); } else { host.appendChild(x); }
-   anchor=x;
-  }
- }catch(e){}
-}
-inject();
-setInterval(inject,1500);
-})();
-</script>
+
 <script>
 /* v374: منع النداءات المكررة المتزامنة على نفس الـRPC (كانت شاشة البيع بتنادى rpc_shift_current 6 مرات فى 2.6 ثانية)
    بيوحّد النداء الجارى بس — مفيش كاش ولا بيانات قديمة، أول ما النداء يخلص اللى بعده بينفّذ عادى */
