@@ -4106,12 +4106,13 @@ const re = res ? res.retainedEarnings : null;
 if (!assets.length && !liab.length && !eq.length) return empty('مفيش أرصدة في التاريخ ده.');
 const sum = arr => arr.reduce((s, x) => s + (Number(x && x.balance) || 0), 0);
 const sec = (title, arr, extra) => {
-const rows = arr.map(x => '<tr><td>' + esc(x.name) + '</td><td dir="ltr" style="text-align:end">' + money(x.balance) + '</td></tr>').join('');
+const nm = n => (String(n) === 'أرباح محتجزة' ? 'أرباح محتجزة مدوّرة' : n);
+const rows = arr.map(x => '<tr><td>' + esc(nm(x.name)) + '</td><td dir="ltr" style="text-align:end">' + money(x.balance) + '</td></tr>').join('');
 const tot = '<tr style="font-weight:700;background:#f8fafc"><td>إجمالي ' + title + '</td><td dir="ltr" style="text-align:end">' + money(sum(arr) + (extra || 0)) + '</td></tr>';
 return '<div class="card sec" style="margin-bottom:14px"><h4>' + title + '</h4>'
 + '<div class="tw"><table><thead><tr><th>البند</th><th>الرصيد</th></tr></thead><tbody>'
 + (rows || '<tr><td colspan="2" class="mut" style="text-align:center">مفيش بنود</td></tr>')
-+ (Number(extra) ? '<tr><td>أرباح محتجزة</td><td dir="ltr" style="text-align:end">' + money(extra) + '</td></tr>' : '')
++ (Number(extra) ? '<tr><td>نتيجة العام الحالي (غير مقفلة)</td><td dir="ltr" style="text-align:end">' + money(extra) + '</td></tr>' : '')
 + tot + '</tbody></table></div></div>';
 };
 const tA = sum(assets), tL = sum(liab), tE = sum(eq) + (Number(re) || 0);
@@ -12745,7 +12746,7 @@ if(row){
 row.innerHTML=
 '<div class="card" style="padding:12px 14px;min-width:180px;flex:1;border-inline-start:4px solid #2563eb"><div class="mut" style="font-size:11.5px">إجمالى حقوق الملكية</div><div style="font-weight:700;font-size:19px;margin-top:4px">'+money(t.netShareTotal)+'</div></div>'+
 '<div class="card" style="padding:12px 14px;min-width:180px;flex:1;border-inline-start:4px solid #15803d"><div class="mut" style="font-size:11.5px">رأس المال</div><div style="font-weight:700;font-size:19px;margin-top:4px">'+money(t.capitalIn)+'</div></div>'+
-'<div class="card" style="padding:12px 14px;min-width:180px;flex:1;border-inline-start:4px solid #b45309"><div class="mut" style="font-size:11.5px">الأرباح المحتجزة</div><div style="font-weight:700;font-size:19px;margin-top:4px">'+money(t.undistributedProfit)+'</div><div class="mut" style="font-size:11px;margin-top:3px">منها غير موزّع: '+(DATA.undistributedProfit==null?'لم يُسجَّل':money(DATA.undistributedProfit))+'</div></div>';
+'<div class="card" style="padding:12px 14px;min-width:180px;flex:1;border-inline-start:4px solid #b45309"><div class="mut" style="font-size:11.5px">إجمالي الأرباح المحتجزة</div><div style="font-weight:700;font-size:19px;margin-top:4px">'+money(DATA.undistributedProfit)+'</div><div class="mut" style="font-size:11px;margin-top:3px">منها غير موزّع: '+(DATA.undistributedProfit==null?'لم يُسجَّل':money(DATA.undistributedProfit))+'</div></div>';
    var _dis=n0(t.distributedProfit),_out=n0(t.capitalOut),_cap=n0(t.capitalIn),_tot=n0(t.netShareTotal);
    var _unt=_tot-(_cap+_dis-_out);
    row.insertAdjacentHTML('beforeend','<div class="card" style="padding:12px 14px;min-width:180px;flex:1;border-inline-start:4px solid #7c3aed"><div class="mut" style="font-size:11.5px">أرباح موزّعة للشركاء</div><div style="font-weight:700;font-size:19px;margin-top:4px">'+money(_dis)+'</div></div>');
