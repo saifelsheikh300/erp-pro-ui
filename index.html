@@ -12745,6 +12745,13 @@ row.innerHTML=
 '<div class="card" style="padding:12px 14px;min-width:180px;flex:1;border-inline-start:4px solid #2563eb"><div class="mut" style="font-size:11.5px">إجمالى حقوق الملكية</div><div style="font-weight:700;font-size:19px;margin-top:4px">'+money(t.netShareTotal)+'</div></div>'+
 '<div class="card" style="padding:12px 14px;min-width:180px;flex:1;border-inline-start:4px solid #15803d"><div class="mut" style="font-size:11.5px">رأس المال</div><div style="font-weight:700;font-size:19px;margin-top:4px">'+money(t.capitalIn)+'</div></div>'+
 '<div class="card" style="padding:12px 14px;min-width:180px;flex:1;border-inline-start:4px solid #b45309"><div class="mut" style="font-size:11.5px">الأرباح المحتجزة</div><div style="font-weight:700;font-size:19px;margin-top:4px">'+money(t.undistributedProfit)+'</div><div class="mut" style="font-size:11px;margin-top:3px">منها غير موزّع: '+(DATA.undistributedProfit==null?'لم يُسجَّل':money(DATA.undistributedProfit))+'</div></div>';
+   var _dis=n0(t.distributedProfit),_out=n0(t.capitalOut),_cap=n0(t.capitalIn),_tot=n0(t.netShareTotal);
+   var _unt=_tot-(_cap+_dis-_out);
+   row.insertAdjacentHTML('beforeend','<div class="card" style="padding:12px 14px;min-width:180px;flex:1;border-inline-start:4px solid #7c3aed"><div class="mut" style="font-size:11.5px">أرباح موزّعة للشركاء</div><div style="font-weight:700;font-size:19px;margin-top:4px">'+money(_dis)+'</div></div>');
+   row.insertAdjacentHTML('beforeend','<div class="card" style="padding:12px 14px;min-width:180px;flex:1;border-inline-start:4px solid #b91c1c"><div class="mut" style="font-size:11.5px">مسحوبات الشركاء</div><div style="font-weight:700;font-size:19px;margin-top:4px">'+money(_out)+'</div></div>');
+   if(Math.abs(_unt)>0.009){row.insertAdjacentHTML('beforeend','<div class="card" style="padding:12px 14px;min-width:180px;flex:1;border-inline-start:4px solid #6b7280"><div class="mut" style="font-size:11.5px">أرصدة شركاء بدون حركات</div><div style="font-weight:700;font-size:19px;margin-top:4px">'+money(_unt)+'</div><div class="mut" style="font-size:11px;margin-top:3px">رصيد على الشريك من غير حركة رأس مال مسجلة</div></div>');}
+   var _fo=document.getElementById('eqFormula'); if(_fo)_fo.remove();
+   row.insertAdjacentHTML('afterend','<div id="eqFormula" class="mut" style="font-size:12px;margin:6px 0 0">الإجمالى '+money(_tot)+' = رأس المال المدفوع '+money(_cap)+' + الأرباح الموزّعة '+money(_dis)+' − المسحوبات '+money(_out)+(Math.abs(_unt)>0.009?(' + أرصدة بدون حركات '+money(_unt)):'')+'</div>');
 }
 try{var __old=document.getElementById('eqCardsOld');if(__old)__old.style.display='none';}catch(e){}
 /* اخفاء صف الكروت الثابت القديم (اللى فيه «لم يُسجَّل») */
@@ -14740,7 +14747,7 @@ window.addEventListener('load',function(){setTimeout(function(){try{refill()}cat
 /* v332: قسم «الشركاء» جوه شاشة حقوق الملكية — rpc_partners_list · rpc_capital_movements_list · rpc_add_partner_opening_capital · rpc_add_capital_movement · rpc_set_partner_rates · rpc_set_partner_active */
 (function(){
  if(window.__eq332)return; window.__eq332=1;
- var P=[],M=[],BUSY=false;
+ var P=[],M=[],BUSY=false,TRE=[];
  function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
  function money(v){return Number(v||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
  function say(m){try{toast(m)}catch(e){}}
@@ -14753,6 +14760,7 @@ window.addEventListener('load',function(){setTimeout(function(){try{refill()}cat
 
  async function load(){
   try{var r=await SB.rpc('rpc_partners_list',{p_search:null,p_page:1,p_size:100});P=rowsOf(r);window.__eqTot=(r&&r.totals)||null}catch(e){P=[]}
+  try{var _tt=await SB.rpc('rpc_treasury_accounts_list',{});TRE=rowsOf(_tt)}catch(e){TRE=[]}
   try{var r2=await SB.rpc('rpc_capital_movements_list',{p_partner_id:null,p_type:null,p_from:null,p_to:null,p_search:null,p_page:1,p_size:50});M=rowsOf(r2)}catch(e){M=[]}
   paint();
  }
@@ -14825,16 +14833,20 @@ window.addEventListener('load',function(){setTimeout(function(){try{refill()}cat
    });
   } else if(k==='draw'){
    if(!P.length){say('ضيف شريك الأول برأس ماله');return}
+   if(!TRE.length){say('مفيش خزنة مسجلة — سجّل خزنة الأول عشان الحركة تخرج منها');return}
+   var treOpts=TRE.map(function(x){return '<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>'}).join('');
    dialog('تسجيل مسحوبات',[
     ['الشريك','<select class="ctl" id="eqP">'+partnerOptions()+'</select>'],
-    ['النوع','<select class="ctl" id="eqType"><option value="مسحوبات">مسحوبات</option><option value="إيداع">إيداع</option></select>'],
+    ['النوع','<select class="ctl" id="eqType"><option value="سحب رأس مال">سحب رأس مال</option><option value="إضافة رأس مال">إضافة رأس مال</option></select>'],
     ['المبلغ','<input class="ctl" id="eqAmt2" inputmode="decimal" placeholder="0.00">'],
+    ['الخزنة / البنك','<select class="ctl" id="eqTre">'+treOpts+'</select>'],
     ['التاريخ','<input class="ctl" type="date" id="eqDate2" value="'+iso+'">'],
     ['ملاحظات','<input class="ctl" id="eqNotes">']
    ],async function(){
     var p=val('eqP'),a=num('eqAmt2');
     if(a===null||a<=0)throw new Error('اكتب مبلغ أكبر من صفر');
-    await SB.rpc('rpc_add_capital_movement',{p_partner_name:p,p_type:val('eqType'),p_amount:a,p_notes:val('eqNotes')||'',p_treasury_account_id:null,p_entry_date:dt('eqDate2')||iso});
+    if(!val('eqTre'))throw new Error('اختار الخزنة أو البنك');
+    await SB.rpc('rpc_add_capital_movement',{p_partner_name:p,p_type:val('eqType'),p_amount:a,p_notes:val('eqNotes')||'',p_treasury_account_id:val('eqTre'),p_entry_date:dt('eqDate2')||iso});
     say('اتسجلت حركة '+money(a)+' للشريك '+p);
    });
   } else if(k==='rates'){
@@ -14926,7 +14938,12 @@ window.addEventListener('load',function(){setTimeout(function(){try{refill()}cat
  var MONTHLBL={مسودة:'orange',معتمد:'blue',مدفوع:'green',ملغي:'red',paid:'green',approved:'blue',draft:'orange'};
 
  function monthOf(){var v=val('prMonth');return /^\d{4}-\d{2}$/.test(v)?v:null}
- function bounds(m){var y=Number(m.slice(0,4)),mo=Number(m.slice(5,7));var last=new Date(y,mo,0).getDate();return [m+'-01',m+'-'+String(last).padStart(2,'0')]}
+ function bounds(m){var y=Number(m.slice(0,4)),mo=Number(m.slice(5,7));var last=new Date(y,mo,0).getDate();
+  var t=new Date(),ty=t.getFullYear(),tm=t.getMonth()+1,td=t.getDate();
+  var endDay=last;
+  if(y===ty&&mo===tm)endDay=Math.min(td,last);
+  if(y>ty||(y===ty&&mo>tm))endDay=1;
+  return [m+'-01',m+'-'+String(endDay).padStart(2,'0')]}
 
  function paint(){
   var host=document.getElementById('payrollBox'); if(!host)return;
@@ -14937,6 +14954,7 @@ window.addEventListener('load',function(){setTimeout(function(){try{refill()}cat
      '<div class="field2"><label>حساب الأجور المستحقة</label><input class="ctl" id="prPayable" value="أجور مستحقة الدفع"></div>'+
      '<div class="field2"><label>الخزنة (اسم الحساب)</label><input class="ctl" id="prTreas" value="الخزينة"></div></div>'+
      '<div class="acts" style="margin-top:10px">'+
+     '<div class="mut" style="font-size:12px;margin:0 0 6px">الفترة بتتقفل على تاريخ النهاردة — مسير الشهر بيتسجل فى آخر الشهر، مش قبل كده.</div>'+
      '<button class="b p" type="button" data-pr="prepare">تجهيز المسير</button>'+
      '<button class="b g" type="button" data-pr="bank">كشف البنك</button>'+
      '<button class="b g" type="button" data-pr="reload">تحديث القايمة</button></div>'+
@@ -16427,5 +16445,104 @@ document.addEventListener('click',function(e){
  });
 },true);
 })();
+</script>
+<script>
+/* v398: نسيت كلمة المرور — عبر إيدج فانكشن request-password-reset (للأدمن فقط) */
+(function(){
+if(window.__pwd397)return; window.__pwd397=1;
+function say(m){try{toast(m)}catch(e){}}
+function cfg(){try{return SB.cfg||{}}catch(e){return {}}}
+function neutral(){return 'لو الإيميل مسجّل عندنا، هيوصلك لينك لإعادة تعيين كلمة المرور.'}
+function appBase(){return location.origin+location.pathname}
+/* ١) لينك فى شاشة الدخول */
+function injectLink(){
+ var pass=document.querySelector('#lgw input[type=password]')||document.querySelector('input[type=password]');
+ if(!pass)return;
+ if(document.getElementById('forgotLink'))return;
+ var host=pass.closest('.field2')||pass.parentElement; if(!host)return;
+ var a=document.createElement('div'); a.style.cssText='margin-top:8px;text-align:end';
+ a.innerHTML='<a href="#" id="forgotLink" style="font-size:12.5px;color:var(--pri,#2563eb);text-decoration:underline">نسيت كلمة المرور؟</a>';
+ host.appendChild(a);
+ a.querySelector('#forgotLink').addEventListener('click',function(e){e.preventDefault();openForgot()});
+}
+/* ٢) طلب الاستعادة */
+function openForgot(){
+ var ov=document.createElement('div');ov.className='over';ov.id='forgotOv';
+ ov.innerHTML='<div class="modal" style="max-width:420px"><header><h4>نسيت كلمة المرور</h4><button data-x aria-label="إغلاق">×</button></header>'+
+ '<div class="bd"><div class="field2"><label>البريد الإلكتروني</label><input class="ctl" id="fgEmail" type="email" placeholder="name@company.com"></div>'+
+ '<div id="fgMsg" class="mut" style="margin-top:10px;font-size:12.5px;min-height:18px"></div></div>'+
+ '<footer><button class="b g" data-x>إلغاء</button><button class="b p" id="fgSend">ابعت لينك الاستعادة</button></footer></div>';
+ document.body.appendChild(ov);
+ ov.addEventListener('click',function(e){if(e.target.closest('[data-x]'))ov.remove()});
+ var btn=ov.querySelector('#fgSend'),msg=ov.querySelector('#fgMsg'),em=ov.querySelector('#fgEmail');
+ btn.addEventListener('click',function(){
+  if(btn.disabled)return;
+  var v=String(em.value||'').trim();
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)){msg.textContent='اكتب بريد إلكترونى صحيح';return}
+  var c=cfg(); if(!c.url||!c.key){msg.textContent='مفيش إعداد اتصال، حاول تانى';return}
+  btn.disabled=true; msg.textContent='بيتم الإرسال…';
+  fetch(c.url+'/functions/v1/request-password-reset',{method:'POST',headers:{'Content-Type':'application/json','apikey':c.key,'Authorization':'Bearer '+c.key},body:JSON.stringify({email:v})})
+   .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return true })
+   .then(function(){
+    msg.style.color='';
+    msg.textContent=neutral();
+    var left=60; btn.textContent='استنى '+left+' ثانية';
+    var t=setInterval(function(){left--;if(left<=0){clearInterval(t);btn.disabled=false;btn.textContent='ابعت لينك الاستعادة';return}btn.textContent='استنى '+left+' ثانية'},1000);
+   })
+   .catch(function(){
+    btn.disabled=false;
+    msg.style.color='#dc2626';
+    msg.textContent='خدمة الاستعادة مش متاحة دلوقتى.';
+   });
+ });
+}
+/* ٣) صفحة تعيين كلمة مرور جديدة */
+function params(){
+ var h=String(location.hash||'')+'&'+String(location.search||'').replace(/^\?/,'');
+ var o={}; h.replace(/[#?&]([^=&#]+)=([^&#]*)/g,function(m,k,v){o[decodeURIComponent(k)]=decodeURIComponent(v);return m});
+ return o;
+}
+function resetPage(){
+ if(location.hash.indexOf('#/reset-password')<0)return;
+ if(document.getElementById('rpOv'))return;
+ var ov=document.createElement('div'); ov.id='rpOv';
+ ov.style.cssText='position:fixed;inset:0;z-index:99999;background:#f8fafc;display:flex;align-items:center;justify-content:center;padding:18px;direction:rtl';
+ ov.innerHTML='<div style="background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:22px;max-width:420px;width:100%">'+
+ '<h3 style="margin:0 0 6px;font-size:18px">تعيين كلمة مرور جديدة</h3>'+
+ '<div style="font-size:12.5px;color:#6b7280;margin-bottom:12px">اكتب كلمة مرور جديدة (٨ حروف على الأقل) وأكدها.</div>'+
+ '<div style="margin-bottom:10px"><label style="font-size:12px;color:#6b7280">كلمة المرور الجديدة</label><input id="rp1" type="password" style="width:100%;padding:8px;border:1px solid #e5e7eb;border-radius:8px"></div>'+
+ '<div style="margin-bottom:10px"><label style="font-size:12px;color:#6b7280">تأكيد كلمة المرور</label><input id="rp2" type="password" style="width:100%;padding:8px;border:1px solid #e5e7eb;border-radius:8px"></div>'+
+ '<div id="rpMsg" style="font-size:12.5px;color:#dc2626;min-height:18px"></div>'+
+ '<button id="rpGo" style="width:100%;margin-top:8px;padding:10px;border:0;border-radius:9px;background:#2563eb;color:#fff;font-weight:700;cursor:pointer">حفظ كلمة المرور</button>'+
+ '<div style="margin-top:10px;text-align:center"><a href="'+appBase()+'" style="font-size:12px;color:#2563eb">رجوع لتسجيل الدخول</a></div></div>';
+ document.body.appendChild(ov);
+ var b=ov.querySelector('#rpGo'), m=ov.querySelector('#rpMsg');
+ b.addEventListener('click',function(){
+  if(b.disabled)return;
+  var p1=String(ov.querySelector('#rp1').value||''), p2=String(ov.querySelector('#rp2').value||'');
+  if(p1.length<8){m.textContent='كلمة المرور لازم ٨ حروف على الأقل';return}
+  if(p1!==p2){m.textContent='كلمتا المرور مش متطابقتين';return}
+  var P=params(), tok=P.access_token||'';
+  if(!tok){m.textContent='اللينك انتهى، اطلب واحد جديد.';return}
+  var c=cfg();
+  b.disabled=true; m.style.color='#6b7280'; m.textContent='بيتم الحفظ…';
+  fetch(c.url+'/auth/v1/user',{method:'PUT',headers:{'Content-Type':'application/json','apikey':c.key,'Authorization':'Bearer '+tok},body:JSON.stringify({password:p1})})
+   .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json() })
+   .then(function(){
+    m.style.color='#047857'; m.textContent='تم تغيير كلمة المرور، سجّل دخول.';
+    setTimeout(function(){ location.hash=''; location.reload(); },1400);
+   })
+   .catch(function(er){
+    b.disabled=false; m.style.color='#dc2626';
+    var t=String((er&&er.message)||'');
+    m.textContent=/40[13]/.test(t)?'اللينك انتهى، اطلب واحد جديد.':('مقدرناش نحفظ كلمة المرور: '+t);
+   });
+ });
+}
+setInterval(function(){try{injectLink()}catch(e){}},1500);
+injectLink(); resetPage();
+window.addEventListener('hashchange',function(){try{resetPage()}catch(e){}});
+})();
+
 </script>
 </body></html>
