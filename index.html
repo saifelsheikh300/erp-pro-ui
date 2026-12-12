@@ -10369,7 +10369,7 @@ return '<div class="phead"><div class="ptitle"><h2>شجرة الحسابات</h2
 '<button class="b" data-act="coaexp">فتح الكل</button>'+
 '<button class="b" data-act="coacol">قفل الكل</button>'+
 '<button class="b g" id="coaReload">تحديث</button></div></div>'+
-'<div class="bar2" style="margin:14px 0"><div class="sbox" style="flex:1"><input id="coaq" placeholder="ابحث في الحسابات بالاسم أو الرقم..." aria-label="بحث"></div><label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;white-space:nowrap"><input type="checkbox" id="coaHideZero" checked> إخفاء الحسابات الصفرية</label></div>'+
+'<div class="bar2" style="margin:14px 0"><div class="sbox" style="flex:1"><input id="coaq" placeholder="ابحث في الحسابات بالاسم أو الرقم..." aria-label="بحث"></div><label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;white-space:nowrap"><input type="checkbox" id="coaHideZero"> إخفاء الحسابات الصفرية</label></div>'+
 
 '<div class="tw"><table class="coa" style="min-width:720px"><thead><tr><th>الحساب</th><th style="width:170px">الرصيد</th></tr></thead><tbody></tbody></table></div>';
 }
@@ -10471,6 +10471,10 @@ if(ch.length&&open)ch.forEach(function(c){row(c,dep+1)});
 roots.forEach(function(r){row(r,0)});
 if(!html.length){tb.innerHTML='<tr><td colspan="6" class="mut" style="text-align:center;padding:22px">مفيش حساب مطابق لـ«'+esc2(q)+'».</td></tr>';return}
 tb.innerHTML=html.join('');
+try{var _c=document.getElementById('coaCount');
+if(_c){var _sh=document.querySelectorAll('#screen table.coa tbody tr[data-coa-code]').length;
+var _tot=(typeof ROWS!=='undefined'&&ROWS&&ROWS.length)?ROWS.length:_sh;
+_c.textContent='ظاهر '+_sh+' من '+_tot+' حساب'+(typeof totals!=='undefined'&&totals&&totals.leafCount!=null?(' · '+totals.leafCount+' قابل للترحيل'):'');}}catch(e){}
 var ex=document.querySelector('[data-act="coaexp"]');
 if(ex){var allOpen=GROUPN>0;for(var kk1 in KIDS){if(OPEN[kk1]!==true){allOpen=false;break}}ex.textContent=allOpen?'قفل الكل':'فتح الكل'}
 }
