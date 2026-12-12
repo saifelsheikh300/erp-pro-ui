@@ -22115,6 +22115,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   else s.appendChild(r);
   return r;
  }
+ var WHNAME='';
  function openSession(id){
   SESS={id:String(id)}; ROWS=null; MSG=''; paintPanel();
   loadGet();
@@ -22138,7 +22139,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   var h='';
   var st=pick(SESS.meta||{},{});
   var status=String(pick(SESS.meta||{},['status','state'])||'');
-  var whName=String(pick(SESS.meta||{},['warehouse_name','warehouseName','warehouse'])||'');
+  var whName=String(pick(SESS.meta||{},['warehouse_name','warehouseName','warehouse'])||WHNAME||'');
   var startedAt=String(pick(SESS.meta||{},['started_at','startedAt','created_at','date'])||'');
   var anyMove=false;
   (ROWS||[]).forEach(function(x){ if(pick(x,['hasMovementsSinceStart','has_movements_since_start','movementsAfterStart'])===true)anyMove=true });
@@ -22173,7 +22174,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    h+='<td><button class="b g" type="button" data-st-save="'+i+'">حفظ العد</button></td></tr>';
   });
   h+='</tbody></table></div>';
-  h+='<div class="acts" style="margin-top:12px"><button class="b p" type="button" id="stPost">ترحيل الجرد</button><button class="b" type="button" id="stReload">تحديث الجلسة</button></div>';
+  h+='<div class="acts" style="margin-top:12px"><button class="b p" type="button" id="stPost">ترحيل الجرد</button><button class="b" type="button" id="stReload">تحديث الجلسة</button><button class="b" type="button" id="stCancel" style="color:var(--red);border-color:var(--red)">إلغاء الجلسة</button></div>';
   h+='</div>';
   r.innerHTML=h;
  }
@@ -22224,7 +22225,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    var wh=sel?String(sel.value||''):'';
    if(!wh){ say('اختر المستودع'); return }
    var note='';
-   var blind=scr()?scr().querySelector('.note input[type="checkbox"]'):null;
+   try{ var o=sel.options[sel.selectedIndex]; WHNAME=o?String(o.textContent||'').trim():''; }catch(e){}
    BUSY=true;
    SB.rpc('rpc_stocktake_start',{p_warehouse_id:wh,p_notes:(note||null)}).then(function(r){
     BUSY=false;
@@ -22236,7 +22237,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
     openSession(id);
     var lb=document.getElementById('stList'); if(lb){ lb.remove() }
     loadList();
-   }).catch(function(e){ BUSY=false; say('مقدرناش نبدأ الجرد: '+errText(e)) });
+   }).catch(function(e){ BUSY=false; MSG='مقدرناش نبدأ الجرد: '+errText(e); say(MSG); SESS=SESS||{}; paintPanel(); });
   }catch(e){ BUSY=false }
  }
  function unlockBtn(b){ if(!b)return; try{b.disabled=false;b.__locked=false;b.removeAttribute('aria-busy')}catch(e){} }
@@ -22256,6 +22257,24 @@ window.__svSAVE['bom-new'].pre=function(L,a){
     say('اتسجل عد '+vc);
     loadGet();
    }).catch(function(e){ unlockBtn(btn); say('مقدرناش نسجل العد: '+errText(e)) });
+  }catch(e){}
+ }
+ function cancelSession(){
+  try{
+   if(!SESS||!SESS.id){ say('مفيش جلسة مفتوحة'); return }
+   var why=window.prompt('سبب إلغاء الجلسة (إلزامي):','');
+   if(why===null)return;
+   why=String(why||'').trim();
+   if(!why){ say('السبب إلزامي — الإلغاء مابيتمش من غيره'); return }
+   SB.rpc('rpc_stocktake_cancel',{p_session_id:SESS.id,p_reason:why}).then(function(r){
+    var o=Array.isArray(r)?r[0]:(r||{});
+    if(o&&o.ok===false){ say('القاعدة رفضت الإلغاء: '+String(o.message||o.error||'مرفوض')); return }
+    say('اتلغت الجلسة'); SESS=null; ROWS=null; MSG=''; paintPanel(); var lb=document.getElementById('stList'); if(lb){lb.remove();loadList()}
+   }).catch(function(e){
+    var m=errText(e);
+    if(/posted|مرحّل|مرحل|void_stocktake/i.test(m)){ say('الجلسة مرحّلة — استخدم إلغاء الترحيل (rpc_void_stocktake) مش إلغاء الجلسة. نص القاعدة: '+m) }
+    else say('مقدرناش نلغي: '+m);
+   });
   }catch(e){}
  }
  function post(){
@@ -22280,6 +22299,9 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    if(op){ e.preventDefault(); e.stopImmediatePropagation(); openSession(op.getAttribute('data-st-open')); return }
    if(t.closest('#stPost')){ e.preventDefault(); e.stopImmediatePropagation(); post(); return }
    if(t.closest('#stReload')){ e.preventDefault(); e.stopImmediatePropagation(); loadGet(); return }
+   if(t.closest('#stCancel')){ e.preventDefault(); e.stopImmediatePropagation(); cancelSession(); return }
+   var back=t.closest('[data-go="stock-entries"]');
+   if(back&&route()==='stock-count'){ e.preventDefault(); e.stopImmediatePropagation(); var lb2=document.getElementById('stList'); if(lb2){lb2.remove();loadList()} return }
   }catch(x){}
  },true);
  function tick(){
@@ -23521,135 +23543,6 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   try{_o.__v644=1}catch(e){}
  }
  setInterval(tick,900); tick();
-})();
-</script>
-
-
-<script>
-/* v646: الوحدة — لو الرد مالوش كود متغير، بنجيب الكود من rpc_items_for_picker بالاسم */
-(function(){
- if(window.__v646)return; window.__v646=1;
- var W={}, LAST=null, FALLBACK=0;
- function route(){try{return String(ROUTE||'')}catch(e){return ''}}
- function say(m){try{toast(m)}catch(e){}}
- function scr(){return document.getElementById('screen')}
- function rowsOf(r){return Array.isArray(r)?r:((r&&(r.rows||r.data||r.items))||[])}
- function errText(e){if(!e)return 'خطأ غير معروف';var p=[e.message,e.details,e.hint].filter(function(x){return x&&String(x).trim()});return p.length?String(p[0]):String(e)}
- function boxByLabel(txt){
-  var s=scr(); if(!s)return null;
-  var fs=s.querySelectorAll('.field2');
-  for(var i=0;i<fs.length;i++){
-   var lb=fs[i].querySelector('label'); if(!lb)continue;
-   if(String(lb.textContent||'').replace(/\*/g,'').trim()===txt)return fs[i];
-  }
-  return null;
- }
- function snap(){
-  var out={unit:'',alt:'',factor:null,name:''};
-  try{
-   var b=boxByLabel('الوحدة'); var sel=b?b.querySelector('select'):null;
-   out.unit=sel?String(sel.value||'').trim():'';
-   var nb=boxByLabel('اسم الصنف'); var ni=nb?nb.querySelector('input'):null;
-   out.name=ni?String(ni.value||'').trim():'';
-   var a=document.getElementById('v629alt'), f=document.getElementById('v629fac');
-   out.alt=a?String(a.value||'').trim():'';
-   var fv=f?String(f.value||'').replace(/,/g,'').trim():'';
-   out.factor=(fv!==''&&isFinite(Number(fv)))?Number(fv):null;
-  }catch(e){}
-  return out;
- }
- var VK=['variant_code','variantCode','variant_id','p_variant_code'];
- function pickVariant(res){
-  function dig(o,d){
-   if(!o||d>2)return '';
-   if(Array.isArray(o)){ for(var i=0;i<o.length;i++){ var r=dig(o[i],d+1); if(r)return r } return '' }
-   if(typeof o!=='object')return '';
-   for(var k=0;k<VK.length;k++){ if(o[VK[k]]!=null&&String(o[VK[k]]).trim()!=='')return String(o[VK[k]]).trim() }
-   var keys=['data','rows','row','result','product','variant','variants'];
-   for(var j=0;j<keys.length;j++){ if(o[keys[j]]!=null){ var r2=dig(o[keys[j]],d+1); if(r2)return r2 } }
-   return '';
-  }
-  return dig(res,0);
- }
- /* البحث بالاسم عن كود المتغير بعد الإنشاء */
- function lookupCode(name){
-  if(!window.SB||typeof SB.rpc!=='function')return Promise.resolve('');
-  return SB.rpc('rpc_items_for_picker',{p_search:name,p_limit:20}).then(function(r){
-   var rows=rowsOf(r);
-   var hit=null;
-   for(var i=0;i<rows.length;i++){
-    var pn=String(rows[i].product_name||rows[i].name||'').trim();
-    if(pn===name){ hit=rows[i]; break }
-   }
-   if(!hit&&rows.length===1)hit=rows[0];
-   if(!hit)return '';
-   return String(hit.variant_code||hit.code||'').trim();
-  }).catch(function(){ return '' });
- }
- function hideBanner(){ var b=document.getElementById('v629bn'); if(b)b.remove() }
- function banner(msg,payload){
-  try{
-   hideBanner();
-   var d=document.createElement('div'); d.id='v629bn';
-   d.style.cssText='position:fixed;inset-inline:12px;bottom:12px;z-index:99999;background:#fff7ed;border:1px solid #fdba74;color:#7c2d12;border-radius:10px;padding:12px 14px;font-size:13px;display:flex;gap:10px;align-items:center;justify-content:space-between;box-shadow:0 8px 24px rgba(0,0,0,.12)';
-   var t=document.createElement('div'); t.textContent=msg; t.style.cssText='flex:1;min-width:0';
-   d.appendChild(t);
-   if(payload){
-    var r=document.createElement('button'); r.type='button'; r.className='b p'; r.textContent='إعادة محاولة الوحدة';
-    r.addEventListener('click',function(){ r.disabled=true; setUom(payload,function(ok,m){ if(ok){hideBanner(); say('اتسجلت الوحدة: '+payload.p_base_unit)} else { r.disabled=false; banner('اتحفظ الصنف، لكن الوحدة ماتسجلتش: '+m, payload) } }) });
-    d.appendChild(r);
-   }
-   var x=document.createElement('button'); x.type='button'; x.className='b'; x.textContent='إغلاق';
-   x.addEventListener('click',hideBanner); d.appendChild(x);
-   document.body.appendChild(d);
-  }catch(e){}
- }
- function setUom(payload,cb){
-  try{ SB.rpc('rpc_set_variant_uom',payload).then(function(){ if(cb)cb(true,'') },function(e){ if(cb)cb(false,errText(e)) }) }
-  catch(e){ if(cb)cb(false,errText(e)) }
- }
- function after(res,ctx){
-  if(!ctx||!ctx.unit){ banner('اتحفظ الصنف، لكن الوحدة ماتسجلتش: مفيش وحدة متسجلة على الشاشة.',null); return }
-  if(ctx.alt&&!(ctx.factor>0)){ banner('اتحفظ الصنف، لكن الوحدة ماتسجلتش: عدد الوحدات في «'+ctx.alt+'» لازم يكون رقم أكبر من صفر.',null); return }
-  var vc=pickVariant(res);
-  var go=function(code){
-   if(!code){ banner('اتحفظ الصنف، لكن الوحدة ماتسجلتش: مقدرناش نجيب كود المتغير من القاعدة.',null); return }
-   var payload={p_variant_code:code,p_base_unit:ctx.unit,p_alt_unit:(ctx.alt||null),p_alt_factor:(ctx.alt?(ctx.factor||null):null)};
-   LAST=payload;
-   setUom(payload,function(ok,m){
-    if(ok){ hideBanner(); say('اتسجلت الوحدة: '+ctx.unit+(ctx.alt?(' · '+ctx.alt):'')) }
-    else { banner('اتحفظ الصنف، لكن الوحدة ماتسجلتش: '+m, payload) }
-   });
-  };
-  if(vc){ go(vc); return }
-  FALLBACK++;
-  lookupCode(ctx.name).then(go);
- }
- function install(){
-  try{
-   if(!window.SB||typeof SB.rpc!=='function')return true;
-   if(window.__v646MINE&&SB.rpc===window.__v646MINE)return true;
-   var orig=SB.rpc;
-   var w=function(n,args){
-    if(String(n)!=='rpc_add_product')return orig.apply(SB,arguments);
-    var key='';
-    try{key=JSON.stringify(args||{})}catch(e){key=String(Math.random())}
-    if(W[key])return W[key];
-    var ctx=snap();
-    var p=orig.call(SB,n,args).then(function(res){
-     delete W[key];
-     try{after(res,ctx)}catch(e){}
-     return res;
-    },function(err){ delete W[key]; throw err });
-    W[key]=p; return p;
-   };
-   w.__v646=1; w.__cnt=1; w.__dd=1; w.__idem=1; w.__lg=1; w.__v629=1; w.__v630=1; w.__v634=1;
-   SB.rpc=w; window.__v646MINE=w;
-  }catch(e){}
-  return true;
- }
- install(); setInterval(function(){try{install()}catch(e){}},1200);
- window.__v646stats=function(){return {fallbackLookups:FALLBACK,last:LAST}};
 })();
 </script>
 
