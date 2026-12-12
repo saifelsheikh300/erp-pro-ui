@@ -12063,7 +12063,8 @@ if(!benId){if(err)err.textContent='اختر المستفيد الأول. لو م
 if(BUSY)return;BUSY=true;b.disabled=true;
 var args={p_id:row?(pick(row,['id'])||null):null,p_beneficiary_id:benId,
 p_party_name:party,p_entry_date:d,p_amount:n0(amt),p_payment_method:g('poMethod')||'نقدي',
-p_treasury_account_id:tre,p_notes:g('poNotes')||null,p_status:g('poStatus')||'مسودة'};
+p_treasury_account_id:tre,p_notes:g('poNotes')||null,p_status:g('poStatus')||'مسودة',
+p_supplier_id:(function(){var e=document.getElementById('poSupplier');return (e&&String(e.value||'').trim())?String(e.value).trim():null})()};
 call('rpc_payment_order_save',args).then(function(r){
 BUSY=false;
 try{closeModal()}catch(e){}
@@ -16544,5 +16545,35 @@ injectLink(); resetPage();
 window.addEventListener('hashchange',function(){try{resetPage()}catch(e){}});
 })();
 
+</script>
+<script>
+/* v444: أمر الدفع يبعت p_supplier_id لما المستفيد يكون مورد (ميجريشن 766) */
+(function(){
+ if(window.__po444)return; window.__po444=1;
+ var SUP=null;
+ function say(m){try{toast(m)}catch(e){}}
+ function fill(sel){
+  if(sel.getAttribute('data-loaded')==='1')return;
+  sel.setAttribute('data-loaded','1');
+  SB.rpc('rpc_suppliers_list',{p_search:null,p_page:1,p_size:200}).then(function(r){
+   var rows=Array.isArray(r)?r:((r&&(r.rows||r.data))||[]);
+   sel.innerHTML='<option value="">مش مورد (بدون ربط)</option>'+rows.map(function(x){
+    return '<option value="'+String(x.id)+'">'+String(x.name||x.supplier_name||'')+'</option>';
+   }).join('');
+  }).catch(function(){sel.setAttribute('data-loaded','0')});
+ }
+ function ensure(){
+  var ben=document.getElementById('poBen');
+  if(!ben||document.getElementById('poSupplier'))return;
+  var host=ben.closest('.field2')||ben.parentElement;
+  if(!host||!host.parentElement)return;
+  var wrap=document.createElement('div');
+  wrap.className='field2';
+  wrap.innerHTML='<label>المورد (لو المستفيد مورد)</label><select class="ctl" id="poSupplier"><option value="">مش مورد (بدون ربط)</option></select>';
+  host.parentElement.insertBefore(wrap,host.nextSibling);
+  fill(document.getElementById('poSupplier'));
+ }
+ setInterval(function(){try{ensure()}catch(e){}},900);
+})();
 </script>
 </body></html>
