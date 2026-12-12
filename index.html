@@ -13650,12 +13650,13 @@ function loadSubs(){
 }
 function save(){
   var err=document.getElementById('iaErr');if(err)err.textContent='';
-  var name=(document.getElementById('iaName').value||'').trim();
-  var sub=(document.getElementById('iaSub').value||'').trim();
-  var price=num(document.getElementById('iaPrice').value);
-  var manual=(document.getElementById('iaCode').value||'').trim();
-  var desc=(document.getElementById('iaDesc').value||'').trim();
-  var img=(document.getElementById('iaImg').value||'').trim();
+  var v=function(id){var e=document.getElementById(id);return e?String(e.value==null?'':e.value):''};
+  var name=v('iaName').trim();
+  var sub=v('iaSub').trim();
+  var price=num(v('iaPrice'));
+  var manual=v('iaCode').trim();
+  var desc=v('iaDesc').trim();
+  var img=v('iaImg').trim();
   if(!name){err.textContent='اسم المنتج مطلوب';return}
   if(!sub){err.textContent='اختار الفئة الفرعية';return}
   if(price==null){err.textContent='السعر الأساسى مطلوب ورقم';return}
