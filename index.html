@@ -16194,4 +16194,21 @@ function install(){
 if(!install()){var tries=0;var t=setInterval(function(){tries++;if(install()||tries>40)clearInterval(t)},250)}
 })();
 </script>
+<script>
+/* v388: مستند واحد بس — أى زرار حفظ/تسجيل بيتقفل أول ما يتدوس ويتفضل مقفول لحد ما الرد يرجع أو 12 ثانية */
+(function(){
+if(window.__saveGuard)return; window.__saveGuard=1;
+var RX=/^(حفظ|تسجيل|تنفيذ|اعتماد|صرف|إضافة|اضافة|اربط|توزيع|إلغاء توزيع|تأكيد)/;
+document.addEventListener('click',function(e){
+ var b=e.target&&e.target.closest?e.target.closest('button'):null;
+ if(!b)return;
+ var t=(b.textContent||'').trim();
+ if(!RX.test(t))return;
+ if(b.__locked){ e.preventDefault(); e.stopImmediatePropagation(); return; }
+ b.__locked=true;
+ try{ b.disabled=true; b.setAttribute('aria-busy','true'); }catch(x){}
+ setTimeout(function(){ b.__locked=false; try{ b.disabled=false; b.removeAttribute('aria-busy'); }catch(x){} },12000);
+},true);
+})();
+</script>
 </body></html>
