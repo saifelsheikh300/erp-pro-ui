@@ -8631,7 +8631,13 @@ if(t.closest('#eoSaveBtn')){e.preventDefault();saveSettings();return}
 if(t.closest('#eoLinkBtn')){e.preventDefault();doLink();return}
 if(t.closest('#eoDiscBtn')){e.preventDefault();openDisconnect();return}
 if(t.closest('#eoConnectBtn')){e.preventDefault();doConnect();return}
-if(t.closest('#eoSearch')){e.preventDefault();var q=(document.getElementById('eoQ')||{}).value||'';SB.rpc('rpc_eo_links_list',{p_search:q.trim()||null,p_page:1,p_size:100}).then(renderLinks).catch(function(){renderLinks(null)});return}
+if(t.closest('#eoSearch')){e.preventDefault();var q=(document.getElementById('eoQ')||{}).value||'';
+SB.rpc('rpc_eo_links_list',{p_search:q.trim()||null,p_page:1,p_size:100}).then(function(r){
+renderLinks(r);
+var n=((r&&(r.rows||r.data))||[]).length;
+var qq=q.trim();
+say(n?('نتيجة البحث: '+n+' صنف'+(qq?(' عن «'+qq+'»'):'')):('مفيش نتائج'+(qq?(' عن «'+qq+'»'):' — مفيش أصناف مربوطة لسه')));
+}).catch(function(er){renderLinks(null);say('مقدرناش ندوّر: '+((er&&er.message)||'خطأ'))});return}
 var u=t.closest('[data-eo-unlink]');
 if(u){e.preventDefault();unlink(u.getAttribute('data-eo-unlink'),u.closest('tr')?u.closest('tr').cells[0].textContent.trim():'');return}
 },true);
@@ -16168,6 +16174,33 @@ function inject(){
 }
 inject();
 setInterval(inject,1500);
+})();
+</script>
+<script>
+/* v374: منع النداءات المكررة المتزامنة على نفس الـRPC (كانت شاشة البيع بتنادى rpc_shift_current 6 مرات فى 2.6 ثانية)
+   بيوحّد النداء الجارى بس — مفيش كاش ولا بيانات قديمة، أول ما النداء يخلص اللى بعده بينفّذ عادى */
+(function(){
+if(window.__rpcDedupe)return; window.__rpcDedupe=1;
+function install(){
+ if(!window.SB||typeof SB.rpc!=='function')return false;
+ if(SB.rpc.__dd)return true;
+ var orig=SB.rpc.bind(SB); var inflight={};
+ var w=function(n,a){
+  var key=String(n)+'|';
+  try{key+=(a?JSON.stringify(a):'')}catch(e){key+='?'}
+  if(inflight[key])return inflight[key];
+  var p=orig(n,a);
+  if(p&&typeof p.then==='function'){
+   inflight[key]=p;
+   var clear=function(){delete inflight[key]};
+   p.then(clear,clear);
+  }
+  return p;
+ };
+ w.__dd=1; SB.rpc=w;
+ return true;
+}
+if(!install()){var tries=0;var t=setInterval(function(){tries++;if(install()||tries>40)clearInterval(t)},250)}
 })();
 </script>
 </body></html>
