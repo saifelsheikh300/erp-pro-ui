@@ -4149,7 +4149,11 @@ rows += line('= إجمالي الإيرادات', g('totalRevenue'), { strong: t
 rows += line('(−) مصروفات تشغيل', g('operatingExpenses'));
 rows += line('(±) تسويات مخزون', g('inventoryAdjustments'));
 rows += line('= إجمالي المصروفات', g('totalExpenses'), { strong: true });
-rows += line('= صافي الربح', g('netProfit'), { strong: true, color: Number(g('netProfit')) < 0 ? '#dc2626' : '#047857' });
+var _np=g('netProfit');
+if(_np==null||_np==='') _np=g('netProfitAfterTax');
+if(_np==null||_np==='') _np=g('netProfitBeforeTax');
+if(_np==null||_np===''){var _tr=Number(g('totalRevenue')||0),_te=Number(g('totalExpenses')||0);_np=_tr-_te}
+rows += line('= صافي الربح', _np, { strong: true, color: Number(_np) < 0 ? '#dc2626' : '#047857' });
 if (g('taxEnabled')) {
 rows += line('الصافي قبل الضريبة', g('netProfitBeforeTax'));
 rows += line('(−) الضريبة', g('tax'));
