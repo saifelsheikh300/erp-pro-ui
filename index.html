@@ -12427,7 +12427,7 @@ return '<div class="phead"><div class="ptitle"><h2>حقوق الملكية وت�
 '<button class="b p" id="eqDist" type="button" disabled title="مستنى ترحيل دوال حقوق الملكية">توزيع أرباح</button>'+
 '<button class="b g" id="eqCancel" type="button" disabled title="مستنى ترحيل دوال حقوق الملكية">إلغاء توزيع</button></div></div>'+
 '</div></div>'+
-'<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">'+
+'<div id="eqCardsOld" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">'+
 card('إجمالى حقوق الملكية',null,'#2563eb')+card('رأس المال',null,'#15803d')+card('الأرباح المحتجزة',null,'#b45309')+
 '</div>'+
 '<div class="card sec" id="eqRecon" style="display:none;border:1px solid #dc2626;background:#fef2f2;margin-bottom:12px"></div>'+
@@ -12744,6 +12744,7 @@ row.innerHTML=
 '<div class="card" style="padding:12px 14px;min-width:180px;flex:1;border-inline-start:4px solid #15803d"><div class="mut" style="font-size:11.5px">رأس المال</div><div style="font-weight:700;font-size:19px;margin-top:4px">'+money(t.capitalIn)+'</div></div>'+
 '<div class="card" style="padding:12px 14px;min-width:180px;flex:1;border-inline-start:4px solid #b45309"><div class="mut" style="font-size:11.5px">الأرباح المحتجزة</div><div style="font-weight:700;font-size:19px;margin-top:4px">'+money(t.undistributedProfit)+'</div><div class="mut" style="font-size:11px;margin-top:3px">منها غير موزّع: '+(DATA.undistributedProfit==null?'لم يُسجَّل':money(DATA.undistributedProfit))+'</div></div>';
 }
+try{var __old=document.getElementById('eqCardsOld');if(__old)__old.style.display='none';}catch(e){}
 /* اخفاء صف الكروت الثابت القديم (اللى فيه «لم يُسجَّل») */
 try{
 var host0=document.getElementById('screen');
