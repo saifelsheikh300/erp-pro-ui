@@ -2140,9 +2140,9 @@ const soon=(k,n)=>P2(k,n,()=>`<div class="card soon"><span class="chip">${icon('
 
 soon('quality','الجودة');
 ACT.home=()=>document.querySelector('#nav [data-home]').click();
-const logos=[['Shopify','#5e8e3e'],['Salla','#004d5a'],['','#2f7bf0'],['WooCommerce','#7f54b3'],['Noon','#f4c20d'],['EasyOrders','#2563eb'],['Amazon','#f59e0b'],['Jumia','#f68b1e'],['Bosta','#e11d48']];
+const logos=[['EasyOrders','#2563eb']];
 P2('stores','تكامل المتاجر الإلكترونية',()=>`<div class="phead"><div class="ptitle"><div><h2 style="font-size:20px">تكامل المتاجر الإلكترونية</h2><small>إدارة مزامنة المنتجات والطلبات مع المتاجر الخارجية.</small></div></div>${btn('ربط متجر جديد','plus','p','data-go="store-link"')}</div><h3 style="border-bottom:1px solid var(--line);padding-bottom:8px">متاجر التجارة الإلكترونية</h3><div class="empty2" style="padding:30px 20px"><span class="chip violet" style="width:52px;height:52px;border-radius:14px">${icon('plug',24)}</span><b style="font-size:13px">لا توجد متاجر مرتبطة</b><p style="max-width:380px;margin:4px auto 0">لم تقم بربط أي متجر إلكتروني بعد. اربط متجرك الآن لتبدأ مزامنة منتجاتك وطلباتك بسلاسة.</p><div class="logos">${logos.map(([n,c])=>`<span style="color:${c}">${n||'■'}</span>`).join('')}</div></div>`,{crumb:crumbs(['لوحة الدمج'])});
-const plats=[['Shopify','Shopify Admin API','#5e8e3e'],['Salla','Salla REST API','#004d5a'],['Zid','Zid REST API (KSA)','#2f7bf0'],['WooCommerce','WooCommerce REST API v3','#7f54b3'],['EasyOrders','','#2563eb']];
+const plats=[['EasyOrders','EasyOrders API','#2563eb']];
 P2('store-link','ربط متجر',()=>`<div class="card sec" style="width:min(820px,100%);margin:0 auto"><div class="phead"><span></span><h3 style="font-size:16px">ربط متجر إلكتروني</h3><button class="b g" data-go="stores">إلغاء ${icon('arrow-left',12)}</button></div><div class="stepper" style="margin:16px auto;max-width:520px;justify-content:center">${['المنصة','بيانات الاعتماد','الافتراضيات','المزامنة','تأكيد'].map((x,i)=>`<span class="${i?'':'on'}" style="flex:none"><i>${i+1}</i>${x}</span>`).join('')}</div><h4 style="border:0">اختر منصة التجارة الإلكترونية</h4><div class="plat" id="plat">${plats.map(([n,d,c])=>`<button data-plat="${n}"><i>✓</i><span class="lg" style="color:${c}">${n}</span><b>${n}</b><small>${d}</small></button>`).join('')}</div></div>`,{back:'stores',crumb:crumbs(['لوحة الدمج','stores'],'ربط متجر')});
 document.getElementById('screen').addEventListener('click',e=>{const b=e.target.closest('[data-plat]');if(!b)return;$$('[data-plat]').forEach(x=>x.classList.toggle('on',x===b))});
 rt('',{'الجودة':'quality','الربط مع المتاجر':'stores','التقارير':'reports'});
@@ -2250,13 +2250,13 @@ const row=(t)=>`<div class="cols" style="--n:5;align-items:end;margin-bottom:10p
 const draw=t=>$('#taxrows').insertAdjacentHTML('beforeend',row(t));draw(null);
 $('#taxsel').addEventListener('change',e=>{const t=TAX[e.target.value];$('#taxrows').innerHTML='';if(!t)return draw(null);$('#taxttl').value=t[0];draw(t);(document.querySelector('.unsaved')||{}).hidden=false});
 ACT.addtax=()=>draw(null)}});
-const PL=[['Shopify','Shopify Admin API','#5e8e3e',1],['Salla','Salla REST API','#004d5a',1],['Zid','Zid REST API (KSA)','#2f7bf0',1],['WooCommerce','WooCommerce REST API v3','#7f54b3',1],['EasyOrders','EasyOrders API','#2563eb',1],['Noon','Noon FBPI API','#f4c20d',0],['Amazon','Amazon SP-API','#f59e0b',0],['Jumia','Jumia Seller Center','#f68b1e',0],['Bosta','شركة الشحن وتوصيل الطرود المحلية في مصر (Bosta)','#e11d48',1]];
+const PL=[['EasyOrders','EasyOrders API','#2563eb',1]];
 let SL={step:1,p:null};
 const SLSTEPS=['المنصة','بيانات الاعتماد','الافتراضيات','المزامنة','تأكيد'];
 const slBody=()=>{
 if(SL.step===1)return `<h4 style="border:0;margin-top:10px">اختر منصة التجارة الإلكترونية</h4><div class="plat" id="plat">${PL.map(([n,d,c,ok])=>`<button data-plat="${n}" ${ok?'':'disabled style="opacity:.6;cursor:not-allowed"'} class="${SL.p===n?'on':''}"><i>✓</i><span class="lg" style="color:${c}">${n}</span><b>${n}</b><small>${ok?d:'Not available yet<br>'+d}</small></button>`).join('')}</div><div style="margin-top:14px"><button class="b p" data-act="slnext" ${SL.p?'':'disabled style="opacity:.55"'}>التالي ${icon('arrow-left',12)}</button></div>`;
-const p=SL.p||'Shopify';
-return `<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px;margin-top:14px"><div class="card sec" style="background:#fafafc"><h4 style="border:0;margin-bottom:10px">${icon('scroll',13)} تعليمات الإعداد</h4><b class="lg" style="color:#5e8e3e;font-size:15px;display:block;margin-bottom:10px">${p}</b>${['اذهب إلى لوحة تحكم شركاء شوبيفاي (partners.shopify.com)','قم بإنشاء تطبيق أو اختيار تطبيق حالي ثم اذهب إلى بيانات الاعتماد','انسخ Client ID و Client Secret (API Key) و (API Secret)','أدخل رابط متجرك أعلاه (مثال: bysnaps.myshopify.com)','اضغط على زر المصادقة للحصول على رمز الوصول (Access Token)'].map((t,i)=>`<div style="display:flex;gap:8px;margin-bottom:8px;align-items:flex-start"><i style="font-style:normal;width:18px;height:18px;border-radius:50%;background:var(--pri);color:#fff;display:grid;place-items:center;font-size:9px;flex:none">${i+1}</i><span>${t}</span></div>`).join('')}</div><div style="display:flex;flex-direction:column;gap:12px">${field('اسم القناة',input('مثال: متجر الرياض'),1)}${field('رابط المتجر',input('e.g. mystore.myshopify.com'))}${field('مفتاح API',input(''))}${field('سر API',input(''))}<div class="mut" style="text-align:center;font-size:10px;border-top:1px solid var(--line);padding-top:8px">أو أدخل الرمز يدويًا</div><button class="b" disabled style="background:#9fd9a6;border-color:#9fd9a6;color:#fff">المصادقة مع Shopify ${icon('arrow-left',12)}</button></div></div><div class="acts" style="margin-top:14px;justify-content:space-between"><button class="b g" data-act="slprev">السابق ${icon('arrow-right',12)}</button><button class="b p" disabled style="opacity:.55">التالي ${icon('arrow-left',12)}</button></div>`};
+const p=SL.p||'EasyOrders';
+return `<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px;margin-top:14px"><div class="card sec" style="background:#fafafc"><h4 style="border:0;margin-bottom:10px">${icon('scroll',13)} تعليمات الإعداد</h4><b class="lg" style="color:#5e8e3e;font-size:15px;display:block;margin-bottom:10px">${p}</b>${['اذهب إلى لوحة تحكم شركاء شوبيفاي (partners.shopify.com)','قم بإنشاء تطبيق أو اختيار تطبيق حالي ثم اذهب إلى بيانات الاعتماد','انسخ Client ID و Client Secret (API Key) و (API Secret)','أدخل رابط متجرك أعلاه (مثال: bysnaps.myshopify.com)','اضغط على زر المصادقة للحصول على رمز الوصول (Access Token)'].map((t,i)=>`<div style="display:flex;gap:8px;margin-bottom:8px;align-items:flex-start"><i style="font-style:normal;width:18px;height:18px;border-radius:50%;background:var(--pri);color:#fff;display:grid;place-items:center;font-size:9px;flex:none">${i+1}</i><span>${t}</span></div>`).join('')}</div><div style="display:flex;flex-direction:column;gap:12px">${field('اسم القناة',input('مثال: متجر الرياض'),1)}${field('رابط المتجر',input('e.g. mystore.myshopify.com'))}${field('مفتاح API',input(''))}${field('سر API',input(''))}<div class="mut" style="text-align:center;font-size:10px;border-top:1px solid var(--line);padding-top:8px">أو أدخل الرمز يدويًا</div><button class="b" disabled style="background:#9fd9a6;border-color:#9fd9a6;color:#fff">المصادقة مع EasyOrders ${icon('arrow-left',12)}</button></div></div><div class="acts" style="margin-top:14px;justify-content:space-between"><button class="b g" data-act="slprev">السابق ${icon('arrow-right',12)}</button><button class="b p" disabled style="opacity:.55">التالي ${icon('arrow-left',12)}</button></div>`};
 const slSteps=()=>`<div class="stepper" style="margin:16px auto;max-width:520px;justify-content:center">${SLSTEPS.map((x,i)=>`<span class="${i+1===SL.step?'on':i+1<SL.step?'done':''}" style="flex:none"><i>${i+1<SL.step?'✓':i+1}</i>${x}</span>`).join('')}</div>`;
 const slDraw=()=>{$('#slst').innerHTML=slSteps();$('#slbody').innerHTML=slBody()};
 P2('store-link','ربط متجر',()=>{SL={step:1,p:null};return `<div class="card sec" style="width:min(900px,100%);margin:0 auto"><div class="phead"><span></span><h3 style="font-size:16px">ربط متجر إلكتروني</h3><button class="b g" data-go="stores">إلغاء ${icon('arrow-left',12)}</button></div><div id="slst">${slSteps()}</div><div id="slbody">${slBody()}</div></div>`},{back:'stores',crumb:crumbs(['لوحة الدمج','stores'],'ربط متجر')});
@@ -13947,7 +13947,7 @@ var GROUPNAMES=['المبيعات','المشتريات','المخزون','إدا
 var EXTRA={
  'التقارير':[['مركز التقارير','reports'],['سجل المبيعات','report-sales'],['سجل الحضور الشهري','report-attendance'],['رصيد إجازات الموظفين','report-leave-balance']],
  'الجودة':[['الجودة','quality']],
- 'الربط مع المتاجر':[['تكامل المتاجر الإلكترونية','stores'],['ربط متجر','store-link'],['ربط المتجر: إيزي أوردرز','eo-store']]
+ 'الربط مع المتاجر':[]
 };
 var RENAME={'مصروفات نقدية':'مصروف نقدي','طلبات المواد':'طلب مواد جديد','الجرد':'جرد المخزون','تحميل المندوب':'تحميل مندوب','التشغيلات':'اللوطات','رحلات التوصيل':'رحلة توصيل جديدة','إعدادات الأسطول':'إعدادات الأسطول','فتح نقطة البيع':'قيد فتح نقطة بيع جديد','إقفال نقطة البيع':'قيد إقفال نقطة بيع جديد','إعدادات نقاط البيع':'إعدادات نقطة البيع','سندات القبض والصرف':'دفعة جديدة','التسوية البنكية':'مراجعة كشف البنك','إعدادات المحاسبة':'إعدادات المحاسبة','مسيرات الرواتب':'كشوف الرواتب','العناوين':'العناوين','المنتجات والخدمات':'المنتجات'};
 var DROP={'إدارة العملاء':['المهام'],'الأصول':['سجلات الصيانة']};
@@ -16595,6 +16595,14 @@ window.addEventListener('hashchange',function(){try{resetPage()}catch(e){}});
    var sub=b.nextElementSibling;
    if(!sub||!sub.classList||!sub.classList.contains('sub'))return;
    var kids=[].slice.call(sub.querySelectorAll('button'));
+   if(kids.length===0){
+    /* مجموعة فاضية (زى «الربط مع المتاجر» بعد شيل بنودها) — تتسطّح على مسارها */
+    b.removeAttribute('aria-expanded');
+    b.setAttribute('data-flat','1');
+    sub.style.display='none';
+    sub.setAttribute('data-flat-sub','1');
+    return;
+   }
    if(kids.length!==1)return;
    if(norm(kids[0].textContent)!==norm(b.textContent))return;
    b.removeAttribute('aria-expanded');
