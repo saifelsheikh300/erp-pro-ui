@@ -16211,4 +16211,41 @@ document.addEventListener('click',function(e){
 },true);
 })();
 </script>
+<script>
+/* v389: مفتاح idempotency لكل مستند (بيتبعت لما الدوال تقبله) + تحديث قائمة إذونات الاستلام بعد الحفظ */
+(function(){
+if(window.__idem)return; window.__idem=1;
+var ON=true, KEY=null;
+function newKey(){ try{ if(window.crypto&&window.crypto.randomUUID) return window.crypto.randomUUID(); }catch(e){} return 'k-'+Date.now()+'-'+Math.random().toString(36).slice(2) }
+function install(){
+ if(!window.SB||typeof SB.rpc!=='function')return false;
+ if(SB.rpc.__idem)return true;
+ var orig=SB.rpc.bind(SB);
+ var w=function(n,a){
+  var nm=String(n||'');
+  var isCreate=/^rpc_(create|add|record|save)_/.test(nm);
+  if(!(ON&&isCreate))return orig(n,a);
+  var args={}; for(var k in (a||{})) args[k]=a[k];
+  if(!args.p_idempotency_key){ if(!KEY) KEY=newKey(); args.p_idempotency_key=KEY; }
+  var p=orig(nm,args);
+  if(!p||typeof p.then!=='function')return p;
+  return p.then(function(r){
+   KEY=null;
+   if(nm==='rpc_create_purchase_receipt'){ setTimeout(function(){ try{ window.openRoute('receipts') }catch(e){} },700) }
+   return r;
+  }).catch(function(e){
+   var m=String((e&&(e.message||e.details||e.hint))||'');
+   if(/Could not find the function|p_idempotency_key|schema cache/i.test(m)){
+    ON=false;
+    return orig(nm,a);
+   }
+   throw e;
+  });
+ };
+ w.__idem=1; SB.rpc=w; return true;
+}
+if(!install()){var t=0;var iv=setInterval(function(){t++;if(install()||t>40)clearInterval(iv)},250)}
+window.__idemStatus=function(){return {on:ON,key:KEY}};
+})();
+</script>
 </body></html>
