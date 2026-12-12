@@ -16358,4 +16358,31 @@ setInterval(function(){try{fillGroups();injectAssets()}catch(e){}},1200);
 fillGroups();injectAssets();
 })();
 </script>
+<script>
+/* v393: بدل «الحفظ مش متاح فى الشاشة دى لسه» — رسالة محددة بتقول الناقص بالظبط */
+(function(){
+if(window.__saveMsg393)return; window.__saveMsg393=1;
+var STUB='الحفظ مش متاح فى الشاشة دى لسه';
+var MAP={'item-new':'دالة إنشاء الصنف مش مربوطة فى البرنامج — محتاجة توقيع من القاعدة',
+ 'supplier-new':'دالة إنشاء المورد مش مربوطة — محتاجة توقيع من القاعدة',
+ 'customer-new':'دالة إنشاء العميل مش مربوطة — محتاجة توقيع من القاعدة',
+ 'bank-new':'دالة إنشاء البنك مش مربوطة — محتاجة توقيع من القاعدة',
+ 'project-new':'دالة إنشاء المشروع مش مربوطة — محتاجة توقيع من القاعدة',
+ 'employee-new':'دالة إنشاء الموظف مش مربوطة — محتاجة توقيع من القاعدة'};
+function route(){try{return String(ROUTE||'')}catch(e){return ''}}
+function title(){
+ try{var h=document.querySelector('#screen .phead h2');if(h)return (h.textContent||'').trim()}catch(e){}
+ return 'الشاشة';
+}
+var _t=window.toast;
+window.toast=function(m){
+ var s=String(m==null?'':m);
+ if(s.indexOf(STUB)>=0){
+  var r=route();
+  s=MAP[r]||('حفظ «'+title()+'» مش موصّل بدالة إنشاء فى القاعدة بعد');
+ }
+ return _t?_t.call(window,s):undefined;
+};
+})();
+</script>
 </body></html>
