@@ -14842,12 +14842,14 @@ window.addEventListener('load',function(){setTimeout(function(){try{refill()}cat
    dialog('نسب الشريك',[
     ['الشريك','<select class="ctl" id="eqP2">'+partnerOptions()+'</select>'],
     ['نسبة الأرباح %','<input class="ctl" id="eqShare" inputmode="decimal" placeholder="0 - 100">'],
+    ['نسبة الملكية %','<input class="ctl" id="eqOwn" inputmode="decimal" placeholder="0 - 100 (اختيارى)">'],
     ['أجر الإدارة','<input class="ctl" id="eqAdm" inputmode="decimal" placeholder="0">'],
     ['نوع أجر الإدارة','<select class="ctl" id="eqAdmType"><option value="نسبة %">نسبة %</option><option value="مبلغ ثابت">مبلغ ثابت</option></select>']
    ],async function(){
     var p=val('eqP2'),s=num('eqShare');
     if(s===null||s<0||s>100)throw new Error('نسبة الأرباح لازم تكون بين 0 و100');
-    await SB.rpc('rpc_set_partner_rates',{p_partner_name:p,p_profit_share:s,p_admin_rate:num('eqAdm')||0,p_admin_rate_type:val('eqAdmType')});
+    var _own=num('eqOwn');
+    await SB.rpc('rpc_set_partner_rates',{p_partner_name:p,p_profit_share:s,p_admin_rate:num('eqAdm')||0,p_admin_rate_type:val('eqAdmType'),p_ownership_pct:(_own==null?null:_own)});
     say('اتحفظت نسب '+p);
    });
   } else if(k==='toggle'){
@@ -16104,7 +16106,7 @@ window.addEventListener('load',function(){setTimeout(function(){try{refill()}cat
    '<div class="field2" style="margin-top:8px"><label>الوصف</label><input class="ctl" id="ceDesc" placeholder="مثلاً: مستلزمات مكتب"></div>'+
    '<label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="ceFixed"><span>أصل ثابت (هيتسجل فى الأصول ويتعمل له إهلاك)</span></label>'+
    '<div id="ceFixedBox" style="display:none;margin-top:8px"><div class="field2"><label>العمر الافتراضى (شهور)</label><input class="ctl" id="ceLife" inputmode="numeric" value="36"></div>'+
-   '<div class="field2" style="margin-top:8px"><label>طريقة الإهلاك</label><select class="ctl" id="ceDep"><option>شهري</option><option>سنوي</option></select></div></div>'+
+   '<div class="field2" style="margin-top:8px"><label>طريقة الإهلاك</label><select class="ctl" id="ceDep"><option>شهري</option><option>سنوي</option><option>دفعة نهائية</option></select></div></div>'+
    '<div class="mut" id="ceErr" style="color:#b91c1c;font-size:12px;margin-top:8px"></div>'+
    '<div style="margin-top:12px"><button class="b p" type="button" id="ceSave">تسجيل المصروف</button></div>'+
    '<div id="ceOut"></div></div>';
@@ -16248,6 +16250,112 @@ function install(){
 }
 if(!install()){var t=0;var iv=setInterval(function(){t++;if(install()||t>40)clearInterval(iv)},250)}
 window.__idemStatus=function(){return {on:ON,key:KEY}};
+})();
+</script>
+<script>
+/* v391: ترحيل الإهلاك من شاشة الأصول (rpc_assets_depreciate) + طريقة «دفعة نهائية» */
+(function(){
+if(window.__dep391)return; window.__dep391=1;
+function route(){try{return String(ROUTE||'')}catch(e){return ''}}
+function say(m){try{toast(m)}catch(e){}}
+function inject(){
+ if(route()!=='assets')return;
+ var sc=document.getElementById('screen'); if(!sc)return;
+ if(document.getElementById('depRunBtn'))return;
+ var acts=sc.querySelector('.phead .acts')||sc.querySelector('.acts');
+ if(!acts)return;
+ var b=document.createElement('button');
+ b.className='b p'; b.id='depRunBtn'; b.type='button';
+ b.textContent='ترحيل الإهلاك';
+ b.onclick=function(){
+  var d=new Date(),iso=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);
+  if(!window.confirm('ترحيل إهلاك الفترة حتى '+iso+' لكل الأصول المستحقة؟'))return;
+  b.disabled=true;
+  SB.rpc('rpc_assets_depreciate',{p_entry_date:iso,p_asset_id:(window.__depAssetId||null)}).then(function(r){
+   var rows=Array.isArray(r)?r:((r&&(r.rows||r.data))||[]);
+   var n=rows.length, sum=0;
+   rows.forEach(function(x){var v=Number(x.amount!=null?x.amount:(x.depreciation!=null?x.depreciation:0)); if(isFinite(v))sum+=v});
+   say(n?('اترحّل إهلاك '+n+' أصل بإجمالى '+sum.toFixed(2)):'مفيش أصول مستحقة للترحيل');
+   try{window.openRoute('assets')}catch(e){}
+  }).catch(function(e){ b.disabled=false; say('مقدرناش نرحّل الإهلاك: '+((e&&(e.message||e.details))||'خطأ')) });
+ };
+ acts.appendChild(b);
+}
+setInterval(function(){try{inject()}catch(e){}},1200);
+inject();
+})();
+</script>
+<script>
+/* v392: تعبئة «مجموعة الأصناف» فى فورم الصنف + جدول الإهلاك */
+(function(){
+if(window.__v392)return; window.__v392=1;
+function route(){try{return String(ROUTE||'')}catch(e){return ''}}
+function say(m){try{toast(m)}catch(e){}}
+function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+/* ١) مجموعة الأصناف */
+function fillGroups(){
+ if(route()!=='item-new')return;
+ var sel=null;
+ var boxes=[].slice.call(document.querySelectorAll('#screen .field2'));
+ for(var i=0;i<boxes.length;i++){var l=boxes[i].querySelector('label');if(l&&/مجموعة الأصناف/.test(l.textContent||'')){sel=boxes[i].querySelector('select');break}}
+ if(!sel||sel.getAttribute('data-v392'))return;
+ sel.setAttribute('data-v392','1');
+ SB.rpc('rpc_item_groups_list',{p_search:null,p_type:null,p_page:1,p_size:500}).then(function(res){
+  var rows=Array.isArray(res)?res:((res&&(res.rows||res.data))||[]);
+  if(!rows.length){sel.innerHTML='<option value="">مفيش مجموعات — اعمل مجموعة الأول</option>';return}
+  sel.innerHTML='<option value="">اختر مجموعة الأصناف</option>'+rows.map(function(g){
+   var code=g.code||g.group_code||'';var nm=g.name||g.group_name||'';
+   return '<option value="'+esc(code)+'">'+esc(code?code+'، ':'')+esc(nm)+'</option>';
+  }).join('');
+  say('اتجابت '+rows.length+' مجموعة أصناف');
+ }).catch(function(e){ sel.removeAttribute('data-v392'); say('مقدرناش نجيب مجموعات الأصناف: '+((e&&e.message)||'خطأ')) });
+}
+/* ٢) جدول الإهلاك */
+function depTable(){
+ var ov=document.createElement('div');ov.className='over';ov.id='depOv';
+ ov.innerHTML='<div class="modal" style="max-width:900px;width:92%"><header><h4>جدول الإهلاك</h4><button data-x aria-label="إغلاق">×</button></header><div class="bd" id="depBody" style="max-height:60vh;overflow:auto"><div class="mut">بيتم التحميل…</div></div><footer><button class="b g" data-x>إغلاق</button></footer></div>';
+ document.body.appendChild(ov);
+ ov.addEventListener('click',function(e){ if(e.target.closest('[data-x]')) ov.remove(); });
+ SB.rpc('rpc_assets_depreciation_list',{p_asset_id:(window.__depAssetId||null),p_page:1,p_size:100}).then(function(r){
+  var rows=(r&&(r.rows||r.data))||[];var body=document.getElementById('depBody');
+  if(!body)return;
+  if(!rows.length){body.innerHTML='<div class="mut" style="padding:14px">مفيش أقساط إهلاك متولّدة. اضغط «ترحيل الإهلاك» الأول.</div>';return}
+  var tot=0;rows.forEach(function(x){var v=Number(x.amount);if(isFinite(v))tot+=v});
+  body.innerHTML='<div class="tw"><table style="width:100%;min-width:760px"><thead><tr><th>الأصل</th><th>الفترة</th><th>القسط</th><th>المبلغ</th><th>مرحّل</th><th>القيد</th><th>المجمع</th><th>القيمة الدفترية</th></tr></thead><tbody>'+
+   rows.map(function(x){
+    return '<tr><td>'+esc(x.assetName||x.assetCode||'')+'</td><td dir="ltr">'+esc(x.period||'')+'</td><td>'+esc(x.installment==null?'':x.installment)+'</td><td dir="ltr">'+esc(Number(x.amount||0).toFixed(2))+'</td><td>'+(x.posted?'نعم':'لا')+'</td><td dir="ltr">'+esc(x.journalNumber||'—')+'</td><td dir="ltr">'+esc(Number(x.accumulatedToDate||0).toFixed(2))+'</td><td dir="ltr">'+esc(Number(x.netBookValue||0).toFixed(2))+'</td></tr>';
+   }).join('')+'</tbody></table></div><div class="mut" style="margin-top:8px">إجمالى المبالغ المعروضة: <b dir="ltr">'+tot.toFixed(2)+'</b> · عدد الصفوف: '+rows.length+'</div>';
+ }).catch(function(e){var body=document.getElementById('depBody');if(body)body.innerHTML='<div style="color:#dc2626;padding:14px">مقدرناش نجيب جدول الإهلاك: '+esc((e&&(e.message||e.details))||'خطأ')+'</div>'});
+}
+function injectAssets(){
+ if(route()!=='assets')return;
+ var acts=document.querySelector('#screen .phead .acts');if(!acts)return;
+ if(!document.getElementById('depTableBtn')){
+  var t=document.createElement('button');t.className='b g';t.id='depTableBtn';t.type='button';t.textContent='جدول الإهلاك';
+  t.onclick=depTable;acts.appendChild(t);
+ }
+ if(!document.getElementById('depRunBtn')){
+  var b=document.createElement('button');b.className='b p';b.id='depRunBtn';b.type='button';b.textContent='ترحيل الإهلاك';
+  b.onclick=function(){
+   var d=new Date(),iso=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);
+   var sel=window.__depAssetId;
+   if(!window.confirm(sel?('ترحيل إهلاك الأصل المحدد حتى '+iso+'؟'):('ترحيل إهلاك الفترة حتى '+iso+' لكل الأصول المستحقة؟')))return;
+   b.disabled=true;
+   SB.rpc('rpc_assets_depreciate',{p_entry_date:iso,p_asset_id:(sel||null)}).then(function(r){
+    var o=(Array.isArray(r)?r[0]:r)||{};
+    say(o.ok===false?('الإهلاك اترفض: '+((o.error||o.message)||'')):('اترحّل إهلاك '+((o.assets!=null)?o.assets:0)+' أصل بإجمالى '+(Number(o.total||0)).toFixed(2)+' لشهر '+((o.month)||iso)));
+    b.disabled=false;try{window.openRoute('assets')}catch(e){}
+   }).catch(function(e){b.disabled=false;say('مقدرناش نرحّل الإهلاك: '+((e&&(e.message||e.details))||'خطأ'))});
+  };
+  acts.appendChild(b);
+ }
+}
+document.addEventListener('click',function(e){
+ var tr=e.target&&e.target.closest?e.target.closest('#screen tr[data-asset-id]'):null;
+ if(tr){window.__depAssetId=tr.getAttribute('data-asset-id')||null}
+},true);
+setInterval(function(){try{fillGroups();injectAssets()}catch(e){}},1200);
+fillGroups();injectAssets();
 })();
 </script>
 </body></html>
