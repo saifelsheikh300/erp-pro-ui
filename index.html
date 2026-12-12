@@ -8375,8 +8375,20 @@ try{
 if(Array.isArray(v)){ if(!v.length)return 'مفيش'; return esc(v.slice(0,3).map(function(x){return (x&&typeof x==='object')?Object.keys(x).length+' حقل':String(x)}).join(' · '))+(v.length>3?(' · +'+(v.length-3)):'') }
 var ks=Object.keys(v);
 if(!ks.length)return 'مفيش بيانات';
-var parts=ks.slice(0,4).map(function(k){var x=v[k];var t=(x===true?'نعم':x===false?'لا':(x==null?'لم يُسجَّل':(typeof x==='object'?'موجود':String(x))));return k+': '+t});
-return esc(parts.join(' · '))+(ks.length>4?(' · +'+(ks.length-4)+' حقل'):'');
+var head='';
+if(typeof v.ok==='boolean')head=v.ok?'سليم':'فيه مشكلة';
+var rest=ks.filter(function(k){return k!=='ok'});
+var sc=function(x){
+if(x===true||x==='true')return 'نعم';
+if(x===false||x==='false')return 'لا';
+if(x==null||x==='')return 'لم يُسجَّل';
+if(typeof x==='object')return Array.isArray(x)?(x.length?(x.length+' عنصر'):'مفيش'):'موجود';
+var sx=String(x);
+if(/^\d{4}-\d{2}-\d{2}T/.test(sx)){var m=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(sx);return m?(m[3]+'/'+m[2]+'/'+m[1]+' '+m[4]+':'+m[5]):sx}
+return sx};
+var parts=rest.slice(0,3).map(function(k){return k+': '+sc(v[k])});
+var all=(head?[head]:[]).concat(parts);
+return esc(all.join(' · '))+(rest.length>3?(' · +'+(rest.length-3)+' حقل'):'');
 }catch(e){return 'لم يُسجَّل'}
 }
 var s=String(v);
