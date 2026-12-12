@@ -1,5 +1,19 @@
 <!doctype html><html lang="ar" dir="rtl"><head>
 <script>
+/* v383: مؤقت واحد للـtickers — أى setInterval أقل من 1200 مللى بيترفع لـ1200، ومش بيشتغل والت Tab فى الخلفية */
+(function(){
+if(window.__tickShim)return; window.__tickShim=1;
+var orig=window.setInterval.bind(window);
+window.setInterval=function(fn,ms){
+  var args=[].slice.call(arguments,2);
+  var d=Number(ms)||0;
+  if(d>0&&d<1200)d=1200;
+  var wrapped=function(){ try{ if(document.hidden) return; }catch(e){} return fn.apply(this,args); };
+  return orig(wrapped,d);
+};
+})();
+</script>
+<script>
 /* v174: real company name cache, defined before any render */
 window.__coName='';
 window.__CO=function(){return window.__coName||'شركتك'};
@@ -4191,9 +4205,15 @@ const d = document.createElement('div');
 d.id = 'repLinks';
 d.className = 'card sec';
 d.style.cssText = 'margin:12px 0;padding:12px 14px';
-d.innerHTML = '<h4 style="margin-bottom:10px">تقارير محاسبية</h4><div class="acts">'
-+ Object.keys(REP).map(k => '<button class="b g" data-rep-go="' + k + '">' + REP[k].t + '</button>').join('')
-+ '</div>';
+var GRP1=[['report-trial-balance','ميزان المراجعة'],['report-balance-sheet','الميزانية العمومية'],['report-income','قائمة الدخل']];
+var GRP2=[['account-ledger','دفتر الأستاذ']];
+d.innerHTML = '<h4 style="margin-bottom:10px">تقارير محاسبية</h4>'
++ '<div style="margin-bottom:10px"><div class="mut" style="font-size:11.5px;margin-bottom:6px">البيانات المالية</div><div class="acts">'
++ GRP1.map(function(g){return '<button class="b g" data-rep-go="'+g[0]+'">'+g[1]+'</button>'}).join('')
++ '</div></div>'
++ '<div><div class="mut" style="font-size:11.5px;margin-bottom:6px">دفاتر الأستاذ</div><div class="acts">'
++ GRP2.map(function(g){return '<button class="b g" data-rep-go="'+g[0]+'">'+g[1]+'</button>'}).join('')
++ '</div></div>';
 const host = s2.querySelector('.phead');
 if (host && host.parentNode === s2) s2.insertBefore(d, host.nextSibling); else s2.insertBefore(d, s2.firstChild);
 d.querySelectorAll('[data-rep-go]').forEach(function(b){b.onclick=function(){try{window.openRoute(b.getAttribute('data-rep-go'))}catch(e){}}});
