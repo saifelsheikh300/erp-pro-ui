@@ -16385,4 +16385,47 @@ window.toast=function(m){
 };
 })();
 </script>
+<script>
+/* v394: توصيل «حفظ الصنف» بدالة الإنشاء الحقيقية rpc_add_product */
+(function(){
+if(window.__itemSave394)return; window.__itemSave394=1;
+function route(){try{return String(ROUTE||'')}catch(e){return ''}}
+function say(m){try{toast(m)}catch(e){}}
+function boxByLabel(re){
+ var bs=[].slice.call(document.querySelectorAll('#screen .field2'));
+ for(var i=0;i<bs.length;i++){var l=bs[i].querySelector('label');if(l&&re.test((l.textContent||'').trim()))return bs[i]}
+ return null;
+}
+function valOf(re){
+ var b=boxByLabel(re);if(!b)return null;
+ var el=b.querySelector('select')||b.querySelector('input')||b.querySelector('textarea');
+ if(!el)return null;
+ var v=String(el.value==null?'':el.value).trim();
+ return v||null;
+}
+document.addEventListener('click',function(e){
+ var b=e.target&&e.target.closest?e.target.closest('button'):null;
+ if(!b)return;
+ var t=(b.textContent||'').trim();
+ if(t!=='حفظ الصنف')return;
+ if(route()!=='item-new')return;
+ e.preventDefault(); e.stopImmediatePropagation();
+ if(b.__busy)return; b.__busy=true; b.disabled=true;
+ var name=valOf(/^اسم الصنف/), code=valOf(/^مجموعة الأصناف/), price=valOf(/^سعر البيع/);
+ if(!name){ say('اكتب اسم الصنف'); b.__busy=false; b.disabled=false; return }
+ if(!code){ say('اختار مجموعة الأصناف'); b.__busy=false; b.disabled=false; return }
+ var pr=price==null?null:Number(String(price).replace(/,/g,''));
+ SB.rpc('rpc_add_product',{p_name:name,p_sub_category_code:code,p_base_price:(isFinite(pr)?pr:null),p_image:null,p_description:null,p_manual_code:null})
+ .then(function(res){
+  var row=Array.isArray(res)?res[0]:((res&&(res.rows&&res.rows[0]))||res||{});
+  var cd=(row&&(row.code||row.p_code))||'';
+  say('اتضاف الصنف '+name+(cd?(' · كود '+cd):''));
+  try{window.openRoute('items')}catch(e){}
+ }).catch(function(er){
+  b.__busy=false; b.disabled=false;
+  say('مقدرناش نحفظ الصنف: '+((er&&(er.message||er.details))||'خطأ'));
+ });
+},true);
+})();
+</script>
 </body></html>
