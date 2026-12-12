@@ -8599,6 +8599,9 @@ load();
 }
 PAGES['eo-store']={t:'ربط المتجر: إيزي أوردرز',sec:'الربط مع المتاجر',html:function(){setTimeout(load,40);return shell()}};
 function eoNav(){
+ /* v447: بند واحد بس فى السايدبار — «الربط مع المتاجر». اتشالوا بناءً على طلب سيف:
+    «تكامل المتاجر الإلكترونية» (stores) · «ربط متجر» (store-link) · «ربط المتجر: …» (eo-store) */
+ return false;
  try{
   var items=[].slice.call(document.querySelectorAll('#nav .item'));
   var a=items.filter(function(b){return /الربط مع المتاجر/.test(b.textContent||'')&&!b.__eolink})[0];
@@ -16576,6 +16579,36 @@ window.addEventListener('hashchange',function(){try{resetPage()}catch(e){}});
   fill(document.getElementById('poSupplier'));
  }
  setInterval(function(){try{ensure()}catch(e){}},900);
+})();
+</script>
+<script>
+/* v447: تسطيح مجموعات السايدبار اللى فيها بند واحد بنفس اسم المجموعة (زى «الجودة»)
+   البنية: #nav > button.item (المجموعة) ثم div.sub (بنودها) */
+(function(){
+ if(window.__flat447)return; window.__flat447=1;
+ function norm(t){return String(t==null?'':t).replace(/\s+/g,' ').trim()}
+ function flatten(){
+  var nav=document.getElementById('nav'); if(!nav)return;
+  [].slice.call(nav.querySelectorAll('button.item')).forEach(function(b){
+   if(b.getAttribute('data-flat')==='1')return;
+   if(!b.hasAttribute('aria-expanded'))return;
+   var sub=b.nextElementSibling;
+   if(!sub||!sub.classList||!sub.classList.contains('sub'))return;
+   var kids=[].slice.call(sub.querySelectorAll('button'));
+   if(kids.length!==1)return;
+   if(norm(kids[0].textContent)!==norm(b.textContent))return;
+   b.removeAttribute('aria-expanded');
+   b.setAttribute('data-flat','1');
+   sub.style.display='none';
+   sub.setAttribute('data-flat-sub','1');
+   var r=kids[0].getAttribute('data-r')||'';
+   if(r)b.setAttribute('data-r',r);
+  });
+ }
+ var mo=null;
+ try{ mo=new MutationObserver(function(){try{flatten()}catch(e){}}); mo.observe(document.getElementById('nav')||document.body,{childList:true,subtree:true}) }catch(e){}
+ setInterval(function(){try{flatten()}catch(e){}},1500);
+ flatten();
 })();
 </script>
 </body></html>
