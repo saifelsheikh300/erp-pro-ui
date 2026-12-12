@@ -12474,16 +12474,23 @@ var a=acc.replace(/\s+/g,'').toUpperCase();
 var isLocal=/^\d{8,}$/.test(a);
 if(!isLocal&&!/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(a)){
 if(err)err.textContent='رقم الحساب/IBAN مش بالشكل الصحيح: حرفين ورقمين وبعدهم أرقام (IBAN)، أو أرقام بس لحساب محلى';return}
-if(!isLocal&&!ibanOk(a)){
-if(err)err.textContent='رقم الـIBAN شكله صح لكن رقم التحقق غلط (mod 97). راجعه من البنك.';return}
 }
 var btn=document.getElementById('bfSave');if(btn)btn.disabled=true;
 var editing=(window.__benRow&&window.__benRow.id)?String(window.__benRow.id):null;
+var doSave=function(){
 call('rpc_beneficiary_save',{p_id:editing,p_name:name,p_phone:g('bfPhone')||null,p_account_number:acc||null,
 p_bank_name:g('bfBank')||null,p_category:g('bfCat')||null,p_notes:g('bfNotes')||null,
 p_active:g('bfActive')!=='false'})
 .then(function(){say('اتحفظ المستفيد '+name);try{openRoute('beneficiaries')}catch(e){}})
 .catch(function(e){if(btn)btn.disabled=false;if(err)err.textContent='مقدرناش نحفظ: '+errText(e)});
+};
+var isLoc=/^\d{8,}$/.test(acc.replace(/\s+/g,'').toUpperCase());
+if(acc && !isLoc){
+call('fn_iban_valid',{p_iban:acc.replace(/\s+/g,'').toUpperCase()}).then(function(ok){
+if(ok===true){doSave()}
+else{if(btn)btn.disabled=false;if(err)err.textContent='رقم الآيبان غلط — راجع رقم التحقق (mod 97) والطول. المستفيد مااتحفظش.'}
+}).catch(function(){if(btn)btn.disabled=false;if(err)err.textContent='مش قادر أتحقق من رقم الآيبان دلوقتي. حاول تاني.'});
+}else{doSave()}
 }
 function listShell(){
 return '<div class="phead"><div class="ptitle"><h2>المستفيدون</h2><small>حسابات دفع للموردين والموظفين وأوامر الدفع</small></div>'+
@@ -16112,6 +16119,34 @@ window.addEventListener('load',function(){setTimeout(function(){try{refill()}cat
   window.openRoute.__ce364=1;
  }
  setInterval(tick,1000); tick();
+})();
+</script>
+<script>
+/* v369: التقارير المحاسبية التلاتة كبنود تحت «المحاسبة» فى القايمة الجانبية
+   (نفس شاشات مركز التقارير — مفيش شاشة جديدة ولا منطق مكرر، ومركز التقارير زى ما هو) */
+(function(){
+if(window.__nav369)return; window.__nav369=1;
+var ITEMS=[['ميزان المراجعة','report-trial-balance'],['الميزانية العمومية','report-balance-sheet'],['قائمة الدخل','report-income']];
+function inject(){
+ try{
+  var all=[].slice.call(document.querySelectorAll('button[data-r]'));
+  var led=null; for(var i=0;i<all.length;i++){ if(all[i].getAttribute('data-r')==='account-ledger'){ led=all[i]; break; } }
+  if(!led||!led.parentElement) return;
+  var host=led.parentElement;
+  if(host.querySelector('[data-v369]')) return;
+  var anchor=led;
+  for(var j=0;j<ITEMS.length;j++){
+   var x=document.createElement('button');
+   x.setAttribute('data-v369','1');
+   x.setAttribute('data-r',ITEMS[j][1]);
+   x.textContent=ITEMS[j][0];
+   if(anchor.nextSibling){ host.insertBefore(x,anchor.nextSibling); } else { host.appendChild(x); }
+   anchor=x;
+  }
+ }catch(e){}
+}
+inject();
+setInterval(inject,1500);
 })();
 </script>
 </body></html>
