@@ -20733,7 +20733,7 @@ if(typeof _o==='function'&&!_o.__cc531){
  function statsHtml(pairs){return '<div class="stats" style="padding:0;margin-bottom:10px">'+pairs.map(function(p){return '<div class="card stat"><span class="l">'+esc(p[0])+'</span><b style="font-size:19px">'+p[1]+'</b></div>'}).join('')+'</div>'}
  function tableHtml(head,rows){if(!rows.length)return '';return '<div class="tw" style="overflow:auto"><table style="table-layout:auto;width:100%"><thead><tr>'+head.map(function(h){return '<th>'+esc(h)+'</th>'}).join('')+'</tr></thead><tbody>'+rows.map(function(r){return '<tr>'+r.map(function(c){return '<td style="white-space:normal">'+c+'</td>'}).join('')+'</tr>'}).join('')+'</tbody></table></div>'}
  function docAr(v){var M={draft:'مسودة',sent:'مرسل',accepted:'مقبول',cancelled:'ملغي',posted:'مرحّل',voided:'باطل'};return M[String(v||'')]||esc(v||'لم يُسجَّل')}
- function headHtml(t,acts){return '<div class="phead"><div><b style="font-size:13px">'+esc(t)+'</b><br><small class="mut">من القاعدة مباشرة</small></div>'+(acts||'')+'</div>'}
+ function headHtml(t,acts){return '<div class="phead"><div><b style="font-size:13px">'+esc(t)+'</b></div>'+(acts||'')+'</div>'}
 
  function renderExec(host){
   var kind='month';
@@ -21219,7 +21219,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
     }catch(e){try{window.__swallow&&window.__swallow('L20018',e)}catch(_){}}
    };
    setCount(null);
-   host.innerHTML='<div class="card sec"><div class="phead"><div><b style="font-size:13px">من القاعدة مباشرة</b> <span class="mut" style="font-size:11px">'+esc(cfg.table?('جدول '+cfg.table):cfg.rpc)+'</span></div><div class="acts"><input class="ctl" id="ls595q" placeholder="بحث" style="max-width:220px"><button class="b p" id="ls595go">تحديث</button></div></div><div id="ls595b" style="margin-top:10px"><div class="mut">بيتم التحميل…</div></div></div>';
+   host.innerHTML='<div class="card sec"><div class="phead"><div><b style="font-size:13px">بيانات مباشرة</b></div><div class="acts"><input class="ctl" id="ls595q" placeholder="بحث" style="max-width:220px"><button class="b p" id="ls595go">تحديث</button></div></div><div id="ls595b" style="margin-top:10px"><div class="mut">بيتم التحميل…</div></div></div>';
    var body=host.querySelector('#ls595b'), page=1, size=50;
 
    function load(){
@@ -21364,7 +21364,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   if(panel.querySelector('#terr601'))return;
   var box=document.createElement('div');
   box.id='terr601';
-  box.innerHTML='<div class="phead" style="margin-bottom:10px"><div><h3 style="font-size:15px">المناطق</h3><small class="mut">من القاعدة مباشرة — rpc_territories_list</small></div><div class="acts"><input class="ctl" id="terr601q" placeholder="بحث" style="max-width:200px"><button class="b p" id="terr601go">تحديث</button></div></div><div id="terr601b"><div class="mut">بيتم التحميل…</div></div>';
+  box.innerHTML='<div class="phead" style="margin-bottom:10px"><div><h3 style="font-size:15px">المناطق</h3></div><div class="acts"><input class="ctl" id="terr601q" placeholder="بحث" style="max-width:200px"><button class="b p" id="terr601go">تحديث</button></div></div><div id="terr601b"><div class="mut">بيتم التحميل…</div></div>';
   panel.innerHTML='';
   panel.appendChild(box);
   var body=box.querySelector('#terr601b');
@@ -35996,7 +35996,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
 
  function shell(){
   var s=document.getElementById('screen'); if(!s)return;
-  s.innerHTML='<div class="phead"><div class="ptitle"><div><h2 style="font-size:19px">الصفقات</h2><small>من القاعدة مباشرة</small></div></div>'
+  s.innerHTML='<div class="phead"><div class="ptitle"><div><h2 style="font-size:19px">الصفقات</h2></div></div>'
    +'<div class="acts"><button class="b g" type="button" id="v753rel">تحديث</button><button class="b p" type="button" id="v753add">إضافة صفقة</button></div></div>'
    +'<div class="sbox" style="max-width:none;width:100%;margin:10px 0"><input class="ctl" id="v753q" placeholder="ابحث باسم الصفقة أو العميل" value="'+E(ST.q)+'"></div>'
    +'<div id="v753body" class="mut" style="padding:8px">بيتم التحميل…</div>';
@@ -36178,7 +36178,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
  var ST={q:''};
  function shell(){
   var s=document.getElementById('screen'); if(!s)return;
-  s.innerHTML='<div class="phead"><div class="ptitle"><div><h2 style="font-size:19px">المسميات الوظيفية</h2><small>من القاعدة مباشرة</small></div></div>'
+  s.innerHTML='<div class="phead"><div class="ptitle"><div><h2 style="font-size:19px">المسميات الوظيفية</h2></div></div>'
    +'<div class="acts"><button class="b g" type="button" id="v756rel">تحديث</button><button class="b p" type="button" id="v756add">مسمى وظيفي جديد</button></div></div>'
    +'<div class="sbox" style="max-width:none;width:100%;margin:10px 0"><input class="ctl" id="v756q" placeholder="ابحث بالكود أو الاسم" value="'+E(ST.q)+'"></div>'
    +'<div id="v756body" class="mut" style="padding:8px">بيتم التحميل…</div>';
@@ -36270,7 +36270,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
  var ST={status:'',rows:[]};
  function shell(){
   var s=document.getElementById('screen'); if(!s)return;
-  s.innerHTML='<div class="phead"><div class="ptitle"><div><h2 style="font-size:19px">الملاحظات</h2><small>من القاعدة مباشرة — تُقرأ لكل من له صلاحية عرض، وتُعدَّل للمالك بس</small></div></div>'
+  s.innerHTML='<div class="phead"><div class="ptitle"><div><h2 style="font-size:19px">الملاحظات</h2><small>تُقرأ لكل من له صلاحية عرض، وتُعدَّل للمالك بس</small></div></div>'
    +'<div class="acts"><button class="b g" type="button" id="v757rel">تحديث</button><button class="b p" type="button" id="v757add">ملاحظة جديدة</button></div></div>'
    +'<div class="cols" style="--n:2;margin:10px 0"><div class="field2"><label>الحالة</label><select class="ctl" id="v757st"><option value="">الكل</option><option value="مفتوحة">مفتوحة</option><option value="مغلقة">مغلقة</option></select><div class="mut" style="font-size:11px;margin-top:4px">الحالات: مفتوحة · مغلقة (من قايمة القاعدة).</div></div></div>'
    +'<div id="v757body" class="mut" style="padding:8px">بيتم التحميل…</div>';
@@ -36417,7 +36417,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
  var LS={q:'',status:''};
  function leadsShell(){
   var s=document.getElementById('screen'); if(!s)return;
-  s.innerHTML='<div class="phead"><div class="ptitle"><div><h2 style="font-size:19px">العملاء المحتملين</h2><small>من القاعدة مباشرة</small></div></div>'
+  s.innerHTML='<div class="phead"><div class="ptitle"><div><h2 style="font-size:19px">العملاء المحتملين</h2></div></div>'
    +'<div class="acts"><button class="b g" type="button" id="v758lrel">تحديث</button><button class="b p" type="button" id="v758ladd">عميل محتمل جديد</button></div></div>'
    +'<div class="cols" style="--n:2;margin:10px 0"><div class="field2"><label>بحث</label><input class="ctl" id="v758lq" placeholder="اسم أو شركة أو هاتف" value="'+E(LS.q)+'"></div>'
    +'<div class="field2"><label>الحالة</label><select class="ctl" id="v758lst"><option value="">الكل</option><option value="جديد">جديد</option><option value="مفتوح">مفتوح</option><option value="تم الرد">تم الرد</option><option value="فرصة">فرصة</option><option value="عرض سعر">عرض سعر</option><option value="مهتم">مهتم</option><option value="تحول لعميل">تحول لعميل</option><option value="مفقود">مفقود</option><option value="ممنوع التواصل">ممنوع التواصل</option></select></div></div>'
@@ -36508,7 +36508,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   var s=document.getElementById('screen'); if(!s)return;
   var d0=new Date(); var y=d0.getFullYear(), m=('0'+(d0.getMonth()+1)).slice(-2);
   CS.from=CS.from||(y+'-'+m+'-01'); CS.to=CS.to||today();
-  s.innerHTML='<div class="phead"><div class="ptitle"><div><h2 style="font-size:19px">التقويم</h2><small>أنشطة CRM من القاعدة مباشرة</small></div></div>'
+  s.innerHTML='<div class="phead"><div class="ptitle"><div><h2 style="font-size:19px">التقويم</h2></div></div>'
    +'<div class="acts"><button class="b g" type="button" id="v758crel">تحديث</button><button class="b p" type="button" id="v758cadd">نشاط جديد</button></div></div>'
    +'<div class="cols" style="--n:2;margin:10px 0"><div class="field2"><label>من تاريخ</label><input class="ctl" type="date" id="v758cf" value="'+CS.from+'"></div>'
    +'<div class="field2"><label>إلى تاريخ</label><input class="ctl" type="date" id="v758ct" value="'+CS.to+'"></div></div>'
@@ -36733,7 +36733,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
  }
  function shell(){
   var s=document.getElementById('screen'); if(!s)return;
-  s.innerHTML='<div class="phead"><div class="ptitle"><div><h2 style="font-size:19px">لوحة تحكم CRM</h2><small>من القاعدة مباشرة</small></div></div>'
+  s.innerHTML='<div class="phead"><div class="ptitle"><div><h2 style="font-size:19px">لوحة تحكم CRM</h2></div></div>'
    +'<div class="acts"><button class="b g" type="button" id="v765rel">تحديث</button></div></div>'
    +'<div id="v765body" class="mut" style="padding:8px">بيتم التحميل…</div>';
   var rel=s.querySelector('#v765rel'); if(rel)rel.onclick=function(){load()};
@@ -38319,5 +38319,32 @@ window.__rpcErr=window.__rpcErr||function(where,e){
  }
  hook(); setTimeout(hook,0); setTimeout(hook,400);
  window.addEventListener('click',function(){ setTimeout(load,120) },true);
+})();
+</script>
+<script>
+/* v925: tooltip للأزرار الأيقونية + شيل تكرار اسم المنصة في كارت ربط المتجر */
+(function(){
+ if(window.__v925ui)return; window.__v925ui=1;
+ function fix(){
+  try{
+   [].slice.call(document.querySelectorAll('#screen button')).forEach(function(b){
+    var t=(b.textContent||'').trim();
+    if(!t){ var al=b.getAttribute('aria-label'); if(al&&!b.getAttribute('title'))b.setAttribute('title',al) }
+   });
+   [].slice.call(document.querySelectorAll('#screen .plat .lg')).forEach(function(sp){
+    sp.style.fontSize='0px'; sp.style.width='28px'; sp.style.height='28px'; sp.style.borderRadius='8px';
+    sp.style.background=sp.style.color||'#2563eb'; sp.style.display='inline-block';
+   });
+  }catch(e){}
+ }
+ var _o=window.openRoute;
+ function hook(){
+  if(typeof window.openRoute==='function'&&!window.openRoute.__v925){
+   var f=window.openRoute;
+   window.openRoute=function(){var ret=f.apply(this,arguments);setTimeout(fix,180);setTimeout(fix,800);return ret};
+   try{window.openRoute.__v925=1}catch(e){}
+  }
+ }
+ hook(); setTimeout(hook,0); setTimeout(hook,400);
 })();
 </script>
