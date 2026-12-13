@@ -28481,17 +28481,38 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    if(er)er.textContent=m; say(m);
   });
  }
+ function reconHtml(o){
+  var r=o.reconciliation||{}, sh=o.sharedAccounts||[], ac=r.accounts||[];
+  var h='<div style="margin-top:10px;color:#111;font-weight:400">';
+  h+='<table style="width:100%;font-size:12px;border-collapse:collapse"><tbody>';
+  h+='<tr><td style="padding:3px 0">الرصيد الختامي (الكشف)</td><td dir="ltr" style="text-align:left;font-weight:700">'+(o.closingBalance==null?'لم يُسجَّل':money(o.closingBalance))+'</td></tr>';
+  h+='<tr><td style="padding:3px 0">الرصيد المتوقع (الحسابات)</td><td dir="ltr" style="text-align:left;font-weight:700">'+(o.expectedClosing==null?'لم يُسجَّل':money(o.expectedClosing))+'</td></tr>';
+  h+='</tbody></table>';
+  if(ac.length){
+   h+='<div style="margin-top:8px;font-weight:700;font-size:12px">حسابات الشريك</div><table style="width:100%;font-size:12px;border-collapse:collapse"><thead><tr><th style="text-align:right">الحساب</th><th style="text-align:left">الرصيد</th></tr></thead><tbody>';
+   ac.forEach(function(a){h+='<tr><td style="text-align:right">'+esc(a.accountName||'لم يُسجَّل')+'</td><td dir="ltr" style="text-align:left">'+(a.balance==null?'لم يُسجَّل':money(a.balance))+'</td></tr>'});
+   h+='<tr><td style="text-align:right;font-weight:700">الإجمالي</td><td dir="ltr" style="text-align:left;font-weight:700">'+(r.accountsTotal==null?'لم يُسجَّل':money(r.accountsTotal))+'</td></tr></tbody></table>';
+  }
+  if(sh.length){
+   h+='<div style="margin-top:8px;font-weight:700;font-size:12px">حسابات مشتركة</div><table style="width:100%;font-size:12px;border-collapse:collapse"><thead><tr><th style="text-align:right">الحساب</th><th style="text-align:left">رصيد الحساب</th><th style="text-align:left">حصة الشريك</th></tr></thead><tbody>';
+   sh.forEach(function(a){h+='<tr><td style="text-align:right">'+esc(a.accountName||'لم يُسجَّل')+'</td><td dir="ltr" style="text-align:left">'+(a.accountTotal==null?'لم يُسجَّل':money(a.accountTotal))+'</td><td dir="ltr" style="text-align:left">'+(a.partnerShare==null?'لم يُسجَّل':money(a.partnerShare))+'</td></tr>'});
+   h+='</tbody></table>';
+  }
+  if(o.reconciliationNote) h+='<div style="margin-top:8px;font-size:12px">'+esc(o.reconciliationNote)+'</div>';
+  h+='</div>';
+  return h;
+ }
  function mapPartner(o,from,to){
   var miss=[];
   var lines=o.lines;
-  if(!Array.isArray(lines)){ miss.push('lines'); lines=[] }
-  if(o.openingBalance==null) miss.push('openingBalance');
-  if(o.closingBalance==null) miss.push('closingBalance');
-  if(o.matchesAccounts==null) miss.push('matchesAccounts');
-  if(!o.totals) miss.push('totals');
+  if(!('lines' in o)){ miss.push('lines'); }
+  if(!Array.isArray(lines)){ lines=[] }
+  ['openingBalance','closingBalance','matchesAccounts','totals'].forEach(function(k){
+   if(!(k in o)) miss.push(k);
+  });
   if(lines.length){
    ['date','docNo','account','debit','credit','balance'].forEach(function(k){
-    if(lines[0][k]===undefined) miss.push('lines[].'+k);
+    if(!(k in lines[0])) miss.push('lines[].'+k);
    });
   }
   var mapped=lines.map(function(r){
@@ -28507,6 +28528,10 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    totals:(o.totals||{}),
    matches:o.matchesAccounts,
    missing:miss,
+   reconciliation:o.reconciliation,
+   sharedAccounts:o.sharedAccounts,
+   expectedClosing:o.expectedClosing,
+   reconciliationNote:o.reconciliationNote,
    lines:mapped, accountCol:true
   };
  }
@@ -28520,7 +28545,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    +'<div class="mut">الفترة: من <bdi dir="ltr">'+esc(dtxt(period.from))+'</bdi> إلى <bdi dir="ltr">'+esc(dtxt(period.to))+'</bdi> · <span dir="ltr">'+esc(o.currency||'EGP')+'</span></div></div>'
    +'<div class="note" style="margin-top:8px">الرصيد الافتتاحي: <b dir="ltr">'+(o.openingBalance==null?'لم يُسجَّل':money(o.openingBalance))+'</b></div>'
    +((o.missing&&o.missing.length)?'<div style="margin-top:8px;border:1px solid #fcd34d;background:#fffbeb;color:#92400e;border-radius:10px;padding:10px 12px;font-size:12.5px"><b>حقل ناقص من القاعدة:</b> <span dir="ltr">'+esc(o.missing.join(' · '))+'</span> — الأرقام الناقصة معروضة «لم يُسجَّل»، مش صفر.</div>':'')
-   +(o.matches===false?'<div style="margin-top:8px;border:1px solid #fca5a5;background:#fef2f2;color:#991b1b;border-radius:10px;padding:10px 12px;font-size:13px"><b>الرصيد مش مطابق للحسابات — راجع قبل ما تعتمد الكشف</b></div>':'')
+   +(o.matches===false?'<div style="margin-top:8px;border:1px solid #fca5a5;background:#fef2f2;color:#991b1b;border-radius:10px;padding:10px 12px;font-size:13px"><b>الرصيد مش مطابق للحسابات — راجع قبل ما تعتمد الكشف</b>'+reconHtml(o)+'</div>':'')
    +'<div class="tw" style="margin-top:10px"><table style="width:100%"><thead><tr><th>التاريخ</th><th>المستند</th><th>'+(o.accountCol?'الحساب':'الوصف')+'</th><th>مدين</th><th>دائن</th><th>الرصيد</th></tr></thead><tbody>';
   if(!lines.length){ h+='<tr><td colspan="6" style="text-align:center;padding:16px" class="mut">'+(o.accountCol?'مفيش حركة فى الفترة':'مفيش حركات في الفترة دي')+'</td></tr>' }
   else lines.forEach(function(l){
@@ -28827,13 +28852,13 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   ST.done=false;
  }
  function shell(){
-  return '<div class="phead"><div class="ptitle"><h2>درجات الموظفين</h2><small class="mut" id="v830cnt">—</small></div>'
+  return '<div class="phead"><div class="ptitle"><h2>درجات الموظفين</h2><small class="mut" id="v830cnt">بيتم التحميل…</small></div>'
    +'<div class="acts"><div class="sbox" style="max-width:240px"><input id="v830q" placeholder="بحث بالكود أو الاسم..." value="'+E(ST.q)+'" aria-label="بحث"></div>'
    +'<button class="b p" type="button" id="v830add">+ درجة موظف جديدة</button>'
    +'<button class="b g" type="button" id="v830reload">تحديث</button></div></div>'
    +'<div class="mut" style="font-size:12px;margin:2px 0 10px">الحذف بيقفل الدرجة (حذف ناعم). لو عليها موظفين، الحذف بيترفض وبيظهر السبب.</div>'
    +'<div id="v830err" style="color:#b91c1c;font-size:12.5px;min-height:16px;margin-bottom:6px"></div>'
-   +'<div id="v830body"></div>';
+   +'<div id="v830body"><div class="mut" style="padding:14px">بيتم التحميل…</div></div>';
  }
  function paintRows(){
   var host=document.getElementById('v830body'); if(!host)return;
@@ -28957,6 +28982,285 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   }
  }catch(e){console.warn('[v830] rpc wrap',e)}
  setTimeout(wire,600); setTimeout(wire,1500);
+})();
+
+</script>
+<script>
+/* v837: أزرار النسخ الاحتياطي — نزّل نسخة · استرجاع من ملف · تصفير · نسخ ما قبل التصفير */
+(function(){
+ if(window.__v837bk)return; window.__v837bk=1;
+ var ST={busy:0,list:null,listErr:'',forcePayload:null};
+ function E(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]})}
+ function say(m){try{if(typeof window.toast==='function')window.toast(m);else console.log('[v837]',m)}catch(e){console.warn('[v837] toast',e)}}
+ function route(){try{return String(typeof ROUTE!=='undefined'?(ROUTE||''):'')}catch(e){return ''}}
+ function errText(e){
+  var m=String((e&&(e.message||e.details||e.hint))||e||'');
+  if(/permission denied|42501|صلاحية/i.test(m))return 'مش عندك صلاحية للعملية دي — محتاج صلاحية الإعدادات/تعديل';
+  if(/does not exist|PGRST202|schema cache/i.test(m))return 'الدالة لسه مش متاحة على القاعدة';
+  return m||'مرفوض';
+ }
+ function stLabel(v){
+  var k=String(v||'').toLowerCase();
+  var M={stored:'محفوظة في القاعدة',stored_in_db:'محفوظة في القاعدة',success:'نجحت',ok:'نجحت',failed:'فشلت',error:'فشلت',pending:'قيد التنفيذ',running:'قيد التنفيذ',partial:'جزئية',deleted:'اتمسحت'};
+  return M[k]||(v?String(v):'لم يُسجَّل');
+ }
+ function bytes(n){
+  var v=Number(n);
+  if(!isFinite(v)||v<=0)return '—';
+  if(v>=1048576)return (v/1048576).toFixed(1)+' ميجا';
+  if(v>=1024)return Math.round(v/1024)+' كيلو';
+  return v+' بايت';
+ }
+ function dtxt(v){
+  var s=String(v||''); if(!s)return 'لم يُسجَّل';
+  var d=new Date(s); if(isNaN(d.getTime()))return s.slice(0,16).replace('T',' ');
+  var p=function(x){return ('0'+x).slice(-2)};
+  return p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+d.getFullYear()+' '+p(d.getHours())+':'+p(d.getMinutes());
+ }
+ function saveFile(name,text){
+  try{
+   var blob=new Blob([text],{type:'application/json'});
+   var url=URL.createObjectURL(blob);
+   var a=document.createElement('a');
+   a.href=url; a.download=name; a.style.display='none';
+   document.body.appendChild(a); a.click();
+   setTimeout(function(){try{URL.revokeObjectURL(url);a.parentNode&&a.parentNode.removeChild(a)}catch(e){}},2000);
+   return true;
+  }catch(e){ console.warn('[v837] download',e); return false }
+ }
+ function fname(prefix,ext){
+  var d=new Date(),p=function(x){return ('0'+x).slice(-2)};
+  return prefix+'-'+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+'.'+(ext||'json');
+ }
+ function cardHtml(){
+  return '<div class="card sec" id="bkOps"><div class="top"><b>نسخة كاملة · استرجاع · تصفير</b></div>'
+   +'<div class="mut" style="font-size:12px;margin:6px 0 10px">النسخة الكاملة بتتنزل كملف على جهازك. الاسترجاع بيقرا ملف. التصفير بيعمل نسخة قبل المسح.</div>'
+   +'<div class="mut" style="font-size:11.5px;margin:-4px 0 10px">القاعدة بتحفظ آخر ٥ نسخ كاملة، والباقي بيتشال منه محتوى النسخة (السجل بيفضل).</div>'
+   +'<div class="acts" style="display:flex;gap:8px;flex-wrap:wrap">'
+   +'<button class="b p" type="button" id="bkExport">نزّل نسخة</button>'
+   +'<button class="b g" type="button" id="bkRestore">استرجاع من ملف</button>'
+   +'<input type="file" id="bkFile" accept="application/json,.json" style="display:none">'
+   +'</div>'
+   +'<div id="bkOpsMsg" style="font-size:12.5px;margin-top:10px;line-height:1.9"></div>'
+   +'<div id="bkFormatRuns" style="margin-top:12px"></div>'
+   +'<div id="bkOpsErr" style="color:#b91c1c;font-size:12.5px;min-height:16px;margin-top:6px"></div></div>'
+   +'<div class="card sec" id="bkDanger" style="margin-top:14px;border-color:#fca5a5;background:#fff7f7">'
+   +'<div class="top"><b style="color:#991b1b">تصفير الشركة</b></div>'
+   +'<div style="font-size:12.5px;color:#991b1b;margin:6px 0 10px;line-height:1.9">التصفير بيمسح بيانات التشغيل ويرجّع ترقيم المستندات من الأول. مش زي التحميل — ده إجراء مش رجوع فيه.</div>'
+   +'<button class="b g" type="button" id="bkFormat" style="border-color:#dc2626;color:#b91c1c">تصفير…</button></div>';
+ }
+ function msg(html){var el=document.getElementById('bkOpsMsg'); if(el)el.innerHTML=html}
+ function err(m){var el=document.getElementById('bkOpsErr'); if(el)el.textContent=m||''}
+ function lock(on){
+  ['bkExport','bkRestore','bkFormat'].forEach(function(id){var b=document.getElementById(id); if(b)b.disabled=!!on});
+ }
+ /* ---------- نزّل نسخة ---------- */
+ function doExport(){
+  if(ST.busy)return; ST.busy=1; lock(1); err(''); msg('بيتم تجهيز النسخة من القاعدة…');
+  SB.rpc('rpc_backup_export',{}).then(function(res){
+   var o=(res&&(res.data||res))||{};
+   if(o&&o.ok===false){ throw new Error(String(o.message||o.error||'القاعدة رفضت')); }
+   var txt=JSON.stringify(o);
+   var ok=saveFile(fname('erp-backup'),txt);
+   ST.busy=0; lock(0);
+   msg(ok?('نزلت النسخة · <b dir="ltr">'+E(bytes(txt.length))+'</b> · جداول: <b>'+E(o.tables_count==null?'لم يُسجَّل':o.tables_count)+'</b>')
+         :'مقدرتش أنزّل الملف — المتصفح منع التنزيل.');
+  }).catch(function(e){
+   ST.busy=0; lock(0); msg(''); err('مقدرناش نعمل النسخة: '+errText(e));
+  });
+ }
+ /* ---------- استرجاع من ملف ---------- */
+ function doRestore(payload,force){
+  if(ST.busy)return; ST.busy=1; lock(1); err('');
+  msg('<b>بيسترجع… متقفلش الصفحة.</b> الاسترجاع نداء واحد وممكن ياخد وقت.');
+  SB.rpc('rpc_backup_restore',{p_payload:payload,p_force:!!force}).then(function(res){
+   var o=(res&&(res.data||res))||{};
+   ST.busy=0; lock(0); ST.forcePayload=null;
+   if(o&&o.ok===false){ msg(''); err('القاعدة رفضت: '+String(o.message||o.error||'مرفوض')); return }
+   var fp=o.fingerprint_matched;
+   var head=(fp===false)?'مفيش استرجاع — البصمة مختلفة':(o.changed===false?'الملف مطابق للوضع الحالي — مفيش تغيير':'اتسترجع الملف');
+   var h='<div style="border:1px solid '+(fp===false?'#f0b429':'#86efac')+';background:'+(fp===false?'#fffbeb':'#f0fdf4')+';border-radius:10px;padding:10px 12px">';
+   h+='<b>'+E(head)+'</b>';
+   if(o.total_rows!=null) h+=' · صفوف: <b dir="ltr">'+E(o.total_rows)+'</b>';
+   if(o.total_rows_before!=null) h+=' · قبل: <b dir="ltr">'+E(o.total_rows_before)+'</b>';
+   if(o.forced===true) h+=' · <b>اتنفذ بالقوة</b>';
+   if(o.message) h+='<div style="margin-top:6px">'+E(o.message)+'</div>';
+   if(fp===false){
+    h+='<div style="margin-top:6px">البصمة مختلفة عن النسخة الحالية — الرسالة فوق بالتفصيل زي ما القاعدة بعتها.</div>';
+    h+='<div style="margin-top:8px"><button class="b g" type="button" id="bkForce" style="border-color:#dc2626;color:#b91c1c">استرجاع بالقوة (force)</button>'
+     +'<span class="mut" style="font-size:11.5px;margin-inline-start:8px">مش زرار عابر — بيسترجع نسخة مش مطابقة للوضع الحالي.</span></div>';
+   }
+   h+='</div>';
+   if(Array.isArray(o.warnings)&&o.warnings.length){
+    h+='<div style="margin-top:8px;font-size:12px">تحذيرات:<ul style="margin:4px 18px 0 0">'+o.warnings.map(function(w){return '<li>'+E(w)+'</li>'}).join('')+'</ul></div>';
+   }
+   h+='<div style="margin-top:8px;font-size:12px">لو الاسترجاع اترفض، مفيش صف اتكتب — ده أمان مش خطأ.</div>';
+   msg(h);
+   if(fp===false){
+    ST.forcePayload=payload;
+    var fb=document.getElementById('bkForce');
+    if(fb&&!fb.__w){ fb.__w=1; fb.addEventListener('click',function(ev){
+     ev.preventDefault(); ev.stopPropagation();
+     if(!window.confirm('الاسترجاع بالقوة بيسترجع نسخة مش مطابقة للوضع الحالي. تأكد إنك عارف الفرق المكتوب فوق.'))return;
+     doRestore(ST.forcePayload,true);
+    })}
+   }
+  }).catch(function(e){
+   ST.busy=0; lock(0);
+   msg('<b>النداء اتقطع أو فشل.</b> النتيجة مش معروفة — <b>متعدش الاسترجاع</b>. نزّل نسخة جديدة وقارن عدد الصفوف قبل أي محاولة تانية.');
+   err(errText(e));
+  });
+ }
+ /* ---------- تصفير ---------- */
+ function doFormat(){
+  if(ST.busy)return;
+  var old=document.getElementById('bkFmtDlg'); if(old)old.remove();
+  var w=document.createElement('div'); w.id='bkFmtDlg';
+  w.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:flex-start;justify-content:center;z-index:10000;padding:50px 12px;overflow:auto';
+  w.innerHTML='<div class="card sec" style="background:var(--card,#fff);border-radius:14px;padding:18px 20px;width:min(560px,96vw)">'
+   +'<b style="font-size:15px">تصفير الشركة</b>'
+   +'<p style="margin:10px 0 12px;line-height:1.9">التصفير بيمسح بيانات التشغيل ويرجّع الشركة لحالتها الأولى. <b>ترقيم المستندات هيبدأ من جديد.</b> القاعدة بتعمل نسخة كاملة قبل المسح، والنسخة بتتنزل على جهازك بعد التصفير.</p>'
+   +'<div class="field2" style="margin:8px 0 4px"><label>اكتب <b dir="ltr">FORMAT-ERP-PRO</b> بنفسك للتأكيد</label>'
+   +'<input class="ctl" id="bkFmtCode" dir="ltr" autocomplete="off" placeholder="FORMAT-ERP-PRO"></div>'
+   +'<div id="bkFmtErr" style="color:#dc2626;font-size:12.5px;min-height:18px"></div>'
+   +'<div style="margin-top:12px;display:flex;gap:8px"><button class="b p" data-bkfmt-ok type="button" disabled style="background:#dc2626;border-color:#dc2626;opacity:.5">تأكيد التصفير</button>'
+   +'<button class="b" data-bkfmt-x type="button">رجوع</button></div></div>';
+  document.body.appendChild(w);
+  (function gate(){
+   var inp=w.querySelector('#bkFmtCode'), ok=w.querySelector('[data-bkfmt-ok]');
+   if(!inp||!ok)return;
+   var upd=function(){
+    var good=String(inp.value||'').trim()==='FORMAT-ERP-PRO';
+    ok.disabled=!good;
+    ok.style.opacity=good?'1':'.5';
+   };
+   inp.addEventListener('input',upd); upd();
+  })();
+  w.addEventListener('click',function(e){
+   if(e.target===w||(e.target.closest&&e.target.closest('[data-bkfmt-x]'))){w.remove();return}
+   if(!(e.target.closest&&e.target.closest('[data-bkfmt-ok]')))return;
+   var b=w.querySelector('[data-bkfmt-ok]'),er=w.querySelector('#bkFmtErr');
+   var codeEl=w.querySelector('#bkFmtCode');
+   var typed=codeEl?String(codeEl.value||'').trim():'';
+   if(typed!=='FORMAT-ERP-PRO'){ if(er)er.textContent='لازم تكتب العبارة بنفسك زي ما هى.'; return }
+   b.disabled=true;
+   SB.rpc('rpc_company_format',{p_confirm:typed,p_backup:true}).then(function(res){
+    var o=(res&&(res.data||res))||{};
+    if(o&&o.ok===false){b.disabled=false; if(er)er.textContent='القاعدة رفضت: '+String(o.message||o.error||'مرفوض'); return}
+    w.remove();
+    var rid=o.run_id||o.runId||'';
+    var h='<div style="border:1px solid #86efac;background:#f0fdf4;border-radius:10px;padding:10px 12px">';
+    h+='<b>اتعمل التصفير.</b>';
+    if(o.wiped_rows!=null) h+=' · صفوف اتمسحت: <b dir="ltr">'+E(o.wiped_rows)+'</b>';
+    h+='<div style="margin-top:6px">نسخة ما قبل التصفير محفوظة، رقمها <b dir="ltr">'+E(rid||'لم يُسجَّل')+'</b>، وتقدر تنزّلها من الإعدادات في أي وقت.</div>';
+    h+='<div style="margin-top:4px"><b>ترقيم المستندات بدأ من جديد.</b></div>';
+    h+='<div style="margin-top:4px;font-size:12px">النسخة مش فيها مفتاح المساعد — المساعد هيتطلب مفتاح تانى بعد التصفير.</div>';
+    h+='</div>';
+    msg(h);
+    if(rid) fetchAndDownload(rid,'نسخة ما قبل التصفير');
+    else err('مفيش رقم نسخة في الرد — التنزيل التلقائي مش ممكن.');
+    loadRuns();
+   }).catch(function(e){
+    b.disabled=false; if(er)er.textContent='مقدرناش ننفذ التصفير: '+errText(e);
+   });
+  });
+ }
+ function fetchAndDownload(runId,label){
+  err('');
+  SB.rpc('rpc_backup_fetch',{p_run_id:runId}).then(function(res){
+   var o=(res&&(res.data||res))||{};
+   if(o&&o.ok===false){ err('مقدرناش نجيب النسخة: '+String(o.error||o.message||'مرفوض')); return }
+   var txt=JSON.stringify(o.payload==null?o:o.payload);
+   var ok=saveFile(fname('erp-backup-'+(o.reason||'manual')),txt);
+   msg((document.getElementById('bkOpsMsg')||{}).innerHTML+='<div style="margin-top:6px">'+(ok?('نزلت '+E(label||'النسخة')+' · <b dir="ltr">'+E(bytes(txt.length))+'</b>'):'المتصفح منع تنزيل الملف.')+'</div>');
+  }).catch(function(e){ err('مقدرناش نجيب النسخة: '+errText(e)) });
+ }
+ /* ---------- قايمة نسخ ما قبل التصفير ---------- */
+ function loadRuns(){
+  var host=document.getElementById('bkFormatRuns'); if(!host)return;
+  host.innerHTML='<div class="mut" style="font-size:12px">بيتم قراءة سجل نسخ التصفير…</div>';
+  SB.rpc('rpc_format_backups_list',{p_limit:20}).then(function(res){
+   var o=(res&&(res.data||res))||{};
+   var rows=Array.isArray(o.rows)?o.rows:[];
+   if(!rows.length){ host.innerHTML='<div class="mut" style="font-size:12px">مفيش نسخ تصفير مسجّلة.</div>'; return }
+   var h='<div style="font-size:12.5px;font-weight:700;margin-bottom:6px">نسخ ما قبل التصفير <span class="mut" style="font-weight:400">('+rows.length+(o.total!=null?(' من '+E(o.total)):'')+')</span></div>';
+   h+='<div class="tw"><table style="width:100%"><thead><tr><th>التاريخ</th><th>رقم النسخة</th><th>الحجم</th><th>الحالة</th><th></th></tr></thead><tbody>';
+   rows.forEach(function(r){
+    var rid=r.runId||r.run_id||'';
+    h+='<tr><td dir="ltr">'+E(dtxt(r.createdAt||r.created_at))+'</td><td dir="ltr" style="font-size:11px">'+E(String(rid).slice(0,8))+'…</td>'
+     +'<td dir="ltr">'+E(bytes(r.bytes))+'</td><td>'+E(stLabel(r.status))+'</td>'
+     +'<td style="white-space:nowrap">'+(rid?'<button class="b sq g" type="button" data-bkfetch="'+E(rid)+'" style="font-size:11px;padding:2px 7px">نزّل</button>'
+      +'<button class="b sq g" type="button" data-bkdel="'+E(rid)+'" style="font-size:11px;padding:2px 7px;margin-inline-start:6px;color:#b91c1c">احذف</button>':'')+'</td></tr>';
+   });
+   h+='</tbody></table></div>';
+   host.innerHTML=h;
+  }).catch(function(e){
+   host.innerHTML='<div style="color:#b91c1c;font-size:12px">مقدرناش نقرا سجل نسخ التصفير: '+E(errText(e))+'</div>';
+  });
+ }
+ function mount(){
+  if(route()!=='backup-settings')return;
+  var sc=document.getElementById('screen'); if(!sc)return;
+  if(!document.getElementById('bkOps')){
+   var card=document.createElement('div'); card.innerHTML=cardHtml();
+   var frag=document.createDocumentFragment();
+   while(card.firstChild){ frag.appendChild(card.firstChild) }
+   sc.insertBefore(frag,sc.firstChild);
+   ST.list=null;
+  }
+  var ex=document.getElementById('bkExport');
+  if(ex&&!ex.__w){ex.__w=1;ex.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();doExport()})}
+  var rs=document.getElementById('bkRestore');
+  if(rs&&!rs.__w){rs.__w=1;rs.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();
+   var f=document.getElementById('bkFile'); if(f)f.click();
+  })}
+  var fm=document.getElementById('bkFormat');
+  if(fm&&!fm.__w){fm.__w=1;fm.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();doFormat()})}
+  var fi=document.getElementById('bkFile');
+  if(fi&&!fi.__w){fi.__w=1;fi.addEventListener('change',function(){
+   var file=fi.files&&fi.files[0]; if(!file)return;
+   err('');
+   var fr=new FileReader();
+   fr.onload=function(){
+    var payload=null;
+    try{ payload=JSON.parse(String(fr.result||'')) }catch(e){ err('الملف مش JSON صالح.'); return }
+    if(!payload||typeof payload!=='object'){ err('الملف فاضي أو مش نسخة.'); return }
+    doRestore(payload,false);
+   };
+   fr.onerror=function(){ err('مقدرناش نقرا الملف.') };
+   fr.readAsText(file);
+   fi.value='';
+  })}
+  if(ST.list===null){ ST.list=1; loadRuns() }
+ }
+ document.addEventListener('click',function(e){
+  if(!e.target||!e.target.closest)return;
+  if(route()!=='backup-settings')return;
+  var d=e.target.closest('[data-bkdel]');
+  if(d){
+   e.preventDefault();e.stopImmediatePropagation();
+   var rid=String(d.getAttribute('data-bkdel')||'');
+   if(!rid)return;
+   if(!window.confirm('هتتشال نسخة التصفير دي نهائيًا. تأكد؟'))return;
+   d.disabled=true;
+   SB.rpc('rpc_format_backup_delete',{p_run_id:rid}).then(function(res){
+    var o=(res&&(res.data||res))||{};
+    if(o&&o.ok===false){ d.disabled=false; err(String(o.error||o.message||'مرفوض')); return }
+    err(''); say('اتمسحت النسخة'); loadRuns();
+   }).catch(function(e2){ d.disabled=false; err('مقدرناش نمسح النسخة: '+errText(e2)) });
+   return;
+  }
+  var b=e.target.closest('[data-bkfetch]');
+  if(!b)return;
+  e.preventDefault();e.stopImmediatePropagation();
+  fetchAndDownload(b.getAttribute('data-bkfetch'),'نسخة ما قبل التصفير');
+ },true);
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__v837){
+  window.openRoute=function(){var r=_o.apply(this,arguments);setTimeout(mount,0);setTimeout(mount,300);setTimeout(mount,900);return r};
+  try{_o.__v837=1}catch(e){}
+ }
+ setTimeout(mount,800); setTimeout(mount,1800);
 })();
 
 </script>
@@ -33128,6 +33432,13 @@ window.__svSAVE['bom-new'].pre=function(L,a){
 
  function st(k){if(!ST[k])ST[k]={rows:[],q:'',busy:false,err:'',fks:{},inactive:false};return ST[k]}
 
+ function stateKeyOf(sp,rows){
+  if(sp&&sp.stateKey)return sp.stateKey;
+  var r=rows&&rows[0]; if(!r)return null;
+  if('is_active' in r)return 'is_active';
+  if('active' in r)return 'active';
+  return null;
+ }
  function stateCell(x,sp){
   var k=(sp&&sp.stateKey)||'active';
   var v=val(x,k);
@@ -33172,6 +33483,9 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   var S=st(k),sp=BY[k],scr=document.getElementById('screen');
   if(!scr)return;
   var cols=sp.fields.filter(function(f){return f.col});
+  var showState=!!(sp.stateCol||S.stateKey);
+  sp.stateCol=showState;
+  sp.stateKey=sp.stateKey||S.stateKey||'is_active';
   var first=S.rows&&S.rows[0];
   if(first){
    var known=0;
@@ -33222,7 +33536,14 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   var p;
   try{p=listRpc(sp,S)}
   catch(e){S.busy=false;S.err='نداء القايمة فشل: '+errText(e);render(k);return}
-  Promise.resolve(p).then(function(res){S.busy=false;S.rows=rows(res);render(k);return loadFks(k)})
+  Promise.resolve(p).then(function(res){
+   S.busy=false;
+   var all=rows(res);
+   S.stateKey=stateKeyOf(sp,all);
+   S.allRows=all;
+   if(S.stateKey&&!S.inactive){ S.rows=all.filter(function(x){return val(x,S.stateKey)!==false}) }
+   else { S.rows=all }
+   render(k);return loadFks(k)})
    .catch(function(e){S.busy=false;S.err='القايمة فشلت: '+human(errText(e));render(k);console.error('[v707] list',k,e)});
  }
 
@@ -34916,31 +35237,6 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   var a=document.createElement('a'); a.href=url; a.download=name; document.body.appendChild(a); a.click();
   setTimeout(function(){try{URL.revokeObjectURL(url);a.remove()}catch(e){try{window.__swallow&&window.__swallow('L33969',e)}catch(_){}}},1500);
  }
- function card(){
-  var s=document.getElementById('screen'); if(!s||document.getElementById('v761card'))return;
-  var d=document.createElement('div');
-  d.id='v761card'; d.className='card sec'; d.style.cssText='margin-bottom:14px';
-  d.innerHTML='<div class="phead"><div><b style="font-size:14px">النسخة الاحتياطية والاسترجاع</b><br><small class="mut">النسخة بتتنزل على جهازك كملف. الاسترجاع بيمسح البيانات الحالية ويحلّ محلها اللي في الملف.</small></div></div>'
-   +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'
-   +'<button class="b p" type="button" id="v761exp">تنزيل نسخة احتياطية</button>'
-   +'<button class="b" type="button" id="v761imp">استرجاع من ملف</button>'
-   +'<button class="b" type="button" id="v761fmt" disabled title="هيتفعّل قبل التسليم">تصفير</button>'
-   +'<span class="mut" style="font-size:11.5px;align-self:center">التصفير هيتفعّل قبل التسليم.</span>'
-   +'</div>'
-   +'<div id="v761out" style="margin-top:12px"></div>'
-   +'<div id="v761last" class="mut" style="margin-top:10px;font-size:11.5px"></div>';
-  s.insertBefore(d,s.firstChild);
-  try{
-   var meta=JSON.parse(localStorage.getItem('erp_restore_meta_v1')||'null');
-   if(meta&&meta.at){
-    d.querySelector('#v761last').innerHTML='البيانات الحالية من نسخة: <b>'+E(meta.at)+'</b>'+(meta.file?' · الملف: '+E(meta.file):'')+(meta.tables!=null?' · الجداول: '+E(String(meta.tables)):'')+(meta.fp?' · البصمة: <bdi dir="ltr">'+E(String(meta.fp).slice(0,12))+'</bdi>':'');
-   }else{
-    d.querySelector('#v761last').textContent='مفيش استرجاع مسجّل من الشاشة دي.';
-   }
-  }catch(e){try{window.__swallow&&window.__swallow('L33992',e)}catch(_){}}
-  d.querySelector('#v761exp').onclick=function(){exportFlow(d)};
-  d.querySelector('#v761imp').onclick=function(){restoreFlow(d)};
- }
  function exportFlow(d){
   var out=d.querySelector('#v761out');
   out.innerHTML='<div class="mut">بيتم تجهيز النسخة…</div>';
@@ -35047,7 +35343,6 @@ window.__rpcErr=window.__rpcErr||function(where,e){
  }
  var t=null;
  function sched(){if(t)return;t=setTimeout(function(){t=null;try{
-  if(route()==='backup-settings')card();
  }catch(e){console.warn('[v761]',e)}},200)}
  var _o=window.openRoute;
  if(typeof _o==='function'&&!_o.__v761){window.openRoute=function(){var r=_o.apply(this,arguments);setTimeout(sched,150);setTimeout(sched,700);return r};try{_o.__v761=1}catch(e){try{window.__swallow&&window.__swallow('L34105',e)}catch(_){}}}
