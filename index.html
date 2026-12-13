@@ -37273,3 +37273,100 @@ window.__rpcErr=window.__rpcErr||function(where,e){
 })();
 
 </script>
+<script>
+/* v895: أزرار الحذف — بيانات أساسية + تأكيد كتابة للمستندات الخطرة */
+(function(){
+ if(window.__v895del)return; window.__v895del=1;
+ function E(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+ function say(m){try{if(typeof window.toast==='function')window.toast(m);else console.log('[v895]',m)}catch(e){}}
+ function errText(e){var p=[e&&e.message,e&&e.details,e&&e.hint].filter(function(x){return x&&String(x).trim()});return p.length?String(p[0]):'مرفوض'}
+ function isBus(m){return /بالفعل|مرتبط|مستخدم|حركة|حركات|مقفول|غير مسموح|لا يمكن|مش مسموح|لا تملك|مفيش|مش موجود|مطلوب|مربوط/i.test(String(m||''))}
+ function uuidish(v){return typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v)}
+ var D=[
+  {title:/الموردين|الموردون/,lab:'المورد',list:'rpc_suppliers_list',args:function(no){return {p_search:no,p_page:1,p_size:20}},del:'rpc_delete_supplier',param:'p_supplier_id'},
+  {title:/الأدوار/,lab:'الدور',list:'rpc_roles_list',args:function(no){return {p_search:no}},del:'rpc_role_delete',param:'p_name',byName:true},
+  {title:/الأقسام/,lab:'القسم',list:'rpc_hr_departments_list',args:function(no){return {p_search:no}},del:'rpc_hr_department_delete',param:'p_id'},
+  {title:/قائمة المواد|قوائم المواد/,lab:'قائمة المواد',list:'rpc_bom_list',args:function(no){return {p_search:no,p_page:1,p_size:20}},del:'rpc_bom_delete',param:'p_id'},
+  {title:/المشاريع/,lab:'المشروع',list:'rpc_projects_list',args:function(no){return {p_search:no,p_page:1,p_size:20}},del:'rpc_project_delete',param:'p_id'},
+  {title:/صيانة الأصول|سجلات الصيانة/,lab:'سجل الصيانة',list:'rpc_asset_maint_list',args:function(no){return {p_search:no,p_page:1,p_size:20,p_asset_id:null,p_status:null}},del:'rpc_asset_maint_delete',param:'p_id'},
+  {title:/شروط الدفع/,lab:'شرط الدفع',list:'rpc_payment_terms_list',args:function(no){return {p_search:no}},del:'rpc_payment_term_delete',param:'p_id'},
+  {title:/مجموعات العملاء/,lab:'مجموعة العملاء',list:'rpc_customer_groups_list',args:function(no){return {p_search:no}},del:'rpc_customer_group_delete',param:'p_id'},
+  {title:/قيود اليومية/,lab:'القيد',list:'rpc_journals_list',args:function(no){return {p_search:no,p_page:1,p_size:20}},del:'rpc_delete_journal_entry',param:'p_id',danger:true}
+ ];
+ function title(){var e=document.querySelector('#screen .ptitle h2');return e?String(e.textContent||'').trim():''}
+ function cfgFor(){var t=title();for(var i=0;i<D.length;i++){if(D[i].title.test(t))return D[i]}return null}
+ function pickId(r){
+  if(!r)return null; if(uuidish(r.id))return r.id;
+  var k;for(k in r){if(r.hasOwnProperty(k)&&/_id$/.test(k)&&uuidish(r[k])&&!/customer|supplier|invoice/.test(k))return r[k]}
+  for(k in r){if(r.hasOwnProperty(k)&&/_id$/.test(k)&&uuidish(r[k]))return r[k]}
+  return null;
+ }
+ function findRow(rows,no){for(var i=0;i<rows.length;i++){var r=rows[i];if(!r)continue;for(var k in r){if(!r.hasOwnProperty(k))continue;var v=r[k];if(typeof v==='string'&&v.trim()===no)return r;if(typeof v==='number'&&String(v)===no)return r}}return null}
+ function inject(){
+  var d=cfgFor(); if(!d)return;
+  var trs=document.querySelectorAll('#screen table tbody tr');
+  for(var i=0;i<trs.length;i++){
+   var tr=trs[i]; if(tr.getAttribute('data-v895'))continue; tr.setAttribute('data-v895','1');
+   var cells=tr.cells; if(!cells||!cells.length)continue;
+   var b=document.createElement('button');
+   b.type='button'; b.className='b d'; b.textContent='حذف';
+   b.style.cssText='height:24px;font-size:10.5px;margin-inline-start:8px;padding:0 10px;white-space:nowrap';
+   b.setAttribute('data-v895-del','1');
+   b.addEventListener('click',function(ev){ev.stopPropagation();ev.preventDefault();ask(this,d)});
+   cells[cells.length-1].appendChild(b);
+  }
+ }
+ function ask(btn,d){
+  var tr=btn.closest('tr'); if(!tr)return;
+  var no='';for(var i=0;i<tr.cells.length;i++){var t=String(tr.cells[i].textContent||'').trim();if(t&&t!=='حذف'){no=t;break}}
+  if(!no||/^لم يُسجَّل$|^-$/.test(no)){say('مش قادر أقرا رقم المستند من الصف — حدّث الشاشة وجرّب تانى');return}
+  var danger=!!d.danger;
+  var ov=document.createElement('div'); ov.className='over';
+  ov.innerHTML='<div class="modal"><header><b>'+(danger?'حذف نهائى':'حذف')+' '+E(d.lab)+' '+E(no)+'</b></header><div class="mb">'
+   +'<div class="warn">'+(danger?'حذف نهائى بيأثر على الدفاتر. مفيش رجوع بعد التأكيد.':'الحذف نهائى. لو العنصر عليه حركات، القاعدة هترفضه وهنقولك السبب.')+'</div>'
+   +(danger?'<div class="field2"><label>اكتب «'+E(no)+'» للتأكيد *</label><input class="ctl" id="v895type" dir="ltr" placeholder="'+E(no)+'"><div class="err">النص مش مطابق</div></div>':'')
+   +'<div id="v895msg" style="display:none"></div></div>'
+   +'<div class="mf"><button class="b g" id="v895no" type="button">رجوع</button><button class="b d" id="v895yes" type="button">تأكيد الحذف</button></div></div>';
+  document.body.appendChild(ov);
+  function close(){try{ov.remove()}catch(e){}}
+  ov.querySelector('#v895no').addEventListener('click',close);
+  ov.addEventListener('click',function(e){if(e.target===ov)close()});
+  ov.querySelector('#v895yes').addEventListener('click',function(){
+   if(danger){
+    var inp=ov.querySelector('#v895type');
+    if(String(inp.value||'').trim()!==String(no).trim()){inp.closest('.field2').classList.add('bad');inp.focus();return}
+    inp.closest('.field2').classList.remove('bad');
+   }
+   close(); run(d,no);
+  });
+ }
+ function run(d,no){
+  function neutral(t){say(t)}
+  window.SB.rpc(d.list,d.args(no)).then(function(res){
+   var rows=(res&&(res.rows||res.data))||[];
+   var hit=findRow(rows,no);
+   if(!hit){neutral('مفيش '+d.lab+' بالقيمة '+no+' في القاعدة');return}
+   var val=d.byName?(hit.name||hit.role_name||no):pickId(hit);
+   if(!val){neutral('مش قادر أجيب معرف '+d.lab);return}
+   var p={}; p[d.param]=val;
+   window.SB.rpc(d.del,p).then(function(){
+    say('تم حذف '+d.lab+' '+no);
+    try{window.openRoute(window.__v884route)}catch(e){}
+   }).catch(function(e){
+    var t=errText(e); console.warn('[v895] del',e);
+    neutral(isBus(t)?('مقدرناش نحذف '+no+': '+t):('مقدرناش نحذف '+no+'، جرّب تانى'));
+   });
+  }).catch(function(e){console.warn('[v895] resolve',e);neutral('مقدرناش نقرا بيانات '+no+'، جرّب تانى')});
+ }
+ function sweep(){try{inject()}catch(e){console.warn('[v895] inject',e)}}
+ function hook(){
+  if(typeof window.openRoute==='function'&&!window.openRoute.__v895){
+   var f=window.openRoute;
+   window.openRoute=function(){var r=f.apply(this,arguments);setTimeout(sweep,500);setTimeout(sweep,1300);return r};
+   try{window.openRoute.__v895=1}catch(e){}
+  }
+ }
+ hook(); setTimeout(hook,0); setTimeout(hook,600); setTimeout(sweep,1600);
+})();
+
+</script>
