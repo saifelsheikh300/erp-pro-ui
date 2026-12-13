@@ -33658,7 +33658,8 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   var w=document.createElement('div');w.id='v707dlg';
   w.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:flex-start;justify-content:center;z-index:10000;padding:50px 12px;overflow:auto';
   var body=sp.fields.map(function(f){
-   var v=rec?val(rec,(f.from||f.k)):'';
+   /* v851: القيمة الافتراضية كانت مش بتتطبق خالص — الحقل بيفتح فاضي حتى لو له def */
+   var v=rec?val(rec,(f.from||f.k)):(f.def!=null?f.def:'');
    if(f.t==='bool'){
     var chk=rec?(v===true):!!f.def;
     return '<label style="display:flex;align-items:center;gap:8px;margin:8px 0;font-size:13.5px"><input type="checkbox" data-v707f="'+f.k+'" '+(chk?'checked':'')+'> '+E(f.l)+'</label>';
