@@ -21726,15 +21726,21 @@ window.__svSAVE['bom-new'].pre=function(L,a){
      return p2(d.getDate())+'/'+p2(d.getMonth()+1)+'/'+d.getFullYear()+' '+h12+':'+p2(d.getMinutes())+' '+ap; };
     var sz=function(v){ if(v==null||v===''||isNaN(Number(v)))return '—'; var nb=Number(v);
      return nb>=1048576?(nb/1048576).toFixed(1)+' ميجا':(nb>=1024?Math.round(nb/1024)+' كيلو':nb+' بايت'); };
-    var h='<table class="tbl"><thead><tr><th>التاريخ</th><th>الحالة</th><th>الحجم</th></tr></thead><tbody>';
+    var h='<table class="tbl"><thead><tr><th>التاريخ</th><th>النوع</th><th>الحالة</th><th>الحجم</th><th>التنزيل</th></tr></thead><tbody>';
     rows.forEach(function(r){
      var when=r.startedAt||r.started_at||r.finishedAt||r.finished_at||r.created_at||'';
      var st=String(r.status||'');
      var stTxt=(st==='success'?'نجح':(st==='failed'?'فشل':(st||'—')));
      var s2=(r.fileSize!=null)?r.fileSize:(r.file_size!=null?r.file_size:(r.size_bytes!=null?r.size_bytes:null));
-     h+='<tr><td>'+dt(when)+'</td><td>'+stTxt+'</td><td>'+sz(s2)+'</td></tr>';
+     var rs=String(r.reason||'');
+     var kindTxt=(rs==='format')?'نسخة تصفير':(r.reason===null?'نسخة ملف':'نسخة ملف');
+     var inDb=(r.storedInDb===true)||(r.stored_in_db===true);
+     var rid=String(r.runId||r.run_id||r.id||'');
+     var dl=(inDb&&rid)?('<button class="b sq g" type="button" data-bkfetch="'+rid+'" style="font-size:11px;padding:2px 7px">نزّل</button>'):'<span class="mut" style="font-size:11.5px">من درايف</span>';
+     h+='<tr><td>'+dt(when)+'</td><td>'+kindTxt+'</td><td>'+stTxt+'</td><td>'+sz(s2)+'</td><td>'+dl+'</td></tr>';
     });
-    host.innerHTML=h+'</tbody></table>';
+    host.innerHTML=h+'</tbody></table>'
+      +'<div class="mut" style="font-size:11.5px;margin-top:6px">نسخة التصفير بتتنزّل من هنا. نسخة الملف بتتنزّل من حساب درايف اللى اتعملت عليه.</div>';
    }).catch(function(e){
     host.innerHTML='<div class="mut">تعذر تحميل التشغيلات: '+String((e&&e.message)||'')+'</div>';
    });
@@ -33640,8 +33646,18 @@ window.__svSAVE['bom-new'].pre=function(L,a){
       return '<option value="'+E(vv)+'" '+(String(v||'')===vv?'selected':'')+'>'+E(ll)+'</option>';
      }).join('');
     } else if(window.__LOOKUP){
-     /* المفتاح مش موجود في الرد — الحقل بيفضل نص حر زي ما كان */
-     return '<div class="field2" style="margin-bottom:10px"><label>'+E(f.l)+(f.req?' *':'')+'</label><input class="ctl" data-v707f="'+f.k+'" value="'+E(v==null?(f.def!=null?f.def:''):v)+'"></div>';
+     /* المفتاح مش موجود في الرد — الحقل بيفضل نص حر، وبنقول اسم المفتاح وأقرب المفاتيح */
+     var _near=[];
+     try{
+      var _tail=String(f.lookup||'').split('.').pop().toLowerCase();
+      var _head=String(f.lookup||'').split('.')[0].toLowerCase();
+      _near=Object.keys(window.__LOOKUP).filter(function(k){
+       var p=String(k).toLowerCase().split('.');
+       return p[1]===_tail||p[0]===_head;
+      }).slice(0,5);
+     }catch(e){}
+     return '<div class="field2" style="margin-bottom:10px"><label>'+E(f.l)+(f.req?' *':'')+'</label><input class="ctl" data-v707f="'+f.k+'" value="'+E(v==null?(f.def!=null?f.def:''):v)+'">'
+      +'<div class="mut" style="font-size:11px;margin-top:3px">قايمة الكاتالوج <bdi dir="ltr">'+E(f.lookup||'')+'</bdi> مش موجودة في الرد'+( _near.length?(' — مفاتيح قريبة: <bdi dir="ltr">'+E(_near.join(' · '))+'</bdi>'):' — مفيش مفاتيح قريبة')+'</div></div>';
     } else {
      inner2='<option value="">— بيتم تحميل القايمة… —</option>';
     }
