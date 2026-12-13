@@ -34,6 +34,7 @@
    if(Array.isArray(r.rows))return r.rows;
    if(Array.isArray(r.data))return r.data;
    if(Array.isArray(r.items))return r.items;
+   if(Array.isArray(r.returns))return r.returns;
    var d=r.data;
    if(d&&typeof d==='object'){ if(Array.isArray(d.rows))return d.rows; if(Array.isArray(d.items))return d.items; }
    if(('rows' in r)||('data' in r)||('items' in r))return [];
@@ -505,6 +506,10 @@ ${L.sel.size?`<div class="bulk" style="margin-top:10px"><span class="grow">${L.s
 const clear=$('[data-act="clear"]');if(clear)clear.hidden=!(L.q||L.pill||L.sort!=null);
 }
 var LIVE={
+'purchase-returns':{rpc:'rpc_supplier_returns_list',args:function(q,pg){return {p_from:null,p_to:null,p_search:q||null,p_include_voided:true,p_limit:20,p_offset:((pg||1)-1)*20}},
+cols:[['رقم المرتجع',140],['أمر الشراء',120],['المورد',150],['التاريخ',105],['الإجمالي',115],['خصم من المستحق',115],['استرداد نقدي',105],['الحالة',185]],
+map:function(r){return [r.returnNumber||'لم يُسجَّل',r.orderNumber||'لم يُسجَّل',r.supplierName||'لم يُسجَّل',DT(r.entryDate),MNY(r.total),MNY(r.reducePayable),MNY(r.cashRefund),(r.voided?'ملغي':'ساري')]},
+stats:null},
 customers:{rpc:'rpc_customers_list',args:function(q,pg){return {p_search:q||null,p_page:pg||1,p_size:20}},
 cols:[['اسم العميل',200],['الموبايل',140],['المجموعة',120],['الرصيد',120],['عدد الأوامر',110],['عدد الفواتير',110],['إجمالي المشتريات',150],['حد الائتمان',120],['كشف حساب',110]],
 map:function(r){return [r.name||'لم يُسجَّل',r.phone?'<bdi dir="ltr">'+r.phone+'</bdi>':'لم يُسجَّل',r.group||'لم يُسجَّل',MNY(r.balance),NUM(r.orderCount),NUM(r.invoicesCount),MNY(r.totalPurchases),MNY(r.creditLimit),(r.id?'<button class="b" type="button" data-share-cust="'+String(r.id)+'">مشاركة كشف</button>':'')]},
@@ -544,7 +549,7 @@ try{
 SB.rpc(cfg.rpc,cfg.args(q,pg)).then(function(res){
 _ls[key]=0;_rest();
 if(!L||L.key!==key)return;
-var rows=(typeof A==='function'?A(res):(res&&res.rows))||[];
+var rows=(typeof A==='function'?A(res):((res&&(res.rows||res.returns||res.data))||[]));
 if(cfg.cols){L.d.cols=cfg.cols;L.d.pills=null;widths[key]=null}
 L.rows=rows.map(cfg.map);L.raw=rows;L.page=0;
 window.__lp=window.__lp||{};
@@ -896,7 +901,7 @@ const base=PAGES['sales-teams'].html;
 PAGES['sales-teams'].html=()=>base().replace(/<tbody>.*<\/tbody>/,`<tbody>${teamRows}</tbody>`);
 /* v168: اتشال جدول مصروفات المناديب التجريبي */
 })();
-const BUY_ROUTES={'الموردون':'suppliers','أوامر الشراء':'purchase-orders','إذونات الاستلام':'receipts','فواتير المشتريات':'purchase-invoices','إشعارات مدينة':'debit-notes','مصروفات نقدية':'cash-expense','إعدادات المشتريات':'buy-config'};
+const BUY_ROUTES={'الموردون':'suppliers','أوامر الشراء':'purchase-orders','إذونات الاستلام':'receipts','فواتير المشتريات':'purchase-invoices','مرتجعات المشتريات':'purchase-returns','إشعارات مدينة':'debit-notes','مصروفات نقدية':'cash-expense','إعدادات المشتريات':'buy-config'};
 (()=>{
 const SEC='المشتريات';
 Object.assign(STATUS,{'للاستلام والفوترة':'violet','للاستلام':'blue'});
@@ -927,6 +932,8 @@ return [code('MAT-PRE',n,i),pick(vendors,i+2),st(s),'المخزن الرئيسي
 list('receipts',{t:'إذونات الاستلام',add:'إذن استلام جديد',addTo:'receipts-new',io:1,date:1,pills:['مسودة','للفوترة','مكتمل','ملغي','مرتجع'],pillCol:2,
 stats:[['banknote','violet',egp(sum(rc,2,ra)),'إجمالي الاستلامات'],['file-text','orange',count(rc,2,'للفوترة'),'للفوترة'],['circle-check','green',count(rc,2,'مكتمل'),'مكتملة'],['rotate-ccw','red',count(rc,2,'مرتجع'),'مرتجعات']],
 cols:[['الاسم',180],['المورد',200],['الحالة',110],['المستودع',130],['التاريخ',130],['الإجمالي',130],['نسبة الفوترة',100]]},rc);
+list('purchase-returns',{t:'مرتجعات المشتريات',add:null,io:1,date:1,pills:['ساري','ملغي'],pillCol:7,
+cols:[['رقم المرتجع',140],['أمر الشراء',120],['المورد',150],['التاريخ',105],['الإجمالي',115],['خصم من المستحق',115],['استرداد نقدي',105],['الحالة',185]]},[]);
 const va=many(36,i=>i%9===4?-amount(i):amount(i));
 const pi=many(36,(i,n)=>{const s=va[i]<0?'مرتجع':pick(['غير مسدد','مدفوعة','متأخر السداد','مسدد جزئياً','مدفوعة','مسودة','ملغي'],i);
 const left=['غير مسدد','متأخر السداد'].includes(s)?va[i]:s==='مسدد جزئياً'?va[i]/2:0;
@@ -29278,7 +29285,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
 
  function paint(){
   var route=''; try{ route=String(typeof ROUTE!=='undefined'?(ROUTE||''):'') }catch(e){try{window.__swallow&&window.__swallow('L27780',e)}catch(_){}}
-  if(!ROUTES[route])return;
+  if(typeof ROUTES==='undefined'||!ROUTES||!ROUTES[route])return;
   var s=document.getElementById('screen'); if(!s)return;
   if(!s.querySelector('[data-v688]')){
    var d=document.createElement('div');
@@ -36839,5 +36846,101 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   setTimeout(fire,250); setTimeout(fire,900); setTimeout(fire,2200);
   return r;
  };
+})();
+</script>
+<script>
+/* v876: زرار «إلغاء المرتجع» — سبب إلزامى + تأكيد + إعادة قراءة القايمة */
+(function(){
+ if(window.__v876void)return; window.__v876void=1;
+ function E(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+ function say(m){try{if(typeof window.toast==='function')window.toast(m);else console.log('[v876]',m)}catch(e){}}
+ function errText(e){var p=[e&&e.message,e&&e.details,e&&e.hint].filter(function(x){return x&&String(x).trim()});return p.length?String(p[0]):'مرفوض'}
+ function isBus(m){return /بالفعل|مقفول|غير كافي|غير كافى|مش مسموح|مرفوض|مطلوب|لا تملك|مفيش|مش موجود|مرحّل|مرحل/i.test(String(m||''))}
+ var D={
+  'purchase-returns':{lab:'المرتجع',list:'rpc_supplier_returns_list',void:'rpc_void_supplier_return',noKey:'returnNumber',idKey:'id',voidedKey:'voided',
+   listArgs:function(no){return {p_from:null,p_to:null,p_search:no,p_include_voided:true,p_limit:20,p_offset:0}},
+   call:function(id,why){return {p_return_id:id,p_reason:why}}}
+ };
+ function head(){var h=document.querySelector('#screen table thead th:nth-child(2)');return h?String(h.textContent||'').trim():''}
+ function keyOf(){
+  var ths=document.querySelectorAll('#screen table thead th'),t='';
+  for(var i=0;i<ths.length;i++){t+=' '+String(ths[i].textContent||'').trim()}
+  return (t.indexOf('رقم المرتجع')>=0)?'purchase-returns':null;
+ }
+ function inject(){
+  var k=keyOf(); if(!k)return; var d=D[k]; if(!d)return;
+  var trs=document.querySelectorAll('#screen table tbody tr');
+  for(var i=0;i<trs.length;i++){
+   var tr=trs[i]; if(tr.getAttribute('data-v876'))continue; tr.setAttribute('data-v876','1');
+   var cells=tr.cells; if(!cells||!cells.length)continue;
+   var last=String(cells[cells.length-1].textContent||'').trim();
+   if(/ملغي/.test(last))continue;
+   var b=document.createElement('button');
+   b.type='button'; b.className='b d'; b.textContent='إلغاء';
+   b.style.cssText='height:24px;font-size:10.5px;margin-inline-start:8px;padding:0 10px;white-space:nowrap';
+   b.setAttribute('data-v876-void','1');
+   b.addEventListener('click',function(ev){ev.stopPropagation();ev.preventDefault();open(this)});
+   cells[cells.length-1].appendChild(b);
+  }
+ }
+ function open(btn){
+  var tr=btn.closest('tr'); if(!tr)return;
+  var no='';
+  for(var _i=0;_i<tr.cells.length;_i++){var _t=String(tr.cells[_i].textContent||'').trim();if(_t){no=_t;break}}
+  if(!no){say('مش قادر أقرا رقم المرتجع من الصف');return}
+  var d=D['purchase-returns'];
+  var ov=document.createElement('div'); ov.className='over';
+  ov.innerHTML='<div class="modal"><header><b>إلغاء '+E(d.lab)+' '+E(no)+'</b></header><div class="mb">'
+   +'<div class="note" id="v876warn">الإلغاء هيرجّع الكميات للمخزن ويعدّل المستحق على أمر الشراء. مش بيتمسح — بيفضل فى القايمة بحالة «ملغي».</div>'
+   +'<div class="field2"><label>سبب الإلغاء *</label><textarea class="ctl" id="v876why" placeholder="اكتب سبب الإلغاء"></textarea><div class="err">سبب الإلغاء مطلوب</div></div>'
+   +'<div id="v876msg" style="display:none"></div></div>'
+   +'<div class="mf"><button class="b g" id="v876no" type="button">رجوع</button><button class="b d" id="v876yes" type="button">تأكيد الإلغاء</button></div></div>';
+  document.body.appendChild(ov);
+  function close(){try{ov.remove()}catch(e){}}
+  ov.querySelector('#v876no').addEventListener('click',close);
+  ov.addEventListener('click',function(e){if(e.target===ov)close()});
+  var ta=ov.querySelector('#v876why');
+  setTimeout(function(){try{ta.focus()}catch(e){}},60);
+  ov.querySelector('#v876yes').addEventListener('click',function(){
+   var why=String(ta.value||'').trim();
+   var f=ta.closest('.field2');
+   if(!why){f.classList.add('bad');ta.focus();return}
+   f.classList.remove('bad');
+   var yes=ov.querySelector('#v876yes'); yes.disabled=true; yes.textContent='بيتنفّذ…';
+   var msg=ov.querySelector('#v876msg');
+   function neutral(t){msg.style.display='';msg.className='warn';msg.textContent=t;yes.disabled=false;yes.textContent='تأكيد الإلغاء'}
+   window.SB.rpc(d.list,d.listArgs(no)).then(function(res){
+    var rows=(res&&(res.returns||res.rows))||[];
+    var hit=null;
+    for(var i=0;i<rows.length;i++){if(String(rows[i][d.noKey]||'').trim()===no){hit=rows[i];break}}
+    if(!hit){neutral('مفيش مرتجع بالرقم '+no+' في القاعدة');return}
+    if(hit[d.voidedKey]){neutral('المرتجع '+no+' ملغي بالفعل');return}
+    if(!hit[d.idKey]){neutral('مش قادر أجيب معرف المرتجع '+no);return}
+    window.SB.rpc(d.void,d.call(hit[d.idKey],why)).then(function(){
+     say('تم إلغاء المرتجع '+no);
+     close();
+     try{window.openRoute('purchase-returns')}catch(e){}
+    }).catch(function(e){
+     var t=errText(e);
+     console.warn('[v876] void',e);
+     neutral(isBus(t)?('مقدرناش نلغي '+no+': '+t):('مقدرناش نلغي '+no+'، جرّب تانى'));
+    });
+   }).catch(function(e){
+    console.warn('[v876] resolve',e);
+    neutral('مقدرناش نقرا بيانات المرتجع '+no+'، جرّب تانى');
+   });
+  });
+ }
+ function sweep(){try{inject()}catch(e){console.warn('[v876] inject',e)}}
+ var _o=window.openRoute;
+ function hook(){
+  if(typeof window.openRoute==='function'&&!window.openRoute.__v876){
+   var f=window.openRoute;
+   window.openRoute=function(){var r=f.apply(this,arguments);setTimeout(sweep,400);setTimeout(sweep,1100);return r};
+   try{window.openRoute.__v876=1}catch(e){}
+  }
+ }
+ hook(); setTimeout(hook,0); setTimeout(hook,600);
+ setTimeout(sweep,1500);
 })();
 </script>
