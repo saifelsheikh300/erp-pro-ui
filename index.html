@@ -38341,3 +38341,31 @@ window.__rpcErr=window.__rpcErr||function(where,e){
  hook(); setTimeout(hook,0); setTimeout(hook,400);
 })();
 </script>
+<script>
+/* v939: لما المحرك يعرض صندوق فشل، نشيل أي «مفيش/لا توجد» من نفس الشاشة */
+(function(){
+ if(window.__v939f)return; window.__v939f=1;
+ var EMPTY=/^مفيش|^لا توجد|مفيش بيانات|لا توجد سجلات|لا توجد بيانات|مفيش .{0,25} مسجل/;
+ function fix(){
+  try{
+   var scr=document.getElementById('screen'); if(!scr)return;
+   var failed=!!(document.getElementById('v855tbl')||document.querySelector('#screen .v855tbl')||/تعذّر تحميل/.test(scr.textContent||''));
+   if(!failed){ [].slice.call(document.querySelectorAll('[data-v939h]')).forEach(function(e){e.style.display='';e.removeAttribute('data-v939h')}); return }
+   [].slice.call(scr.querySelectorAll('div,p,span,b,strong,td,small')).forEach(function(el){
+    if(el.children.length)return;
+    var t=(el.textContent||'').trim();
+    if(t&&EMPTY.test(t)){ el.setAttribute('data-v939h','1'); el.style.display='none' }
+   });
+  }catch(e){}
+ }
+ var _o=window.openRoute;
+ function hook(){
+  if(typeof window.openRoute==='function'&&!window.openRoute.__v939){
+   var f=window.openRoute;
+   window.openRoute=function(){var ret=f.apply(this,arguments);setTimeout(fix,250);setTimeout(fix,900);setTimeout(fix,1800);return ret};
+   try{window.openRoute.__v939=1}catch(e){}
+  }
+ }
+ hook(); setTimeout(hook,0); setTimeout(hook,400);
+})();
+</script>
