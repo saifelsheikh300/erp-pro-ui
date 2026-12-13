@@ -6422,9 +6422,13 @@ var r=(typeof ROUTE!=='undefined')?ROUTE:'';
 var map=MAP[r];if(!map)return;
 for(var i=0;i<map.length;i++){
  var lab=map[i][0],key=map[i][1];
- var f=fieldByLabel(lab);if(!f)continue;
- var sel=f.querySelector('select');if(!sel)continue;
+ var sel=document.querySelector('[data-autofill="'+key+'"]');
+ if(!sel){var f=fieldByLabel(lab);if(!f)continue;sel=f.querySelector('select');}
+ if(!sel)continue;
+ if(sel.options&&sel.options.length>1){sel.setAttribute('data-fill','done');continue}
  if(sel.getAttribute('data-fill')==='done')continue;
+ /* v872: لو الشاشة عبّت القايمة بنفسها (أكتر من خيار)، متلمسهاش — إعادة البناء كانت بترمى الـvalue */
+ if(sel.options&&sel.options.length>1){sel.setAttribute('data-fill','done');continue}
  var list;
  try{list=await rows(key)}catch(e){console.warn('[fill]',key,e);continue}
  if(!list.length)continue;
@@ -22639,16 +22643,22 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   }
   /* مصدر واحد لأي حقل كيان */
   var SRC=[
-   {label:'الموظف', rpc:'rpc_employees_list', args:{p_search:null,p_page:1,p_size:500}, empty:'مفيش موظفين مسجلين'},
-   {label:'العميل', rpc:'rpc_customers_list', args:{p_search:null,p_page:1,p_size:500}, empty:'مفيش عملاء مسجلين'},
-   {label:'المورد', rpc:'rpc_suppliers_list', args:{p_search:null,p_page:1,p_size:500}, empty:'مفيش موردين مسجلين'},
-   {label:'الصنف', rpc:'rpc_items_list', args:{p_search:null,p_page:1,p_size:500}, empty:'مفيش أصناف مسجلة'}
+   {label:'الموظف', key:'employee', rpc:'rpc_employees_list', args:{p_search:null,p_page:1,p_size:500}, empty:'مفيش موظفين مسجلين'},
+   {label:'العميل', key:'customer', rpc:'rpc_customers_list', args:{p_search:null,p_page:1,p_size:500}, empty:'مفيش عملاء مسجلين'},
+   {label:'المورد', key:'supplier', rpc:'rpc_suppliers_list', args:{p_search:null,p_page:1,p_size:500}, empty:'مفيش موردين مسجلين'},
+   {label:'الصنف', key:'items', rpc:'rpc_items_list', args:{p_search:null,p_page:1,p_size:500}, empty:'مفيش أصناف مسجلة'}
   ];
   function fillEntities(){
    try{
     for(var i=0;i<SRC.length;i++){
-     var cfg=SRC[i], b=boxOf(cfg.label); if(!b)continue;
-     var el=b.querySelector('select'); if(!el||el.getAttribute('data-ent')==='1')continue;
+     var cfg=SRC[i], el=document.querySelector('[data-autofill="'+cfg.key+'"]');
+     if(!el){var b=null;try{b=boxOf(cfg.label)}catch(e){}
+      if(!b)continue;
+      el=b.querySelector('select');
+      if(!el||(el.options&&el.options.length>1))continue;}
+     if(!el||el.getAttribute('data-ent')==='1')continue;
+     /* v872: الشاشة اللى عبّت القايمة بنفسها متتلمسش — التعبية العامة كانت بترمى الـvalue */
+     if(el.options&&el.options.length>1){el.setAttribute('data-ent','1');continue}
      el.setAttribute('data-ent','1');
      (function(el2,c){
       SB.rpc(c.rpc,c.args).then(function(res){
@@ -29261,6 +29271,80 @@ window.__svSAVE['bom-new'].pre=function(L,a){
  P2('bom-new','قائمة مواد جديدة',function(){
   setTimeout(mountBom,90);
   return head('قائمة مواد جديدة','المنتج النهائي ومكوّناته وكمياتها ونسبة الهالك.','bom')+'<div id="bomNewHost"></div>';
+ });
+})();
+</script>
+<script>
+/* v871: أمر تشغيل جديد — الصنف من rpc_items_list · قائمة المواد من rpc_bom_list · مش disabled */
+(function(){
+ if(window.__v871wo)return; window.__v871wo=1;
+ var B=window.__b2||{}; var P2=B.P2;
+ if(typeof P2!=='function')return;
+ function E(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+ function say(m){try{if(typeof window.toast==='function')window.toast(m);else console.log('[v871]',m)}catch(e){}}
+ function rowsOf(r){return Array.isArray(r)?r:((r&&(r.rows||r.data||r.items))||[])}
+ var BOMS=[];
+ function paint(items,whs){
+  var host=document.getElementById('woNewHost2'); if(!host)return;
+  var iopts='<option value="">اختر الصنف</option>'+items.map(function(x){
+   var code=String(x.variant_code||x.code||'');var uid=String(x.variant_id||x.id||'');
+   var nm=(x.product_name||x.name||'')+(x.variant_name?(' · '+x.variant_name):'');
+   return '<option value="'+E(uid)+'" data-uid="'+E(uid)+'" data-code="'+E(code)+'">'+E((code?code+' · ':'')+nm)+'</option>'}).join('');
+  var wopts='<option value="">المستودع الافتراضي</option>'+whs.map(function(x){return '<option value="'+E(String(x.id||''))+'" data-uid="'+E(String(x.id||''))+'">'+E(x.name||'')+'</option>'}).join('');
+  host.innerHTML='<div class="card sec" style="padding:14px"><div class="cols" style="--n:2">'
+   +'<div class="field2"><label>الصنف *</label><select class="wosel" id="woIt2" style="width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:9px;background:var(--card);font:inherit">'+iopts+'</select></div>'
+   +'<div class="field2"><label>قائمة المواد *</label><select class="wosel" id="woBm2" style="width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:9px;background:var(--card);font:inherit"><option value="">اختار الصنف الأول</option></select></div>'
+   +'<div class="field2"><label>الكمية</label><input class="ctl" id="woQ2" inputmode="decimal" value="1"></div>'
+   +'<div class="field2"><label>مستودع المواد الخام</label><select class="wosel" id="woW2" style="width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:9px;background:var(--card);font:inherit">'+wopts+'</select></div>'
+   +'<div class="field2"><label>بداية مخططة</label><input class="ctl" id="woF2" type="date"></div>'
+   +'<div class="field2"><label>نهاية مخططة</label><input class="ctl" id="woT2" type="date"></div>'
+   +'<div class="field2" style="grid-column:1/-1"><label>ملاحظات</label><input class="ctl" id="woN2"></div>'
+   +'</div><div id="woInfo2" class="mut" style="font-size:12px;margin-top:8px"></div>'
+   +'<div id="woMsg2" style="background:#f1f5f9;color:#0f172a;border:1px solid #cbd5e1;border-radius:10px;padding:8px 10px;font-size:12.5px;margin-top:10px;display:none"></div>'
+   +'<div style="margin-top:12px"><button class="b p" type="button" id="woSave2">إنشاء أمر التشغيل</button></div></div>';
+  function msg(m){var d=document.getElementById('woMsg2');if(!d)return;if(!m){d.style.display='none';d.textContent='';return}d.style.display='';d.textContent=m}
+  var sIt=document.getElementById('woIt2'), sBm=document.getElementById('woBm2'), info=document.getElementById('woInfo2');
+  ['woIt2','woBm2','woW2'].forEach(function(id){var el=document.getElementById(id);if(el){el.setAttribute('data-fill','done');el.setAttribute('data-filled','1')}});
+  function uidOf(s){try{var o=s.options[s.selectedIndex]||{};return String((o.getAttribute&&o.getAttribute('data-uid'))||s.value||'')}catch(e){return String(s.value||'')}}
+  function bomOf(s){try{var o=s.options[s.selectedIndex]||{};return String((o.getAttribute&&o.getAttribute('data-bomid'))||s.value||'')}catch(e){return String(s.value||'')}}
+  sIt.onchange=function(){
+   var v=uidOf(sIt);
+   if(!v){sBm.innerHTML='<option value="">اختار الصنف الأول</option>';info.textContent='';return}
+   var mine=BOMS.filter(function(b){return String(b.variantId||'')===v});
+   if(!mine.length){sBm.innerHTML='<option value="">مفيش قائمة مواد للصنف ده</option>';info.textContent='الصنف ده ملوش قائمة مواد — اعملها من «قائمة مواد جديدة».';return}
+   sBm.innerHTML=mine.map(function(b){return '<option value="'+E(String(b.id))+'" data-bomid="'+E(String(b.id))+'">'+E((b.code||'')+' — كمية '+String(b.qty==null?'':b.qty)+' · '+String(b.linesCount==null?'':b.linesCount)+' مكوّن')+'</option>'}).join('');
+   info.textContent='';
+  };
+  var sv=document.getElementById('woSave2');
+  sv.onclick=function(){
+   msg('');
+   var bom=bomOf(sBm); var q=Number((document.getElementById('woQ2')||{}).value||1);
+   if(!uidOf(sIt)){msg('اختار الصنف');return}
+   if(!bom){msg('اختار قائمة المواد');return}
+   if(!(q>0)){msg('الكمية لازم تكون أكبر من صفر');return}
+   sv.disabled=true;
+   SB.rpc('rpc_work_order_create',{p_bom_id:bom,p_qty:q,p_warehouse_id:(uidOf(document.getElementById('woW2'))||null),p_planned_start:(String(document.getElementById('woF2').value||'')||null),p_planned_end:(String(document.getElementById('woT2').value||'')||null),p_notes:(String(document.getElementById('woN2').value||'')||null)})
+   .then(function(r){sv.disabled=false;var o=(Array.isArray(r)?r[0]:r)||{};if(o&&o.ok===false){msg(String(o.message||o.error||'مرفوض'));return}say('اتعمل أمر التشغيل');try{window.openRoute('prod-orders')}catch(e){}})
+   .catch(function(e){sv.disabled=false;var m=String((e&&(e.message||e.details||e.hint))||'مرفوض');if(typeof window.__bizMsg==='function'&&window.__bizMsg(m)){msg(m);return}msg('مقدرناش نعمل أمر التشغيل: '+m)});
+  };
+ }
+ function mount(){
+  var host=document.getElementById('woNewHost2'); if(!host)return;
+  host.innerHTML='<div class="card sec" style="padding:14px"><div class="mut">بيتم تحميل الأصناف…</div></div>';
+  SB.rpc('rpc_items_list',{p_search:null,p_category_code:null,p_warehouse_id:null,p_status:null,p_low_stock:null,p_sort:null,p_dir:null,p_page:1,p_size:500,p_supplier_id:null,p_code:null,p_after_code:null})
+  .then(function(it){
+   var items=rowsOf(it)||[];
+   if(!items.length){host.innerHTML='<div class="card sec" style="padding:14px">مفيش أصناف مسجّلة — اعمل أصناف الأول.</div>';return}
+   SB.rpc('rpc_bom_list',{p_search:null,p_active:true,p_page:1,p_size:300}).then(function(br){BOMS=rowsOf(br)||[]}).catch(function(){BOMS=[]});
+   SB.rpc('rpc_warehouses_list',{p_search:null,p_page:1,p_size:200}).then(function(wr){paint(items,rowsOf(wr)||[])}).catch(function(){paint(items,[])});
+  }).catch(function(e){
+   host.innerHTML='<div class="card sec" style="padding:14px;color:#b91c1c">تعذّر تحميل الأصناف: '+E((e&&(e.message||e.details))||'مرفوض')+'</div>';
+  });
+ }
+ P2('wo-new','أمر تشغيل جديد',function(){
+  setTimeout(mount,120);
+  return '<div class="phead"><div class="ptitle"><div><h2 style="font-size:20px">أمر تشغيل جديد</h2><small>الصنف وقائمة مواده والكمية والمستودع.</small></div></div>'
+   +'<div class="acts" style="margin:0"><button class="b g" type="button" data-go="prod-orders">رجوع</button></div></div><div id="woNewHost2"></div>';
  });
 })();
 </script>
