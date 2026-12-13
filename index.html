@@ -33468,7 +33468,12 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    fields:[{k:'name',l:'اسم العرض',t:'text',req:1,col:1},
            {k:'kind',l:'النوع',t:'sel',req:1,col:1,lookup:'promotions.kind'},
            {k:'scope',l:'النطاق',t:'sel',col:1,def:'variant',lookup:'promotions.scope'},
-           {k:'scope_value',l:'الهدف',t:'text',col:1},
+           {k:'scope_value',l:'الهدف',t:'dep',col:1,cond0:'scope',
+            bySource:{
+             variant:{rpc:'rpc_items_list',args:{p_search:null,p_category_code:null,p_warehouse_id:null,p_status:null,p_low_stock:null,p_sort:null,p_dir:null,p_page:1,p_size:200,p_supplier_id:null,p_code:null,p_after_code:null},val:'code',label:'name'},
+             product:{rpc:'rpc_items_list',args:{p_search:null,p_category_code:null,p_warehouse_id:null,p_status:null,p_low_stock:null,p_sort:null,p_dir:null,p_page:1,p_size:200,p_supplier_id:null,p_code:null,p_after_code:null},val:'code',label:'name'},
+             category:{rpc:'rpc_item_groups_list',args:{p_search:null,p_type:null,p_page:1,p_size:200},val:'code',label:'name'}
+            }},
            {k:'discount_pct',l:'نسبة الخصم %',t:'num',def:0,cond:{field:'kind',in:['seasonal_discount']}},
            {k:'buy_qty',l:'اشترِ (كمية)',t:'num',def:0,cond:{field:'kind',in:['buy_x_get_y']}},
            {k:'free_qty',l:'خُد مجانًا (كمية)',t:'num',def:0,cond:{field:'kind',in:['buy_x_get_y']}},
@@ -33637,6 +33642,11 @@ window.__svSAVE['bom-new'].pre=function(L,a){
     var chk=rec?(v===true):!!f.def;
     return '<label style="display:flex;align-items:center;gap:8px;margin:8px 0;font-size:13.5px"><input type="checkbox" data-v707f="'+f.k+'" '+(chk?'checked':'')+'> '+E(f.l)+'</label>';
    }
+   if(f.t==='dep'){
+    return '<div class="field2" id="v707w-'+f.k+'" style="margin-bottom:10px"><label>'+E(f.l)+(f.req?' *':'')+'</label>'
+     +'<select class="ctl" data-v707f="'+f.k+'" data-dep="1" data-nov751="1"><option value="">— اختر النوع الأول —</option></select>'
+     +'<div class="mut" id="v707depnote-'+f.k+'" style="font-size:11px;margin-top:3px"></div></div>';
+   }
    if(f.t==='sel'){
     var lk=(typeof window.lookupList==='function')?window.lookupList(f.lookup):null;
     var list=lk||(Array.isArray(f.opts)?f.opts:null);
@@ -33684,6 +33694,49 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    '<div id="v707err" style="color:#dc2626;font-size:12.5px;min-height:18px;margin-top:6px"></div>'+
    '<div style="margin-top:12px;display:flex;gap:8px"><button class="b p" data-v707save="1" type="button">حفظ</button>'+
      document.body.appendChild(w);
+  (function deps(){
+   sp.fields.forEach(function(f){
+    if(f.t!=='dep'||!f.bySource)return;
+    var sel=w.querySelector('[data-v707f="'+f.k+'"]');
+    if(!sel)return;
+    var note=w.querySelector('#v707depnote-'+f.k);
+    var ctl=w.querySelector('[data-v707f="'+(f.cond0||'scope')+'"]');
+    var cur=String(sel.value||'');
+    var load=function(srcKey){
+     var src=f.bySource[srcKey];
+     if(!src){ sel.innerHTML='<option value="">— مفيش مصدر للنوع ده —</option>'; if(note)note.textContent=''; return }
+     if(note)note.textContent='بيتم تحميل القايمة…';
+     SB.rpc(src.rpc,src.args).then(function(res){
+      var list=rows(res);
+      if(!list.length){ sel.innerHTML='<option value="">— مفيش عناصر —</option>'; if(note)note.textContent='الرد رجع فاضى من '+src.rpc; return }
+      var h='<option value="">— اختر —</option>';
+      list.forEach(function(x){
+       var vv=String(x[src.val]!=null?x[src.val]:(x.code!=null?x.code:(x.id!=null?x.id:'')));
+       var lb=String(x[src.label]!=null?x[src.label]:(x.name!=null?x.name:(x.name_ar!=null?x.name_ar:vv)));
+       if(!vv)return;
+       h+='<option value="'+E(vv)+'" '+(cur===vv?'selected':'')+'>'+E(lb)+'</option>';
+      });
+      sel.innerHTML=h;
+      if(note)note.textContent=list.length+' عنصر من '+src.rpc;
+      try{
+       var hh=sel.closest?sel.closest('.field2'):null, sb=hh?hh.nextSibling:null;
+       while(sb&&sb.getAttribute&&sb.getAttribute('data-v751note')){var nx=sb.nextSibling;sb.remove();sb=nx}
+      }catch(e){}
+     }).catch(function(e){
+      sel.innerHTML='<option value="">— تعذّر التحميل —</option>';
+      if(note)note.textContent='فشل نداء '+src.rpc+': '+String((e&&(e.message||e.details))||'').slice(0,90);
+     });
+    };
+    var sync=function(){
+     var k=ctl?String(ctl.value||''):'';
+     cur='';
+     if(!k){ sel.innerHTML='<option value="">— اختر النوع الأول —</option>'; if(note)note.textContent=''; return }
+     load(k);
+    };
+    if(ctl)ctl.addEventListener('change',sync);
+    sync();
+   });
+  })();
   (function conds(){
    var has=false;
    sp.fields.forEach(function(f){
@@ -34594,6 +34647,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   ['v705dlg','v707dlg'].forEach(function(id){
    var d=document.getElementById(id); if(!d)return;
    [].slice.call(d.querySelectorAll('select')).forEach(function(sel){
+    if(sel.getAttribute&&sel.getAttribute('data-nov751')==='1')return;
     if(!isEmptySel(sel))return;
     if(sel.__v751done)return; sel.__v751done=1;
     var lab=labelOf(sel);
