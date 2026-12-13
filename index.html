@@ -29226,7 +29226,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    +'<div class="mb"><div class="mut">بيتم تحميل أوامر الشراء…</div><div id="v689pobody"></div></div><div class="mf"><button class="b" data-x>إغلاق</button></div></div>';
   document.body.appendChild(o);
   o.addEventListener('click',function(e){ if(e.target===o||(e.target.closest&&e.target.closest('[data-x]')))o.remove() });
-  SB.rpc('rpc_purchase_orders_list',{p_search:null,p_status:null,p_page:1,p_size:100}).then(function(res){
+  SB.rpc('rpc_purchase_orders_list',{p_search:null,p_supplier_id:null,p_doc_status:null,p_from:null,p_to:null,p_page:1,p_size:100}).then(function(res){
    var rows=(res&&(res.rows||res.data||res.items))||[];
    var body=document.getElementById('v689pobody'); if(!body)return;
    if(!rows.length){ body.innerHTML='<div class="mut">مفيش أوامر شراء مسجلة.</div>'; return }
@@ -31520,7 +31520,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    function btnOf(name){ for(var i=0;i<items.length;i++){ var tx=String(items[i].textContent||''); if(tx.indexOf(name)>=0)return items[i] } return null }
    function mk(route,label){
     var b=document.createElement('button');
-    b.type='button'; b.setAttribute('data-v695nav',route); b.textContent=label;
+    b.type='button'; b.setAttribute('data-v695nav',route); b.setAttribute('data-r',route); b.textContent=label;
     b.addEventListener('click',function(ev){ ev.preventDefault(); ev.stopPropagation(); try{ window.openRoute(route) }catch(err){ console.warn('[v695] nav',err); say('مقدرناش نفتح الشاشة') } },true);
     return b;
    }
@@ -31557,7 +31557,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   window.openRoute=function(r){
    var ret=_o.apply(this,arguments);
    var k=String(r||'');
-   if(k==='crm-lookups'||DEFS[k]){ setTimeout(enter,0); setTimeout(enter,400) }
+   if(k==='crm-lookups'||DEFS[k]){ setTimeout(enter,0); setTimeout(enter,400); setTimeout(enter,900) }
    return ret;
   };
   try{_o.__v695=1}catch(e){console.warn('[v695] flag',e)}
