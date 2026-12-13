@@ -37972,7 +37972,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
 /* v905: زرار «تصدير» على أوامر الشراء وفواتير المشتريات وقيود اليومية */
 (function(){
  if(window.__v905exp)return; window.__v905exp=1;
- var R=['purchase-orders','purchase-invoices','journal-entries'];
+ var R=['purchase-orders','purchase-invoices','journal-entries','quality','pos-invoices','warehouses','stock-alerts'];
  function add(route){
   try{
    var r=String(route||'');
@@ -38078,11 +38078,18 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   var wrapped=function(base,head,rows,textCols){
    var r=curRoute(); var cfg=cfgOf(r);
    if(!cfg)return _orig.apply(this,arguments);
+   var _now=Date.now();
+   if(window.__v919last && (_now-window.__v919last)<4000) return {name:String(base||r)+'.xlsx',rows:(rows&&rows.length)||0};
+   window.__v919last=_now;
    var p; try{ p=window.SB.rpc(cfg.rpc,bigArgs(cfg)) }catch(e){ p=null }
    if(!p||typeof p.then!=='function')return _orig.apply(this,arguments);
    p.then(function(res){
     var all=rowsOf(res); var total=(res&&res.total!=null)?Number(res.total):all.length;
-    if(!all.length){ try{ window.toast&&window.toast('مفيش صفوف مطابقة للتصدير') }catch(e){} return }
+    if(!all.length){
+     var heads0=(cfg.cols||[]).map(function(c){return String(c[0])});
+     try{ _orig.call(window,String(base||r),heads0,[]); try{ window.toast&&window.toast('مفيش صفوف مطابقة — اتصدّر ملف بالعناوين بس') }catch(e){} }catch(e){}
+     return;
+    }
     var heads=(cfg.cols||[]).map(function(c){return String(c[0])});
     var out=all.map(function(x){ var line=cfg.map(x); return (line||[]).map(plain) });
     try{
@@ -38252,5 +38259,23 @@ window.__rpcErr=window.__rpcErr||function(where,e){
  }
  var t=0; function poll(){ t++; if(install())return; if(t>40)return; setTimeout(poll,250) }
  poll();
+})();
+</script>
+<script>
+/* v921: زرار التصدير من window capture — المسار القديم مبيتنفذش قبله */
+(function(){
+ if(window.__v921exp)return; window.__v921exp=1;
+ function cur(){ try{ return String(window.__v902cur||'') }catch(e){ return '' } }
+ function hasCfg(r){
+  try{ var c=(window.LIVE||{})[r]; if(c&&c.rpc&&typeof c.map==='function')return true }catch(e){}
+  try{ if(window.__v908cfg&&window.__v908cfg[r])return true }catch(e){}
+  return false;
+ }
+ window.addEventListener('click',function(e){
+  var t=e.target&&e.target.closest?e.target.closest('[data-act="export"]'):null; if(!t)return;
+  var r=cur(); if(!r||!hasCfg(r))return;
+  e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+  try{ window.__xlsxExport(r,[],[]) }catch(err){ console.warn('[v921] export',err) }
+ },true);
 })();
 </script>
