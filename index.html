@@ -5975,6 +5975,7 @@ if(typeof _o==='function'&&!_o.__pgwired){
 })();</script>
 <script>(function(){
 var cache={};
+window.__selCache=cache;
 async function lst(key,rpc,args){if(cache[key])return cache[key];try{var r=await SB.rpc(rpc,args);var rows=Array.isArray(r)?r:((r&&r.rows)||[]);var tot=(r&&typeof r.total==='number')?r.total:null;cache[key]={rows:rows,partial:(tot!=null&&tot>rows.length),total:tot};}catch(e){return {rows:[],partial:false,err:1}}return cache[key]}
 function fld(label){var fs=document.querySelectorAll('#screen .field2');for(var i=0;i<fs.length;i++){var lb=fs[i].querySelector('label');var t=((lb?lb.textContent:fs[i].textContent)||'').trim();if(t.indexOf(label)===0)return fs[i].querySelector('select')}return null}
 function fill(label,items,curId,curName,meta){
@@ -28569,6 +28570,152 @@ window.__svSAVE['bom-new'].pre=function(L,a){
 
 </script>
 <script>
+/* v830: شاشة «درجات الموظفين» — ليستة من القاعدة + حذف ناعم عبر rpc_hr_grade_delete */
+(function(){
+ if(window.__v830g)return; window.__v830g=1;
+ var ST={rows:[],q:'',busy:false,err:'',done:false};
+ function E(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]})}
+ function say(m){try{if(typeof window.toast==='function')window.toast(m);else console.log('[v830]',m)}catch(e){console.warn('[v830] toast',e)}}
+ function rowsOf(r){if(Array.isArray(r))return r;if(r&&Array.isArray(r.rows))return r.rows;if(r&&r.data&&Array.isArray(r.data.rows))return r.data.rows;return []}
+ function errText(e){var p=[e&&e.message,e&&e.details,e&&e.hint].filter(function(x){return x&&String(x).trim()});return p.length?String(p[0]):'مرفوض'}
+ function route(){try{return String(typeof ROUTE!=='undefined'?(ROUTE||''):'')}catch(e){return ''}}
+ function mine(){var r=route();return r==='employee-grades'||r==='hr-grades'}
+ function money(v){if(v==null||v==='')return '<span class="mut">لم يُسجَّل</span>';var n=Number(v);if(!isFinite(n))return '<span class="mut">لم يُسجَّل</span>';return n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
+ function dash(v){if(v==null||String(v).trim()==='')return '<span class="mut">لم يُسجَّل</span>';return E(v)}
+ function invalidateSel(){
+  try{if(window.__selCache)delete window.__selCache.gr}catch(e){}
+  try{if(window.__LST&&window.__LST['employee-grades'])window.__LST['employee-grades'].done=false}catch(e){}
+  ST.done=false;
+ }
+ function shell(){
+  return '<div class="phead"><div class="ptitle"><h2>درجات الموظفين</h2><small class="mut" id="v830cnt">—</small></div>'
+   +'<div class="acts"><div class="sbox" style="max-width:240px"><input id="v830q" placeholder="بحث بالكود أو الاسم..." value="'+E(ST.q)+'" aria-label="بحث"></div>'
+   +'<button class="b p" type="button" id="v830add">+ درجة موظف جديدة</button>'
+   +'<button class="b g" type="button" id="v830reload">تحديث</button></div></div>'
+   +'<div class="mut" style="font-size:12px;margin:2px 0 10px">الحذف بيقفل الدرجة (حذف ناعم). لو عليها موظفين، الحذف بيترفض وبيظهر السبب.</div>'
+   +'<div id="v830err" style="color:#b91c1c;font-size:12.5px;min-height:16px;margin-bottom:6px"></div>'
+   +'<div id="v830body"></div>';
+ }
+ function paintRows(){
+  var host=document.getElementById('v830body'); if(!host)return;
+  var cnt=document.getElementById('v830cnt');
+  if(ST.busy){host.innerHTML='<div class="mut" style="padding:14px">بيتم التحميل…</div>';if(cnt)cnt.textContent='—';return}
+  if(!ST.rows.length){host.innerHTML='<div class="card sec mut" style="padding:22px;text-align:center">مفيش درجات مسجّلة. اضغط «+ درجة موظف جديدة».</div>';if(cnt)cnt.textContent='0 درجة';return}
+  if(cnt)cnt.textContent=ST.rows.length+' درجة';
+  var h='<div class="card sec"><div class="tw"><table style="width:100%"><thead><tr>'
+   +'<th>الكود</th><th>اسم الدرجة</th><th>المستوى</th><th>أقل راتب</th><th>أكبر راتب</th><th>عدد الموظفين</th><th style="width:110px"></th></tr></thead><tbody>';
+  ST.rows.forEach(function(x){
+   var id=String(x.id||'');
+   h+='<tr><td dir="ltr">'+dash(x.code)+'</td><td>'+dash(x.name)+'</td><td dir="ltr">'+dash(x.level)+'</td>'
+    +'<td dir="ltr">'+money(x.minSalary)+'</td><td dir="ltr">'+money(x.maxSalary)+'</td>'
+    +'<td dir="ltr">'+dash(x.employeesCount)+'</td>'
+    +'<td style="white-space:nowrap">'+(id?'<button class="b sq g" type="button" data-v830del="'+E(id)+'" data-v830name="'+E(x.name||'')+'" style="font-size:11px;padding:2px 7px">حذف</button>':'')+'</td></tr>';
+  });
+  h+='</tbody></table></div><div class="mut" style="font-size:11.5px;margin-top:8px">'+ST.rows.length+' درجة</div></div>';
+  host.innerHTML=h;
+ }
+ function load(){
+  if(ST.busy)return;
+  ST.busy=true;
+  var er=document.getElementById('v830err'); if(er)er.textContent='';
+  paintRows();
+  var p;
+  try{p=SB.rpc('rpc_hr_grades_list',{p_search:ST.q||null,p_page:1,p_size:200})}
+  catch(e){ST.busy=false;if(er)er.textContent='القايمة فشلت: '+errText(e);paintRows();return}
+  Promise.resolve(p).then(function(res){
+   ST.busy=false;ST.done=true;ST.rows=rowsOf(res);paintRows();
+  }).catch(function(e){
+   ST.busy=false;var m=errText(e);
+   if(er)er.textContent='القايمة فشلت: '+m;
+   paintRows();console.warn('[v830] list',m);
+  });
+ }
+ function confirmDel(id,name){
+  var old=document.getElementById('v830dlg'); if(old)old.remove();
+  var w=document.createElement('div'); w.id='v830dlg';
+  w.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:flex-start;justify-content:center;z-index:10000;padding:50px 12px;overflow:auto';
+  w.innerHTML='<div class="card sec" style="background:var(--card,#fff);border-radius:14px;padding:18px 20px;width:min(480px,96vw)">'
+   +'<b style="font-size:15px">تأكيد حذف الدرجة</b><p style="margin:10px 0 14px">هتتقفل «'+E(name||'الدرجة')+'» ومش هتظهر في القايمة. لو عليها موظفين، الحذف هيترفض.</p>'
+   +'<div id="v830derr" style="color:#dc2626;font-size:12.5px;min-height:18px"></div>'
+   +'<div style="margin-top:12px;display:flex;gap:8px"><button class="b p" data-v830ok type="button" style="background:#dc2626;border-color:#dc2626">تأكيد الحذف</button>'
+   +'<button class="b" data-v830x type="button">رجوع</button></div></div>';
+  document.body.appendChild(w);
+  w.addEventListener('click',function(e){
+   if(e.target===w||(e.target.closest&&e.target.closest('[data-v830x]'))){w.remove();return}
+   if(!(e.target.closest&&e.target.closest('[data-v830ok]')))return;
+   var b=w.querySelector('[data-v830ok]'),er=w.querySelector('#v830derr');
+   b.disabled=true;
+   var p;try{p=SB.rpc('rpc_hr_grade_delete',{p_id:id})}catch(e2){b.disabled=false;if(er)er.textContent='نداء الحذف فشل: '+errText(e2);return}
+   Promise.resolve(p).then(function(res){
+    var o=Array.isArray(res)?res[0]:(res||{});
+    if(o&&o.ok===false){b.disabled=false;if(er)er.textContent='القاعدة رفضت: '+String(o.message||o.error||'مرفوض');return}
+    w.remove(); invalidateSel();
+    SB.rpc('rpc_hr_grades_list',{p_search:null,p_page:1,p_size:200}).then(function(fresh){
+     var list=rowsOf(fresh),still=false;
+     for(var i=0;i<list.length;i++){if(String(list[i].id||'')===String(id)){still=true;break}}
+     ST.rows=list;ST.done=true;paintRows();
+     say(still?'الحذف ما وصلش — الدرجة لسه في القايمة':'اتقفلت الدرجة «'+(name||'')+'» — متبقاش ظاهرة في القايمة');
+    }).catch(function(){say('اتنفذ الحذف — بنحدّث القايمة');load()});
+   }).catch(function(e3){
+    b.disabled=false;if(er)er.textContent='مقدرناش نحذف: '+errText(e3);console.warn('[v830] delete',e3);
+   });
+  });
+ }
+ function wire(){
+  if(!mine())return;
+  var scr=document.getElementById('screen'); if(!scr)return;
+  if(!document.getElementById('v830body')){ scr.innerHTML=shell(); ST.done=false }
+  var q=document.getElementById('v830q');
+  if(q&&!q.__w){q.__w=1;var t=null;q.addEventListener('input',function(){clearTimeout(t);t=setTimeout(function(){ST.q=String(q.value||'').trim();load()},350)})}
+  var a=document.getElementById('v830add');
+  if(a&&!a.__w){a.__w=1;a.addEventListener('click',function(){try{openRoute('grade-new')}catch(e){console.warn('[v830] nav',e)}})}
+  var r=document.getElementById('v830reload');
+  if(r&&!r.__w){r.__w=1;r.addEventListener('click',function(){load()})}
+  if(!ST.done&&!ST.busy)load();
+ }
+ document.addEventListener('click',function(e){
+  var b=e.target&&e.target.closest?e.target.closest('[data-v830del]'):null;
+  if(!b)return;
+  if(!mine())return;
+  e.preventDefault();e.stopImmediatePropagation();
+  confirmDel(b.getAttribute('data-v830del'),b.getAttribute('data-v830name'));
+ },true);
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__v830){
+  window.openRoute=function(){var ret=_o.apply(this,arguments);setTimeout(wire,0);setTimeout(wire,250);setTimeout(wire,900);return ret};
+  try{_o.__v830=1}catch(e){}
+ }
+ var tries=0;
+ (function reg(){
+  try{
+   if(typeof PAGES!=='undefined'&&PAGES){
+    var def=PAGES['employee-grades']||{t:'درجات الموظفين',sec:'الموارد البشرية'};
+    def.t='درجات الموظفين';
+    def.html=function(){return shell()};
+    PAGES['employee-grades']=def;
+    PAGES['hr-grades']=def;
+    return;
+   }
+  }catch(e){console.warn('[v830] register',e);return}
+  if(++tries>40)return;
+  setTimeout(reg,300);
+ })();
+ try{
+  if(window.SB&&typeof SB.rpc==='function'&&!SB.rpc.__v830){
+   var _rpc=SB.rpc;
+   SB.rpc=function(name,args){
+    var p=_rpc.apply(window.SB,arguments);
+    try{ if(name==='rpc_hr_grade_save'||name==='rpc_hr_grade_delete'){ Promise.resolve(p).then(function(){invalidateSel()},function(){}) } }catch(e){}
+    return p;
+   };
+   SB.rpc.__v830=1;
+  }
+ }catch(e){console.warn('[v830] rpc wrap',e)}
+ setTimeout(wire,600); setTimeout(wire,1500);
+})();
+
+</script>
+<script>
 /* v690: تصميم الفاتورة — إعدادات + قوالب + محرّر تصميم حر + معاينة (الجزء ١: الإعدادات والأرقام بالعربي) */
 (function(){
  if(window.__v690)return; window.__v690=1;
@@ -32642,14 +32789,15 @@ window.__svSAVE['bom-new'].pre=function(L,a){
            {k:'notes',l:'ملاحظات',t:'area'}]},
   {r:'m-expense-categories',t:'تصنيفات المصروفات',base:'expense_category',
    del:{rpc:'rpc_expense_category_delete'},
-   list:{rpc:'rpc_expense_categories_list',args:function(q){return {p_search:q||null,p_include_inactive:true,p_page:1,p_size:200}}},
+   stateCol:true,stateKey:'active',
+   list:{rpc:'rpc_expense_categories_list',args:function(q,S){return {p_search:q||null,p_include_inactive:!!(S&&S.inactive),p_page:1,p_size:200}}},
    save:{rpc:'rpc_expense_category_save',mode:'params'},
    fields:[{k:'code',l:'الكود',t:'text',col:1},
            {k:'name',l:'اسم التصنيف',t:'text',req:1,col:1},
            {k:'account_id',l:'حساب المصروف',t:'fk',col:1,
             fk:{rpc:'rpc_accounts_picker',args:function(){return {p_search:null,p_type:null}},
                 filter:function(o){return o&&o.account_type==='مصروفات'&&o.is_group!==true&&o.is_active!==false}}},
-           {k:'is_active',l:'مفعّل',t:'bool',def:1}]},
+           {k:'is_active',l:'مفعّل',t:'bool',def:1,from:'active'}]},
   {r:'m-leave-types',t:'أنواع الإجازات',base:'hr_leave_type',
    list:{rpc:'rpc_hr_leave_types_list',args:function(q){return {p_search:q||null,p_page:1,p_size:200}}},
    save:{rpc:'rpc_hr_leave_type_save',mode:'params'},
@@ -32733,11 +32881,18 @@ window.__svSAVE['bom-new'].pre=function(L,a){
  var BY={}, ST={};
  SPECS.forEach(function(sp){BY[sp.r]=sp});
 
- function st(k){if(!ST[k])ST[k]={rows:[],q:'',busy:false,err:'',fks:{}};return ST[k]}
+ function st(k){if(!ST[k])ST[k]={rows:[],q:'',busy:false,err:'',fks:{},inactive:false};return ST[k]}
 
+ function stateCell(x,sp){
+  var k=(sp&&sp.stateKey)||'active';
+  var v=val(x,k);
+  if(v===false||String(v)==='false')return '<span style="color:#b91c1c;font-weight:600">مقفول</span>';
+  if(v===true||String(v)==='true')return '<span style="color:#15803d">مفعّل</span>';
+  return '<span class="mut">لم يُسجَّل</span>';
+ }
  function listRpc(sp,S){
   var a={};
-  try{a=sp.list.args?sp.list.args(S.q):{}}catch(e){console.warn('[v707] args',e);a={}}
+  try{a=sp.list.args?sp.list.args(S.q,S):{}}catch(e){console.warn('[v707] args',e);a={}}
   return SB.rpc(sp.list.rpc,a);
  }
 
@@ -32781,15 +32936,15 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   var h='<div class="phead"><div class="ptitle"><h2>'+E(sp.t)+'</h2><small class="mut">بيانات رئيسية</small></div>'+
    '<div class="acts"><div class="sbox" style="max-width:260px"><input id="v707q" placeholder="بحث..." value="'+E(S.q)+'" aria-label="بحث"></div>'+
    '<button class="b p" id="v707add" type="button">+ إضافة</button>'+
-   '<button class="b g" id="v707reload" type="button">تحديث</button></div></div>';
+   (sp.stateCol?'<button class="b g" id="v707state" type="button">'+(S.inactive?'المفعّل بس':'عرض المقفول')+'</button>':'')+'<button class="b g" id="v707reload" type="button">تحديث</button></div></div>';
   if(S.err)h+='<div class="card sec" style="border-color:#fecaca;color:#991b1b;margin-bottom:10px">'+E(S.err)+'</div>';
   if(S.busy)h+='<div class="mut" style="padding:14px">بيتم التحميل…</div>';
   else if(!S.rows.length)h+='<div class="card sec mut" style="padding:22px;text-align:center">مفيش سجلات. اضغط «إضافة» لأول سجل.</div>';
   else{
-   h+='<div class="card sec"><div class="tw"><table style="width:100%"><thead><tr>'+cols.map(function(f){return '<th>'+E(f.l)+'</th>'}).join('')+'<th style="width:150px"></th></tr></thead><tbody>';
+   h+='<div class="card sec"><div class="tw"><table style="width:100%"><thead><tr>'+cols.map(function(f){return '<th>'+E(f.l)+'</th>'}).join('')+(sp.stateCol?'<th style="width:110px">الحالة</th>':'')+'<th style="width:150px"></th></tr></thead><tbody>';
    S.rows.forEach(function(x,i){
     h+='<tr>'+cols.map(function(f){
-     var v=val(x,f.k);
+     var v=val(x,(f.from||f.k));
      if(f.t==='bool')return '<td>'+(v===true?'<span style="color:#15803d">نعم</span>':(v===false?'<span class="mut">لأ</span>':'<span class="mut">—</span>'))+'</td>';
      if(f.t==='date')return '<td dir="ltr">'+E(dmy(v))+'</td>';
      if(f.t==='fk'){var opt=(S.fks[f.k]||[]).filter(function(o){return String(o.id)===String(v)})[0];return '<td>'+E(opt?labelOf(opt):(v?String(v).slice(0,8)+'…':'—'))+'</td>'}
@@ -32799,7 +32954,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
      }
      if(v==null||v==='')return '<td><span class="mut">لم يُسجَّل</span></td>';
      return '<td><span dir="auto">'+E(v)+'</span></td>';
-    }).join('')+
+    }).join('')+(sp.stateCol?'<td>'+stateCell(x,sp)+'</td>':'')+
      '<td style="white-space:nowrap"><button class="b sq g" type="button" data-v707edit="'+i+'" style="font-size:11px;padding:2px 7px">تعديل</button>'+
      (sp.apply?'<button class="b sq p" type="button" data-v707apply="'+i+'" style="font-size:11px;padding:2px 7px;margin-inline-start:6px">'+E(sp.apply.label)+'</button>':'')+
      (sp.del?'<button class="b sq g" type="button" data-v707del="'+i+'" style="font-size:11px;padding:2px 7px;margin-inline-start:6px">حذف</button>':'')+
@@ -32812,6 +32967,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   if(q){var t=null;q.addEventListener('input',function(){clearTimeout(t);t=setTimeout(function(){S.q=String(q.value||'').trim();load(k)},350)})}
   var ad=document.getElementById('v707add');if(ad)ad.addEventListener('click',function(){form(k,null)});
   var rl=document.getElementById('v707reload');if(rl)rl.addEventListener('click',function(){load(k)});
+  var sg=document.getElementById('v707state');if(sg)sg.addEventListener('click',function(){S.inactive=!S.inactive;load(k)});
  }
 
  function load(k){
@@ -32845,7 +33001,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   var w=document.createElement('div');w.id='v707dlg';
   w.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:flex-start;justify-content:center;z-index:10000;padding:50px 12px;overflow:auto';
   var body=sp.fields.map(function(f){
-   var v=rec?val(rec,f.k):'';
+   var v=rec?val(rec,(f.from||f.k)):'';
    if(f.t==='bool'){
     var chk=rec?(v===true):!!f.def;
     return '<label style="display:flex;align-items:center;gap:8px;margin:8px 0;font-size:13.5px"><input type="checkbox" data-v707f="'+f.k+'" '+(chk?'checked':'')+'> '+E(f.l)+'</label>';
