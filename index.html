@@ -4494,7 +4494,29 @@ window.SB = { cfg: CFG, login: login, logout: () => { writeSess(null); showLogin
    return p;
   };
  };
- window.SB.rpc=wrap(window.SB.rpc,'rpc');
+ /* v862: لو PostgREST رفض أسماء البارامترات، بنسجّل النداء وبارامتراته بالحرف
+    وبعيد المحاولة بدون بارامترات لدوال القوايم (كلها لها قيم افتراضية) */
+ var wrapRpc=function(fn){
+  return function(name,args){
+   var nm=String(name);
+   var p;
+   try{ p=fn.apply(null,arguments) }catch(e){ throw e }
+   var q=p.catch(function(e){
+    var msg=String((e&&(e.message||e.details||e.hint))||'');
+    if(/could not find the function/i.test(msg)){
+     try{ console.error('[v862] بارامترات مرفوضة:',nm,JSON.stringify(args||{})) }catch(_){}
+     if(/_list$/i.test(nm)){
+      try{ window.__badArgs=window.__badArgs||{}; window.__badArgs[nm]=args||{} }catch(_){}
+      return fn(nm,{});
+     }
+    }
+    throw e;
+   });
+   try{ q.then(null,function(e){ try{window.__rpcFail(nm,e)}catch(_){} }) }catch(e){}
+   return q;
+  };
+ };
+ window.SB.rpc=wrapRpc(window.SB.rpc);
  window.SB.table=wrap(window.SB.table,'table');
  window.SB.call=wrap(window.SB.call,'call');
 })();
