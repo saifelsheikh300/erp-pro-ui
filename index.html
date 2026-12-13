@@ -26980,7 +26980,13 @@ window.__svSAVE['bom-new'].pre=function(L,a){
     if(sn&&sn===String(saleNo))return String(rows[i].id);
    }
    return rows.length&&String(rows[0].sale_number||'')===String(saleNo)?String(rows[0].id):null;
-  }).catch(function(e){console.warn('[v675] invoices lookup',errText(e));return null});
+  }).catch(function(e){
+   var m=(window.__normErr?window.__normErr(e):errText(e));
+   try{window.__errClaim&&window.__errClaim('rpc_invoices_list',e)}catch(_){}
+   console.warn('[v675] invoices lookup',m);
+   var x=new Error('تعذّر تحميل رقم الفاتورة (rpc_invoices_list): '+m);
+   x.__posFail=1; throw x;
+  });
  }
  function linesFromPayload(items){
   var P=(window.__pos&&window.__pos.PRODS)||[];
@@ -27101,14 +27107,22 @@ window.__svSAVE['bom-new'].pre=function(L,a){
  function openReceipt(payload,res){
   var saleNo=String((res&&(res.saleNumber||res.sale_number))||'');
   invoiceIdBySale(saleNo).then(function(id){
-   var p=id?SB.rpc('rpc_get_invoice_details',{p_invoice_id:id}).catch(function(e){console.warn('[v675] details',errText(e));return null}):Promise.resolve(null);
+   if(!id){ var _e0=new Error('تعذّر تحميل رقم الفاتورة من (rpc_invoices_list)'); _e0.__posFail=1; throw _e0 }
+   var p=SB.rpc('rpc_get_invoice_details',{p_invoice_id:id}).catch(function(e){
+    var m=(window.__normErr?window.__normErr(e):errText(e));
+    try{window.__errClaim&&window.__errClaim('rpc_get_invoice_details',e)}catch(_){}
+    console.warn('[v675] details',m);
+    var x=new Error('تعذّر تحميل تفاصيل الفاتورة (rpc_get_invoice_details): '+m);
+    x.__posFail=1; throw x;
+   });
    return Promise.all([company(),p]);
   }).then(function(a){
    var det=a[1];
+   if(!det){ say('مش هنطبع إيصال — تفاصيل الفاتورة مجتش من القاعدة'); return }
    showPreview(buildModel(det,payload,res));
   }).catch(function(e){
    console.warn('[v675] openReceipt',e);
-   say('مقدرناش نجهّز الإيصال: '+errText(e));
+   say('مقدرناش نجهّز الإيصال: '+((e&&e.message)||errText(e)));
   });
  }
 
@@ -27170,15 +27184,23 @@ window.__svSAVE['bom-new'].pre=function(L,a){
       if(!row||row.ok===false)return;
       var saleNo=String(row.saleNumber||'');
       invoiceIdBySale(saleNo).then(function(id){
-       var pr=id?SB.rpc('rpc_get_invoice_details',{p_invoice_id:id}).catch(function(e){console.warn('[v675] details',errText(e));return null}):Promise.resolve(null);
+       if(!id){ say('اتسجلت الفاتورة — بس مش هيتطبع إيصال: رقم الفاتورة مجاش من (rpc_invoices_list)'); return }
+       var pr=SB.rpc('rpc_get_invoice_details',{p_invoice_id:id}).catch(function(e){
+        var m=(window.__normErr?window.__normErr(e):errText(e));
+        try{window.__errClaim&&window.__errClaim('rpc_get_invoice_details',e)}catch(_){}
+        console.warn('[v675] details',m);
+        var x=new Error('تعذّر تحميل تفاصيل الفاتورة (rpc_get_invoice_details): '+m);
+        x.__posFail=1; throw x;
+       });
        return Promise.all([company(),pr]);
       }).then(function(a){
+       if(!a[1]){ say('اتسجلت الفاتورة — بس مش هيتطبع إيصال: تفاصيل الفاتورة مجتش'); return }
        LAST=buildModel(a[1],body,row);
        setTimeout(function(){
         upgradeOverlay();
         if(!document.getElementById('posReceiptOverlay')&&!document.getElementById('v675rcpt'))showPreview(LAST);
        },250);
-      }).catch(function(e){ console.warn('[v675] receipt build',e); say('مقدرناش نجهّز الإيصال: '+errText(e)) });
+      }).catch(function(e){ console.warn('[v675] receipt build',e); say('مقدرناش نجهّز الإيصال: '+((e&&e.message)||errText(e))) });
      }).catch(function(e){console.warn('[v675] json',e)});
     }
     return res;
