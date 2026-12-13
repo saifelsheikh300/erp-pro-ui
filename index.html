@@ -648,7 +648,7 @@ let TPL='قوالب أوامر البيع';
 const MASTERS=[['users','مجموعات العملاء','عرض وإدارة مجموعات العملاء.','customer-groups'],['map-pin','مناطق المبيعات','عرض وإدارة مناطق المبيعات.','territories'],['radio','قنوات البيع','عرض وإدارة قنوات البيع.'],['percent','التوزيع الشهري','عرض وإدارة التوزيع الشهري.'],['target','الفرص','عرض وإدارة الفرص.'],['circle-dollar-sign','قوائم الأسعار','عرض وإدارة قوائم الأسعار.'],['calendar','شروط الدفع','عرض وإدارة شروط الدفع.'],['calendar','قواعد شروط الدفع','عرض وإدارة قواعد شروط الدفع.','payment-term-rules'],['circle-dollar-sign','برامج الولاء','عرض وإدارة برامج الولاء.','loyalty-programs'],['shield-check','استثناءات الحد الائتماني','عرض وإدارة استثناءات الحد الائتماني.'],['file-text','الشروط والأحكام','عرض وإدارة الشروط والأحكام.'],['file-text','قوالب عروض الأسعار','عرض وإدارة قوالب عروض الأسعار.','templates'],['file-text','قوالب أوامر البيع','عرض وإدارة قوالب أوامر البيع.','templates'],['file-text','قوالب فواتير البيع','عرض وإدارة قوالب فواتير البيع.','templates']];
 function mcard([i,t,d,to,kind='بيانات أساسية']){return `<div class="card mcard"><div class="row1"><span class="chip violet">${icon(i,13)}</span><span>${kind}</span></div><h5>${t}</h5><p>${d}</p><div class="go"><button ${to?`data-go="${to}" data-title="${t}"`:'data-act="na"'}>فتح ←</button></div></div>`}
 let ROUTE='';
-var GHOSTROUTE={'products':'items','report':'report-sales','preview':'dashboard','busy':'dashboard','data':'dashboard','fileName':'dashboard','filters':'dashboard','head':'dashboard','map':'dashboard','page':'dashboard','rows':'dashboard','size':'dashboard','tok':'dashboard','total':'dashboard'};
+var GHOSTROUTE={'store-connections':'m-store-connections','store_connections':'m-store-connections','approvals':'approval-workflows','ai':'ai-analytics','ai-insights':'ai-analytics','products':'items','report':'report-sales','preview':'dashboard','busy':'dashboard','data':'dashboard','fileName':'dashboard','filters':'dashboard','head':'dashboard','map':'dashboard','page':'dashboard','rows':'dashboard','size':'dashboard','tok':'dashboard','total':'dashboard'};
 function openRoute(r,title){
 if(GHOSTROUTE[r]){try{console.warn('[v650] مسار شبح: '+r+' → '+GHOSTROUTE[r])}catch(e){try{window.__swallow&&window.__swallow('L634',e)}catch(_){}}r=GHOSTROUTE[r]}
 closePop();closeModal();ROUTE=r;
@@ -1150,7 +1150,7 @@ P(S.mfg,'item-cost','تكلفة صنف جديد',()=>`<div data-form>${formHead(
 <div class="card sec" style="margin-bottom:14px"><div class="cols" style="--n:4">${field('الصنف المنتج',sel('ابحث عن صنف...',[]),1)}${field('كمية التشغيلة',input('','1','inputmode="decimal"'),1)}${field('عملة التكلفة',input('','','disabled'))}${field('سعر البيع',input('','0'))}</div><small class="mut">عدد الوحدات المنتجة من دفعة واحدة من هذه الوصفة</small></div><div class="card sec"><h4>تكلفة الوحدة</h4><div class="stats" style="margin-bottom:12px">${[['المواد',0],['الأجور والتشغيل',0],['مصاريف أخرى',0],['تكلفة الوحدة',0,1]].map(([l,v,on])=>`<div class="card stat" style="${on?'border-color:var(--pri)':''}"><b>${num(v)}</b><span class="l">${l}</span></div>`).join('')}</div><div class="cols" style="--n:3">${field('الهامش المستهدف (%)',input('','20'))}<div class="kv"><span>هامش الربح</span><b>0.00</b></div><div class="kv"><span>إجمالي التشغيلة</span><b>0.00</b></div></div></div></div>`);
 const steps=['تعريف المشروع','تحديد مواعيد التسليم','اختيار الفريق','الحفظ وتخطيط المهام'];
 P(S.prj,'project-new','مشروع جديد',()=>form('مشروع جديد','',S.prj,[['المعلومات الأساسية',3,[['الحالة',sel('اختر...',['*مفتوح','مكتمل','ملغي'])],['شركة',sel('اختر...',['*'+__CO()])],['نوع المشروع',sel('اختر...')],['المشروع الرئيسي',sel('اختر...')],['الأولوية',sel('اختر...',['منخفضة','*متوسطة','عالية'])],['العميل',sel('اختر...')],['تاريخ البداية',dt()],['تاريخ النهاية',dt()],['قالب المشروع',sel('اختر...')]]]],{note:'حدّد العميل والمواعيد وهدف التسليم. نظّم المراحل بمهام مجمّعة ثم أضف أعمالاً قابلة للإسناد. يناسب المشاريع الخدمية والإنشائية والداخلية.',steps:`<div class="stepper cards">${steps.map((x,i)=>`<span class="${i<1?'done':i==1?'on':''}"><i>${i<1?'✓':i+1}</i>${x}</span>`).join('')}</div>`}));
-P(S.ast,'asset-new','أصل جديد',()=>form('أصل جديد','',S.ast,[['المعلومات الأساسية',3,[['اسم الأصل',input('اسم الأصل'),1],['رمز الصنف',sel('اختر...'),1],['الموقع',sel('اختر...'),1],['الحارس',sel('اختر...')],['القسم',sel('اختر...')],['حساب الإهلاك','<label class="sw"><input type="checkbox"></label>']]],['تفاصيل الشراء',3,[['تاريخ الشراء',dt(),1],['مبلغ الشراء الإجمالي',input('0','0')],['المورد',sel('اختر...')],['مركز التكلفة',sel('اختر...')],['تاريخ متاح للاستخدام',dt()]]]]));
+P(S.ast,'asset-new','أصل جديد',()=>form('أصل جديد','',S.ast,[['المعلومات الأساسية',3,[['اسم الأصل',input('اسم الأصل'),1],['رمز الصنف',input('رمز الصنف','','dir="ltr"')],['الموقع',input('الموقع')],['القسم',sel('اختر...')],['حساب الإهلاك','<label class="sw"><input type="checkbox"></label>']]],['تفاصيل الشراء',3,[['تاريخ الشراء',dt()],['مبلغ الشراء الإجمالي',input('0','0')],['المورد',sel('اختر...')],['تاريخ متاح للاستخدام',dt()]]]]));
 P(S.fleet,'fleet-config','الإعدادات',()=>sets(S.fleet,'الإعدادات','استخدم هذه الإعدادات لتحديد افتراضيات الشركة والتحكم في سلوك المبيعات والمشتريات والمخزون والموافقات والصلاحيات والأتمتة.','الأسطول',`<div class="note" style="margin-bottom:14px"><b>الأسطول</b><br><small class="mut">حدّد طريقة قفل رحلات الأسطول، ومنها السماح لنفس الشخص باعتماد فروق الجرد التي قام بها.</small></div><div class="card sec"><h4 style="border:0">تسوية الرحلات</h4><p class="mut" style="margin-bottom:12px">عادةً يجب أن يعتمد شخص ثانٍ أي فرق يظهر عند عدّ نقدية الرحلة أو البضاعة الراجعة. فعّل هذا الخيار إذا كانت الشركة ليس لديها عدد كافٍ من المستخدمين.</p><div class="kv" style="border-top:1px solid var(--line);padding-top:12px"><span>السماح لمن قام بالعدّ باعتماد الفروق</span>${sw('',0)}</div></div>`));
 route(S.fleet,{'السائقين':'driver-new','إعدادات الأسطول':'fleet-config'});
 route(S.hr,{'الموظفون':'employee-new'});route(S.md,{'المسميات الوظيفية':'job-titles'});
@@ -4430,6 +4430,24 @@ window.SB = { cfg: CFG, login: login, logout: () => { writeSess(null); showLogin
   seen[key]=now;
   /* التأجيل دورة واحدة: لو الشاشة عرضت نفس الفشل في مكانه، مفيش إشعار عائم */
   setTimeout(function(){ if(window.__errClaimed===key)return; showFloat(name,msg) },0);
+  /* v858: ممنوع أي نافذة تفضل على «بيتم التحميل…» بعد فشل النداء */
+  setTimeout(function(){ try{ window.__sweepStuck&&window.__sweepStuck(name,msg) }catch(e){} },900);
+ };
+ window.__sweepStuck=function(name,msg){
+  try{
+   var hosts=[].slice.call(document.querySelectorAll('.over,.modal,#depOv,#v707dlg,#v852dlg'));
+   hosts.forEach(function(h){
+    if(!h||h.offsetParent===null&&h.tagName!=='BODY')return;
+    var nodes=[].slice.call(h.querySelectorAll('div,span,p,td'));
+    nodes.forEach(function(n){
+     if(n.children.length)return;
+     var t=String(n.textContent||'').trim();
+     if(t.indexOf('بيتم التحميل')<0&&t.indexOf('بيتم تحميل')<0)return;
+     n.style.color='#991b1b';
+     n.textContent='تعذّر التحميل — '+(msg||'من غير نص خطأ')+(name?(' ('+name+')'):'');
+    });
+   });
+  }catch(e){}
  };
  window.showFloat=function(name,msg){
   try{
@@ -7189,15 +7207,29 @@ try{
   var DOC={'draft':'مسودة','approved':'معتمد','partially_depreciated':'مهلك جزئياً','fully_depreciated':'مهلك كلياً','sold':'مباع','scrapped':'خردة','posted':'مرحّلة','voided':'ملغاة','active':'نشط','inactive':'موقوف'};
   function LBL(v){if(v==null||v==='')return NA;return DOC[String(v).toLowerCase()]||String(v)}
 
-  LIVE['assets']={rpc:'rpc_assets_list',
+  /* v858: نفس أعمدة الجدول بالظبط (٦) وبمفاتيح الرد الحقيقية */
+  if(LIVE['assets']){
+   LIVE['assets'].cols=[['المعرف',130],['اسم الأصل',200],['رمز الصنف',140],['الموقع',140],['الحالة',120],['مبلغ الشراء الإجمالي',170]];
+   LIVE['assets'].pillCol=4;
+   LIVE['assets'].map=function(r){return [
+      T(pick(r,['code','assetCode','asset_code','assetNumber','asset_number','id'])),
+      T(pick(r,['name','assetName','asset_name','nameAr','name_ar'])),
+      T(pick(r,['itemCode','item_code','variantCode','variant_code','sku','item_code_name'])),
+      T(pick(r,['location','locationName','location_name','warehouseName','warehouse_name'])),
+      LBL(pick(r,['status','docStatus','doc_status'])),
+      MNY(pick(r,['cost','amount','totalPurchase','total_purchase','purchaseTotal','purchase_amount','purchaseAmount','total_cost']))
+        +' <button type="button" data-disp="'+String(pick(r,['id'])||'')+'" style="font-size:11px;padding:2px 8px;border:1px solid #fecaca;background:#fef2f2;color:#991b1b;border-radius:8px;cursor:pointer">شطب</button>'
+   ]};
+  }
+  LIVE['assets']=LIVE['assets']||{rpc:'rpc_assets_list',
     args:function(q,pg){return {p_search:q||null,p_category_id:null,p_status:null,p_page:pg||1,p_size:20}},
     map:function(r){return [
-      T(pick(r,['code','assetCode','asset_code'])),
+      T(pick(r,['code','assetCode','asset_code','id'])),
       T(pick(r,['name','assetName','asset_name','nameAr','name_ar'])),
-      T(pick(r,['itemCode','item_code','variantCode','variant_code'])),
+      T(pick(r,['itemCode','item_code','variantCode','variant_code','sku'])),
       T(pick(r,['location','locationName','location_name','warehouseName'])),
-      LBL(pick(r,['docStatus','doc_status','status'])),
-      MNY(pick(r,['totalPurchase','total_purchase','purchaseTotal','purchase_amount','purchaseAmount','total_cost']))
+      LBL(pick(r,['status','docStatus','doc_status'])),
+      MNY(pick(r,['cost','amount','totalPurchase','total_purchase','purchase_amount','total_cost']))
     ]},
     stats:function(t){return {'إجمالي الأصول':(t&&t.count!=null)?String(t.count):null}}};
 
@@ -7342,7 +7374,7 @@ try{
    +'<div class="mut" id="v852dep" style="font-size:11.5px;margin:2px 0 8px;line-height:1.9"></div>'
    +'<div class="cols" style="--n:2">'
    +'<div class="field2"><label>القيمة</label><input class="ctl" data-f="amount" type="number" dir="ltr" value="'+E2(rec?pick(rec,['cost','amount','purchase_amount']):'')+'"></div>'
-   +'<div class="field2"><label>تاريخ الاقتناء</label><input class="ctl" data-f="acquired_at" type="date" dir="ltr" value="'+E2(rec?(pick(rec,['acquiredAt','acquired_at','purchase_date'])||''):'')+'"></div>'
+   +'<div class="field2"><label>تاريخ الاقتناء</label><input class="ctl" data-f="acquired_at" type="date" dir="ltr" value="'+E2(rec?String(pick(rec,['acquiredAt','acquired_at','purchase_date','purchaseDate'])||'').slice(0,10):'')+'"></div>'
    +'</div>'
    +'<div class="cols" style="--n:2">'
    +'<div class="field2"><label>العمر بالشهور</label><input class="ctl" data-f="useful_life_months" type="number" dir="ltr" value="'+E2(rec?(pick(rec,['usefulLifeMonths','useful_life_months'])||''):'')+'"></div>'
@@ -7482,9 +7514,64 @@ try{
   });
  }
  A.onAdd=function(){form(null)};
- A.onOpen=function(rec){ form(rec||null) };
+ function _norm(a){
+  if(!a||typeof a!=='object')return a||null;
+  var o={}; for(var k in a){ if(Object.prototype.hasOwnProperty.call(a,k))o[k]=a[k] }
+  ['acquiredAt','acquired_at','purchase_date','purchaseDate'].forEach(function(k){
+   if(o[k])o[k]=String(o[k]).slice(0,10);
+  });
+  return o;
+ }
+ A.onOpen=function(rec){
+  var id=rec?String(rec.id||rec.assetId||rec.asset_id||''):'';
+  if(!id){ form(null); return }
+  SB.rpc('rpc_asset_get',{p_asset_id:id}).then(function(res){
+   var a=(res&&(res.asset||res.data||res))||null;
+   if(a&&a.ok===false){ say('تعذّر تحميل الأصل: '+String(a.message||a.error||'مرفوض')); return }
+   form(_norm(a||rec));
+  }).catch(function(e){
+   say('تعذّر تحميل بيانات الأصل كاملة — مش هفتحه عشان مايتكتبش فوق تاريخه: '+((e&&(e.message||e.details))||''));
+  });
+ };
  window.__v852open=form;
- window.__v852open=form;
+ (function(){
+  try{
+   var _or=window.openRoute;
+   if(typeof _or==='function'&&!_or.__v858){
+    var w2=function(r){
+     if(String(r)==='asset-new'){ setTimeout(function(){ try{ window.__v852open&&window.__v852open(null) }catch(e){} },60); return _or.call(this,'assets') }
+     return _or.apply(this,arguments);
+    };
+    w2.__v858=1; window.openRoute=w2;
+   }
+  }catch(e){}
+ })();
+ window.addEventListener('click',function(ev){
+  var b=ev.target&&ev.target.closest?ev.target.closest('#screen [data-disp]'):null;
+  if(!b)return;
+  ev.preventDefault(); ev.stopPropagation();
+  var id=String(b.getAttribute('data-disp')||'');
+  if(!id){ say('مش قادر أحدد الأصل'); return }
+  window.__disposeAssetById(id);
+ },true);
+ window.__disposeAssetById=function(id){
+  if(!id){ say('اختار أصل من الجدول الأول'); return }
+  var d=window.prompt('تاريخ الشطب (YYYY-MM-DD):',new Date().toISOString().slice(0,10));
+  if(d===null)return;
+  var p=window.prompt('المتحصلات من الشطب (رقم أو صفر):','0');
+  if(p===null)return;
+  var rs=window.prompt('سبب الشطب:','');
+  if(rs===null)return;
+  var dv=String(d||'').trim();
+  var m=dv.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if(m)dv=m[3]+'-'+String(m[2]).padStart(2,'0')+'-'+String(m[1]).padStart(2,'0');
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(dv)){ say('تاريخ الشطب غير صحيح'); return }
+  SB.rpc('rpc_asset_dispose',{p_asset_id:String(id),p_disposal_date:dv,p_proceeds:Number(String(p||'0').trim()||0),p_reason:String(rs||'').trim()||null,p_treasury_account:'الخزينة'}).then(function(res){
+   var o=(res&&(res.data||res))||{};
+   if(o&&o.ok===false){ say('القاعدة رفضت: '+String(o.message||o.error||'مرفوض')); return }
+   say('اتشطب الأصل'); try{openRoute('assets')}catch(e){}
+  }).catch(function(e){ say('مقدرناش نشطب: '+((e&&(e.message||e.details))||'')) });
+ };
 })();
 
 </script>
@@ -17855,10 +17942,20 @@ function depTable(){
  ov.innerHTML='<div class="modal" style="max-width:900px;width:92%"><header><h4>جدول الإهلاك</h4><button data-x aria-label="إغلاق">×</button></header><div class="bd" id="depBody" style="max-height:60vh;overflow:auto"><div class="mut">بيتم التحميل…</div></div><footer><button class="b g" data-x>إغلاق</button></footer></div>';
  document.body.appendChild(ov);
  ov.addEventListener('click',function(e){ if(e.target.closest('[data-x]')) ov.remove(); });
- (function(){var q=SB.from('asset_depreciation_schedule').select('period_date,amount,posted,posted_at,journal_number,asset_id').order('period_date',{ascending:false}).limit(200);if(window.__depAssetId)q=q.eq('asset_id',window.__depAssetId);return q}).call(null).then(function(res){
+ (function(){var _q=null;
+  try{
+   var qs='select=period_date,amount,posted,posted_at,journal_number,asset_id&order=period_date.desc&limit=200';
+   if(window.__depAssetId)qs+='&asset_id=eq.'+encodeURIComponent(String(window.__depAssetId));
+   _q=SB.table('asset_depreciation_schedule',qs);
+  }catch(e0){
+   var b0=document.getElementById('depBody');
+   if(b0)b0.innerHTML='<div style="color:#dc2626;padding:14px">تعذّر تحميل الجدول: '+esc((e0&&e0.message)||e0||'خطأ')+'</div>';
+   return;
+  }
+  Promise.resolve(_q).then(function(res){
   if(res&&res.error){var body0=document.getElementById('depBody');if(body0)body0.innerHTML='<div style="color:#dc2626;padding:14px">'+String(res.error.message||res.error)+'</div>';return}
-  var r=res&&res.data?{rows:res.data}:res;
-  var rows=(r&&(r.rows||r.data))||[];var body=document.getElementById('depBody');
+  /* v858: SB.table بيرجّع مصفوفة مباشرة — لازم تتحسب صفوف */
+  var rows=Array.isArray(res)?res:((res&&(res.rows||res.data))||[]);var body=document.getElementById('depBody');
   if(!body)return;
   if(!rows.length){body.innerHTML='<div class="mut" style="padding:14px">مفيش أقساط إهلاك متولّدة. اضغط «ترحيل الإهلاك» الأول.</div>';return}
   var tot=0;rows.forEach(function(x){var v=Number(x.amount);if(isFinite(v))tot+=v});
@@ -17867,6 +17964,7 @@ function depTable(){
     return '<tr><td>'+esc(x.assetName||x.assetCode||'')+'</td><td dir="ltr">'+esc(x.period||'')+'</td><td>'+esc(x.installment==null?'':x.installment)+'</td><td dir="ltr">'+esc(Number(x.amount||0).toFixed(2))+'</td><td>'+(x.posted?'نعم':'لا')+'</td><td dir="ltr">'+esc(x.journalNumber||'—')+'</td><td dir="ltr">'+esc(Number(x.accumulatedToDate||0).toFixed(2))+'</td><td dir="ltr">'+esc(Number(x.netBookValue||0).toFixed(2))+'</td></tr>';
    }).join('')+'</tbody></table></div><div class="mut" style="margin-top:8px">إجمالى المبالغ المعروضة: <b dir="ltr">'+tot.toFixed(2)+'</b> · عدد الصفوف: '+rows.length+'</div>';
  }).catch(function(e){var body=document.getElementById('depBody');if(body)body.innerHTML='<div style="color:#dc2626;padding:14px">مقدرناش نجيب جدول الإهلاك: '+esc((e&&(e.message||e.details))||'خطأ')+'</div>'});
+ })();
 }
 function injectAssets(){
  if(route()!=='assets')return;
@@ -20731,7 +20829,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
     var q=(host.querySelector('#ls595q').value||'').trim()||null;
     body.innerHTML='<div class="mut">بيتم التحميل…</div>';
     var req;
-    if(cfg.table){ req=SB.from(cfg.table).select('*').limit(200); }
+    if(cfg.table){ req=SB.table(cfg.table,'select=*&limit=200'); }
     else { req=SB.rpc(cfg.rpc,cfg.args(q,page,size)); }
     Promise.resolve(req).then(function(res){
      var er=res&&res.error;
@@ -34496,6 +34594,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   ['العروض والخصومات','m-promotions'],
   ['ترقيات الموظفين','m-hr-promotions'],
   ['ربط المتاجر','m-store-connections'],
+  ['تحليلات منجز','ai-analytics'],
   ['المتقدمون للوظائف','m-applicants'],
   ['الإجازات','m-leaves']
  ];
