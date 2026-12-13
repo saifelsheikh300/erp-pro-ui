@@ -33388,7 +33388,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    fields:[{k:'code',l:'الكود',t:'text',col:1},
            {k:'name',l:'اسم التصنيف',t:'text',req:1,col:1},
            {k:'useful_life_months',l:'العمر الافتراضي (شهور)',t:'int',col:1,def:36},
-           {k:'depreciation_method',l:'طريقة الإهلاك',t:'text',col:1,def:'شهري'},
+           {k:'depreciation_method',l:'طريقة الإهلاك',t:'sel',lookup:'asset_categories.depreciation_method',col:1},
            {k:'notes',l:'ملاحظات',t:'area'}]},
   {r:'m-expense-categories',t:'تصنيفات المصروفات',base:'expense_category',
    del:{rpc:'rpc_expense_category_delete'},
@@ -33427,8 +33427,8 @@ window.__svSAVE['bom-new'].pre=function(L,a){
            {k:'email',l:'البريد',t:'text',col:1},
            {k:'position',l:'الوظيفة المتقدم لها',t:'text',col:1},
            {k:'department_id',l:'القسم',t:'fk',fk:{rpc:'rpc_hr_departments_list',args:function(){return {p_search:null,p_page:1,p_size:200}}},col:1},
-           {k:'source',l:'مصدر التقديم',t:'text'},
-           {k:'status',l:'الحالة',t:'text',col:1},
+           {k:'source',l:'مصدر التقديم',t:'lsel'},
+           {k:'status',l:'الحالة',t:'sel',lookup:'hr_applicants.status',col:1},
            {k:'applied_at',l:'تاريخ التقديم',t:'date',col:1},
            {k:'expected_salary',l:'الراتب المتوقع',t:'num',col:1},
            {k:'notes',l:'ملاحظات',t:'area'}]},
@@ -33451,7 +33451,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
            {k:'to_grade_id',l:'الدرجة الجديدة',t:'fk',fk:{rpc:'rpc_hr_grades_list',args:function(){return {p_search:null,p_page:1,p_size:200}}},col:1},
            {k:'new_salary',l:'الراتب الجديد',t:'num',col:1},
            {k:'effective_date',l:'تاريخ السريان',t:'date',col:1},
-           {k:'status',l:'الحالة',t:'text',col:1},
+           {k:'status',l:'الحالة',t:'sel',lookup:'hr_promotions.status',col:1},
            {k:'reason',l:'السبب',t:'area'},
            {k:'notes',l:'ملاحظات',t:'area'}]},
   {r:'m-promotions',t:'العروض والخصومات',base:'promotion',
@@ -33488,7 +33488,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    fields:[{k:'store_id',l:'المتجر',t:'fk',req:1,fk:{rpc:'rpc_stores_list',args:function(){return {}}},col:1},
            {k:'provider',l:'المزوّد',t:'text',req:1,col:1},
            {k:'account_label',l:'اسم الحساب',t:'text',col:1},
-           {k:'status',l:'الحالة',t:'text',col:1},
+           {k:'status',l:'الحالة',t:'sel',lookup:'store_connections.status',col:1},
            {k:'last_sync_at',l:'آخر مزامنة',t:'date',col:1},
            {k:'last_error',l:'آخر خطأ',t:'area'}]}
  ];
@@ -33673,7 +33673,17 @@ window.__svSAVE['bom-new'].pre=function(L,a){
     } else {
      inner2='<option value="">— بيتم تحميل القايمة… —</option>';
     }
-    return '<div class="field2" id="v707w-'+f.k+'" style="margin-bottom:10px"><label>'+E(f.l)+(f.req?' *':'')+'</label><select class="ctl" data-v707f="'+f.k+'">'+inner2+'</select></div>';
+    return '<div class="field2" id="v707w-'+f.k+'" style="margin-bottom:10px"><label>'+E(f.l)+(f.req?' *':'')+'</label><select class="ctl" data-v707f="'+f.k+'" data-dep="1">'+inner2+'</select></div>';
+   }
+   if(f.t==='lsel'){
+    var ls=window.__LEADSRC||null;
+    var inner3;
+    if(ls&&ls.length){
+     inner3='<option value="">— اختر —</option>'+ls.map(function(nn){
+      return '<option value="'+E(nn)+'" '+(String(v||'')===nn?'selected':'')+'>'+E(nn)+'</option>';
+     }).join('');
+    } else inner3='<option value="">— بيتم تحميل القايمة… —</option>';
+    return '<div class="field2" id="v707w-'+f.k+'" style="margin-bottom:10px"><label>'+E(f.l)+(f.req?' *':'')+'</label><select class="ctl" data-v707f="'+f.k+'" data-dep="1" data-lsel="1">'+inner3+'</select><div class="mut" id="v707lselnote-'+f.k+'" style="font-size:11px;margin-top:3px"></div></div>';
    }
    if(f.t==='fk'){
     var opts=S.fks[f.k]||[];
@@ -33694,6 +33704,51 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    '<div id="v707err" style="color:#dc2626;font-size:12.5px;min-height:18px;margin-top:6px"></div>'+
    '<div style="margin-top:12px;display:flex;gap:8px"><button class="b p" data-v707save="1" type="button">حفظ</button></div>';
      document.body.appendChild(w);
+  (function waits(){
+   var xs=function(s){try{var b=s.parentElement?s.parentElement.querySelector('.xselbtn'):null;if(!b)return;var o=s.options[s.selectedIndex];var sp=[].slice.call(b.querySelectorAll('span')).filter(function(x){return !x.children.length})[0];if(sp&&o)sp.textContent=String(o.textContent||'').trim()}catch(e){}};
+   var cat=sp.fields.filter(function(f){return f.t==='sel'&&f.lookup});
+   var tbl=sp.fields.filter(function(f){return f.t==='lsel'});
+   if(cat.length){
+    var fillCat=function(){
+     cat.forEach(function(f){
+      var s=w.querySelector('[data-v707f="'+f.k+'"]'); if(!s)return;
+      var list=(typeof window.lookupList==='function')?window.lookupList(f.lookup):null;
+      if(!list)return;
+      var cur=String(s.value||'');
+      s.innerHTML='<option value="">— اختر —</option>'+list.map(function(o){
+       var vv=String(o.value==null?'':o.value);
+       var ll=String(o.labelAr==null||o.labelAr===''?o.value:o.labelAr);
+       return '<option value="'+E(vv)+'" '+(cur===vv?'selected':'')+'>'+E(ll)+'</option>';
+      }).join('');
+      xs(s);
+     });
+    };
+    if(window.__LOOKUP)fillCat();
+    else if(typeof window.lookupLoad==='function')window.lookupLoad().then(fillCat).catch(function(){});
+   }
+   if(tbl.length){
+    var fillTbl=function(){
+     var ls=window.__LEADSRC||[];
+     tbl.forEach(function(f){
+      var s=w.querySelector('[data-v707f="'+f.k+'"]'); if(!s)return;
+      var cur=String(s.value||'');
+      var h=ls.length?('<option value="">— اختر —</option>'+ls.map(function(nn){return '<option value="'+E(nn)+'" '+(cur===nn?'selected':'')+'>'+E(nn)+'</option>'}).join('')):'<option value="">— مفيش مصادر مسجّلة في القاعدة —</option>';
+      s.innerHTML=h; xs(s);
+      var nt=w.querySelector('#v707lselnote-'+f.k);
+      if(nt)nt.textContent=ls.length?(ls.length+' مصدر من جدول crm_lead_sources'):'';
+     });
+    };
+    if(window.__LEADSRC)fillTbl();
+    else SB.rpc('rpc_crm_lead_sources_list',{p_search:null,p_page:1,p_size:100}).then(function(r){
+     var o=(r&&(r.data||r))||{}; var rows=Array.isArray(o)?o:(o.rows||o.items||o.sources||[]);
+     window.__LEADSRC=(rows||[]).filter(function(x){return x&&x.active!==false&&!x.deleted_at})
+      .map(function(x){return String(x.name||x.code||'')}).filter(Boolean);
+     fillTbl();
+    }).catch(function(e){
+     tbl.forEach(function(f){var nt=w.querySelector('#v707lselnote-'+f.k);if(nt)nt.textContent='فشل تحميل المصادر: '+String((e&&(e.message||e.details))||'').slice(0,80)});
+    });
+   }
+  })();
   (function deps(){
    sp.fields.forEach(function(f){
     if(f.t!=='dep'||!f.bySource)return;
