@@ -15697,15 +15697,16 @@ window.addEventListener('load',function(){setTimeout(function(){try{refill()}cat
     if(ty.indexOf('ثابت')>=0||ty.indexOf('مبلغ')>=0)return money(n)+' ج.م';
     return String(v)+(ty?(' '+esc(ty)):'');
    }
-   h+='<div class="tw" style="overflow-x:auto" dir="rtl"><table dir="rtl" style="min-width:650px"><thead><tr><th scope="col" style="text-align:center;white-space:normal">الشريك</th><th scope="col" style="text-align:center;white-space:normal">حصة الملكية %</th><th scope="col" style="text-align:center;white-space:normal">نسبة توزيع صافي الربح %</th><th scope="col" style="text-align:center;white-space:normal">أجر الإدارة</th><th scope="col" style="text-align:center;white-space:normal">الرصيد</th><th scope="col" style="text-align:center;white-space:normal">حالة الشريك</th></tr></thead><tbody>';
+   h+='<div class="tw" style="overflow-x:auto" dir="rtl"><table dir="rtl" style="min-width:650px"><thead><tr><th scope="col" style="text-align:center;white-space:normal">الشريك</th><th scope="col" style="text-align:center;white-space:normal">حصة الملكية %</th><th scope="col" style="text-align:center;white-space:normal">نسبة توزيع صافي الربح %</th><th scope="col" style="text-align:center;white-space:normal">أجر الإدارة</th><th scope="col" style="text-align:center;white-space:normal">الرصيد</th><th scope="col" style="text-align:center;white-space:normal">حالة الشريك</th><th scope="col" style="text-align:center;white-space:normal">كشف حساب</th></tr></thead><tbody>';
    P.forEach(function(x){
     h+='<tr><td style="text-align:center">'+esc(x.name)+'</td><td dir="ltr" style="text-align:center">'+(x.ownershipPercent==null?'—':(x.ownershipPercent+'%'))+'</td>'+
        '<td dir="ltr" style="text-align:center">'+(x.profitSharePercent==null?'—':(x.profitSharePercent+'%'))+'</td>'+
        '<td dir="ltr" style="text-align:center">'+admTxt(x.adminRate,x.adminRateType)+'</td>'+
        '<td dir="ltr" style="text-align:center;font-weight:600">'+money(x.balance)+'</td>'+
-       '<td style="text-align:center">'+(x.active?'نشط':'موقوف')+'</td></tr>';
+       '<td style="text-align:center">'+(x.active?'نشط':'موقوف')+'</td>'+
+       '<td style="text-align:center"><button class="b sq g" type="button" data-eqstmt="'+esc(x.id||'')+'" style="font-size:11px;padding:2px 7px">كشف حساب</button></td></tr>';
    });
-   h+='</tbody><tfoot><tr><td colspan="4" style="text-align:right"><b>إجمالى حقوق الملكية</b></td><td dir="ltr" style="text-align:center"><b>'+money(tot)+'</b></td><td></td></tr></tfoot></table></div>';
+   h+='</tbody><tfoot><tr><td colspan="4" style="text-align:right"><b>إجمالى حقوق الملكية</b></td><td dir="ltr" style="text-align:center"><b>'+money(tot)+'</b></td><td></td><td></td></tr></tfoot></table></div>';
    h+='<div class="mut" style="font-size:11.5px;margin-top:8px;line-height:1.8">حصة الملكية = حصة الشريك في الشركة. نسبة توزيع صافي الربح = النسبة اللي بيستخدمها توزيع الأرباح، وممكن تختلف عن حصة الملكية. أجر الإدارة منفصل عن الاتنين، وبيتعرض بالشكل المسجّل: نسبة أو مبلغ.</div>';
   }
   if(M.length){
@@ -15736,6 +15737,16 @@ window.addEventListener('load',function(){setTimeout(function(){try{refill()}cat
  function partnerOptions(){return P.map(function(x){return '<option value="'+esc(x.name)+'">'+esc(x.name)+'</option>'}).join('')}
  document.addEventListener('click',function(e){
   if(!e.target||!e.target.closest)return;
+  var sb=e.target.closest('[data-eqstmt]');
+  if(sb){
+   if(route()!=='equity-dist')return;
+   e.preventDefault();e.stopImmediatePropagation();
+   var pid=String(sb.getAttribute('data-eqstmt')||'');
+   if(!pid){say('مفيش معرف للشريك');return}
+   if(typeof window.__openPartnerStatement!=='function'){say('شاشة كشف الحساب لسه مش جاهزة');return}
+   window.__openPartnerStatement(pid);
+   return;
+  }
   var b=e.target.closest('[data-eq]'); if(!b)return;
   if(route()!=='equity-dist')return;
   e.preventDefault();e.stopImmediatePropagation();
@@ -28402,7 +28413,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
  function money(n){var v=Number(n||0);if(!isFinite(v))v=0;return v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
  function dtxt(v){var s=String(v||'');if(!s)return '—';s=s.slice(0,10);var m=s.match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?(m[3]+'/'+m[2]+'/'+m[1]):s}
  function routeName(){try{return String(typeof ROUTE!=='undefined'?(ROUTE||''):'')}catch(e){return ''}}
- var ST={type:'customer',party:'',from:'',to:'',data:null,busy:0,co:null};
+ var ST={type:'customer',party:'',from:'',to:'',data:null,busy:0,co:null,pending:''};
  var DOC={invoice:null,po:null};
 
  /* ===================== شاشة كشف الحساب ===================== */
@@ -28412,7 +28423,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    +'<button class="b g" type="button" id="v689print" disabled>طباعة / PDF</button>'
    +'<button class="b g" type="button" id="v689share" disabled>مشاركة بلينك</button></div></div>'
    +'<div class="card sec"><div class="cols" style="--n:4">'
-   +'<div class="field2"><label>نوع الطرف</label><select class="ctl" id="v689type"><option value="customer">عميل</option><option value="supplier">مورد</option></select></div>'
+   +'<div class="field2"><label>نوع الطرف</label><select class="ctl" id="v689type"><option value="customer">عميل</option><option value="supplier">مورد</option><option value="partner">شريك</option></select></div>'
    +'<div class="field2"><label>الطرف</label><select class="ctl" id="v689party"><option value="">بيتم التحميل…</option></select></div>'
    +'<div class="field2"><label>من تاريخ</label><input class="ctl" type="date" id="v689from"></div>'
    +'<div class="field2"><label>إلى تاريخ</label><input class="ctl" type="date" id="v689to"></div>'
@@ -28422,15 +28433,16 @@ window.__svSAVE['bom-new'].pre=function(L,a){
  function loadParties(){
   var t=ST.type, sel=document.getElementById('v689party'); if(!sel)return;
   sel.innerHTML='<option value="">بيتم التحميل…</option>';
-  var rpc=t==='supplier'?'rpc_suppliers_list':'rpc_customers_list';
+  var rpc=t==='supplier'?'rpc_suppliers_list':(t==='partner'?'rpc_partners_list':'rpc_customers_list');
   SB.rpc(rpc,{p_search:null,p_page:1,p_size:200}).then(function(res){
    var rows=(res&&(res.rows||res.data||res.items))||[];
-   if(!rows.length){ sel.innerHTML='<option value="">مفيش '+(t==='supplier'?'موردين':'عملاء')+' مسجلين</option>'; return }
+   if(!rows.length){ sel.innerHTML='<option value="">مفيش '+(t==='supplier'?'موردين':(t==='partner'?'شركاء':'عملاء'))+' مسجلين</option>'; return }
    sel.innerHTML='<option value="">اختار الطرف…</option>'+rows.map(function(r){
     var id=String(r.id||r.party_id||'');
     var nm=String(r.name||r.full_name||r.customer_name||r.supplier_name||r.code||id);
     return '<option value="'+esc(id)+'">'+esc(nm)+'</option>';
    }).join('');
+   if(ST.pending){ var want=String(ST.pending); ST.pending=''; try{ sel.value=want }catch(e){} }
    console.log('[v689] قايمة الأطراف ('+t+'): '+rows.length);
   }).catch(function(e){
    sel.innerHTML='<option value="">تعذّر التحميل</option>';
@@ -28450,10 +28462,14 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   ST.busy=1;
   var go=document.getElementById('v689go'); if(go){go.disabled=true;go.textContent='بيتم التحميل…'}
   console.log('[v689] rpc_party_statement · type='+ST.type+' · id='+pid+' · from='+(from||'—')+' · to='+(to||'—'));
-  SB.rpc('rpc_party_statement',{p_party_type:ST.type,p_party_id:pid,p_from:from||null,p_to:to||null}).then(function(res){
+  var _call=(ST.type==='partner')
+   ? SB.rpc('rpc_partner_statement',{p_partner_id:pid,p_from:from||null,p_to:to||null})
+   : SB.rpc('rpc_party_statement',{p_party_type:ST.type,p_party_id:pid,p_from:from||null,p_to:to||null});
+  _call.then(function(res){
    ST.busy=0; if(go){go.disabled=false;go.textContent='عرض الكشف'}
    var o=(res&&(res.data||res))||{};
    if(o&&o.ok===false){ if(er)er.textContent=String(o.message||o.error||'مرفوض'); say('القاعدة رفضت: '+String(o.message||o.error||'مرفوض')); return }
+   if(ST.type==='partner') o=mapPartner(o,from,to);
    ST.data=o; ST.party=pid;
    paintStatement(o);
    var pr=document.getElementById('v689print'), sh=document.getElementById('v689share');
@@ -28464,6 +28480,30 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    if(er)er.textContent=m; say(m);
   });
  }
+ function mapPartner(o,from,to){
+  var rows=(o&&(o.rows||o.lines))||[];
+  var lines=rows.map(function(r){
+   return {date:(r.date||r.docDate||r.entryDate||r.transactionDate||''),
+    docNo:(r.docNo||r.doc_no||r.document||r.doc||r.docType||r.reference||''),
+    description:(r.accountName||r.account||r.account_name||r.description||r.memo||''),
+    debit:r.debit,credit:r.credit,
+    balance:(r.balance==null?(r.runningBalance==null?r.balanceAfter:r.runningBalance):r.balance)};
+  });
+  var dsum=0,csum=0;
+  lines.forEach(function(l){dsum+=Number(l.debit||0);csum+=Number(l.credit||0)});
+  var tot=(o&&o.totals)||{};
+  var closing=(o&&(o.closingBalance==null?o.closing_balance:o.closingBalance));
+  var pname=(o&&(o.partnerName||o.partner_name))||((o&&o.partner&&o.partner.name)||'—');
+  return {
+   party:(o&&o.partner)||{name:pname},
+   period:(o&&o.period)||{from:from,to:to},
+   currency:(o&&o.currency)||'EGP',
+   openingBalance:(o&&(o.openingBalance==null?o.opening_balance:o.openingBalance)),
+   totals:{debit:(tot.debit==null?dsum:tot.debit),credit:(tot.credit==null?csum:tot.credit),closing:closing},
+   matches:(o&&(o.matchesAccounts==null?o.matches_accounts:o.matchesAccounts)),
+   lines:lines, accountCol:true
+  };
+ }
  function paintStatement(o){
   var host=document.getElementById('v689out'); if(!host)return;
   var party=o.party||{}, period=o.period||{}, lines=o.lines||[], tot=o.totals||{};
@@ -28473,7 +28513,8 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    +(party.phone?' <span class="mut" dir="ltr">'+esc(party.phone)+'</span>':'')+'</div>'
    +'<div class="mut">الفترة: '+esc(dtxt(period.from))+' → '+esc(dtxt(period.to))+' · '+esc(o.currency||'EGP')+'</div></div>'
    +'<div class="note" style="margin-top:8px">الرصيد الافتتاحي: <b dir="ltr">'+money(o.openingBalance)+'</b></div>'
-   +'<div class="tw" style="margin-top:10px"><table style="width:100%"><thead><tr><th>التاريخ</th><th>المستند</th><th>الوصف</th><th>مدين</th><th>دائن</th><th>الرصيد</th></tr></thead><tbody>';
+   +(o.matches===false?'<div style="margin-top:8px;border:1px solid #fca5a5;background:#fef2f2;color:#991b1b;border-radius:10px;padding:10px 12px;font-size:13px"><b>الرصيد مش مطابق للحسابات — راجع قبل ما تعتمد الكشف</b></div>':'')
+   +'<div class="tw" style="margin-top:10px"><table style="width:100%"><thead><tr><th>التاريخ</th><th>المستند</th><th>'+(o.accountCol?'الحساب':'الوصف')+'</th><th>مدين</th><th>دائن</th><th>الرصيد</th></tr></thead><tbody>';
   if(!lines.length){ h+='<tr><td colspan="6" style="text-align:center;padding:16px" class="mut">مفيش حركات في الفترة دي</td></tr>' }
   else lines.forEach(function(l){
    h+='<tr><td dir="ltr">'+esc(dtxt(l.date))+'</td><td dir="ltr">'+esc(l.docNo||l.docType||'—')+'</td><td>'+esc(l.description||'')+'</td>'
@@ -28483,6 +28524,35 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   host.innerHTML=h;
  }
 
+ window.__openPartnerStatement=function(id){
+  try{
+   ST.type='partner'; ST.party=String(id||''); ST.pending=String(id||'');
+   openRoute('party-statement');
+   var tries=0;
+   (function ready(){
+    var ty=document.getElementById('v689type');
+    if(!ty||!document.getElementById('v689party')){ if(++tries>30)return; return setTimeout(ready,200) }
+    ty.value='partner';
+    ST.type='partner';
+    loadParties();
+    var t2=0;
+    (function pick(){
+     var sel=document.getElementById('v689party');
+     if(!sel||sel.options.length<2){ if(++t2>40)return; return setTimeout(pick,200) }
+     sel.value=String(id||'');
+     if(!sel.value){ if(++t2>40)return; return setTimeout(pick,200) }
+     var go=document.getElementById('v689go'); if(go)go.click();
+     var keep=0;
+     (function stick(){
+      var s2=document.getElementById('v689party');
+      if(s2&&s2.value!==String(id||'')) s2.value=String(id||'');
+      if(++keep>10)return;
+      setTimeout(stick,400);
+     })();
+    })();
+   })();
+  }catch(e){ console.warn('[v834] openPartner',e) }
+ };
  /* ===================== طباعة A4 بصفحات مقسومة ===================== */
  function companyInfo(){
   if(ST.co)return Promise.resolve(ST.co);
@@ -28704,6 +28774,9 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   if(routeName()!=='party-statement')return;
   var s=document.getElementById('screen'); if(!s)return;
   if(!document.getElementById('v689go')){ s.innerHTML=shell() }
+  var _f=document.getElementById('v689from'), _t=document.getElementById('v689to');
+  if(_f&&!_f.value)_f.value=(new Date()).getFullYear()+'-01-01';
+  if(_t&&!_t.value){var _d=new Date();_t.value=_d.getFullYear()+'-'+String(_d.getMonth()+1).padStart(2,'0')+'-'+String(_d.getDate()).padStart(2,'0')}
   var ty=document.getElementById('v689type');
   if(ty&&!ty.__w){ ty.__w=1; ty.addEventListener('change',function(){ ST.type=String(ty.value||'customer'); loadParties() }) }
   var go=document.getElementById('v689go');
