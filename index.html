@@ -551,7 +551,19 @@ if(cfg.stats){var vals=cfg.stats((res&&res.totals)||{})||{};
 })}
 table();
 try{window.__fixPager(key)}catch(e){try{window.__swallow&&window.__swallow('L546',e)}catch(_){}}
-}).catch(function(){_ls[key]=0;_rest();try{if(L&&L.key===key){L.rows=[];table()}var h=document.querySelector('#screen .ptitle .count');if(h)h.textContent='تعذّر التحميل'}catch(x){try{window.__swallow&&window.__swallow('L547',x)}catch(_){}}});
+}).catch(function(err){_ls[key]=0;_rest();
+ try{ if(L&&L.key===key){ L.rows=[]; L.err=String(window.__normErr?window.__normErr(err):'').slice(0,200); try{window.__errClaim&&window.__errClaim(key,err)}catch(e){}; table();
+  var _host=document.getElementById('tbl');
+  if(_host&&!document.getElementById('v855tbl')){
+   var _e=document.createElement('div'); _e.id='v855tbl';
+   _e.style.cssText='border:1px solid #fecaca;background:#fef2f2;color:#991b1b;border-radius:10px;padding:12px;margin:8px 0;font-size:12.5px;line-height:1.9';
+   _e.textContent='تعذّر تحميل القايمة — مش «مفيش بيانات». السبب: '+(L.err||'من غير نص خطأ')
+     +(function(){try{var raw=String((err&&(err.raw||''))||'').trim();return raw?(' · نص القاعدة: '+raw.slice(0,140)):''}catch(e){return ''}})();
+   _host.parentNode.insertBefore(_e,_host);
+  }
+ } }catch(x){try{window.__swallow&&window.__swallow('L547',x)}catch(_){}}
+ try{ var h=document.querySelector('#screen .ptitle .count'); if(h)h.textContent='تعذّر التحميل' }catch(x){}
+});
 }catch(e){_ls[key]=0}
 };
 window.__fixPager=function(key){
@@ -4383,12 +4395,71 @@ if ((r.status === 401 || r.status === 403) && !opt.__retried) {
   const o2 = Object.assign({}, opt, { __retried: 1 });
   return call(path, o2);
 }
-if (!r.ok) throw new Error(arErr(j, r.status) || ('خطأ ' + r.status));
+if (!r.ok) { var _er = new Error(arErr(j, r.status) || ('خطأ ' + r.status)); try{ _er.raw = String((j && (j.message || j.msg || j.error_description)) || ''); _er.status = r.status; }catch(_x){} throw _er }
 return j;
 }
 const rpc = (name, args) => call('/rest/v1/rpc/' + name, { method: 'POST', body: args || {} });
 const table = (t, q) => call('/rest/v1/' + t + (q ? '?' + q : ''));
 window.SB = { cfg: CFG, login: login, logout: () => { writeSess(null); showLogin(''); }, refresh: refresh, rpc: rpc, table: table, call: call, session: () => S, signedIn: () => !!S };
+/* v855: أي نداء فاشل بيبان للمستخدم — ممنوع الفشل يتحوّل لقايمة فاضية في صمت */
+(function(){
+ if(window.__v855rpc)return; window.__v855rpc=1;
+ var seen={};
+ window.__normErr=function(e){
+  var m='';
+  try{
+   if(e&&typeof e==='object'){
+    m=e.message||(e.error&&(e.error.message||e.error))||e.details||e.hint||e.statusText||'';
+    if(typeof m!=='string')m='';
+   } else if(typeof e==='string'){ m=e }
+  }catch(x){}
+  m=String(m||'').trim();
+  if(!m||m==='true'||m==='[object Object]'||m==='undefined'||m==='null')m='خطأ غير معروف';
+  return m;
+ };
+ window.__errKey=function(name,err){ return window.__normErr(err) };
+ window.__errClaim=function(name,err){ try{ window.__errClaimed=window.__errKey(name,err) }catch(e){} };
+ window.__rpcFail=function(name,err){
+  var msg=window.__normErr(err);
+  var key=msg;
+  try{ console.error('[v855] فشل نداء',name,msg) }catch(e){}
+  /* لو الشاشة بتعرض نفس الفشل في مكانه، مفيش إشعار عائم تاني */
+  if(window.__errClaimed===key)return;
+  var now=Date.now();
+  if(seen[key]&&(now-seen[key])<8000)return;
+  seen[key]=now;
+  /* التأجيل دورة واحدة: لو الشاشة عرضت نفس الفشل في مكانه، مفيش إشعار عائم */
+  setTimeout(function(){ if(window.__errClaimed===key)return; showFloat(name,msg) },0);
+ };
+ window.showFloat=function(name,msg){
+  try{
+   var host=document.getElementById('v855net');
+   if(!host){
+    host=document.createElement('div'); host.id='v855net';
+    host.style.cssText='position:fixed;left:12px;bottom:12px;z-index:9999;max-width:420px';
+    document.body.appendChild(host);
+   }
+   /* إشعار واحد بس — بيتبدّل مش بيتكدّس */
+   host.innerHTML='';
+   var it=document.createElement('div');
+   it.style.cssText='background:#7f1d1d;color:#fff;padding:9px 12px;border-radius:10px;font-size:12.5px;line-height:1.8;box-shadow:0 6px 20px rgba(0,0,0,.2)';
+   it.innerHTML='<b>فشل نداء '+String(name).replace(/[<>&]/g,'')+'</b><br>'+String(msg).replace(/[<>&]/g,'').slice(0,200);
+   host.appendChild(it);
+   setTimeout(function(){try{if(it.parentNode)it.remove()}catch(e){}},9000);
+  }catch(e){}
+ };
+ var wrap=function(fn,label){
+  return function(){
+   var nm=String(arguments[0]==null?label:arguments[0]);
+   var p=fn.apply(null,arguments);
+   try{ if(p&&typeof p.then==='function'){ p.then(null,function(e){ try{window.__rpcFail(nm,e)}catch(_){} }) } }catch(e){}
+   return p;
+  };
+ };
+ window.SB.rpc=wrap(window.SB.rpc,'rpc');
+ window.SB.table=wrap(window.SB.table,'table');
+ window.SB.call=wrap(window.SB.call,'call');
+})();
 const CSS = 'position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(160deg,#eef4fd,#f7f9fd 55%,#eaf1fb)';
 function showLogin(msg) {
 document.documentElement.classList.add('locked');
@@ -31418,10 +31489,12 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   if(!ST.party){ paint(); return }
   if(ST.busy)return; ST.busy=1;
   var pname=String(ST.partyName||'');
+  /* v856: الفشل مايتحولش لقايمة فاضية — بيتسجل ويظهر باسم الدالة */
+  var FAIL={credits:'',vouchers:''};
   var p1=SB.rpc('rpc_open_credits',{p_party_type:ST.type,p_party_id:ST.party,p_limit:100})
-          .catch(function(e){ console.warn('[v734] open_credits',errText(e)); return []; });
+          .catch(function(e){ FAIL.credits=(window.__normErr?window.__normErr(e):errText(e)); try{window.__errClaim&&window.__errClaim('rpc_open_credits',e)}catch(_){} console.warn('[v734] open_credits',FAIL.credits); return []; });
   var p2=SB.rpc('rpc_payment_vouchers_list',{p_type:(ST.type==='customer'?'receipt':'payment'),p_from:null,p_to:null,p_search:(pname||null),p_page:1,p_size:200})
-          .catch(function(e){ console.warn('[v734] vouchers_list',errText(e)); return null; });
+          .catch(function(e){ FAIL.vouchers=(window.__normErr?window.__normErr(e):errText(e)); try{window.__errClaim&&window.__errClaim('rpc_payment_vouchers_list',e)}catch(_){} console.warn('[v734] vouchers_list',FAIL.vouchers); return null; });
   Promise.all([p1,p2]).then(function(res){
    ST.busy=0;
    var cred=rowsOf(res[0])||[];
@@ -31458,7 +31531,13 @@ window.__svSAVE['bom-new'].pre=function(L,a){
           status:String(x.status||''),voided:(String(x.status||'')==='voided')});
    });
    out.sort(function(a,b){ return String(b.entry_date||'').localeCompare(String(a.entry_date||'')) });
-   ST.rows=out; paint();
+   ST.rows=out;
+   ST.fail='';
+   if(FAIL.vouchers)ST.fail+='تعذّر تحميل سندات الدفع (rpc_payment_vouchers_list): '+FAIL.vouchers;
+   if(FAIL.credits)ST.fail+=(ST.fail?' · ':'')+'تعذّر تحميل الأرصدة المفتوحة (rpc_open_credits): '+FAIL.credits;
+   if(ST.fail)ST.fail='القايمة ناقصة — مش «مفيش سندات». '+ST.fail;
+   paint();
+   if(ST.fail)say(ST.fail.slice(0,160));
   }).catch(function(e){ ST.busy=0; ST.rows=[]; var m=errText(e); console.warn('[v734] credits',m); say('تعذّر تحميل السندات: '+m); paint(); });
  }
  function allocModal(vid){
@@ -33825,7 +33904,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    (sp.stateCol?'<button class="b g" id="v707state" type="button">'+(S.inactive?'المفعّل بس':'عرض المقفول')+'</button>':'')+'<button class="b g" id="v707reload" type="button">تحديث</button></div></div>';
   if(S.err)h+='<div class="card sec" style="border-color:#fecaca;color:#991b1b;margin-bottom:10px">'+E(S.err)+'</div>';
   if(S.busy)h+='<div class="mut" style="padding:14px">بيتم التحميل…</div>';
-  else if(!S.rows.length)h+='<div class="card sec mut" style="padding:22px;text-align:center">مفيش سجلات. اضغط «إضافة» لأول سجل.</div>';
+  else if(!S.rows.length&&!S.err)h+='<div class="card sec mut" style="padding:22px;text-align:center">مفيش سجلات. اضغط «إضافة» لأول سجل.</div>';
   else{
    var XC=Array.isArray(sp.extraCols)?sp.extraCols:[];
    h+='<div class="card sec"><div class="tw"><table style="width:100%"><thead><tr>'+cols.map(function(f){return '<th>'+E(f.l)+'</th>'}).join('')+XC.map(function(c){return '<th>'+E(c.l)+'</th>'}).join('')+(sp.stateCol?'<th style="width:110px">الحالة</th>':'')+'<th style="width:150px"></th></tr></thead><tbody>';
