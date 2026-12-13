@@ -12923,7 +12923,7 @@ if(!a)return;
 var act=a.getAttribute('data-clist'),id=a.getAttribute('data-id');
 ev.preventDefault();ev.stopPropagation();
 if(act==='reload'){ROWS=[];load();return}
-if(act==='add'){NEW={sort:(ROWS.length?Math.max.apply(null,ROWS.map(function(r){return Number(r.sortOrder||0)}))+1:1)};EDIT=null;render();var c=document.getElementById('clCode');if(c)c.focus();return}
+if(act==='add'){NEW={sort:(ROWS.length?(function(){var m=0;for(var i=0;i<ROWS.length;i++){var v=Number(ROWS[i].sortOrder||0);if(v>m)m=v}return m})()+1:1)};EDIT=null;render();var c=document.getElementById('clCode');if(c)c.focus();return}
 if(act==='cancelNew'){NEW=null;render();return}
 if(act==='cancel'){EDIT=null;render();return}
 if(act==='edit'){EDIT=id;NEW=null;render();return}
