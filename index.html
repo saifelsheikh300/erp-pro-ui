@@ -10008,6 +10008,7 @@ var t=document.getElementById('toast');if(t){t.textContent=m;t.hidden=false;clea
 function call(n,a){if(!window.SB||typeof SB.rpc!=='function')return Promise.reject(new Error('مفيش اتصال بالداتابيز'));return SB.rpc(n,a||{})}
 function errText(e){return (e&&(e.message||e.details||e.hint))||'خطأ غير معروف'}
 function n0(v){var s=String(v==null?'':v).replace(/,/g,'').trim();if(!s)return 0;var n=Number(s);return isFinite(n)?n:0}
+function kindLabelFor(t){return t==='customer'?'العميل':(t==='supplier'?'المورد':(t==='partner'?'الشريك':'الطرف'))}
 function injectHeader(){
 var sc=document.getElementById('screen');if(!sc)return;
 if(document.getElementById('jvHead'))return;
@@ -10053,7 +10054,11 @@ if(debit<0||credit<0){bad='السطر '+(i+1)+': المبلغ مش ممكن يك
 if(debit>0&&credit>0){bad='السطر '+(i+1)+': السطر إما مدين أو دائن، مش الاتنين';return}
 sumD+=debit;sumC+=credit;
 var _pt=String(tr.getAttribute('data-v655pt')||''), _pid=String(tr.getAttribute('data-v655pid')||'');
-if(_pt&&!_pid){bad='السطر '+(i+1)+': اختر '+(_pt==='customer'?'العميل':'المورد')+' — الحساب ده حساب طرف ومحتاج طرف';return}
+var _meta=(window.__acctMeta||{})[String(acc)]||null;
+if(_meta&&_meta.partyRequired&&!_pt){
+ if(!String(_meta.partyKind||'')){bad='السطر '+(i+1)+': نوع الطرف مش متحدد للحساب ده — يتحدد من دليل الحسابات الأول.';return}
+ bad='السطر '+(i+1)+': الحساب ده حساب طرف — اختر '+kindLabelFor(_meta.partyKind);return}
+if(_pt&&!_pid){bad='السطر '+(i+1)+': اختر '+(_pt==='customer'?'العميل':(_pt==='supplier'?'المورد':'الشريك'))+' — الحساب ده حساب طرف ومحتاج طرف';return}
 var _ln={account_id:acc,debit:debit,credit:credit,description:desc};
 if(_pt&&_pid){_ln.party_type=_pt;_ln.party_id=_pid}
 lines.push(_ln);
@@ -22851,8 +22856,15 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    BUSY=false;
    var rows=(res&&res.rows)||[];
    ACCS=rows.filter(function(r){return !(r.isGroup||Number(r.childrenCount)>0)}).map(function(r){
-    return {id:String(r.id||''),code:String(r.code==null?'':r.code),name:String(r.name||'')};
+    return {id:String(r.id||''),code:String(r.code==null?'':r.code),name:String(r.name||''),
+            partyRequired:!!(r.partyRequired||r.party_required),
+            partyKind:String(r.partyKind||r.party_kind||'').trim()};
    }).filter(function(r){return r.id});
+   try{
+    var META={};
+    ACCS.forEach(function(a){ META[a.id]=a; });
+    window.__acctMeta=META;
+   }catch(e){try{window.__swallow&&window.__swallow('L22861',e)}catch(_){}}
    paint();
   }).catch(function(){ BUSY=false });
  }
@@ -22894,7 +22906,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    var tb=s.querySelector('table'); if(!tb||!tb.parentNode)return;
    var d=document.createElement('div');
    d.id='jvNote631'; d.className='note'; d.style.cssText='margin-top:10px;display:flex;gap:8px;align-items:flex-start;font-size:12.5px';
-   d.textContent='اللي بيتبعت مع القيد: الحساب والمدين والدائن والبيان، والطرف (عميل/مورد) لما الحساب يبقى 1.1.002 أو 2.1.001. «مركز التكلفة» و«حساب الضريبة» في السطر مش بيتبعتوا — دالة القيد مالهاش معامل ليهم.';
+   d.textContent='اللي بيتبعت مع القيد: الحساب والمدين والدائن والبيان، والطرف لما الحساب يكون حساب طرف — النوع بيتحدد من دليل الحسابات، وبتختار الطرف نفسه بس. «مركز التكلفة» و«حساب الضريبة» في السطر مش بيتبعتوا — دالة القيد مالهاش معامل ليهم.';
    tb.parentNode.insertBefore(d, tb.nextSibling);
    NOTE=1;
   }catch(e){try{window.__swallow&&window.__swallow('L22530',e)}catch(_){}}
@@ -25333,16 +25345,18 @@ window.__svSAVE['bom-new'].pre=function(L,a){
 
 
 <script>
-/* v655: حقل الطرف في سطر القيد — عميل على 1.1.002 ومورد على 2.1.001، والقيمة في نفس بايلود السطر */
+/* v655: حقل الطرف في سطر القيد — الحساب اللى عليه party_required، والقيمة في نفس بايلود السطر */
 (function(){
  if(window.__v655)return; window.__v655=1;
- var CUS=null,SUP=null,LOADING=0,MO=null;
+ var CUS=null,SUP=null,PAR=null,LOADING=0,MO=null;
  function route(){try{return String(ROUTE||'')}catch(e){try{console.warn('[v655] route',e)}catch(x){try{window.__swallow&&window.__swallow('L24970',x)}catch(_){}};return ''}}
  function scr(){return document.getElementById('screen')}
  function say(m){try{if(typeof window.toast==='function')window.toast(m)}catch(e){try{console.warn('[v655] toast',e)}catch(x){try{window.__swallow&&window.__swallow('L24972',x)}catch(_){}}}}
  function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
  function rowsOf(r){return Array.isArray(r)?r:((r&&(r.rows||r.data||r.items))||[])}
- function typeOfCode(c){if(c==='1.1.002')return 'customer';if(c==='2.1.001')return 'supplier';return ''}
+ /* v829: نوع الطرف مقفول من الحساب (accounts.party_kind عن طريق rpc_accounts_tree). مفيش خريطة كود ومفيش اختيار مفتوح. */
+ function metaOf(sel){ try{ var M=window.__acctMeta||{}; var id=sel&&sel.value?String(sel.value):''; return id?(M[id]||null):null }catch(e){return null} }
+ function kindLabel(t){ return t==='customer'?'العميل':(t==='supplier'?'المورد':(t==='partner'?'الشريك':'الطرف')) }
  function codeOf(sel){
   try{
    var o=sel&&sel.options?sel.options[sel.selectedIndex]:null;
@@ -25354,24 +25368,32 @@ window.__svSAVE['bom-new'].pre=function(L,a){
  }
  function label(t){return t==='customer'?'عميل':'مورد'}
  function ensure(type,cb){
-  if(type==='customer'){
-   if(CUS&&route()==='journal-new')return cb(CUS);
-   if(route()!=='journal-new'){CUS=null;SUP=null}
-   if(LOADING)return setTimeout(function(){ensure(type,cb)},150);
-   LOADING=1;
-   SB.rpc('rpc_customers_list',{p_search:null,p_page:1,p_size:300}).then(function(r){CUS=rowsOf(r);LOADING=0;cb(CUS)}).catch(function(e){LOADING=0;var m=String((e&&(e.message||e.details))||e);console.warn('[v655] customers',m);say('تعذّر تحميل العملاء: '+m);cb([])});
-   return;
-  }
-  if(SUP)return cb(SUP);
+  var cache=(type==='customer')?CUS:(type==='supplier'?SUP:PAR);
+  var rpcName=(type==='customer')?'rpc_customers_list':(type==='supplier'?'rpc_suppliers_list':'rpc_partners_list');
+  if(cache)return cb(cache,null);
   if(LOADING)return setTimeout(function(){ensure(type,cb)},150);
   LOADING=1;
-  SB.rpc('rpc_suppliers_list',{p_search:null,p_page:1,p_size:300}).then(function(r){SUP=rowsOf(r);LOADING=0;cb(SUP)}).catch(function(e){LOADING=0;var m=String((e&&(e.message||e.details))||e);console.warn('[v655] suppliers',m);say('تعذّر تحميل الموردين: '+m);cb([])});
+  var args=(type==='partner')?{p_search:null,p_page:1,p_size:200}:{p_search:null,p_page:1,p_size:300};
+  SB.rpc(rpcName,args).then(function(r){
+   var list=rowsOf(r);
+   if(type==='customer')CUS=list; else if(type==='supplier')SUP=list; else PAR=list;
+   LOADING=0; cb(list,null);
+  }).catch(function(e){
+   LOADING=0;
+   var m=String((e&&(e.message||e.details))||e);
+   console.warn('[v655] '+rpcName,m);
+   cb([], 'تعذّر تحميل '+kindLabel(type)+': '+m.slice(0,80));
+  });
  }
  function headCell(table){
   try{
-   var tr=table.querySelector('thead tr'); if(!tr||tr.querySelector('[data-v655th]'))return;
-   var th=document.createElement('th'); th.setAttribute('data-v655th','1'); th.textContent='الطرف';
-   tr.appendChild(th);
+   var tr=table.querySelector('thead tr'); if(!tr)return;
+   var th=tr.querySelector('[data-v655th]');
+   if(!th){ th=document.createElement('th'); th.setAttribute('data-v655th','1'); th.textContent='الطرف'; tr.appendChild(th); }
+   var any=[].slice.call(table.querySelectorAll('tbody tr')).some(function(r){
+    try{ return (r.getAttribute('data-v655pt')||'')!=='' || !!r.querySelector('[data-v655sel]') || !!r.querySelector('[data-v655nokind]') }catch(e){ return false }
+   });
+   th.style.display=any?'':'none';
   }catch(e){console.warn('[v655] head',e)}
  }
  function cellOf(tr){
@@ -25384,32 +25406,55 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   try{
    var sel=tr.querySelector('select[data-acc]')||tr.querySelector('select');
    if(!sel)return;
-   var code=codeOf(sel), type=typeOfCode(code), td=cellOf(tr);
-   var cur=tr.getAttribute('data-v655pt')||'';
-   if(!type){
-    if(tr.getAttribute('data-v655pt')||td.getAttribute('data-v655none')!=='1'){
-     tr.removeAttribute('data-v655pt'); tr.removeAttribute('data-v655pid');
+   var m=metaOf(sel), td=cellOf(tr);
+   var need=!!(m&&m.partyRequired);
+   if(!need){
+    if(tr.getAttribute('data-v655pt')||tr.getAttribute('data-v655pid')){ tr.removeAttribute('data-v655pt'); tr.removeAttribute('data-v655pid'); }
+    if(td.getAttribute('data-v655none')!=='1'){
      td.setAttribute('data-v655none','1');
      td.innerHTML='<span class="mut" style="font-size:12px">—</span>';
     }
     return;
    }
-   if(td.getAttribute('data-v655none')==='1')td.removeAttribute('data-v655none');
-   if(cur!==type){
-    tr.setAttribute('data-v655pt',type); tr.removeAttribute('data-v655pid');
-    td.removeAttribute('data-v655none');
-    td.innerHTML='<select class="ctl" data-v655sel="1" style="min-width:150px"><option value="">تحميل…</option></select>';
-    var s2=td.querySelector('[data-v655sel]');
-    ensure(type,function(list){
-     if(!s2||!s2.isConnected)return;
-     s2.innerHTML='<option value="">اختر '+label(type)+'…</option>'+list.map(function(x){
-      var id=String(x.id||x.customer_id||x.supplier_id||'');
-      var nm=String(x.name||x.customer_name||x.supplier_name||x.phone||id);
-      return id?'<option value="'+esc(id)+'">'+esc(nm)+'</option>':'';
-     }).join('');
-    });
+   var kind=String(m.partyKind||'');
+   if(!kind){
+    if(tr.getAttribute('data-v655pt')||tr.getAttribute('data-v655pid')){ tr.removeAttribute('data-v655pt'); tr.removeAttribute('data-v655pid'); }
+    if(td.getAttribute('data-v655nokind')!=='1'){
+     td.setAttribute('data-v655nokind','1'); td.removeAttribute('data-v655none'); td.removeAttribute('data-v655acc');
+     td.innerHTML='<span class="mut" style="font-size:12px;color:#9a3412" title="نوع الطرف مش متحدد للحساب ده — يتحدد من دليل الحسابات الأول">نوع الطرف مش متحدد</span>';
+    }
+    return;
    }
+   if(td.getAttribute('data-v655nokind')==='1'){ td.removeAttribute('data-v655nokind'); td.innerHTML=''; }
+   if(td.getAttribute('data-v655none')==='1')td.removeAttribute('data-v655none');
+   if(td.getAttribute('data-v655acc')===String(sel.value)&&td.querySelector('[data-v655sel]'))return;
+   td.setAttribute('data-v655acc',String(sel.value));
+   tr.setAttribute('data-v655pt',kind);
+   tr.removeAttribute('data-v655pid');
+   td.innerHTML='<div style="display:flex;gap:6px;align-items:center">'+
+    '<span class="mut" style="font-size:12px;white-space:nowrap">'+esc(kindLabel(kind))+'</span>'+
+    '<select class="ctl" data-v655sel="1" style="min-width:160px" disabled><option value="">بيتم التحميل…</option></select>'+
+   '</div>';
+   fillParty(tr,kind);
   }catch(e){console.warn('[v655] syncRow',e)}
+ }
+ function fillParty(tr,kind){
+  try{
+   var td=tr.querySelector('[data-v655td]'); if(!td)return;
+   var s2=td.querySelector('[data-v655sel]'); if(!s2)return;
+   s2.disabled=true; s2.innerHTML='<option value="">بيتم التحميل…</option>';
+   ensure(kind,function(list,err){
+    if(!s2||!s2.isConnected)return;
+    if(err){ s2.innerHTML='<option value="">'+esc(err)+'</option>'; return; }
+    s2.disabled=false;
+    s2.innerHTML='<option value="">اختر '+kindLabel(kind)+'…</option>'+list.map(function(x){
+     var id=String(x.id||x.customer_id||x.supplier_id||x.partner_id||'');
+     var nm=String(x.name||x.customer_name||x.supplier_name||x.partner_name||x.phone||id);
+     return id?'<option value="'+esc(id)+'">'+esc(nm)+'</option>':'';
+    }).join('');
+    var pid=tr.getAttribute('data-v655pid'); if(pid)s2.value=pid;
+   });
+  }catch(e){console.warn('[v655] fillParty',e)}
  }
  var MUTING=0;
  function scan(){
@@ -25417,8 +25462,8 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   try{ setTimeout(function(){MUTING=0},0); if(route()!=='journal-new')return;
    var s=scr(); if(!s)return;
    var table=s.querySelector('table'); if(!table)return;
-   headCell(table);
    [].slice.call(table.querySelectorAll('tbody tr')).forEach(syncRow);
+   headCell(table);
   }catch(e){console.warn('[v655] scan',e)}
  }
  function watchTable(){
