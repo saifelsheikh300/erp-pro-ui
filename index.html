@@ -33692,7 +33692,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    '<b style="font-size:15px">'+(rec?'تعديل':'إضافة')+' — '+E(sp.t)+'</b>'+
    '<div style="margin-top:12px">'+body+'</div>'+
    '<div id="v707err" style="color:#dc2626;font-size:12.5px;min-height:18px;margin-top:6px"></div>'+
-   '<div style="margin-top:12px;display:flex;gap:8px"><button class="b p" data-v707save="1" type="button">حفظ</button>'+
+   '<div style="margin-top:12px;display:flex;gap:8px"><button class="b p" data-v707save="1" type="button">حفظ</button></div>';
      document.body.appendChild(w);
   (function deps(){
    sp.fields.forEach(function(f){
@@ -34647,7 +34647,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   ['v705dlg','v707dlg'].forEach(function(id){
    var d=document.getElementById(id); if(!d)return;
    [].slice.call(d.querySelectorAll('select')).forEach(function(sel){
-    if(sel.getAttribute&&sel.getAttribute('data-nov751')==='1')return;
+    if(sel.getAttribute&&(sel.getAttribute('data-nov751')==='1'||sel.getAttribute('data-dep')==='1'))return;
     if(!isEmptySel(sel))return;
     if(sel.__v751done)return; sel.__v751done=1;
     var lab=labelOf(sel);
