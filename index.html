@@ -36849,98 +36849,121 @@ window.__rpcErr=window.__rpcErr||function(where,e){
 })();
 </script>
 <script>
-/* v876: زرار «إلغاء المرتجع» — سبب إلزامى + تأكيد + إعادة قراءة القايمة */
+/* v877: محرك إلغاء المستندات — سبب إلزامى + تأكيد + إعادة قراءة */
 (function(){
- if(window.__v876void)return; window.__v876void=1;
+ if(window.__v877void)return; window.__v877void=1;
  function E(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
- function say(m){try{if(typeof window.toast==='function')window.toast(m);else console.log('[v876]',m)}catch(e){}}
+ function say(m){try{if(typeof window.toast==='function')window.toast(m);else console.log('[v877]',m)}catch(e){}}
  function errText(e){var p=[e&&e.message,e&&e.details,e&&e.hint].filter(function(x){return x&&String(x).trim()});return p.length?String(p[0]):'مرفوض'}
- function isBus(m){return /بالفعل|مقفول|غير كافي|غير كافى|مش مسموح|مرفوض|مطلوب|لا تملك|مفيش|مش موجود|مرحّل|مرحل/i.test(String(m||''))}
- var D={
-  'purchase-returns':{lab:'المرتجع',list:'rpc_supplier_returns_list',void:'rpc_void_supplier_return',noKey:'returnNumber',idKey:'id',voidedKey:'voided',
-   listArgs:function(no){return {p_from:null,p_to:null,p_search:no,p_include_voided:true,p_limit:20,p_offset:0}},
-   call:function(id,why){return {p_return_id:id,p_reason:why}}}
- };
- function head(){var h=document.querySelector('#screen table thead th:nth-child(2)');return h?String(h.textContent||'').trim():''}
- function keyOf(){
-  var ths=document.querySelectorAll('#screen table thead th'),t='';
-  for(var i=0;i<ths.length;i++){t+=' '+String(ths[i].textContent||'').trim()}
-  return (t.indexOf('رقم المرتجع')>=0)?'purchase-returns':null;
+ function isBus(m){return /بالفعل|مقفول|غير كافي|غير كافى|مش مسموح|مرفوض|مطلوب|لا تملك|مفيش|مش موجود|مرحّل|مرحل|مسدد/i.test(String(m||''))}
+ function uuidish(v){return typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v)}
+ function isVoided(r){if(!r)return false;if(r.voided===true)return true;if(r.voided_at||r.voidedAt)return true;return /ملغ|void|cancel/i.test(String(r.status||r.doc_status||r.docStatus||r.state||''))}
+ var DOCS=[
+  {key:'purchase-returns',lab:'المرتجع',title:/مرتجع/,head:/رقم المرتجع/,list:'rpc_supplier_returns_list',arr:'returns',void:'rpc_void_supplier_return',param:'p_return_id',
+   args:function(no){return {p_from:null,p_to:null,p_search:no,p_include_voided:true,p_limit:20,p_offset:0}}},
+  {key:'purchase-orders',lab:'أمر الشراء',title:/أوامر الشراء|أمر شراء/,head:/رقم الأمر|أمر الشراء/,list:'rpc_purchase_orders_list',arr:'rows',void:'rpc_void_purchase_order',param:'p_order_id',
+   args:function(no){return {p_search:no,p_supplier_id:null,p_doc_status:null,p_from:null,p_to:null,p_page:1,p_size:20}}},
+  {key:'quotations',lab:'عرض السعر',title:/عروض الأسعار|عرض سعر/,head:/رقم العرض|عرض السعر/,list:'rpc_quotations_list',arr:'rows',void:'rpc_void_quotation',param:'p_quotation_id',
+   args:function(no){return {p_quotation_type:null,p_status:null,p_search:no,p_page:1,p_size:20}}},
+  {key:'credit-notes',lab:'الإشعار الدائن',title:/دائنة/,head:/رقم الفاتورة|رقم الإشعار|إشعار/,list:'rpc_credit_notes_list',arr:'rows',void:'rpc_void_credit_note',param:'p_note_id',
+   args:function(no){return {p_search:no,p_from:null,p_to:null,p_customer_id:null,p_include_voided:true,p_page:1,p_size:20}}},
+  {key:'debit-notes',lab:'الإشعار المدين',title:/مدينة/,head:/رقم الإشعار|إشعار/,list:'rpc_debit_notes_list',arr:'rows',void:'rpc_void_debit_note',param:'p_note_id',
+   args:function(no){return {p_search:no,p_from:null,p_to:null,p_customer_id:null,p_include_voided:true,p_page:1,p_size:20}}}
+ ];
+ function pageTitle(){var e=document.querySelector('#screen .ptitle h2');return e?String(e.textContent||'').trim():''}
+ function headText(){var ths=document.querySelectorAll('#screen table thead th'),t='';for(var i=0;i<ths.length;i++)t+=' '+String(ths[i].textContent||'').trim();return t}
+ function docFor(){var t=pageTitle(),h=headText();for(var i=0;i<DOCS.length;i++){var d=DOCS[i];if(d.title.test(t)&&d.head.test(h))return d}return null}
+ function rowsOfRes(res,d){var a=res&&(res[d.arr]||res.rows||res.returns||res.data);return Array.isArray(a)?a:[]}
+ function pickId(r){
+  if(!r)return null;
+  if(uuidish(r.id))return r.id;
+  var k;for(k in r){if(!r.hasOwnProperty(k))continue;if(/_id$/.test(k)&&uuidish(r[k])&&!/customer|supplier|invoice/.test(k))return r[k]}
+  for(k in r){if(!r.hasOwnProperty(k))continue;if(/_id$/.test(k)&&uuidish(r[k]))return r[k]}
+  return null;
  }
- function inject(){
-  var k=keyOf(); if(!k)return; var d=D[k]; if(!d)return;
+ function findRow(rows,no){
+  for(var i=0;i<rows.length;i++){var r=rows[i];if(!r||typeof r!=='object')continue;
+   for(var k in r){if(!r.hasOwnProperty(k))continue;var v=r[k];
+    if(typeof v==='string'&&v.trim()===no)return r;
+    if(typeof v==='number'&&String(v)===no)return r;}}
+  return null;
+ }
+ function dim(){
   var trs=document.querySelectorAll('#screen table tbody tr');
   for(var i=0;i<trs.length;i++){
-   var tr=trs[i]; if(tr.getAttribute('data-v876'))continue; tr.setAttribute('data-v876','1');
+   var tr=trs[i]; if(tr.getAttribute('data-v877d'))continue;
+   var txt='';for(var c=0;c<tr.cells.length;c++)txt+=' '+String(tr.cells[c].textContent||'').trim();
+   if(!/ملغ/.test(txt))continue;
+   tr.setAttribute('data-v877d','1'); tr.style.opacity='.5';
+   for(var c2=0;c2<tr.cells.length;c2++){tr.cells[c2].style.textDecoration='line-through';tr.cells[c2].style.textDecorationColor='#c3c7d1'}
+  }
+ }
+ function inject(){
+  var d=docFor(); if(!d)return;
+  var trs=document.querySelectorAll('#screen table tbody tr');
+  for(var i=0;i<trs.length;i++){
+   var tr=trs[i]; if(tr.getAttribute('data-v877'))continue; tr.setAttribute('data-v877','1');
    var cells=tr.cells; if(!cells||!cells.length)continue;
-   var last=String(cells[cells.length-1].textContent||'').trim();
-   if(/ملغي/.test(last))continue;
+   var all='';for(var c=0;c<cells.length;c++)all+=' '+String(cells[c].textContent||'').trim();
+   if(/ملغ/.test(all))continue;
    var b=document.createElement('button');
    b.type='button'; b.className='b d'; b.textContent='إلغاء';
    b.style.cssText='height:24px;font-size:10.5px;margin-inline-start:8px;padding:0 10px;white-space:nowrap';
-   b.setAttribute('data-v876-void','1');
-   b.addEventListener('click',function(ev){ev.stopPropagation();ev.preventDefault();open(this)});
+   b.setAttribute('data-v877-void','1');
+   b.addEventListener('click',function(ev){ev.stopPropagation();ev.preventDefault();open_(this,d)});
    cells[cells.length-1].appendChild(b);
   }
+  dim();
  }
- function open(btn){
+ function open_(btn,d){
   var tr=btn.closest('tr'); if(!tr)return;
-  var no='';
-  for(var _i=0;_i<tr.cells.length;_i++){var _t=String(tr.cells[_i].textContent||'').trim();if(_t){no=_t;break}}
-  if(!no){say('مش قادر أقرا رقم المرتجع من الصف');return}
-  var d=D['purchase-returns'];
+  var no='';for(var i=0;i<tr.cells.length;i++){var t=String(tr.cells[i].textContent||'').trim();if(t&&t!=='إلغاء'){no=t;break}}
+  if(!no){say('مش قادر أقرا رقم المستند من الصف');return}
   var ov=document.createElement('div'); ov.className='over';
   ov.innerHTML='<div class="modal"><header><b>إلغاء '+E(d.lab)+' '+E(no)+'</b></header><div class="mb">'
-   +'<div class="note" id="v876warn">الإلغاء هيرجّع الكميات للمخزن ويعدّل المستحق على أمر الشراء. مش بيتمسح — بيفضل فى القايمة بحالة «ملغي».</div>'
-   +'<div class="field2"><label>سبب الإلغاء *</label><textarea class="ctl" id="v876why" placeholder="اكتب سبب الإلغاء"></textarea><div class="err">سبب الإلغاء مطلوب</div></div>'
-   +'<div id="v876msg" style="display:none"></div></div>'
-   +'<div class="mf"><button class="b g" id="v876no" type="button">رجوع</button><button class="b d" id="v876yes" type="button">تأكيد الإلغاء</button></div></div>';
+   +'<div class="note">الإلغاء بيعدّل الأرصدة والمخزون المرتبطين بالمستند. المستند مش بيتمسح — بيفضل فى القايمة بحالة «ملغي».</div>'
+   +'<div class="field2"><label>سبب الإلغاء *</label><textarea class="ctl" id="v877why" placeholder="اكتب سبب الإلغاء"></textarea><div class="err">سبب الإلغاء مطلوب</div></div>'
+   +'<div id="v877msg" style="display:none"></div></div>'
+   +'<div class="mf"><button class="b g" id="v877no" type="button">رجوع</button><button class="b d" id="v877yes" type="button">تأكيد الإلغاء</button></div></div>';
   document.body.appendChild(ov);
   function close(){try{ov.remove()}catch(e){}}
-  ov.querySelector('#v876no').addEventListener('click',close);
+  ov.querySelector('#v877no').addEventListener('click',close);
   ov.addEventListener('click',function(e){if(e.target===ov)close()});
-  var ta=ov.querySelector('#v876why');
+  var ta=ov.querySelector('#v877why');
   setTimeout(function(){try{ta.focus()}catch(e){}},60);
-  ov.querySelector('#v876yes').addEventListener('click',function(){
+  ov.querySelector('#v877yes').addEventListener('click',function(){
    var why=String(ta.value||'').trim();
    var f=ta.closest('.field2');
    if(!why){f.classList.add('bad');ta.focus();return}
    f.classList.remove('bad');
-   var yes=ov.querySelector('#v876yes'); yes.disabled=true; yes.textContent='بيتنفّذ…';
-   var msg=ov.querySelector('#v876msg');
+   var yes=ov.querySelector('#v877yes'); yes.disabled=true; yes.textContent='بيتنفّذ…';
+   var msg=ov.querySelector('#v877msg');
    function neutral(t){msg.style.display='';msg.className='warn';msg.textContent=t;yes.disabled=false;yes.textContent='تأكيد الإلغاء'}
-   window.SB.rpc(d.list,d.listArgs(no)).then(function(res){
-    var rows=(res&&(res.returns||res.rows))||[];
-    var hit=null;
-    for(var i=0;i<rows.length;i++){if(String(rows[i][d.noKey]||'').trim()===no){hit=rows[i];break}}
-    if(!hit){neutral('مفيش مرتجع بالرقم '+no+' في القاعدة');return}
-    if(hit[d.voidedKey]){neutral('المرتجع '+no+' ملغي بالفعل');return}
-    if(!hit[d.idKey]){neutral('مش قادر أجيب معرف المرتجع '+no);return}
-    window.SB.rpc(d.void,d.call(hit[d.idKey],why)).then(function(){
-     say('تم إلغاء المرتجع '+no);
-     close();
-     try{window.openRoute('purchase-returns')}catch(e){}
+   window.SB.rpc(d.list,d.args(no)).then(function(res){
+    var rows=rowsOfRes(res,d), hit=findRow(rows,no);
+    if(!hit){neutral('مفيش مستند بالرقم '+no+' في القاعدة');return}
+    if(isVoided(hit)){neutral(d.lab+' '+no+' ملغي بالفعل');return}
+    var id=pickId(hit);
+    if(!id){neutral('مش قادر أجيب معرف المستند '+no);return}
+    var p={}; p[d.param]=id; p.p_reason=why;
+    window.SB.rpc(d.void,p).then(function(){
+     say('تم إلغاء '+d.lab+' '+no); close();
+     try{window.openRoute(d.key)}catch(e){}
     }).catch(function(e){
-     var t=errText(e);
-     console.warn('[v876] void',e);
+     var t=errText(e); console.warn('[v877] void',e);
      neutral(isBus(t)?('مقدرناش نلغي '+no+': '+t):('مقدرناش نلغي '+no+'، جرّب تانى'));
     });
-   }).catch(function(e){
-    console.warn('[v876] resolve',e);
-    neutral('مقدرناش نقرا بيانات المرتجع '+no+'، جرّب تانى');
-   });
+   }).catch(function(e){console.warn('[v877] resolve',e);neutral('مقدرناش نقرا بيانات المستند '+no+'، جرّب تانى')});
   });
  }
- function sweep(){try{inject()}catch(e){console.warn('[v876] inject',e)}}
- var _o=window.openRoute;
+ function sweep(){try{inject()}catch(e){console.warn('[v877] inject',e)}}
  function hook(){
-  if(typeof window.openRoute==='function'&&!window.openRoute.__v876){
+  if(typeof window.openRoute==='function'&&!window.openRoute.__v877){
    var f=window.openRoute;
    window.openRoute=function(){var r=f.apply(this,arguments);setTimeout(sweep,400);setTimeout(sweep,1100);return r};
-   try{window.openRoute.__v876=1}catch(e){}
+   try{window.openRoute.__v877=1}catch(e){}
   }
  }
- hook(); setTimeout(hook,0); setTimeout(hook,600);
- setTimeout(sweep,1500);
+ hook(); setTimeout(hook,0); setTimeout(hook,600); setTimeout(sweep,1500);
 })();
 </script>
