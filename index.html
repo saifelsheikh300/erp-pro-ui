@@ -20260,15 +20260,20 @@ function salesOrder(){
  '<div class="field2"><label>تليفون العميل</label><input class="ctl" id="woPhone" dir="ltr"></div>'+
  '<div class="field2"><label>خصم</label><input class="ctl" id="woDisc" inputmode="decimal" value="0"></div>'+
  '<div class="field2"><label>عربون</label><input class="ctl" id="woDep" inputmode="decimal" value="0"></div>'+
- '<div class="field2"><label>ملاحظات</label><input class="ctl" id="woNotes"></div></div>'+linesHtml('o');
+ '<div class="field2"><label>ملاحظات</label><input class="ctl" id="woNotes"></div>'
+ +'<div class="field2"><label>المخزن *</label><select class="ctl" id="woWh"><option value="">جاري التحميل…</option></select></div>'
+ +'<div class="field2"><label>الخزنة (للعربون)</label><select class="ctl" id="woTre"><option value="">بدون</option></select></div></div>'+linesHtml('o');
  ov('أمر بيع جديد',b,function(btn,o){
   err('');
   var items=collect('o'); if(!items.length){err('ضيف بند واحد على الأقل (كود الصنف + كمية + سعر)');return}
   var dep=num('woDep')||0;
-  if(dep>0){err('العربون محتاج خزنة، والربط ده مش بيسأل عن الخزنة بعد. سيب العربون صفر.');return}
+  var _wh=(document.getElementById('woWh')||{}).value||'';
+  var _tr=(document.getElementById('woTre')||{}).value||null;
+  if(!_wh){err('اختار المخزن — من غيره الحجز على المخزن مش بيتسجل');return}
+  if(dep>0&&!_tr){err('العربون محتاج خزنة — اختار الخزنة أو سيب العربون صفر');return}
   btn.disabled=true;
   SB.rpc('rpc_sales_order_create',{p_items:items,p_customer_name:f('woName')||'',p_customer_phone:f('woPhone')||'',
-   p_discount:num('woDisc')||0,p_deposit_amount:dep,p_notes:f('woNotes')||''})
+   p_discount:num('woDisc')||0,p_deposit_amount:dep,p_treasury_account_id:_tr,p_warehouse_id:_wh,p_notes:f('woNotes')||''})
   .then(function(r){
    var d=(r&&typeof r==='object')?r:{};
    done(o,'اتعمل أمر البيع '+(d.order_number||d.orderNumber||d.doc_no||''));
@@ -38277,5 +38282,42 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
   try{ window.__xlsxExport(r,[],[]) }catch(err){ console.warn('[v921] export',err) }
  },true);
+})();
+</script>
+<script>
+/* v923: تعبئة «المخزن» و«الخزنة» في فورم أمر البيع */
+(function(){
+ if(window.__v923wo)return; window.__v923wo=1;
+ function rowsOf(r){ if(Array.isArray(r))return r; if(!r)return []; var k=['rows','items','data']; for(var i=0;i<k.length;i++){ if(Array.isArray(r[k[i]]))return r[k[i]] } return [] }
+ function fill(id,rows,emptyLabel){
+  var s=document.getElementById(id); if(!s)return;
+  if(s.getAttribute('data-v923')==='1'&&s.options.length>1)return;
+  var html='<option value="">'+(emptyLabel||'— اختر —')+'</option>';
+  rows.forEach(function(r){ var nm=r.name_ar||r.name||r.nameAr||r.warehouse_name||'—'; html+='<option value="'+String(r.id)+'">'+String(nm).replace(/</g,'&lt;')+'</option>' });
+  s.innerHTML=html; s.setAttribute('data-v923','1');
+  if(rows.length===1)s.value=rows[0].id;
+ }
+ var done={wh:false,tr:false};
+ function load(){
+  var wh=document.getElementById('woWh'); if(!wh)return;
+  if(!done.wh&&window.SB&&window.SB.rpc){
+   done.wh=true;
+   window.SB.rpc('rpc_warehouses_list',{p_search:null,p_page:1,p_size:200}).then(function(r){ fill('woWh',rowsOf(r),'— اختر المخزن —') },function(){ var s=document.getElementById('woWh'); if(s)s.innerHTML='<option value="">تعذّر تحميل المخازن</option>' });
+  }
+  if(!done.tr&&window.SB&&window.SB.rpc){
+   done.tr=true;
+   window.SB.rpc('rpc_treasury_accounts_list',{p_include_inactive:false}).then(function(r){ fill('woTre',rowsOf(r),'بدون') },function(){});
+  }
+ }
+ var _o=window.openRoute;
+ function hook(){
+  if(typeof window.openRoute==='function'&&!window.openRoute.__v923){
+   var f=window.openRoute;
+   window.openRoute=function(){var ret=f.apply(this,arguments);setTimeout(load,150);setTimeout(load,600);return ret};
+   try{window.openRoute.__v923=1}catch(e){}
+  }
+ }
+ hook(); setTimeout(hook,0); setTimeout(hook,400);
+ window.addEventListener('click',function(){ setTimeout(load,120) },true);
 })();
 </script>
