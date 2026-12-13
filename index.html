@@ -29163,6 +29163,108 @@ window.__svSAVE['bom-new'].pre=function(L,a){
 
 </script>
 <script>
+/* v870: قائمة المواد وأمر التشغيل — شاشتين كانتا قالب فاضى، اتوصلوا بالبيانات الحقيقية */
+(function(){
+ if(window.__v870bom)return; window.__v870bom=1;
+ var B=window.__b2||{}; var P2=B.P2, crumbs=B.crumbs;
+ if(typeof P2!=='function')return;
+ function E(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+ function say(m){try{if(typeof window.toast==='function')window.toast(m);else console.log('[v870]',m)}catch(e){}}
+ function rowsOf(r){return Array.isArray(r)?r:((r&&(r.rows||r.data||r.items))||[])}
+ function items(cb){
+  SB.rpc('rpc_items_list',{p_search:null,p_category_code:null,p_warehouse_id:null,p_status:null,p_low_stock:null,p_sort:null,p_dir:null,p_page:1,p_size:500,p_supplier_id:null,p_code:null,p_after_code:null})
+   .then(function(r){cb(rowsOf(r)||[])}).catch(function(e){cb(null,e)});
+ }
+ function optHtml(list){
+  return '<option value="">اختر الصنف</option>'+list.map(function(x){
+   var code=String(x.variant_code||x.code||'');
+   var uid=String(x.variant_id||x.id||'');
+   var nm=(x.product_name||x.name||'')+(x.variant_name?(' · '+x.variant_name):'');
+   return '<option value="'+E(uid)+'" data-code="'+E(code)+'">'+E((code?code+' · ':'')+nm)+'</option>';
+  }).join('');
+ }
+ function head(title,sub,back){
+  return '<div class="phead"><div class="ptitle"><div><h2 style="font-size:20px">'+E(title)+'</h2><small>'+E(sub)+'</small></div></div>'
+   +'<div class="acts" style="margin:0"><button class="b g" type="button" data-go="'+E(back)+'">رجوع</button></div></div>';
+ }
+ function mountBom(){
+  var host=document.getElementById('bomNewHost'); if(!host)return;
+  host.innerHTML='<div class="card sec" style="padding:14px"><div class="mut">بيتم تحميل الأصناف…</div></div>';
+  items(function(list,err){
+   if(!list){host.innerHTML='<div class="card sec" style="padding:14px;color:#b91c1c">تعذّر تحميل الأصناف: '+E((err&&(err.message||err.details))||'مرفوض')+'</div>';return}
+   if(!list.length){host.innerHTML='<div class="card sec" style="padding:14px">مفيش أصناف مسجّلة — اعمل أصناف الأول.</div>';return}
+   var opts=optHtml(list);
+   host.innerHTML='<div class="card sec" style="padding:14px">'
+    +'<div class="cols" style="--n:2">'
+    +'<div class="field2"><label>كود قائمة المواد *</label><input class="ctl" id="bomCode" dir="ltr" placeholder="BOM-001"></div>'
+    +'<div class="field2"><label>المنتج النهائي *</label><select class="ctl" id="bomFinal">'+opts+'</select></div>'
+    +'<div class="field2"><label>كمية الإنتاج</label><input class="ctl" id="bomQty" inputmode="decimal" value="1"></div>'
+    +'<div class="field2"><label>ملاحظات</label><input class="ctl" id="bomNotes"></div>'
+    +'</div>'
+    +'<div style="margin-top:14px"><div class="rowc" style="justify-content:space-between;align-items:center"><b style="font-size:13px">المواد الخام</b><button class="b g" type="button" id="bomAdd">+ مكوّن</button></div>'
+    +'<div class="tw" style="margin-top:8px"><table style="width:100%"><thead><tr><th>الصنف</th><th>الكمية</th><th>نسبة الهالك %</th><th></th></tr></thead><tbody id="bomLines"></tbody></table></div>'
+    +'<div class="mut" id="bomEmpty" style="font-size:12px;margin-top:6px">ضيف مكوّن واحد على الأقل.</div></div>'
+    +'<div id="bomMsg" style="background:#f1f5f9;color:#0f172a;border:1px solid #cbd5e1;border-radius:10px;padding:8px 10px;font-size:12.5px;margin-top:10px;display:none"></div>'
+    +'<div style="margin-top:12px"><button class="b p" type="button" id="bomSave">حفظ قائمة المواد</button></div></div>';
+   var lineOpts=opts;
+   function msg(m){var d=document.getElementById('bomMsg');if(!d)return;if(!m){d.style.display='none';d.textContent='';return}d.style.display='';d.textContent=m}
+   function syncEmpty(){var tb=document.getElementById('bomLines');var d=document.getElementById('bomEmpty');if(d)d.style.display=(tb&&tb.children.length)?'none':''}
+   function addLine(){
+    var tb=document.getElementById('bomLines'); if(!tb)return;
+    var tr=document.createElement('tr');
+    tr.innerHTML='<td><select class="ctl" data-lv style="min-width:200px">'+lineOpts+'</select></td>'
+     +'<td><input class="ctl" data-lq inputmode="decimal" value="1" style="max-width:110px"></td>'
+     +'<td><input class="ctl" data-ls inputmode="decimal" value="0" style="max-width:110px"></td>'
+     +'<td><button type="button" class="b sq g" data-ldel>&times;</button></td>';
+    tr.querySelector('[data-ldel]').onclick=function(){tr.remove();syncEmpty()};
+    tb.appendChild(tr); syncEmpty();
+   }
+   var ab=document.getElementById('bomAdd'); if(ab)ab.addEventListener('click',function(ev){ev.preventDefault();ev.stopPropagation();addLine()},true);
+   var sv=document.getElementById('bomSave');
+   if(sv)sv.addEventListener('click',function(){
+    msg('');
+    var code=String((document.getElementById('bomCode')||{}).value||'').trim();
+    var fin=String((document.getElementById('bomFinal')||{}).value||'');
+    var qty=Number((document.getElementById('bomQty')||{}).value||1);
+    if(!code){msg('اكتب كود قائمة المواد');return}
+    if(!fin){msg('اختار المنتج النهائي');return}
+    var lines=[];
+    [].slice.call(document.querySelectorAll('#bomLines tr')).forEach(function(tr){
+     var v=String((tr.querySelector('[data-lv]')||{}).value||'');
+     var q=Number((tr.querySelector('[data-lq]')||{}).value||0);
+     var s=Number((tr.querySelector('[data-ls]')||{}).value||0);
+     if(!v)return;
+     if(v===fin){msg('الصنف التام مينفعش يكون مكوّن في نفسه');return}
+     if(!(q>0)){msg('كمية المكوّن لازم تكون أكبر من صفر');return}
+     if(s<0||s>100){msg('نسبة الهالك لازم تكون بين 0 و100');return}
+     lines.push({variantId:v,qty:q,scrapPct:s});
+    });
+    if(!lines.length){msg('ضيف مكوّن واحد على الأقل');return}
+    sv.disabled=true;
+    SB.rpc('rpc_bom_save',{p_id:null,p_code:code,p_variant_id:fin,p_qty:(isFinite(qty)&&qty>0?qty:1),p_warehouse_id:null,p_notes:((document.getElementById('bomNotes')||{}).value||null),p_active:true,p_lines:lines})
+    .then(function(r){
+     sv.disabled=false;
+     var o=(Array.isArray(r)?r[0]:r)||{};
+     if(o&&o.ok===false){msg(String(o.message||o.error||'مرفوض'));return}
+     say('اتحفظت قائمة المواد');
+     try{window.openRoute('bom')}catch(e){}
+    }).catch(function(e){
+     sv.disabled=false;
+     var m=String((e&&(e.message||e.details||e.hint))||'مرفوض');
+     if(typeof window.__bizMsg==='function'&&window.__bizMsg(m)){msg(m);return}
+     msg('مقدرناش نحفظ: '+m);
+    });
+   });
+   addLine();
+  });
+ }
+ P2('bom-new','قائمة مواد جديدة',function(){
+  setTimeout(mountBom,90);
+  return head('قائمة مواد جديدة','المنتج النهائي ومكوّناته وكمياتها ونسبة الهالك.','bom')+'<div id="bomNewHost"></div>';
+ });
+})();
+</script>
+<script>
 /* v689: كشف حساب طرف (عميل/مورد) + طباعة A4 + مشاركة بلينك — ومشاركة الفاتورة وأمر الشراء */
 (function(){
  if(window.__v689)return; window.__v689=1;
