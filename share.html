@@ -176,12 +176,14 @@ tfoot th{background:#f3f4f6;font-weight:800}
   var h='<div class="grid2">';
   h+='<div class="box" style="min-width:60mm"><div class="mut">'+esc(d.type==='statement'?'الطرف':(d.type==='invoice'?'العميل':'المورد'))+'</div><b>'+esc(p.name||'')+'</b>'
    +(p.code?'<div class="mut" dir="ltr">'+esc(p.code)+'</div>':'')
-   +(p.phone?'<div class="mut" dir="ltr">'+esc(p.phone)+'</div>':'')+'</div>';
+   +(p.phone?'<div class="mut" dir="ltr">'+esc(p.phone)+'</div>':'')
+   +((d.type==='statement'&&d.opening!=null)?('<div class="mut">الرصيد الافتتاحي: <b dir="ltr">'+money(d.opening)+'</b></div>'):'')
+   +'</div>';
   h+='<div class="box" style="min-width:52mm">'
    +(meta.number?'<div><span class="mut">الرقم: </span><b dir="ltr">'+esc(meta.number)+'</b></div>':'')
    +(meta.date?'<div><span class="mut">التاريخ: </span><b dir="ltr">'+esc(dtxt(meta.date))+'</b></div>':'')
    +(meta.dueDate?'<div><span class="mut">الاستحقاق: </span><b dir="ltr">'+esc(dtxt(meta.dueDate))+'</b></div>':'')
-   +(meta.period?'<div><span class="mut">الفترة: </span><b dir="ltr">'+esc(dtxt(meta.period.from))+' → '+esc(dtxt(meta.period.to))+'</b></div>':'')
+   +((meta.period&&d.type!=='statement')?'<div><span class="mut">الفترة: </span><b dir="ltr">'+esc(dtxt(meta.period.from))+' → '+esc(dtxt(meta.period.to))+'</b></div>':'')
    +(meta.status?'<div><span class="mut">الحالة: </span><b>'+esc(meta.status)+'</b></div>':'')
    +(meta.currency?'<div><span class="mut">العملة: </span><b>'+esc(meta.currency)+'</b></div>':'')
    +'</div></div>';
@@ -222,7 +224,7 @@ tfoot th{background:#f3f4f6;font-weight:800}
  /* ===== تجميع صفحات المستند ===== */
  function buildDoc(cfg,type,data,opts){
   opts=opts||{};
-  var co=data.company||{}, d={type:type,party:data.party||{},meta:data.meta||{},totals:data.totals||{}};
+  var co=data.company||{}, d={type:type,party:data.party||{},meta:data.meta||{},totals:data.totals||{},opening:(data.opening!=null?data.opening:null)};
   var rows=(data.lines||[]).map(function(l){return rowHtml(d,l)});
   var title=type==='statement'?'كشف حساب':(type==='invoice'?'فاتورة':'أمر شراء');
   var sub=type==='statement'?('الفترة: '+dtxt((d.meta.period||{}).from)+' → '+dtxt((d.meta.period||{}).to))
@@ -239,14 +241,15 @@ tfoot th{background:#f3f4f6;font-weight:800}
    var inner='';
    if(cfg.free&&cfg.free.enabled&&(cfg.free.boxes||[]).length){
     // وضع التصميم الحر: الخانات بمواضع مطلقة
-    inner='<div class="fbox" style="left:0;top:0;right:0;bottom:0">'
-     +'<div class="fg" style="position:absolute;inset:0">'+(p===0?headHtml(cfg,co,title,sub,cfg.header&&cfg.header.align==='center'):'')+'</div></div>';
+    inner='';
     (cfg.free.boxes||[]).forEach(function(b){
      var st='left:'+(100-Number(b.x||0)-Number(b.w||0))+'%;top:'+(b.y||0)+'%;width:'+(b.w||40)+'%;';
      var body='';
-     if(b.k==='party')body=partyHtml(cfg,d);
+     if(b.k==='party')body='<div class="box"><div class="mut">'+(type==='statement'?'الطرف':(type==='invoice'?'العميل':'المورد'))+'</div><b>'+esc((d.party||{}).name||'')+'</b>'
+      +((d.party||{}).code?'<div class="mut" dir="ltr">'+esc(d.party.code)+'</div>':'')
+      +((d.party||{}).phone?'<div class="mut" dir="ltr">'+esc(d.party.phone)+'</div>':'')+'</div>';
      else if(b.k==='dates')body=partyHtml(cfg,{type:type,party:{},meta:d.meta}).replace(/^<div class="grid2">|<\/div>$/g,'');
-     else if(b.k==='items')body=itemsHtml(cfg,d,slice)+(p===pages-1?totalsHtml(cfg,d):'');
+     else if(b.k==='items')body=itemsHtml(cfg,d,slice);
      else if(b.k==='totals')body=totalsHtml(cfg,d);
      else if(b.k==='amountWords')body=cfg.show&&cfg.show.amountWords!==false?('<div class="box" style="font-size:'+((cfg.font&&cfg.font.size)||10)+'pt">الإجمالي كتابة: <b>'+esc(tafqeet((d.totals||{}).total!=null?(d.totals||{}).total:(d.totals||{}).closing,(d.meta||{}).currency||'EGP'))+'</b></div>'):'';
      else if(b.k==='notes')body=data.notes?('<div class="box"><div class="mut">ملاحظات</div>'+esc(data.notes)+'</div>'):'';
@@ -264,9 +267,10 @@ tfoot th{background:#f3f4f6;font-weight:800}
      +((p===pages-1&&data.notes&&cfg.show&&cfg.show.notes!==false)?('<div class="mut" style="margin-top:2mm">ملاحظات: '+esc(data.notes)+'</div>'):'')
      +((p===pages-1&&cfg.show&&cfg.show.signature)?'<div style="display:flex;justify-content:space-between;margin-top:10mm;font-size:9pt"><div>توقيع المسؤول: ..................</div><div>الختم: ..................</div></div>':'');
    }
+   var freeMode=!!(cfg.free&&cfg.free.enabled&&(cfg.free.boxes||[]).length);
    out+='<div class="pg'+(ori?' land':'')+'">'+(bg?'<div class="bgr" style="'+bg+'"></div>':'')
     +((cfg.template==='framed')?'<div class="frm"></div>':'')
-    +'<div class="fg">'+inner+'</div>'+foot.replace('__P__',p+1).replace('__N__',pages)+'</div>';
+    +'<div class="fg" style="'+(freeMode?'position:absolute;inset:0;':'')+'">'+inner+'</div>'+foot.replace('__P__',p+1).replace('__N__',pages)+'</div>';
   }
   return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>'+esc(title)+'</title><style>'+baseCss(cfg)+'</style></head><body>'+out+'</body></html>';
  }
@@ -278,8 +282,6 @@ tfoot th{background:#f3f4f6;font-weight:800}
   return w;
  }
  window.__docBuild=buildDoc;
-
-
 
 window.__buildDoc=buildDoc;window.__defCfg=defCfg;window.__merge=merge;window.__TPL=TPL;
 </script>
@@ -340,7 +342,7 @@ window.__buildDoc=buildDoc;window.__defCfg=defCfg;window.__merge=merge;window.__
          totals:{net:inv.totalNet,tax:inv.totalTax,total:inv.total,paid:inv.paid,remaining:inv.remaining},notes:inv.notes||''};
       } else if(type==='statement'){
         var st=d.statement||{};
-        data={company:co,party:st.party||{},meta:{period:st.period||{},currency:st.currency||'EGP'},
+        data={company:co,party:st.party||{},opening:st.openingBalance,meta:{period:st.period||{},currency:st.currency||'EGP'},
          lines:(st.lines||[]).map(function(l){return {date:l.date,docNo:l.docNo||l.docType,description:l.description,debit:l.debit,credit:l.credit,balance:l.balance}}),
          totals:st.totals||{}};
       } else if(type==='purchase_order'){
