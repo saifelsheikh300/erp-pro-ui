@@ -7211,6 +7211,8 @@ try{
  var A=(typeof LIVE!=='undefined'&&LIVE&&LIVE['assets'])?LIVE['assets']:null;
  if(!A)return;
  A.add='أصل جديد';
+ window.__rowRaw=window.__rowRaw||{};
+ (function(){ var _m=A.map; if(typeof _m==='function'){ A.map=function(r,i){ try{ window.__rowRaw['assets']=window.__rowRaw['assets']||{}; window.__rowRaw['assets'][String(i)]=r; try{var _k=String(r.id||r.assetId||r.asset_id||''); if(_k)window.__rowRaw['assets'][_k]=r;}catch(e){} }catch(e){} return _m.apply(this,arguments) }; } })();
  function say(m){try{if(typeof toast==='function')toast(m);else console.log('[v852]',m)}catch(e){console.warn('[v852] toast',e)}}
  function E2(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]})}
  function rowsOf2(r){var o=(r&&(r.data||r))||{};if(Array.isArray(o))return o;return (o.rows||o.data||o.items||[])}
@@ -7409,27 +7411,8 @@ try{
   });
  }
  A.onAdd=function(){form(null)};
- window.addEventListener('click',function(ev){
-  try{
-   var _lk=(typeof L!=='undefined'&&L&&L.key)?String(L.key):'';
-   if(_lk&&_lk!=='assets')return;
-   if(!_lk){ var _h=document.querySelector('#screen .ptitle h2,#screen h2'); if(!_h||String(_h.textContent||'').indexOf('الأصول')<0)return }
-   var tr=ev.target&&ev.target.closest?ev.target.closest('#screen table tbody tr'):null;
-   if(!tr||!tr.cells||!tr.cells[0])return;
-   var _cells=[].slice.call(tr.cells||[]).map(function(c){return String(c.textContent||'').trim()}).filter(function(t){return t});
-   var code=_cells.length?_cells[0]:'';
-   try{window.__v852row={code:code,cells:_cells.slice(0,3)}}catch(e){}
-   if(!code)return;
-   SB.rpc('rpc_assets_list',{p_search:code,p_category_id:null,p_status:null,p_page:1,p_size:20}).then(function(r){
-    var list=rowsOf2(r)||[];
-    var hit=null;
-    for(var i=0;i<list.length;i++){ if(String(list[i].code||'')===code){hit=list[i];break} }
-    if(!hit&&list.length===1)hit=list[0];
-    if(!hit){say('مش لاقي الأصل «'+code+'» في القاعدة');return}
-    form(hit);
-   }).catch(function(e){console.warn('[v852] open',e);say('مش قادر أفتح الأصل')});
-  }catch(e){console.warn('[v852] rowclick',e)}
- },true);
+ A.onOpen=function(rec){ form(rec||null) };
+ window.__v852open=form;
  window.__v852open=form;
 })();
 
@@ -18403,7 +18386,22 @@ window.addEventListener('hashchange',function(){try{resetPage()}catch(e){try{win
  document.addEventListener('click',function(e){
   if(!e.target||!e.target.closest)return;
   var route=''; try{route=String(ROUTE||'')}catch(x){try{window.__swallow&&window.__swallow('L17770',x)}catch(_){}}
-  if(!CFG[route])return;
+  /* v854: شاشة ليها onOpen بتدخل من نفس المسار العام ده — مسار صف واحد للبرنامج كله */
+  if(!CFG[route]){
+   try{
+    var _d=(typeof LIVE!=='undefined'&&LIVE)?LIVE[route]:null;
+    if(_d&&typeof _d.onOpen==='function'){
+     var _tr=e.target.closest('#screen tbody tr[data-row]');
+     if(_tr&&!e.target.closest('input,button,a')){
+      e.preventDefault(); e.stopImmediatePropagation();
+      var _id=String(_tr.getAttribute('data-row')||'');
+      var _rec=(window.__rowRaw&&window.__rowRaw[route]&&window.__rowRaw[route][_id])||null;
+      _d.onOpen(_rec,_tr);
+     }
+    }
+   }catch(x){try{window.__swallow&&window.__swallow('L18410',x)}catch(_){}}
+   return;
+  }
   var add=e.target.closest('#screen [data-act="add"]');
   if(add){ e.preventDefault(); e.stopImmediatePropagation();
    if(route==='territories'){ SB.rpc('rpc_territories_list',{p_search:null,p_page:1,p_size:200}).then(function(r){
