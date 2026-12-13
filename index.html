@@ -33657,6 +33657,10 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    if(f.t==='sel'){
     var lk=(typeof window.lookupList==='function')?window.lookupList(f.lookup):null;
     var list=lk||(Array.isArray(f.opts)?f.opts:null);
+    /* v849: المفتاح موجود في الرد ومفيهوش قيم ≠ المفتاح مش موجود */
+    if(!list&&window.__LOOKUP&&Object.prototype.hasOwnProperty.call(window.__LOOKUP,f.lookup)){
+     return '<div class="field2" id="v707w-'+f.k+'" style="margin-bottom:10px"><label>'+E(f.l)+(f.req?' *':'')+'</label><select class="ctl" data-v707f="'+f.k+'" data-dep="1"><option value="">— مفيش قيم مسجّلة للمفتاح —</option></select><div class="mut" style="font-size:11px;margin-top:3px">المفتاح <bdi dir="ltr">'+E(f.lookup)+'</bdi> موجود في الرد بس مفيهوش ولا قيمة</div></div>';
+    }
     var inner2;
     if(list){
      inner2='<option value="">— اختر —</option>'+list.map(function(o){
@@ -33720,7 +33724,12 @@ window.__svSAVE['bom-new'].pre=function(L,a){
      cat.forEach(function(f){
       var s=w.querySelector('[data-v707f="'+f.k+'"]'); if(!s)return;
       var list=(typeof window.lookupList==='function')?window.lookupList(f.lookup):null;
-      if(!list)return;
+      if(!list){
+       if(window.__LOOKUP&&Object.prototype.hasOwnProperty.call(window.__LOOKUP,f.lookup)){
+        s.innerHTML='<option value="">— مفيش قيم مسجّلة للمفتاح —</option>';xs(s);
+       }
+       return;
+      }
       var cur=String(s.value||'');
       s.innerHTML='<option value="">— اختر —</option>'+list.map(function(o){
        var vv=String(o.value==null?'':o.value);
@@ -33747,7 +33756,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
     };
     if(window.__LEADSRC)fillTbl();
     else SB.rpc('rpc_crm_lead_sources_list',{p_search:null,p_page:1,p_size:100}).then(function(r){
-     var o=(r&&(r.data||r))||{}; var rows=Array.isArray(o)?o:(o.rows||o.items||o.sources||[]);
+     var o=(r&&(r.data||r))||{}; var rows=Array.isArray(o)?o:(o.rows||o.data||o.items||o.sources||[]);
      window.__LEADSRC=(rows||[]).filter(function(x){return x&&x.active!==false&&!x.deleted_at})
       .map(function(x){return String(x.name||x.code||'')}).filter(Boolean);
      fillTbl();
