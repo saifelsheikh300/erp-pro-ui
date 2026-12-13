@@ -16638,10 +16638,10 @@ window.addEventListener('load',function(){setTimeout(function(){try{refill()}cat
    await load();
   }catch(e){
    var _pm=err(e);
-   /* v864: رفض عمل مشروع (مسير موجود) مش عطل — رسالة محايدة بكلام المستخدم */
-   if(typeof window.__bizMsg==='function'&&window.__bizMsg(_pm)){
-    say(/مسير/.test(_pm)?'الشهر ده ليه مسير جاهز بالفعل':_pm);
-   } else say(_pm);
+   /* v941: الرفض لازم يبان على الشاشة مش توست بس — زرار صامت = عيب */
+   var _msg=(typeof window.__bizMsg==='function'&&window.__bizMsg(_pm))?(/مسير/.test(_pm)?'الشهر ده ليه مسير جاهز بالفعل':_pm):_pm;
+   say(_msg);
+   try{ out('<div class="card sec" style="border:1px solid #e5e7eb;background:#f6f7f9;margin-top:10px;padding:12px;font-size:12.5px;line-height:1.9;color:#374151">'+esc(_msg)+'</div>') }catch(_){}
   }
   btn.disabled=false;
  }
@@ -38351,6 +38351,45 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    var scr=document.getElementById('screen'); if(!scr)return;
    var failed=!!(document.getElementById('v855tbl')||document.querySelector('#screen .v855tbl')||/تعذّر تحميل/.test(scr.textContent||''));
    if(!failed){ [].slice.call(document.querySelectorAll('[data-v939h]')).forEach(function(e){e.style.display='';e.removeAttribute('data-v939h')}); return }
+   /* v943: لو الشاشة بتقول «تعذّر التحميل» ومفيش صندوق فشل ظاهر — نضيفه مع زرار «جرّب تانى» */
+   try{
+    var scr3=document.getElementById('screen');
+    if(scr3 && /تعذّر/.test(scr3.textContent||'') && !document.getElementById('v943fail')){
+     var bx3=document.createElement('div'); bx3.id='v943fail';
+     bx3.style.cssText='background:#f3f4f6;border:1px solid #e5e7eb;color:#374151;border-radius:10px;padding:12px 14px;margin:10px 0;font-size:12.5px;line-height:1.9;display:flex;gap:12px;align-items:center;flex-wrap:wrap';
+     bx3.innerHTML='<b>تعذّر تحميل البيانات.</b><span>مفيش صفوف معروضة.</span><button class="b g" type="button" id="v943retry">جرّب تانى</button>';
+     var h3=scr3.querySelector('.phead');
+     if(h3&&h3.parentNode)h3.parentNode.insertBefore(bx3,h3.nextSibling);
+     var rb3=document.getElementById('v943retry');
+     if(rb3)rb3.addEventListener('click',function(){ try{ var rr=String(window.__v902cur||''); if(bx3.parentNode)bx3.remove(); if(rr)openRoute(rr) }catch(e){} });
+    }
+   }catch(e){}
+   /* v942: لو الجدول فاضى تماماً ومفيش أى نص ظاهر — فشل ساكت، لازم يبان */
+   try{
+    var tb2=document.getElementById('tbl');
+    if(tb2&&tb2.getAttribute('data-v940')!=='1'){
+     var rows2=tb2.querySelectorAll('tbody tr').length;
+     var vis2='';
+     [].slice.call(tb2.querySelectorAll('*')).forEach(function(e){
+      if(e.children.length)return; var t=(e.textContent||'').trim(); if(!t)return;
+      var r=e.getBoundingClientRect(); if(r.width>0&&r.height>0)vis2+=t;
+     });
+     if(!rows2&&!vis2.trim()&&!document.getElementById('v942silent')){
+      var bx=document.createElement('div'); bx.id='v942silent';
+      bx.style.cssText='background:#f3f4f6;border:1px solid #e5e7eb;color:#374151;border-radius:10px;padding:12px 14px;margin:8px 0;font-size:12.5px;line-height:1.9;display:flex;gap:12px;align-items:center;flex-wrap:wrap';
+      bx.innerHTML='<b>تعذّر تحميل البيانات.</b><span>الشاشة جاية فاضية من غير رسالة.</span><button class="b g" type="button" id="v942retry">جرّب تانى</button>';
+      var scr2=document.getElementById('screen'); var head2=scr2&&scr2.querySelector('.phead');
+      if(head2&&head2.parentNode)head2.parentNode.insertBefore(bx,head2.nextSibling);
+      var rb2=document.getElementById('v942retry');
+      if(rb2)rb2.addEventListener('click',function(){ try{ var rr=String(window.__v902cur||''); if(bx.parentNode)bx.remove(); if(rr)openRoute(rr) }catch(e){} });
+     }
+    }
+   }catch(e){}
+   /* v940: في حالة الفشل جسم الجدول كله يتشال — مفيش حالة فراغ عادية جنب رسالة الفشل */
+   try{
+    var tb=document.getElementById('tbl');
+    if(tb&&tb.getAttribute('data-v940')!=='1'){ tb.setAttribute('data-v940','1'); tb.innerHTML='' }
+   }catch(e){}
    [].slice.call(scr.querySelectorAll('div,p,span,b,strong,td,small')).forEach(function(el){
     if(el.children.length)return;
     var t=(el.textContent||'').trim();
