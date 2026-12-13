@@ -4419,8 +4419,28 @@ window.SB = { cfg: CFG, login: login, logout: () => { writeSess(null); showLogin
  };
  window.__errKey=function(name,err){ return window.__normErr(err) };
  window.__errClaim=function(name,err){ try{ window.__errClaimed=window.__errKey(name,err) }catch(e){} };
+ window.__bizMsg=function(m){
+  return /بالفعل|مينفعش|مش هينفع|مش ممكن|غير كاف|غير كافية|مقفول|مقفولة|مرتبط|لا يمكن|لازم الأول|مسجل من قبل|موجود بالفعل/.test(String(m||''));
+ };
  window.__rpcFail=function(name,err){
   var msg=window.__normErr(err);
+  /* v861: رفض عمل مشروع (مسير موجود · وردية مقفولة · رصيد مش كفاية) — مش عطل نظام */
+  if(window.__bizMsg(msg)){
+   try{ console.info('[v861] رفض عمل:',name,msg) }catch(e){}
+   try{
+    var h0=document.getElementById('v861biz');
+    if(!h0){ h0=document.createElement('div'); h0.id='v861biz';
+     h0.style.cssText='position:fixed;left:12px;bottom:12px;z-index:9998;max-width:420px';
+     document.body.appendChild(h0); }
+    h0.innerHTML='';
+    var it0=document.createElement('div');
+    it0.style.cssText='background:#f1f5f9;color:#0f172a;border:1px solid #cbd5e1;padding:9px 12px;border-radius:10px;font-size:12.5px;line-height:1.8';
+    it0.textContent=msg;
+    h0.appendChild(it0);
+    setTimeout(function(){try{if(it0.parentNode)it0.remove()}catch(e){}},7000);
+   }catch(e){}
+   return;
+  }
   var key=msg;
   try{ console.error('[v855] فشل نداء',name,msg) }catch(e){}
   /* لو الشاشة بتعرض نفس الفشل في مكانه، مفيش إشعار عائم تاني */
@@ -29226,7 +29246,13 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    +'<div class="mb"><div class="mut">بيتم تحميل أوامر الشراء…</div><div id="v689pobody"></div></div><div class="mf"><button class="b" data-x>إغلاق</button></div></div>';
   document.body.appendChild(o);
   o.addEventListener('click',function(e){ if(e.target===o||(e.target.closest&&e.target.closest('[data-x]')))o.remove() });
-  SB.rpc('rpc_purchase_orders_list',{p_search:null,p_supplier_id:null,p_doc_status:null,p_from:null,p_to:null,p_page:1,p_size:100}).then(function(res){
+  /* v861: لو القاعدة رفضت الأسماء، بنعيد بدون أى بارامتر (كلها لها قيم افتراضية) */
+  SB.rpc('rpc_purchase_orders_list',{p_search:null,p_supplier_id:null,p_doc_status:null,p_from:null,p_to:null,p_page:1,p_size:100})
+   .catch(function(e1){
+    console.warn('[v689] po list full args failed, retry bare',e1);
+    try{ window.__errClaim&&window.__errClaim('rpc_purchase_orders_list',e1) }catch(_){}
+    return SB.rpc('rpc_purchase_orders_list',{});
+   }).then(function(res){
    var rows=(res&&(res.rows||res.data||res.items))||[];
    var body=document.getElementById('v689pobody'); if(!body)return;
    if(!rows.length){ body.innerHTML='<div class="mut">مفيش أوامر شراء مسجلة.</div>'; return }
