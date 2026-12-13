@@ -28716,6 +28716,144 @@ window.__svSAVE['bom-new'].pre=function(L,a){
 
 </script>
 <script>
+/* v831: شاشة إعدادات منجز — حالة المفتاح من القاعدة (متظبط/مش متظبط) + تعيين ومسح المفتاح */
+(function(){
+ if(window.__v831ai)return; window.__v831ai=1;
+ /* أسماء الدوال — مكان واحد يتغيّر لما وكيل القاعدة يبعتها نهائي */
+ var RPC={status:'rpc_ai_status', set:'rpc_ai_set_key', clear:'rpc_ai_clear_key'};
+ var ST={busy:0,configured:null,model:'',err:'',note:''};
+ function E(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]})}
+ function say(m){try{if(typeof window.toast==='function')window.toast(m);else console.log('[v831]',m)}catch(e){console.warn('[v831] toast',e)}}
+ function errText(e){
+  var m=String((e&&(e.message||e.details||e.hint))||e||'');
+  if(/does not exist|not find the function|PGRST202|404/i.test(m))return 'الدالة مش موجودة على القاعدة لسه — وكيل القاعدة هيبعت الاسم النهائي';
+  if(/permission denied|42501|صلاحية/i.test(m))return 'مالكش صلاحية تعديل مفتاح المساعد — لازم حساب أدمن';
+  return m||'مرفوض';
+ }
+ function route(){try{return String(typeof ROUTE!=='undefined'?(ROUTE||''):'')}catch(e){return ''}}
+ function mine(){return route()==='ai-settings'}
+ function html(){
+  var st=(ST.configured===true)?'<span style="color:#15803d;font-weight:700">متظبط</span>'
+   :(ST.configured===false?'<span style="color:#b91c1c;font-weight:700">مش متظبط</span>'
+   :'<span class="mut">بيتم القراءة…</span>');
+  var model=ST.model?(' · الموديل: '+E(ST.model)):'';
+  return '<div data-form><div class="phead"><div class="ptitle"><h2>منجز AI</h2><small>حالة المفتاح والموديل</small></div>'
+   +'<div class="acts"><button class="b g" type="button" id="aiReload">تحديث الحالة</button></div></div>'
+   +'<div class="card sec"><div class="top"><b>حالة المساعد</b></div>'
+   +'<div id="aiState" style="margin-top:8px;font-size:13.5px">المفتاح: '+st+model+'</div>'
+   +'<div id="aiStat" class="mut" style="font-size:12px;margin-top:6px">'+E(ST.note||'')+'</div></div>'
+   +'<div class="card sec"><div class="top"><b>حدّد المفتاح</b></div>'
+   +'<div class="mut" style="font-size:12px;margin:6px 0 10px">المفتاح بيتكتب هنا مرة واحدة وبيتبعت للقاعدة. مش بيرجع للشاشة تاني، ومش بيتخزن على الجهاز.</div>'
+   +'<div class="cols" style="--n:2">'
+   +'<div class="field2"><label>مفتاح الـAPI</label><input class="ctl" id="aiKey" type="password" autocomplete="new-password" placeholder="••••••••"></div>'
+   +'<div class="field2"><label>الموديل</label><input class="ctl" id="aiModel" value="'+E(ST.model||'')+'" placeholder="بيظهر من القاعدة" readonly></div>'
+   +'</div>'
+   +'<div class="acts" style="margin-top:10px"><button class="b p" type="button" id="aiSet">حدّد المفتاح</button>'
+   +'<button class="b g" type="button" id="aiClear"'+(ST.configured===true?'':' disabled')+'>امسح المفتاح</button></div>'
+   +'<div id="aiErr" style="color:#b91c1c;font-size:12.5px;min-height:16px;margin-top:8px"></div></div>'
+   +'<div class="card sec"><h4>تحليلات منجز</h4><div class="mut" style="padding:6px 0">توقع المبيعات · سلوك العملاء · عروض وخصومات · منتجات راكدة — الأرقام من القاعدة.</div>'
+   +'<div class="note" style="margin-top:8px">لو مفيش مفتاح متسجل، التحليلات بتشتغل والتوصيات بس هى اللى محتاجة مفتاح.</div></div></div>';
+ }
+ function status(){
+  var er=document.getElementById('aiErr');
+  return SB.rpc(RPC.status,{}).then(function(res){
+   var o=(res&&(res.data||res))||{};
+   if(o&&o.ok===false){ST.configured=false;ST.err=String(o.message||o.error||'');return}
+   ST.configured=(o.configured===true)?true:(o.configured===false?false:null);
+   ST.model=String(o.model||'');
+   ST.err='';
+  }).catch(function(e){
+   ST.err=errText(e);ST.configured=null;
+   if(er)er.textContent='مش قادر أقرأ الحالة: '+ST.err;
+  });
+ }
+ function paint(){
+  var scr=document.getElementById('screen'); if(!scr)return;
+  if(!document.getElementById('aiKey')) scr.innerHTML=html();
+  else{
+   var box=document.getElementById('aiStat'); if(box)box.textContent=ST.note||'';
+   var sl=document.getElementById('aiState');
+   if(sl){
+    var stt=(ST.configured===true)?'<span style="color:#15803d;font-weight:700">متظبط</span>'
+     :(ST.configured===false?'<span style="color:#b91c1c;font-weight:700">مش متظبط</span>'
+     :'<span class="mut">بيتم القراءة…</span>');
+    sl.innerHTML='المفتاح: '+stt+(ST.model?(' · الموديل: '+E(ST.model)):'');
+   }
+   var cb2=document.getElementById('aiClear'); if(cb2)cb2.disabled=(ST.configured!==true);
+  }
+  var rl=document.getElementById('aiReload');
+  if(rl&&!rl.__w){rl.__w=1;rl.addEventListener('click',function(){status().then(function(){ST.note='';paint();say('اتحدثت الحالة')})})}
+  var sb=document.getElementById('aiSet');
+  if(sb&&!sb.__w){sb.__w=1;sb.addEventListener('click',function(ev){
+   ev.preventDefault();ev.stopPropagation();
+   var inp=document.getElementById('aiKey'),er=document.getElementById('aiErr');
+   var v=inp?String(inp.value||'').trim():'';
+   if(!v){if(er)er.textContent='اكتب المفتاح الأول';return}
+   if(er)er.textContent='';
+   sb.disabled=true;
+   SB.rpc(RPC.set,{p_key:v}).then(function(res){
+    sb.disabled=false;
+    var o=(res&&(res.data||res))||{};
+    if(o&&o.ok===false){if(er)er.textContent='القاعدة رفضت: '+String(o.message||o.error||'مرفوض');return}
+    if(inp)inp.value='';
+    return status().then(function(){
+     ST.note='اتحفظ المفتاح '+new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})+' · المفتاح مش بيترجع للشاشة';
+     paint();
+     say(ST.configured===true?'المفتاح متظبط':'اتحفظ — بس الحالة لسه مش متظبط، راجع المفتاح');
+    });
+   }).catch(function(e){
+    sb.disabled=false;
+    if(er)er.textContent='مش قادر أحفظ المفتاح: '+errText(e);
+   });
+  })}
+  var cb=document.getElementById('aiClear');
+  if(cb&&!cb.__w){cb.__w=1;cb.addEventListener('click',function(ev){
+   ev.preventDefault();ev.stopPropagation();
+   var er=document.getElementById('aiErr');
+   if(!window.confirm('هيتشال مفتاح المساعد. التحليلات هتفضل شغالة، والتوصيات هتقف لحد ما تحدد مفتاح جديد. تأكد؟'))return;
+   cb.disabled=true;
+   SB.rpc(RPC.clear,{}).then(function(res){
+    cb.disabled=false;
+    var o=(res&&(res.data||res))||{};
+    if(o&&o.ok===false){if(er)er.textContent='القاعدة رفضت: '+String(o.message||o.error||'مرفوض');return}
+    return status().then(function(){ST.note='اتمسح المفتاح';paint();say('اتمسح المفتاح')});
+   }).catch(function(e){
+    cb.disabled=false;
+    if(er)er.textContent='مش قادر أمسح المفتاح: '+errText(e);
+   });
+  })}
+ }
+ var tries=0;
+ (function reg(){
+  try{
+   if(typeof PAGES==='object'&&PAGES&&PAGES['ai-settings']){
+    var def=PAGES['ai-settings'];
+    def.t='منجز AI';
+    def.html=function(){return html()};
+    PAGES['ai-settings']=def;
+    return;
+   }
+  }catch(e){console.warn('[v831] register',e);return}
+  if(++tries>40)return;
+  setTimeout(reg,300);
+ })();
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__v831){
+  window.openRoute=function(){var ret=_o.apply(this,arguments);setTimeout(wire,0);setTimeout(wire,250);setTimeout(wire,900);return ret};
+  try{_o.__v831=1}catch(e){}
+ }
+ function wire(){
+  if(!mine())return;
+  var scr=document.getElementById('screen'); if(!scr)return;
+  if(!document.getElementById('aiKey')) scr.innerHTML=html();
+  paint();
+  if(ST.configured===null&&!ST.busy){ST.busy=1;status().then(function(){ST.busy=0;paint()})}
+ }
+ setTimeout(wire,700); setTimeout(wire,1600);
+})();
+
+</script>
+<script>
 /* v690: تصميم الفاتورة — إعدادات + قوالب + محرّر تصميم حر + معاينة (الجزء ١: الإعدادات والأرقام بالعربي) */
 (function(){
  if(window.__v690)return; window.__v690=1;
