@@ -37997,3 +37997,137 @@ window.__rpcErr=window.__rpcErr||function(where,e){
  hook(); setTimeout(hook,0); setTimeout(hook,400);
 })();
 </script>
+<script>
+/* v906: التصدير بيجيب كل الصفوف المطابقة (مش الصفحة) للشاشات اللى ليها إعداد قايمة */
+(function(){
+ if(window.__v906exp)return; window.__v906exp=1;
+ var BIG=50000;
+ function plain(v){ return String(v==null?'':v).replace(/<[^>]*>/g,'').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/\s+/g,' ').trim() }
+ function curRoute(){ try{ return String(window.__v902cur||'') }catch(e){ return '' } }
+ function cfgOf(r){ try{ var c=(window.LIVE||{})[r]; return (c&&c.rpc&&typeof c.map==='function')?c:null }catch(e){ return null } }
+ function bigArgs(cfg){
+  var a={}; try{ a=cfg.args(null,1)||{} }catch(e){ a={} }
+  var keys=Object.keys(a);
+  if(keys.indexOf('p_limit')>=0){ a.p_limit=BIG; a.p_offset=0; return a }
+  a.p_page=1; a.p_size=BIG; return a;
+ }
+ function rowsOf(res){ if(Array.isArray(res))return res; if(!res)return [];
+  var k=['rows','returns','items','data','users']; for(var i=0;i<k.length;i++){ if(Array.isArray(res[k[i]]))return res[k[i]] } return [] }
+ function doExport(r){
+  var cfg=cfgOf(r);
+  if(!cfg)return false;
+  var p; try{ p=window.SB.rpc(cfg.rpc,bigArgs(cfg)) }catch(e){ p=null }
+  if(!p||typeof p.then!=='function')return false;
+  p.then(function(res){
+   var all=rowsOf(res);
+   var total=(res&&res.total!=null)?Number(res.total):all.length;
+   if(!all.length){ try{ window.toast&&window.toast('مفيش صفوف مطابقة للتصدير') }catch(e){} return }
+   var heads=(cfg.cols||[]).map(function(c){return String(c[0])});
+   var rows=all.map(function(x){ var line=cfg.map(x); return (line||[]).map(plain) });
+   try{
+    var f=window.__xlsxExport(r.replace(/[\/]/g,'-'),heads,rows);
+    var msg='اتصدّر '+rows.length+' صف';
+    if(total&&rows.length!==total) msg+=' من '+total+' (القاعدة رجّعت أقل)';
+    try{ window.toast&&window.toast(msg) }catch(e){}
+    console.log('[v906] export',r,rows.length,'/',total,f&&f.name);
+   }catch(e){ console.warn('[v906] xlsx',e); try{ window.toast&&window.toast('تعذّر بناء ملف Excel') }catch(_){} }
+  },function(e){
+   console.warn('[v906] fetch all',e);
+   try{ window.toast&&window.toast('تعذّر جلب كل الصفوف: '+String((e&&e.message)||e).slice(0,80)) }catch(_){}
+  });
+  return true;
+ }
+ window.addEventListener('click',function(e){
+  var t=e.target&&e.target.closest?e.target.closest('[data-act="export"]'):null;
+  if(!t)return;
+  var r=curRoute();
+  try{ console.log('[v907] export click', r, !!cfgOf(r)) }catch(_){}
+  if(!r||!cfgOf(r))return;
+  e.preventDefault(); e.stopPropagation();
+  if(!doExport(r)){ try{ window.toast&&window.toast('التصدير الكامل مش متاح على الشاشة دي') }catch(_){} }
+ },true);
+ var _o=window.openRoute;
+ function hook(){
+  if(typeof window.openRoute==='function'&&!window.openRoute.__v906){
+   var f=window.openRoute;
+   window.openRoute=function(){var r=String(arguments[0]||'');window.__v902cur=r;var ret=f.apply(this,arguments);return ret};
+   try{window.openRoute.__v906=1}catch(e){}
+  }
+ }
+ hook(); setTimeout(hook,0); setTimeout(hook,400);
+})();
+</script>
+<script>
+/* v908: التصدير الكامل — نعترض بناء الملف ونستبدل صفوف الصفحة بكل الصفوف المطابقة */
+(function(){
+ if(window.__v908exp)return; window.__v908exp=1;
+ var BIG=50000;
+ function plain(v){ return String(v==null?'':v).replace(/<[^>]*>/g,'').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/\s+/g,' ').trim() }
+ function curRoute(){ try{ return String(window.__v902cur||'') }catch(e){ return '' } }
+ function cfgOf(r){ try{ var c=(window.LIVE||{})[r]; return (c&&c.rpc&&typeof c.map==='function')?c:null }catch(e){ return null } }
+ function bigArgs(cfg){ var a={}; try{ a=cfg.args(null,1)||{} }catch(e){ a={} }
+  if(Object.keys(a).indexOf('p_limit')>=0){ a.p_limit=BIG; a.p_offset=0 } else { a.p_page=1; a.p_size=BIG }
+  return a }
+ function rowsOf(res){ if(Array.isArray(res))return res; if(!res)return [];
+  var k=['rows','returns','items','data','users']; for(var i=0;i<k.length;i++){ if(Array.isArray(res[k[i]]))return res[k[i]] } return [] }
+ var _orig=null;
+ function install(){
+  if(typeof window.__xlsxExport!=='function')return false;
+  if(window.__xlsxExport.__v908)return true;
+  _orig=window.__xlsxExport;
+  var wrapped=function(base,head,rows,textCols){
+   var r=curRoute(); var cfg=cfgOf(r);
+   if(!cfg)return _orig.apply(this,arguments);
+   var p; try{ p=window.SB.rpc(cfg.rpc,bigArgs(cfg)) }catch(e){ p=null }
+   if(!p||typeof p.then!=='function')return _orig.apply(this,arguments);
+   p.then(function(res){
+    var all=rowsOf(res); var total=(res&&res.total!=null)?Number(res.total):all.length;
+    if(!all.length){ try{ window.toast&&window.toast('مفيش صفوف مطابقة للتصدير') }catch(e){} return }
+    var heads=(cfg.cols||[]).map(function(c){return String(c[0])});
+    var out=all.map(function(x){ var line=cfg.map(x); return (line||[]).map(plain) });
+    try{
+     var f=_orig.call(window,String(base||r),heads,out,textCols);
+     var msg='اتصدّر '+out.length+' صف'+(total&&out.length!==total?(' من '+total+' — القاعدة رجّعت أقل'):'');
+     try{ window.toast&&window.toast(msg) }catch(e){}
+     console.log('[v908] full export',r,out.length,'/',total,f&&f.name);
+    }catch(e){ console.warn('[v908] xlsx',e); try{ window.toast&&window.toast('تعذّر بناء ملف Excel') }catch(_){} }
+   },function(e){ console.warn('[v908] fetch',e); try{ window.toast&&window.toast('تعذّر جلب كل الصفوف: '+String((e&&e.message)||e).slice(0,80)) }catch(_){} });
+   try{
+    var _t=window.toast;
+    if(_t&&!_t.__v909mute){
+     var mute=function(m){ if(/^اتصدّر \d+ صف فى /.test(String(m||''))) return; return _t.apply(this,arguments) };
+     mute.__v909mute=1; window.toast=mute;
+     setTimeout(function(){ try{ if(window.toast===mute) window.toast=_t }catch(e){} },1800);
+    }
+   }catch(e){}
+   return {name:String(base||r)+'.xlsx', rows:(rows&&rows.length)||0};
+  };
+  wrapped.__v908=1;
+  window.__xlsxExport=wrapped;
+  return true;
+ }
+ var tries=0;
+ function poll(){ tries++; if(install())return; if(tries>40)return; setTimeout(poll,250) }
+ poll();
+ var _o=window.openRoute;
+ function hook(){
+  if(typeof window.openRoute==='function'&&!window.openRoute.__v908){
+   var f=window.openRoute;
+   window.openRoute=function(){var r=String(arguments[0]||'');window.__v902cur=r;var ret=f.apply(this,arguments);setTimeout(install,120);return ret};
+   try{window.openRoute.__v908=1}catch(e){}
+  }
+ }
+ hook(); setTimeout(hook,0); setTimeout(hook,400);
+})();
+</script>
+<script>
+/* v909: «عرض سعر جديد» يفتح صفحة عرض السعر */
+(function(){
+ if(window.__v909q)return; window.__v909q=1;
+ window.addEventListener('click',function(e){
+  var b=e.target&&e.target.closest?e.target.closest('#screen button'):null; if(!b)return;
+  var t=(b.textContent||'').trim();
+  if(t.indexOf('عرض سعر جديد')>=0){ e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); try{ openRoute('quotations-new') }catch(err){ console.warn('[v909] q',err) } }
+ },true);
+})();
+</script>
