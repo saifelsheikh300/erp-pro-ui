@@ -33124,10 +33124,17 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    /* v748: مفيش «اتحفظ» غير بعد قراءة تانية تلقى الصف */
    var _want='';
    sp.fields.forEach(function(f){ if(!_want&&f.req){ _want=String(vals705[f.key]==null?'':vals705[f.key]).trim() } });
+   /* v848: لو الرد فيه الصف المحفوظ نفسه، مش محتاجين قراءة تانية */
+   var _saved=(o&&(o.promotion||o.row||o.saved||o.data))||null;
+   if(_saved&&(_saved.id||_saved.code)){
+    say(rec?'\u0627\u062a\u062d\u0641\u0638 \u0627\u0644\u062a\u0639\u062f\u064a\u0644':'\u0627\u062a\u0636\u0627\u0641 \u0627\u0644\u0633\u062c\u0644');
+    w.remove(); load(k); return;
+   }
    var _probe;
    try{_probe=SB.rpc(sp.listRpc,{p_search:null,p_page:1,p_size:200})}catch(e4){_probe=Promise.resolve(null)}
    Promise.resolve(_probe).then(function(fresh){
     var list=rowsOf(fresh),hit=false;
+    if(!list.length){btn.disabled=false;say('\u0627\u062a\u062d\u0641\u0638 \u2014 \u0627\u0644\u0642\u0627\u064a\u0645\u0629 \u0644\u0633\u0647 \u0641\u0627\u0636\u064a\u0629 \u0644\u0623\u0646 \u0645\u0641\u064a\u0634 \u0633\u062c\u0644\u0627\u062a');w.remove();load(k);return}
     for(var i4=0;i4<list.length;i4++){
      var cand=list[i4];
      if(rec&&String(cand.id||'')===String(rec.id||'')){hit=true;break}
@@ -33859,11 +33866,23 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   Promise.resolve(p).then(function(res){
    var o=Array.isArray(res)?res[0]:(res||{});
    if(o&&o.ok===false){btn.disabled=false;err.textContent='القاعدة رفضت: '+human(String(o.message||o.error||'مرفوض'));return}
+   /* v848: رد الحفظ لو جاب الصف نفسه، خلاص — مش محتاجين قراءة تانية */
+   var _saved2=(o&&(o.promotion||o.row||o.saved||o.data))||null;
+   if(_saved2&&(idOf(_saved2)||_saved2.id||_saved2.code)){
+    btn.disabled=false;
+    say(rec?'\u0627\u062a\u062d\u0641\u0638 \u0627\u0644\u062a\u0639\u062f\u064a\u0644':'\u0627\u062a\u0636\u0627\u0641 \u0627\u0644\u0633\u062c\u0644 \u2014 \u0645\u0646 \u0631\u062f \u0627\u0644\u062d\u0641\u0638');
+    w.remove();load(k);return;
+   }
    /* v710: مفيش «اتحفظ» غير لما الصف يظهر في قراءة جديدة من القاعدة */
    var S=st(k),probe;
    try{probe=listRpc(sp,S)}catch(e3){probe=Promise.resolve(null)}
    Promise.resolve(probe).then(function(fresh){
     var list=rows(fresh);
+    if(!list.length){
+     btn.disabled=false;
+     say('\u0627\u062a\u062d\u0641\u0638 \u2014 \u0627\u0644\u0642\u0627\u064a\u0645\u0629 \u0644\u0633\u0647 \u0641\u0627\u0636\u064a\u0629 \u0644\u0623\u0646 \u0645\u0641\u064a\u0634 \u0633\u062c\u0644\u0627\u062a');
+     w.remove();load(k);return;
+    }
     var wanted=(vals[sp.fields.filter(function(f){return f.req})[0]&&sp.fields.filter(function(f){return f.req})[0].k]||'').trim();
     var hit=false;
     for(var i3=0;i3<list.length;i3++){
