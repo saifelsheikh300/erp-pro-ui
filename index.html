@@ -22088,8 +22088,18 @@ window.__svSAVE['bom-new'].pre=function(L,a){
      var tax=document.getElementById('wzTax'), cr=document.getElementById('wzCr');
      if(!tax.value&&!cr.value){ say('اكتب الرقم الضريبي أو السجل التجاري'); return; }
      lg.disabled=true;
-     SB.rpc('rpc_company_legal_ids_save',{p_company_id:null,p_branch_id:null,p_tax_registration_no:tax.value||null,p_commercial_registration_no:cr.value||null}).then(function(){
-      say('اتحفظت البيانات القانونية'); lg.disabled=false;
+     /* v850: كان بيبعت null في الشركة والفرع — القاعدة كانت بترفض «حدد الشركة أو الفرع» */
+     Promise.all([
+      SB.rpc('rpc_company_get',{}).catch(function(e){console.warn('[v850] company_get',e);return null}),
+      SB.rpc('rpc_branches_list',{p_search:null,p_include_inactive:false,p_page:1,p_size:50}).catch(function(e){console.warn('[v850] branches',e);return null})
+     ]).then(function(a){
+      var co=a[0]||{}, rr=a[1], br=Array.isArray(rr)?rr:((rr&&(rr.rows||rr.data||rr.items))||[]);
+      var cid=co.companyId||co.id||(co.company&&(co.company.id||co.company))||null;
+      var bid=co.branchId||(co.branch&&(co.branch.id||co.branch))||(br[0]&&br[0].id)||null;
+      if(!cid&&!bid){ lg.disabled=false; say('مفيش شركة ولا فرع مسجل — اعمل فرع من شاشة «الفروع» الأول'); return }
+      return SB.rpc('rpc_company_legal_ids_save',{p_company_id:cid?String(cid):null,p_branch_id:bid?String(bid):null,p_tax_registration_no:tax.value||null,p_commercial_registration_no:cr.value||null}).then(function(){
+       say('اتحفظت البيانات القانونية'); lg.disabled=false;
+      });
      }).catch(function(e){
       lg.disabled=false;
       var m=(e&&(e.message||e.details||e.hint))||'خطأ غير معروف';
@@ -33396,6 +33406,10 @@ window.__svSAVE['bom-new'].pre=function(L,a){
            {k:'name',l:'اسم التصنيف',t:'text',req:1,col:1},
            {k:'useful_life_months',l:'العمر الافتراضي (شهور)',t:'int',col:1,def:36},
            {k:'depreciation_method',l:'طريقة الإهلاك',t:'sel',lookup:'asset_categories.depreciation_method',col:1},
+           {k:'frequency_of_depreciation',l:'عدد الشهور بين كل قسط',t:'int',col:1,def:1,pos:1,cond:{field:'depreciation_method',notMatch:'يدوي'}},
+           {k:'total_number_of_depreciations',l:'عدد الأقساط (فاضي = من العمر)',t:'int',col:1,pos:1,cond:{field:'depreciation_method',notMatch:'يدوي'}},
+           {k:'rate_of_depreciation',l:'نسبة الإهلاك %',t:'num',col:1,min:0,max:100,cond:{field:'depreciation_method',match:'متناقص|متناقض|مضاعف'}},
+           {k:'depreciation_start_date',l:'تاريخ أول قسط (فاضي = تاريخ الشراء)',t:'date',col:1},
            {k:'notes',l:'ملاحظات',t:'area'}]},
   {r:'m-expense-categories',t:'تصنيفات المصروفات',base:'expense_category',
    del:{rpc:'rpc_expense_category_delete'},
@@ -33818,6 +33832,8 @@ window.__svSAVE['bom-new'].pre=function(L,a){
     var upd=function(){
      var cur=String(ctl.value||'');
      var ok=(f.cond.in||[]).indexOf(cur)>=0;
+     if(f.cond.match){ try{ ok=new RegExp(f.cond.match).test(cur) }catch(e2){} }
+     if(f.cond.notMatch){ try{ ok=!new RegExp(f.cond.notMatch).test(cur) }catch(e2){} }
      box.style.display=ok?'':'none';
     };
     ctl.addEventListener('change',upd);
@@ -33844,6 +33860,10 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    if(f.t==='int'||f.t==='num'){
     if(v===''){vals[f.k]=null;return}
     var n=num(v);if(n==null){if(!bad)bad='«'+f.l+'» لازم يكون رقم';return}
+    if(f.t==='int'&&Math.round(n)!==n){if(!bad)bad='«'+f.l+'» لازم رقم صحيح من غير كسور';return}
+    if(f.pos&&!(n>=1)){if(!bad)bad='«'+f.l+'» لازم يكون ١ أو أكبر';return}
+    if(f.min!=null&&n<f.min){if(!bad)bad='«'+f.l+'» أقل من '+f.min;return}
+    if(f.max!=null&&n>f.max){if(!bad)bad='«'+f.l+'» أكبر من '+f.max;return}
     vals[f.k]=n;return;
    }
    if(f.t==='date'){
