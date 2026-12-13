@@ -23099,7 +23099,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
     card.setAttribute('data-v616','1');
     card.className='card sec';
     card.style.marginTop='14px';
-    card.innerHTML='<div class="phead"><div><b>حالة التجهيز</b> <span class="mut" style="font-size:11px">rpc_setup_status</span></div>'+
+    card.innerHTML='<div class="phead"><div><b>حالة التجهيز</b> </div>'+
       '<div class="acts"><button class="b p" data-v616ref>تحديث</button></div></div><div data-v616body style="margin-top:10px" class="mut">بيتم التحميل…</div>';
     s.appendChild(card);
     var body=card.querySelector('[data-v616body]');
@@ -26339,7 +26339,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
     var bal=pick(x,['balance','current_balance','opening_balance']);
     return '<tr><td>'+esc(nm)+'</td><td>'+esc(tp||'—')+'</td><td dir="ltr">'+(bal==null?'لم يُسجَّل':esc(bal))+'</td></tr>';
    }).join('');
-   b.innerHTML=head+body+'</tbody></table></div><div class="mut" style="font-size:11.5px;margin-top:6px">المصدر: rpc_treasury_accounts_list.</div>';
+   b.innerHTML=head+body+'</tbody></table></div>';
   }catch(e){console.warn('[v658] paintBank',e)}
  }
  var _o=window.openRoute;
@@ -27241,7 +27241,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    h+='<tr data-id="'+esc(id)+'"><td>'+esc(nm)+'</td><td>'+esc(kd||'—')+'</td><td>'+ac+'</td>'
     +'<td><button class="b sq g" type="button" data-v671del="'+esc(id)+'" style="font-size:11px;padding:2px 7px">حذف</button></td></tr>';
   });
-  b.innerHTML=h+'</tbody></table></div><div class="mut" style="font-size:11.5px;margin-top:6px">المصدر: rpc_payment_methods_list · الحذف: rpc_payment_method_delete</div>';
+  b.innerHTML=h+'</tbody></table></div>';
  }
  function doDelete(id,reason){
   var args={p_id:String(id)};
@@ -28242,7 +28242,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
     +'<td dir="ltr">'+esc(sync)+'</td>'
     +'<td><button class="b sq g" type="button" data-v678del="'+esc(id)+'" data-prov="'+esc(prov)+'" style="font-size:11px;padding:2px 7px">حذف</button></td></tr>';
   });
-  b.innerHTML=h+'</tbody></table></div><div class="mut" style="font-size:11.5px;margin-top:6px">المصدر: rpc_store_connections_list · الحذف: rpc_store_connection_delete</div>';
+  b.innerHTML=h+'</tbody></table></div>';
  }
  function doDelete(id,reason){
   var args={p_id:String(id)};
@@ -38129,5 +38129,72 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   var t=(b.textContent||'').trim();
   if(t.indexOf('عرض سعر جديد')>=0){ e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); try{ openRoute('quotations-new') }catch(err){ console.warn('[v909] q',err) } }
  },true);
+})();
+</script>
+<script>
+/* v912: الحسابات البنكية والخزائن — البنوك من rpc_banks_list والخزائن من rpc_treasury_accounts_list */
+(function(){
+ if(window.__v912bank)return; window.__v912bank=1;
+ function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+ function money(v){ if(v==null||v==='')return 'لم يُسجَّل'; var n=Number(v); return isFinite(n)?n.toFixed(2):'لم يُسجَّل' }
+ function rowsOf(r){ if(Array.isArray(r))return r; if(!r)return []; var k=['rows','banks','accounts','data']; for(var i=0;i<k.length;i++){ if(Array.isArray(r[k[i]]))return r[k[i]] } return [] }
+ function errText(e){var p=[e&&e.message,e&&e.details,e&&e.hint].filter(function(x){return x&&String(x).trim()});return p.length?String(p[0]):'مرفوض'}
+ function human(m){m=String(m||'');if(/could not find the function|does not exist|schema cache/i.test(m))return 'الدالة مش متاحة على القاعدة';if(/timeout|network|fetch/i.test(m))return 'مشكلة اتصال';return m.slice(0,140)}
+ function grey(host,msg){ host.innerHTML='<div style="background:#f3f4f6;border:1px solid #e5e7eb;color:#374151;border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.9">'+esc(msg)+'</div>' }
+ function table(heads,rows){ return '<div class="tw"><table style="width:100%"><thead><tr>'+heads.map(function(h){return '<th>'+esc(h)+'</th>'}).join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>' }
+ function section(title,id){ return '<div class="card sec" style="margin:14px 0;padding:12px"><h4 style="margin:0 0 10px;font-size:13.5px">'+esc(title)+'</h4><div id="'+id+'"><span class="mut">بيتم التحميل…</span></div></div>' }
+ function render(){
+  var host=document.getElementById('screen'); if(!host)return;
+  if(!/الحسابات البنكية والخزائن/.test(host.textContent||''))return;
+  if(document.getElementById('v912wrap'))return;
+  [].slice.call(host.querySelectorAll('.card.sec.bankc')).forEach(function(c){ c.style.display='none' });
+  var wrap=document.createElement('div'); wrap.id='v912wrap';
+  var hasCashBlock=/أرصدة الخزائن والبنوك/.test(host.textContent||'');
+  wrap.innerHTML=section('البنوك','v912banks')+(hasCashBlock?'':section('الخزائن','v912cash'));
+  var anchor=host.querySelector('.phead');
+  if(anchor&&anchor.parentNode)anchor.parentNode.insertBefore(wrap,anchor.nextSibling); else host.appendChild(wrap);
+  loadBanks(); if(!/أرصدة الخزائن والبنوك/.test(host.textContent||'')) loadCash();
+ }
+ function loadBanks(){
+  var box=document.getElementById('v912banks'); if(!box)return;
+  var p; try{ p=window.SB.rpc('rpc_banks_list',{p_search:null,p_include_inactive:true,p_page:1,p_size:200}) }catch(e){ p=null }
+  if(!p||typeof p.then!=='function'){ grey(box,'الدالة مش متاحة على القاعدة'); return }
+  p.then(function(res){
+   var rows=rowsOf(res);
+   if(!rows.length){ box.innerHTML='<span class="mut">مفيش بنوك مسجلة</span>'; return }
+   var out=rows.map(function(b){
+    return '<tr><td dir="ltr" style="text-align:start">'+esc(b.code||'—')+'</td><td>'+esc(b.name_ar||b.nameAr||'—')+'</td>'
+     +'<td dir="ltr">'+esc(b.name_en||b.nameEn||'—')+'</td><td dir="ltr">'+esc(b.swift_code||b.swiftCode||'—')+'</td>'
+     +'<td dir="ltr" style="text-align:end">'+esc(money(b.balance))+'</td></tr>';
+   });
+   var tot=(res&&res.total!=null)?res.total:rows.length;
+   box.innerHTML='<div class="mut" style="font-size:11.5px;margin-bottom:8px">'+tot+' بنك</div>'+table(['الكود','الاسم','الاسم بالإنجليزي','سويفت','الرصيد'],out);
+  },function(e){ grey(box,'تعذّر تحميل البنوك: '+human(errText(e))); console.warn('[v912] banks',e) });
+ }
+ function loadCash(){
+  var box=document.getElementById('v912cash'); if(!box)return;
+  var p; try{ p=window.SB.rpc('rpc_treasury_accounts_list',{p_include_inactive:false}) }catch(e){ p=null }
+  if(!p||typeof p.then!=='function'){ grey(box,'الدالة مش متاحة على القاعدة'); return }
+  p.then(function(res){
+   var rows=rowsOf(res);
+   if(!rows.length){ box.innerHTML='<span class="mut">مفيش خزائن مسجلة</span>'; return }
+   var out=rows.map(function(t){
+    var nm=t.name_ar||t.nameAr||t.name||t.account_name||'—';
+    var bal=(t.balance!=null?t.balance:(t.current_balance!=null?t.current_balance:null));
+    return '<tr><td>'+esc(nm)+'</td><td dir="ltr" style="text-align:end">'+esc(money(bal))+'</td></tr>';
+   });
+   box.innerHTML='<div class="mut" style="font-size:11.5px;margin-bottom:8px">'+rows.length+' خزنة/حساب</div>'+table(['الخزنة','الرصيد'],out);
+  },function(e){ grey(box,'تعذّر تحميل الخزائن: '+human(errText(e))); console.warn('[v912] cash',e) });
+ }
+ var _o=window.openRoute;
+ function hook(){
+  if(typeof window.openRoute==='function'&&!window.openRoute.__v912){
+   var f=window.openRoute;
+   window.openRoute=function(){var r=String(arguments[0]||'');var ret=f.apply(this,arguments);
+    if(r==='bank-accounts'){ setTimeout(render,150); setTimeout(render,700) } return ret};
+   try{window.openRoute.__v912=1}catch(e){}
+  }
+ }
+ hook(); setTimeout(hook,0); setTimeout(hook,400);
 })();
 </script>
