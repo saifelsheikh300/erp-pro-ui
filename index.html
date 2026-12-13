@@ -1299,7 +1299,7 @@ const date = window.__DT ? window.__DT.iso(dateEl) : String(dateEl ? dateEl.valu
 if (window.__DT && window.__DT.bad(dateEl)) { fail('التاريخ غير صالح. اكتبه يوم/شهر/سنة (مثال 01/12/2026).'); return; }
 if (!date) { fail('تاريخ الاستلام مطلوب'); return; }
 const whSel = document.getElementById('prWh');
-const wh = whSel && whSel.value !== '' ? WH[Number(whSel.value)] : null;
+const wh = whSel && whSel.value !== '' ? (WH.filter(function(x){return String(x.id)===String(whSel.value)})[0] || WH[Number(whSel.value)] || null) : null;
 const lines = [];
 let bad = '';
 [].slice.call(document.querySelectorAll('#prLines tr')).forEach(function (tr, i) {
@@ -1389,7 +1389,7 @@ return '<option value="' + esc(x[MAP.orderId]) + '">' + esc((x[MAP.orderNumber] 
 }).join('');
 if (whErr) whSel.innerHTML = '<option value="">تعذّر تحميل المستودعات</option>';
 else if (!WH.length) whSel.innerHTML = '<option value="">مفيش مستودعات مسجلة</option>';
-else whSel.innerHTML = '<option value="">المستودع الافتراضي</option>' + WH.map(function (x, i) { return '<option value="' + i + '">' + esc(x.name || 'بدون اسم') + '</option>'; }).join('');
+else whSel.innerHTML = '<option value="">المستودع الافتراضي</option>' + WH.map(function (x, i) { return '<option value="' + esc(String(x.id || '')) + '" data-i="' + i + '">' + esc(x.name || 'بدون اسم') + '</option>'; }).join('');
 const head = document.getElementById('prHead');
 let msgs = '';
 if (poErr) msgs += '<div class="note" style="border-inline-start:4px solid #dc2626;margin-top:12px">مش قادر أجيب أوامر الشراء: ' + esc(poErr) + '</div>';
@@ -2915,7 +2915,7 @@ if (!ITEMS.length) { sel.innerHTML = '<option value="">مفيش أصناف مس�
 sel.innerHTML = '<option value="">اختر الصنف</option>' + ITEMS.map(function (x, i) {
 const code = String(x.variant_code || '').trim();
 const nm = (x.product_name || x.name || '') + (x.variant_name ? ' · ' + x.variant_name : '');
-return '<option value="' + i + '" data-code="' + esc(code) + '">' + esc((code ? code + ' · ' : '') + nm) + '</option>';
+return '<option value="' + esc(code) + '" data-code="' + esc(code) + '" data-i="' + i + '">' + esc((code ? code + ' · ' : '') + nm) + '</option>';
 }).join('');
 }
 function addRow() {
@@ -2962,7 +2962,7 @@ const errEl = document.getElementById('oiErr');
 if (errEl) errEl.textContent = '';
 if (!SUP.length) { fail('مفيش موردين مسجلين. الرصيد الافتتاحي لازم يتربط بمورد. اعمل مورد جديد وارجع للشاشة دي.'); return; }
 const supSel = document.getElementById('oiSup');
-const sup = supSel && supSel.value !== '' ? SUP[Number(supSel.value)] : null;
+const sup = supSel && supSel.value !== '' ? (SUP.filter(function(x){return String(x.id)===String(supSel.value)})[0] || SUP[Number(supSel.value)] || null) : null;
 if (!sup) { fail('اختار المورد'); return; }
 const dateEl = document.getElementById('oiDate');
 const date = window.__DT ? window.__DT.iso(dateEl) : String(dateEl ? dateEl.value : '').trim();
@@ -2973,7 +2973,7 @@ const owedRaw = owedEl ? String(owedEl.value == null ? '' : owedEl.value).trim()
 const owed = owedRaw === '' ? 0 : Number(owedRaw);
 if (!isFinite(owed) || owed < 0) { fail('المستحق للمورد لازم يكون رقم صفر أو أكبر'); return; }
 const whSel = document.getElementById('oiWh');
-const wh = whSel && whSel.value !== '' ? WH[Number(whSel.value)] : null;
+const wh = whSel && whSel.value !== '' ? (WH.filter(function(x){return String(x.id)===String(whSel.value)})[0] || WH[Number(whSel.value)] || null) : null;
 const lines = [];
 let bad = '';
 [].slice.call(document.querySelectorAll('#oiLines tr')).forEach(function (tr, i) {
@@ -3068,12 +3068,12 @@ if (tok !== TOK) return;
 if (supErr) supSel.innerHTML = '<option value="">تعذّر تحميل الموردين</option>';
 else if (!SUP.length) supSel.innerHTML = '<option value="">مفيش موردين مسجلين</option>';
 else supSel.innerHTML = '<option value="">اختر المورد</option>' + SUP.map(function (x, i) {
-return '<option value="' + i + '">' + esc(x.name) + '</option>';
+return '<option value="' + esc(String(x.id || '')) + '" data-i="' + i + '">' + esc(x.name) + '</option>';
 }).join('');
 if (whErr) whSel.innerHTML = '<option value="">تعذّر تحميل المستودعات</option>';
 else if (!WH.length) whSel.innerHTML = '<option value="">مفيش مستودعات مسجلة</option>';
 else whSel.innerHTML = '<option value="">المستودع الافتراضي</option>' + WH.map(function (x, i) {
-return '<option value="' + i + '">' + esc(x.name || 'بدون اسم') + '</option>';
+return '<option value="' + esc(String(x.id || '')) + '" data-i="' + i + '">' + esc(x.name || 'بدون اسم') + '</option>';
 }).join('');
 [].slice.call(document.querySelectorAll('#oiLines [data-oi-item]')).forEach(fillItemSelect);
 let msgs = '';
@@ -8188,6 +8188,7 @@ w.innerHTML='<div class="card sec" style="background:var(--card,#fff);border-rad
 '<div style="margin-top:10px"><button class="b p" id="v195save" type="button">حفظ الفاتورة</button></div>'+
 '</div>';
 if(_host){_host.innerHTML='';_host.appendChild(w);}else{document.body.appendChild(w);}
+if(_host){try{[].slice.call(w.querySelectorAll('[data-v195-cash],[data-v195-close]')).forEach(function(b){b.remove()})}catch(e){console.warn('[v866] page buttons',e)}}
 var box=w.querySelector('#v195lines');
 box.appendChild(lineRow());box.appendChild(lineRow());
 recalc();
@@ -10011,16 +10012,63 @@ call('rpc_qm_inspection_save',args).then(function(r){try{closeModal()}catch(e){t
 }).catch(function(e){say('مقدرناش نجيب القوالب: '+errText(e))});
 }
 function qmNewTemplate(){
-var body='<div class="field2"><label>اسم القالب</label><input class="ctl" id="qmTplName"></div><div class="field2" style="margin-top:8px"><label>ملاحظات</label><textarea class="ctl" id="qmTplNotes"></textarea></div><div id="qmErr2" style="color:#dc2626;font-size:12.5px;margin-top:8px"></div>';
+var E2=function(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')};
+var body='<div class="field2"><label>اسم القالب</label><input class="ctl" id="qmTplName"></div>'
++'<div class="field2" style="margin-top:8px"><label>ملاحظات</label><textarea class="ctl" id="qmTplNotes"></textarea></div>'
++'<div style="margin-top:12px"><div class="rowc" style="justify-content:space-between;align-items:center"><b style="font-size:13px">معاملات القالب</b><button class="b g" type="button" id="qmTplAdd">+ معامل</button></div>'
++'<div id="qmTplLines" style="margin-top:8px"></div>'
++'<div class="mut" id="qmParamsNote" style="font-size:12px;margin-top:6px">بيتم تحميل المعاملات…</div></div>'
++'<div id="qmErr2" style="background:#f1f5f9;color:#0f172a;border:1px solid #cbd5e1;border-radius:10px;padding:8px 10px;font-size:12.5px;margin-top:10px;display:none"></div>';
 modal('قالب جودة جديد',body,'حفظ القالب');
 var ov=document.querySelector('.over');if(!ov)return;
+var PARAMS=null;
+function note(m){var n=document.getElementById('qmParamsNote');if(n)n.textContent=m}
+function msg(m){var e2=document.getElementById('qmErr2');if(!e2)return;if(!m){e2.style.display='none';e2.textContent='';return}e2.style.display='';e2.textContent=m}
+function addRow(){
+ var host=document.getElementById('qmTplLines');if(!host)return;
+ if(!PARAMS||!PARAMS.length){note('مفيش معاملات مسجّلة — اعملها الأول من شاشة «معايير الجودة» وبعدها ارجع هنا.');return}
+ var d=document.createElement('div');d.setAttribute('data-qline','1');
+ d.style.cssText='display:flex;gap:6px;align-items:center;margin-top:6px;flex-wrap:wrap';
+ d.innerHTML='<select class="ctl" data-pid style="min-width:170px">'+PARAMS.map(function(p){return '<option value="'+E2(p.id)+'">'+E2(p.name||p.code||p.parameter_name||'')+'</option>'}).join('')+'</select>'
+  +'<input class="ctl" data-min placeholder="حد أدنى" inputmode="decimal" style="max-width:105px">'
+  +'<input class="ctl" data-max placeholder="حد أقصى" inputmode="decimal" style="max-width:105px">'
+  +'<button type="button" class="b sq g" data-del>&times;</button>';
+ d.querySelector('[data-del]').onclick=function(){d.remove()};
+ host.appendChild(d);
+}
+call('rpc_qm_parameters_list',{p_search:null,p_page:1,p_size:200}).then(function(r){
+ PARAMS=rowsOf(r)||[];
+ note(PARAMS.length?('اختار من '+PARAMS.length+' معامل مسجّل — كل معامل محتاج حد أدنى وأقصى.'):'مفيش معاملات مسجّلة — اعملها الأول من شاشة «معايير الجودة» وبعدها ارجع هنا.');
+ if(PARAMS.length)addRow();
+}).catch(function(e){note('مش قادر أجيب المعاملات: '+errText(e))});
+var addBtn=document.getElementById('qmTplAdd');
+if(addBtn)addBtn.addEventListener('click',function(ev){ev.preventDefault();ev.stopPropagation();addRow()},true);
 ov.addEventListener('click',function(ev){
 var b=ev.target.closest&&ev.target.closest('[data-ok]');if(!b)return;ev.preventDefault();ev.stopPropagation();
+msg('');
 var nm=((document.getElementById('qmTplName')||{}).value||'').trim();
-if(!nm){var e2=document.getElementById('qmErr2');if(e2)e2.textContent='اكتب اسم القالب';return}
-call('rpc_qm_template_save',{p_id:null,p_name:nm,p_item_id:null,p_lines:[],p_notes:((document.getElementById('qmTplNotes')||{}).value||null)})
+if(!nm){msg('اكتب اسم القالب');return}
+var lines=[],bad='';
+[].slice.call(document.querySelectorAll('#qmTplLines [data-qline]')).forEach(function(d,ix){
+ var pid=String((d.querySelector('[data-pid]')||{}).value||'');
+ var mn=String((d.querySelector('[data-min]')||{}).value||'').trim();
+ var mx=String((d.querySelector('[data-max]')||{}).value||'').trim();
+ if(!pid)return;
+ if(mn===''&&mx===''){bad='كل معامل محتاج حد أدنى أو أقصى';return}
+ if(mn!==''&&mx!==''&&Number(mn)>Number(mx)){bad='الحد الأدنى أكبر من الأقصى';return}
+ lines.push({parameterId:pid,minValue:(mn===''?null:Number(mn)),maxValue:(mx===''?null:Number(mx)),acceptanceCriteria:null,position:ix+1});
+});
+if(bad){msg(bad);return}
+if(!lines.length){msg('القالب محتاج معامل واحد على الأقل');return}
+b.disabled=true;
+call('rpc_qm_template_save',{p_id:null,p_name:nm,p_item_id:null,p_lines:lines,p_notes:((document.getElementById('qmTplNotes')||{}).value||null)})
 .then(function(){try{closeModal()}catch(e){try{window.__swallow&&window.__swallow('L9421',e)}catch(_){}};say('اتحفظ القالب');qmLoad()})
-.catch(function(e){var b2=document.getElementById('qmErr2');if(b2)b2.textContent='مقدرناش نحفظ: '+errText(e)});
+.catch(function(e){
+ b.disabled=false;
+ var m=errText(e);
+ if(typeof window.__bizMsg==='function'&&window.__bizMsg(m)){msg(m);return}
+ msg('مقدرناش نحفظ: '+m);
+});
 },true);
 }
 
@@ -17804,6 +17852,11 @@ window.__dbMsg=function(s){
   if(fixed){
    var life=n('ceLife'); if(life!=null) args.p_useful_life_months=life;
    args.p_depreciation_method=g('ceDep')||depOpts()[0];
+   if(depNeedsRate(g('ceDep'))){
+    var _e=document.getElementById('ceErr');
+    if(_e){_e.style.color='#0f172a';_e.style.background='#f1f5f9';_e.style.border='1px solid #cbd5e1';_e.style.borderRadius='10px';_e.style.padding='8px 10px';_e.textContent='الطريقة دى محتاجة نسبة إهلاك أو قيمة إنقاذ — هتتظبط من تصنيفات الأصول.'}
+    return;
+   }
   }
   var b=document.getElementById('ceSave'); if(b)b.disabled=true;
   SB.rpc('rpc_add_expense',args).then(function(id){
@@ -17826,6 +17879,12 @@ window.__dbMsg=function(s){
   if(!out.length) out=['القسط الثابت','المتناقض المضاعف','القيمة الدفترية المتناقصة','يدوي'];
   return out;
  }
+ /* v868: الطرق اللى محتاجة نسبة إهلاك/قيمة إنقاذ مش هتشتغل من شاشة المصروف —
+    rpc_add_expense مابتبعتش نسبة ولا إنقاذ، فالاختيار هيترفض فى القاعدة. بنقولها قبل الحفظ. */
+ function depNeedsRate(v){ return /متناقص|متناقض|مضاعف/.test(String(v||'')) }
+ function depOptsHtml(){
+  return depOpts().map(function(v){ return '<option value="'+esc(v)+'">'+esc(v)+'</option>' }).join('');
+ }
  /* v365: مفيش استبدال لأى شاشة — الفورم القديم بيتخفى وقت العرض بس (نفس الشاشة، مش شاشة تانية) */
  function buildExpense(){
   if(route()!=='cash-expense') return;
@@ -17842,7 +17901,8 @@ window.__dbMsg=function(s){
    '<div class="field2" style="margin-top:8px"><label>الوصف</label><input class="ctl" id="ceDesc" placeholder="مثلاً: مستلزمات مكتب"></div>'+
    '<label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="ceFixed"><span>أصل ثابت (هيتسجل فى الأصول ويتعمل له إهلاك)</span></label>'+
    '<div id="ceFixedBox" style="display:none;margin-top:8px"><div class="field2"><label>العمر الافتراضى (شهور)</label><input class="ctl" id="ceLife" inputmode="numeric" value="36"></div>'+
-   '<div class="field2" style="margin-top:8px"><label>طريقة الإهلاك</label><select class="ctl" id="ceDep">'+depOpts().map(function(v){return '<option>'+esc(v)+'</option>'}).join('')+'</select></div></div>'+
+   '<div class="field2" style="margin-top:8px"><label>طريقة الإهلاك</label><select class="ctl" id="ceDep">'+depOptsHtml()+'</select>'
+   +'<div class="mut" style="font-size:11.5px;margin-top:4px">الطرق اللى محتاجة نسبة إهلاك أو قيمة إنقاذ بتتظبط من شاشة تصنيفات الأصول.</div></div></div>'+
    '<div class="mut" id="ceErr" style="color:#b91c1c;font-size:12px;margin-top:8px"></div>'+
    '<div style="margin-top:12px"><button class="b p" type="button" id="ceSave">تسجيل المصروف</button></div>'+
    '<div id="ceOut"></div></div>';
@@ -24822,6 +24882,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    }
   }catch(e){try{window.__swallow&&window.__swallow('L23656',e)}catch(_){}}
  }
+ /* DEPRECATED — مش بيتنادى: نسخة قديمة من الشاشة الشغالة. هتتشال فى جولة تنظيم الكود. */
  function savePosOpen(btn){
   var tre=String((document.getElementById('posTrea')||{}).value||'');
   var bel=document.getElementById('posOpenBal');
@@ -24864,6 +24925,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    });
   }catch(e){try{window.__swallow&&window.__swallow('L23698',e)}catch(_){}}
  }
+ /* DEPRECATED — مش بيتنادى: نسخة قديمة من الشاشة الشغالة. هتتشال فى جولة تنظيم الكود. */
  function savePosClose(btn){
   var sh=valOf('قيد الافتتاح');
   var balRaw=String((document.getElementById('posCounted')||{}).value||'').replace(/,/g,'').trim();
@@ -28968,7 +29030,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
 (function(){
  if(window.__v688)return; window.__v688=1;
  var MSG='المركز الافتتاحي مسجّل بالفعل في القيود. الشاشة دي لشركة جديدة قبل أي حركة — تسجيل رصيد هنا هيضاعف الأرقام. لو محتاج تعدّل رصيدك الافتتاحي قوللي.';
- var BLOCK={
+ var GUARD={
   rpc_add_opening_inventory:1,
   rpc_add_opening_fixed_asset:1,
   rpc_add_customer_opening_balance:1,
@@ -28977,28 +29039,87 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   rpc_add_treasury_opening_balance:1,
   rpc_add_partner_opening_capital:1
  };
- var ROUTES={'opening-balances':1,'opening-inventory':1,'equity-dist':1,'bank-accounts':1};
  function say(m){try{if(typeof window.toast==='function')window.toast(m);else console.log('[v688]',m)}catch(e){try{window.__swallow&&window.__swallow('L27758',e)}catch(_){}}}
- function refuse(nm){
-  try{console.warn('[v688] نداء رصيد افتتاحي اتوقف قبل ما يخرج: '+nm)}catch(e){try{window.__swallow&&window.__swallow('L27760',e)}catch(_){}}
-  say(MSG);
-  var err=new Error(MSG); err.code='v688_blocked';
-  return Promise.reject(err);
+ function bizErr(m){var e=new Error(m);e.code='v688_business';return e}
+ function valsOf(a){var out=[];try{Object.keys(a||{}).forEach(function(k){var v=a[k];if(typeof v==='string'&&v.trim())out.push(v.trim().toLowerCase())})}catch(e){}return out}
+ /* v867: الحارس بيسأل القاعدة — شرط كل دالة يخص الحاجة اللى بتتفتح */
+ function rowsOf2(r){ if(Array.isArray(r))return r; var o=(r&&(r.data||r))||{}; if(Array.isArray(o))return o; return (o.rows||o.items||o.data||[]) }
+ function totalOf2(r){ var o=(r&&(r.data||r))||{}; var t=(o&&o.total!=null)?Number(o.total):null; return isFinite(t)?t:null }
+ function anyStr(a){ var out=[]; try{ Object.keys(a||{}).forEach(function(k){ var v=a[k]; if(typeof v==='string'&&v.trim())out.push(v.trim()) }) }catch(e){} return out }
+ function precheck(nm,a,rpc0){
+  if(nm==='rpc_add_partner_opening_capital'){
+   return Promise.resolve(rpc0('rpc_partners_list',{})).then(function(r){
+    var rows=rowsOf2(r), vv=anyStr(a).map(function(x){return x.toLowerCase()});
+    for(var i=0;i<rows.length;i++){
+     var pn=String((rows[i]&&(rows[i].name||rows[i].partner_name||rows[i].partnerName))||'').trim().toLowerCase();
+     if(pn&&vv.indexOf(pn)>=0)throw bizErr('فيه شريك بالاسم ده بالفعل — متسجلش تانى. افتح شاشة الشركاء وعدّله من هناك.');
+    }
+    return true;
+   }).catch(function(e){ if(e&&e.code==='v688_business')throw e; return true });
+  }
+  if(nm==='rpc_add_opening_inventory'){
+   return Promise.resolve(rpc0('rpc_stock_levels',{p_search:null,p_warehouse_id:null,p_filter:'all',p_page:1,p_size:50})).then(function(r){
+    var rows=rowsOf2(r);
+    var busy=rows.filter(function(x){var q=Number((x&&(x.qty!=null?x.qty:(x.quantity!=null?x.quantity:x.on_hand)))||0);return isFinite(q)&&q!==0});
+    if(busy.length)throw bizErr('فيه أرصدة مخزون مسجّلة بالفعل ('+busy.length+' صنف). الرصيد الافتتاحي للمخزون بيتسجل قبل أول حركة — بعده هيضاعف الكميات.');
+    return true;
+   }).catch(function(e){ if(e&&e.code==='v688_business')throw e; return true });
+  }
+  if(nm==='rpc_add_opening_fixed_asset'){
+   return Promise.resolve(rpc0('rpc_assets_list',{p_search:null,p_category_id:null,p_status:null,p_page:1,p_size:1})).then(function(r){
+    var t=totalOf2(r), n=(t!=null?t:rowsOf2(r).length);
+    if(n>0)throw bizErr('فيه أصول مسجّلة بالفعل ('+n+'). الأصل الافتتاحي بيتسجل قبل ما تبدأ الأصول — بعده هيتكرر.');
+    return true;
+   }).catch(function(e){ if(e&&e.code==='v688_business')throw e; return true });
+  }
+  if(nm==='rpc_add_treasury_opening_balance'){
+   return Promise.resolve(rpc0('rpc_cash_accounts',{p_search:null,p_page:1,p_size:100})).then(function(r){
+    var rows=rowsOf2(r);
+    var busy=rows.filter(function(x){var b=Number((x&&(x.balance!=null?x.balance:x.current_balance))||0);return isFinite(b)&&b!==0});
+    if(busy.length)throw bizErr('فيه حركة على الخزائن بالفعل ('+busy.length+' خزنة رصيدها مش صفر). الرصيد الافتتاحي بيتسجل قبل أول حركة.');
+    return true;
+   }).catch(function(e){ if(e&&e.code==='v688_business')throw e; return true });
+  }
+  if(nm==='rpc_add_customer_opening_balance'){
+   var term=anyStr(a)[0]||null;
+   if(!term)return Promise.resolve(true);
+   return Promise.resolve(rpc0('rpc_invoices_list',{p_search:term,p_status:null,p_from:null,p_to:null,p_only_open:false,p_page:1,p_size:1})).then(function(r){
+    var t=totalOf2(r), n=(t!=null?t:rowsOf2(r).length);
+    if(n>0)throw bizErr('العميل ده عليه فواتير مسجّلة بالفعل ('+n+'). الرصيد الافتتاحي للعميل بيتسجل قبل أول فاتورة — بعده هيضاعف رصيده.');
+    return true;
+   }).catch(function(e){ if(e&&e.code==='v688_business')throw e; return true });
+  }
+  /* rpc_add_opening_balance + rpc_add_opening_balance_new_account: الشرط المتاح = قيود */
+  return Promise.resolve(rpc0('rpc_journals_list',{})).then(function(r){
+   var rows=rowsOf2(r);
+   if(rows.length)throw bizErr('فيه قيود مسجّلة بالفعل ('+rows.length+'). رصيد افتتاحي بعد ما القيود بدأت هيضاعف الأرقام — الشاشة دي للشركة قبل أول حركة.');
+   return true;
+  }).catch(function(e){ if(e&&e.code==='v688_business')throw e; return true });
  }
  try{
   var rpc0=SB.rpc.bind(SB);
-  SB.rpc=function(n,a){ var nm=String(n||''); if(BLOCK[nm])return refuse(nm); return rpc0(n,a) };
+  SB.rpc=function(n,a){
+   var nm=String(n||'');
+   if(!GUARD[nm])return rpc0(n,a);
+   return precheck(nm,a,rpc0).then(function(){ return rpc0(n,a) }).catch(function(e){
+    say(String((e&&e.message)||'مرفوض'));
+    try{console.warn('[v867] حارس رصيد افتتاحي:',nm,e&&e.message)}catch(_){}
+    throw e;
+   });
+  };
  }catch(e){ try{console.warn('[v688] rpc wrap',e&&e.message)}catch(_){try{window.__swallow&&window.__swallow('L27768',_)}catch(_){}} }
  try{
   if(typeof SB.call==='function'){
    var call0=SB.call.bind(SB);
    SB.call=function(p,o){
     var m=String(p||'').match(/\/rpc\/([A-Za-z0-9_]+)/);
-    if(m&&BLOCK[m[1]])return refuse(m[1]);
-    return call0(p,o);
+    if(!m||!GUARD[m[1]])return call0(p,o);
+    var nm=m[1];
+    return precheck(nm,(o&&o.body)||{},rpc0).then(function(){return call0(p,o)}).catch(function(e){say(String((e&&e.message)||'مرفوض'));throw e});
    };
   }
  }catch(e){ try{console.warn('[v688] call wrap',e&&e.message)}catch(_){try{window.__swallow&&window.__swallow('L27778',_)}catch(_){}} }
+
  function paint(){
   var route=''; try{ route=String(typeof ROUTE!=='undefined'?(ROUTE||''):'') }catch(e){try{window.__swallow&&window.__swallow('L27780',e)}catch(_){}}
   if(!ROUTES[route])return;
@@ -32749,6 +32870,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   say('افتح المرتجع من شاشة الإشعارات الدائنة على الفاتورة '+String(r.invoice_number||''));
  }
  /* paid invoice: we do not void receipts from here */
+ /* DEPRECATED — مش بيتنادى: نسخة قديمة من الشاشة الشغالة. هتتشال فى جولة تنظيم الكود. */
  function paidBlocked(r){
   var no=String(r.invoice_number||'');
   dialog('الفاتورة عليها تحصيل',
@@ -36146,6 +36268,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   var a=document.createElement('a'); a.href=url; a.download=name; document.body.appendChild(a); a.click();
   setTimeout(function(){try{URL.revokeObjectURL(url);a.remove()}catch(e){try{window.__swallow&&window.__swallow('L33969',e)}catch(_){}}},1500);
  }
+ /* DEPRECATED — مش بيتنادى: نسخة قديمة من الشاشة الشغالة. هتتشال فى جولة تنظيم الكود. */
  function exportFlow(d){
   var out=d.querySelector('#v761out');
   out.innerHTML='<div class="mut">بيتم تجهيز النسخة…</div>';
@@ -36168,6 +36291,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    out.innerHTML='<div style="border:1px solid #f0b429;background:#fffbea;color:#7a5b00;border-radius:10px;padding:10px;font-size:12.5px">'+E((e&&(e.message||e.details||e.hint))||'مش قادر أجهّز النسخة')+'</div>';
   });
  }
+ /* DEPRECATED — مش بيتنادى: نسخة قديمة من الشاشة الشغالة. هتتشال فى جولة تنظيم الكود. */
  function restoreFlow(d){
   var out=d.querySelector('#v761out');
   out.innerHTML='<div style="border:1px solid #e5e7eb;border-radius:10px;padding:10px;font-size:12.5px">'
