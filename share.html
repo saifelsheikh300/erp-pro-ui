@@ -18,6 +18,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Tahom
 .mut{color:var(--mut);font-size:12px}
 table{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}
 th,td{border:1px solid var(--line);padding:7px 9px;text-align:right;vertical-align:top}
+td[dir="ltr"]{white-space:nowrap}
 thead th{background:#f9fafb;font-size:12px}
 tfoot th{background:#f3f4f6;font-weight:800}
 .bar{display:flex;gap:8px;justify-content:flex-end;margin:0 0 12px}
@@ -51,6 +52,7 @@ tfoot th{background:#f3f4f6;font-weight:800}
   function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
   function money(n){var v=Number(n||0);if(!isFinite(v))v=0;return v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
   function dtxt(v){var s=String(v||'');if(!s)return '—';s=s.slice(0,10);var m=s.match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?(m[3]+'/'+m[2]+'/'+m[1]):s}
+  function stAr(v){var k=String(v||'').toLowerCase();var M={posted:'مرسلة',draft:'مسودة',paid:'مدفوعة',partial:'مدفوعة جزئياً',unpaid:'غير مدفوعة',void:'ملغاة',voided:'ملغاة',cancelled:'ملغاة',canceled:'ملغاة',open:'مفتوح',closed:'مغلق',sent:'مرسلة',received:'مستلمة'};return M[k]||String(v||'')}
   function dead(msg){
     document.title='اللينك مش شغال';
     out.innerHTML='<div class="err"><h1>اللينك ده مش شغال أو انتهت صلاحيته</h1><div class="mut">'+(msg?esc(msg):'اطلب لينك جديد من الشركة.')+'</div></div>';
@@ -81,10 +83,9 @@ tfoot th{background:#f3f4f6;font-weight:800}
        +'<div style="display:flex;gap:24px;flex-wrap:wrap;margin-bottom:6px"><div><div class="mut">العميل</div><b>'+esc(inv.customerName||'')+'</b>'
        +(inv.customerPhone?'<div class="mut" dir="ltr">'+esc(inv.customerPhone)+'</div>':'')+'</div>'
        +'<div><div class="mut">الاستحقاق</div><b>'+dtxt(inv.dueDate)+'</b></div>'
-       +'<div><div class="mut">الحالة</div><span class="badge">'+esc(inv.status||'')+'</span></div>'
+       +'<div><div class="mut">الحالة</div><span class="badge">'+esc(stAr(inv.status))+'</span></div>'
        +'<div><div class="mut">العملة</div><b>'+esc(inv.currency||'EGP')+'</b></div></div>'
-       +table([{t:'الوصف'},{t:'الكمية',w:'18mm'},{t:'السعر',w:'24mm'},{t:'الإجمالي',w:'26mm'}],lines,
-         [{v:'الإجمالي قبل الضريبة',colspan:3},{v:money(inv.totalNet),ltr:1}])
+       +table([{t:'الوصف'},{t:'الكمية',w:'18mm'},{t:'السعر',w:'24mm'},{t:'الإجمالي',w:'26mm'}],lines,null)
        +'<table style="margin-top:8px"><tbody>'
        +'<tr><th style="text-align:right">الضريبة</th><td dir="ltr">'+money(inv.totalTax)+'</td></tr>'
        +'<tr><th style="text-align:right">الإجمالي</th><td dir="ltr"><b>'+money(inv.total)+'</b></td></tr>'
@@ -101,7 +102,7 @@ tfoot th{background:#f3f4f6;font-weight:800}
        +(party.code?'<div class="mut" dir="ltr">'+esc(party.code)+'</div>':'')+'</div>'
        +'<div><div class="mut">الرصيد الافتتاحي</div><b dir="ltr">'+money(st.openingBalance)+'</b></div>'
        +'<div><div class="mut">العملة</div><b>'+esc(st.currency||'EGP')+'</b></div></div>'
-       +table([{t:'التاريخ',w:'20mm'},{t:'المستند',w:'24mm'},{t:'الوصف'},{t:'مدين',w:'20mm'},{t:'دائن',w:'20mm'},{t:'الرصيد',w:'22mm'}],rows,
+       +table([{t:'التاريخ',w:'22mm'},{t:'المستند',w:'34mm'},{t:'الوصف'},{t:'مدين',w:'20mm'},{t:'دائن',w:'20mm'},{t:'الرصيد',w:'22mm'}],rows,
          [{v:'الإجماليات',colspan:3},{v:money(tot.debit),ltr:1},{v:money(tot.credit),ltr:1},{v:money(tot.closing),ltr:1}])
        +'</div>';
     } else if(d.docType==='purchase_order'){
@@ -110,7 +111,7 @@ tfoot th{background:#f3f4f6;font-weight:800}
       html='<div class="card">'+head(co,'أمر شراء','رقم '+String(po.number||po.orderNo||'')+' · '+dtxt(po.date))
        +'<div style="display:flex;gap:24px;flex-wrap:wrap;margin-bottom:6px"><div><div class="mut">المورد</div><b>'+esc(po.supplierName||po.vendorName||'')+'</b></div>'
        +'<div><div class="mut">الإجمالي</div><b dir="ltr">'+money(po.total)+'</b></div>'
-       +'<div><div class="mut">الحالة</div><span class="badge">'+esc(po.status||'')+'</span></div></div>'
+       +'<div><div class="mut">الحالة</div><span class="badge">'+esc(stAr(po.status))+'</span></div></div>'
        +(lines.length?table([{t:'الوصف'},{t:'الكمية',w:'18mm'},{t:'السعر',w:'24mm'},{t:'الإجمالي',w:'26mm'}],lines,null):'')
        +(po.notes?'<div class="mut" style="margin-top:10px">ملاحظات: '+esc(po.notes)+'</div>':'')
        +'</div>';
