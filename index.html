@@ -37302,7 +37302,30 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   return null;
  }
  function findRow(rows,no){for(var i=0;i<rows.length;i++){var r=rows[i];if(!r)continue;for(var k in r){if(!r.hasOwnProperty(k))continue;var v=r[k];if(typeof v==='string'&&v.trim()===no)return r;if(typeof v==='number'&&String(v)===no)return r}}return null}
+ var MEwait=[],MEstate='idle';
+ function flush(ok){var q=MEwait;MEwait=[];for(var i=0;i<q.length;i++){try{q[i](ok)}catch(e){}}}
+ function fetchMe(cb){
+  if(MEstate==='ok'){cb(true);return}
+  if(MEstate==='no'){cb(false);return}
+  if(MEstate==='wait'){MEwait.push(cb);return}
+  MEstate='wait';MEwait.push(cb);
+  try{
+   var p=(window.SB&&typeof window.SB.rpc==='function')?window.SB.rpc('rpc_me',{}):null;
+   if(!p||typeof p.then!=='function'){MEstate='no';flush(false);return}
+   p.then(function(r){
+    var m=Array.isArray(r)?r[0]:r; window.__ME=m||null;
+    var ok=!!(m&&m.is_admin===true&&m.active!==false&&m.has_profile!==false);
+    MEstate=ok?'ok':'no'; flush(ok);
+   },function(e){console.warn('[v897] rpc_me',e);MEstate='no';flush(false)});
+  }catch(e){console.warn('[v897] rpc_me throw',e);MEstate='no';flush(false)}
+ }
  function inject(){
+  fetchMe(function(ok){
+   if(!ok){console.log('[v897] أزرار الحذف مخفية: مش أدمن أو rpc_me مش متاحة');return}
+   try{injectNow()}catch(e){console.warn('[v897] inject',e)}
+  });
+ }
+ function injectNow(){
   var d=cfgFor(); if(!d)return;
   var trs=document.querySelectorAll('#screen table tbody tr');
   for(var i=0;i<trs.length;i++){
