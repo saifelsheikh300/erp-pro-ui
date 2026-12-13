@@ -8066,6 +8066,10 @@ window.addEventListener('keydown',function(e){
    [].slice.call(s.querySelectorAll('.stats')).forEach(function(box){
     if(!box||box.querySelector('.card.stat'))return;
     if(box.querySelector('[data-nodata]'))return;
+    try{
+     var _st=(s.textContent||'');
+     if(/تعذّر|تعذر|مش قادر|فشل التحميل|مفيش اتصال/.test(_st))return;
+    }catch(_e){}
     var note=document.createElement('div');
     note.setAttribute('data-nodata','1');
     note.setAttribute('style','padding:8px 2px;font-size:12.5px;color:#9a3412');
@@ -8540,7 +8544,7 @@ btn.type = 'button';
 btn.className = 'b sq g';
 btn.setAttribute('aria-label', 'تقويم');
 btn.style.cssText = 'flex:0 0 32px;height:32px;padding:0';
-btn.textContent = '📅';
+btn.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 11h18"/></svg>';
 const nat = document.createElement('input');
 nat.type = 'date';
 nat.setAttribute('data-dt-native', '1');
@@ -38103,7 +38107,13 @@ window.__rpcErr=window.__rpcErr||function(where,e){
      try{ window.toast&&window.toast(msg) }catch(e){}
      console.log('[v908] full export',r,out.length,'/',total,f&&f.name);
     }catch(e){ console.warn('[v908] xlsx',e); try{ window.toast&&window.toast('تعذّر بناء ملف Excel') }catch(_){} }
-   },function(e){ console.warn('[v908] fetch',e); try{ window.toast&&window.toast('تعذّر جلب كل الصفوف: '+String((e&&e.message)||e).slice(0,80)) }catch(_){} });
+   },function(e){
+    console.warn('[v908] fetch',e);
+    try{
+     if(head&&rows&&rows.length){ _orig.call(window,base,head,rows,textCols); try{ window.toast&&window.toast('اتصدّر '+rows.length+' صف (الصفحة المعروضة — تعذّر جلب الباقى)') }catch(_){} }
+     else { try{ window.toast&&window.toast('تعذّر تصدير البيانات: '+String((e&&e.message)||e).slice(0,80)) }catch(_){} }
+    }catch(_){}
+   });
    try{
     var _t=window.toast;
     if(_t&&!_t.__v909mute){
@@ -38266,24 +38276,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
  poll();
 })();
 </script>
-<script>
-/* v921: زرار التصدير من window capture — المسار القديم مبيتنفذش قبله */
-(function(){
- if(window.__v921exp)return; window.__v921exp=1;
- function cur(){ try{ return String(window.__v902cur||'') }catch(e){ return '' } }
- function hasCfg(r){
-  try{ var c=(window.LIVE||{})[r]; if(c&&c.rpc&&typeof c.map==='function')return true }catch(e){}
-  try{ if(window.__v908cfg&&window.__v908cfg[r])return true }catch(e){}
-  return false;
- }
- window.addEventListener('click',function(e){
-  var t=e.target&&e.target.closest?e.target.closest('[data-act="export"]'):null; if(!t)return;
-  var r=cur(); if(!r||!hasCfg(r))return;
-  e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
-  try{ window.__xlsxExport(r,[],[]) }catch(err){ console.warn('[v921] export',err) }
- },true);
-})();
-</script>
+
 <script>
 /* v923: تعبئة «المخزن» و«الخزنة» في فورم أمر البيع */
 (function(){
