@@ -4880,7 +4880,7 @@ loading();
 SB.rpc('rpc_income_statement', { p_start: from, p_end: to }).then(res => {
 if (!res || typeof res !== 'object') return empty('الدالة مرجّعتش بيانات للفترة دي.');
 const g = k => res[k];
-var _anyData=[g('totalSales'),g('cogs'),g('grossProfit'),g('totalRevenue'),g('operatingExpenses'),g('inventoryAdjustments'),g('totalExpenses'),g('netProfit'),g('otherRevenue'),g('netProfitAfterTax')].some(function(x){return x!=null&&x!==''&&isFinite(Number(x))&&Number(x)!==0});
+var _anyData=[g('totalSales'),g('cogs'),g('grossProfit'),g('totalRevenue'),g('operatingExpenses'),g('inventoryAdjustments'),g('totalExpenses'),g('netProfit'),g('otherRevenue')].some(function(x){return x!=null&&x!==''&&isFinite(Number(x))&&Number(x)!==0});
 /* v767: كل الأرقام صفر = مفيش بيانات — مش «صفر» */
 const line = (label, v, o) => {
 o = o || {};
@@ -4900,15 +4900,10 @@ rows += line('(−) مصروفات تشغيل', g('operatingExpenses'));
 rows += line('(±) تسويات مخزون', g('inventoryAdjustments'));
 rows += line('= إجمالي المصروفات', g('totalExpenses'), { strong: true });
 var _np=g('netProfit');
-if(_np==null||_np==='') _np=g('netProfitAfterTax');
 if(_np==null||_np==='') _np=g('netProfitBeforeTax');
 if(_np==null||_np===''){var _tr=g('totalRevenue'),_te=g('totalExpenses');if(_tr!=null||_te!=null){_np=Number(_tr||0)-Number(_te||0)}}
 rows += line('= صافي الربح', _np, { strong: true, color: Number(_np) < 0 ? '#dc2626' : '#047857' });
-if (g('taxEnabled')) {
-rows += line('الصافي قبل الضريبة', g('netProfitBeforeTax'));
-rows += line('(−) الضريبة', g('tax'));
-rows += line('= الصافي بعد الضريبة', g('netProfitAfterTax'), { strong: true });
-}
+
 box().innerHTML = '<div class="card sec"><h4>قائمة الدخل</h4>'
 + '<div class="tw"><table style="min-width:520px"><thead><tr><th>البند</th><th>المبلغ</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>'
 + '<div class="mut" style="font-size:11px;margin-top:8px">من ' + esc(from) + ' إلى ' + esc(to)
@@ -37696,13 +37691,17 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   if(RL.err){grey(host,RL.err);return}
   if(!RL.rows.length){host.innerHTML='<span class="mut">مفيش أدوار مسجلة</span>';return}
   var rows=RL.rows.map(function(r){
+   var _so=(r.sortOrder!=null?r.sortOrder:r.sort_order);
+   var _pe=(r.posEligible!=null?r.posEligible:r.pos_eligible);
+   var _ac=(r.active);
    return '<tr><td dir="ltr" style="text-align:start">'+esc(r.name||'—')+'</td>'
-    +'<td>'+esc(r.label_ar||r.label||'—')+'</td>'
-    +'<td dir="ltr">'+esc(r.sort_order==null?NA():r.sort_order)+'</td>'
-    +'<td>'+(r.pos_eligible===true?'مسموح':(r.pos_eligible===false?'غير مسموح':'لم يُسجَّل'))+'</td></tr>';
+    +'<td>'+esc(r.labelAr||r.label_ar||r.label||'—')+'</td>'
+    +'<td dir="ltr">'+esc(_so==null?NA():_so)+'</td>'
+    +'<td>'+(_pe===true?'مسموح':(_pe===false?'غير مسموح':'لم يُسجَّل'))+'</td>'
+    +'<td>'+(_ac===true?'مفعّل':(_ac===false?'موقوف':'لم يُسجَّل'))+'</td></tr>';
   });
   host.innerHTML='<div class="mut" style="font-size:11.5px;margin-bottom:8px">'+RL.rows.length+' دور</div>'
-   +tbl(['المفتاح','الاسم','الترتيب','نقطة البيع'],rows);
+   +tbl(['المفتاح','الاسم','الترتيب','نقطة البيع','الحالة'],rows);
  }
  function rlLoad(){
   RL.err='';
@@ -37964,6 +37963,35 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    var f=window.openRoute;
    window.openRoute=function(){var r=String(arguments[0]);window.__v902cur=r;var ret=f.apply(this,arguments);setTimeout(enable,80);return ret};
    try{window.openRoute.__v902=1}catch(e){}
+  }
+ }
+ hook(); setTimeout(hook,0); setTimeout(hook,400);
+})();
+</script>
+<script>
+/* v905: زرار «تصدير» على أوامر الشراء وفواتير المشتريات وقيود اليومية */
+(function(){
+ if(window.__v905exp)return; window.__v905exp=1;
+ var R=['purchase-orders','purchase-invoices','journal-entries'];
+ function add(route){
+  try{
+   var r=String(route||'');
+   if(R.indexOf(r)<0)return;
+   var acts=document.querySelector('#screen .phead .acts');
+   if(!acts)return;
+   if(acts.querySelector('[data-act="export"]'))return;
+   var b=document.createElement('button');
+   b.type='button'; b.className='b g'; b.setAttribute('data-act','export');
+   b.innerHTML='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-inline-end:4px"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>تصدير';
+   acts.insertBefore(b,acts.firstChild);
+  }catch(e){ console.warn('[v905] export btn',e) }
+ }
+ var _o=window.openRoute;
+ function hook(){
+  if(typeof window.openRoute==='function'&&!window.openRoute.__v905){
+   var f=window.openRoute;
+   window.openRoute=function(){var r=String(arguments[0]||'');var ret=f.apply(this,arguments);setTimeout(function(){add(r)},200);setTimeout(function(){add(r)},900);return ret};
+   try{window.openRoute.__v905=1}catch(e){}
   }
  }
  hook(); setTimeout(hook,0); setTimeout(hook,400);
