@@ -5861,7 +5861,7 @@ async function vehLoad(){
   setTimeout(clean,120);
 }
 function clean(){try{document.querySelectorAll('#screen .phead [data-act="na"]').forEach(function(b){if(/حذف/.test(b.textContent||''))b.style.display='none'})}catch(e){try{window.__swallow&&window.__swallow('L5741',e)}catch(_){}}}
-function val(label){var fs=document.querySelectorAll('#screen .field2');for(var i=0;i<fs.length;i++){var lb=fs[i].querySelector('label');var t=((lb?lb.textContent:fs[i].textContent)||'').trim();if(t.indexOf(label)===0){var c=fs[i].querySelector('input,select,textarea');return c?String(c.value||'').trim():''}}return ''}
+function val(label){var fs=document.querySelectorAll('#screen .field2');for(var i=0;i<fs.length;i++){var lb=fs[i].querySelector('label');var t=((lb?lb.textContent:fs[i].textContent)||'').trim();if(t.indexOf(label)===0){var c=fs[i].querySelector('input,select,textarea');if(!c)return '';var iso=c.getAttribute&&c.getAttribute('data-iso');if(iso&&/^\d{4}-\d{2}-\d{2}$/.test(String(iso).trim()))return String(iso).trim();return String(c.value||'').trim()}}return ''}
 var ST=['متاحة','في رحلة','صيانة','موقوفة'];
 async function saveVeh(b){
   var code=val('الكود'),plate=val('لوحة السيارة'),st=val('الحالة');
@@ -5931,10 +5931,11 @@ async function empLoad(){
   try{var d=await SB.rpc('rpc_employee_get',{p_id:id});window.__emp=d||{}}catch(e){window.__emp={}}
   try{openRoute('employee-view')}catch(e){try{window.__swallow&&window.__swallow('L5810',e)}catch(_){}}
 }
-function val(label){var fs=document.querySelectorAll('#screen .field2');for(var i=0;i<fs.length;i++){var lb=fs[i].querySelector('label');var t=((lb?lb.textContent:fs[i].textContent)||'').trim();if(t.indexOf(label)===0){var c=fs[i].querySelector('input,select,textarea');return c?String(c.value||'').trim():''}}return ''}
+function val(label){var fs=document.querySelectorAll('#screen .field2');for(var i=0;i<fs.length;i++){var lb=fs[i].querySelector('label');var t=((lb?lb.textContent:fs[i].textContent)||'').trim();if(t.indexOf(label)===0){var c=fs[i].querySelector('input,select,textarea');if(!c)return '';var iso=c.getAttribute&&c.getAttribute('data-iso');if(iso&&/^\d{4}-\d{2}-\d{2}$/.test(String(iso).trim()))return String(iso).trim();return String(c.value||'').trim()}}return ''}
 var ST=['نشط','منتهي الخدمة'];
 function nn(x){return x===''?null:x}
 async function saveEmp(b){
+  var dval=function(L){var fs=document.querySelectorAll('#screen .field2');for(var i=0;i<fs.length;i++){var lb=fs[i].querySelector('label');var t=String((lb?lb.textContent:'')||'').trim();if(t.indexOf(L)===0)return window.__dtVal(fs[i].querySelector('input,select,textarea'));}return ''};
   var name=val('الاسم');
   if(!name){msg('الاسم مطلوب',0);return}
   var st=val('الحالة')||'نشط';
@@ -5944,7 +5945,7 @@ async function saveEmp(b){
   var em=val('البريد الإلكتروني');
   if(em&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){msg('البريد الإلكتروني غير صالح',0);return}
   var cur=window.__emp||{};
-  var args={p_id:cur.id||null,p_name:name,p_job_title:val('المسمى الوظيفي'),p_base_salary:n,p_phone:val('الهاتف'),p_department_id:val('القسم')||null,p_grade_id:val('الدرجة الوظيفية')||null,p_hired_at:nn(val('تاريخ الالتحاق')),p_status:st,p_leave_type_id:val('نوع الإجازة')||null,p_national_id:nn(val('الرقم القومي')),p_birth_date:nn(val('تاريخ الميلاد')),p_address:nn(val('العنوان')),p_email:nn(em),p_marital_status:nn(val('الحالة الاجتماعية')),p_qualification:nn(val('المؤهل')),p_insurance_no:nn(val('رقم التأمين')),p_insurance_start:nn(val('بداية التأمين')),p_bank_name:nn(val('البنك')),p_bank_branch:nn(val('الفرع')),p_bank_account:nn(val('رقم الحساب')),p_emergency_name:nn(val('اسم جهة الطوارئ')),p_emergency_phone:nn(val('هاتف الطوارئ')),p_emergency_relation:nn(val('صلة القرابة'))};
+  var args={p_id:cur.id||null,p_name:name,p_job_title:val('المسمى الوظيفي'),p_base_salary:n,p_phone:val('الهاتف'),p_department_id:val('القسم')||null,p_grade_id:val('الدرجة الوظيفية')||null,p_hired_at:nn(dval('تاريخ الالتحاق')),p_status:st,p_leave_type_id:val('نوع الإجازة')||null,p_national_id:nn(val('الرقم القومي')),p_birth_date:nn(dval('تاريخ الميلاد')),p_address:nn(val('العنوان')),p_email:nn(em),p_marital_status:nn(val('الحالة الاجتماعية')),p_qualification:nn(val('المؤهل')),p_insurance_no:nn(val('رقم التأمين')),p_insurance_start:nn(dval('بداية التأمين')),p_bank_name:nn(val('البنك')),p_bank_branch:nn(val('الفرع')),p_bank_account:nn(val('رقم الحساب')),p_emergency_name:nn(val('اسم جهة الطوارئ')),p_emergency_phone:nn(val('هاتف الطوارئ')),p_emergency_relation:nn(val('صلة القرابة'))};
   b.disabled=true;
   try{
     var r=await SB.rpc('rpc_employee_save',args);
@@ -16219,52 +16220,209 @@ window.addEventListener('load',function(){setTimeout(function(){try{refill()}cat
   var d=document.getElementById('munjizDrawer'); if(d) d.remove();
  }, true);
 
- /* ===== قسم الإعدادات ===== */
- function settingsHtml(){
-  return '<div data-form><div class="phead"><div class="ptitle"><h2>منجز AI</h2><small>مفتاح الـAPI والموديل</small></div></div>'+
-   '<div class="card sec"><div class="cols" style="--n:2">'+
-    '<div class="field2"><label>الموديل</label><input class="ctl" id="mjModel" value="gemini-flash-latest"></div>'+
-    '<div class="field2"><label>المفتاح (بيتحفظ مشفّر ومش بيرجع تانى)</label><input class="ctl" id="mjKey" type="password" autocomplete="new-password" placeholder="••••••••"></div>'+
-   '</div>'+
-   '<div class="acts" style="margin-top:10px"><button class="b p" type="button" id="mjSave">حفظ المفتاح</button> <button class="b g" type="button" id="mjTest">اختبار الاتصال</button></div>'+
-   '<div id="mjStat" class="mut" style="font-size:12px;margin-top:8px">القيمة مش بتترجع من القاعدة أبدًا — الحقل بيتفضّى بعد الحفظ، واللى بيتسجل هو وقت آخر تحديث بس.</div>'+
-   '</div>'+
-   '<div class="card sec"><h4>تحليلات منجز</h4><div class="mut" style="padding:6px 0">توقع المبيعات · سلوك العملاء · عروض وخصومات · منتجات راكدة — الأرقام من القاعدة، والتوصية نص من الـAI.</div>'+
-   '<div class="note" style="margin-top:8px">لو مفيش مفتاح متسجل، التحليلات بتشتغل والتوصيات بس هى اللى محتاجة مفتاح.</div></div></div>';
+
+/* v831: شاشة إعدادات منجز — حالة المفتاح من القاعدة (متظبط/مش متظبط) + تعيين ومسح المفتاح */
+(function(){
+ if(window.__v831ai)return; window.__v831ai=1;
+ /* أسماء الدوال — مكان واحد يتغيّر لما وكيل القاعدة يبعتها نهائي */
+ var RPC={status:'rpc_ai_status', set:'rpc_ai_set_key', clear:'rpc_ai_clear_key'};
+ var ST={busy:0,configured:null,model:'',err:'',note:''};
+ function E(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]})}
+ function say(m){try{if(typeof window.toast==='function')window.toast(m);else console.log('[v831]',m)}catch(e){console.warn('[v831] toast',e)}}
+ function errText(e){
+  var m=String((e&&(e.message||e.details||e.hint))||e||'');
+  if(/does not exist|not find the function|PGRST202|404/i.test(m))return 'الدالة مش موجودة على القاعدة لسه — وكيل القاعدة هيبعت الاسم النهائي';
+  if(/permission denied|42501|صلاحية/i.test(m))return 'مالكش صلاحية تعديل مفتاح المساعد — لازم حساب أدمن';
+  return m||'مرفوض';
  }
- if(typeof PAGES==='object'){
-  PAGES['ai-settings']={t:'منجز AI',sec:'الإعدادات',html:settingsHtml};
-  try{ if(typeof addNav==='function') addNav('الإعدادات','منجز AI','منجز'); }catch(e){try{window.__swallow&&window.__swallow('L'+__LINE__AI,e)}catch(_){}}
+ function route(){try{return String(typeof ROUTE!=='undefined'?(ROUTE||''):'')}catch(e){return ''}}
+ function mine(){return route()==='ai-settings'}
+ function html(){
+  var st=(ST.configured===true)?'<span style="color:#15803d;font-weight:700">متظبط</span>'
+   :(ST.configured===false?'<span style="color:#b91c1c;font-weight:700">مش متظبط</span>'
+   :'<span class="mut">بيتم القراءة…</span>');
+  var model=ST.model?(' · الموديل: '+E(ST.model)):'';
+  return '<div data-form><div class="phead"><div class="ptitle"><h2>منجز AI</h2><small>حالة المفتاح والموديل</small></div>'
+   +'<div class="acts"><button class="b g" type="button" id="aiReload">تحديث الحالة</button></div></div>'
+   +'<div class="card sec"><div class="top"><b>حالة المساعد</b></div>'
+   +'<div id="aiState" style="margin-top:8px;font-size:13.5px">المفتاح: '+st+model+'</div>'
+   +'<div id="aiStat" class="mut" style="font-size:12px;margin-top:6px">'+E(ST.note||'')+'</div></div>'
+   +'<div class="card sec"><div class="top"><b>حدّد المفتاح</b></div>'
+   +'<div class="mut" style="font-size:12px;margin:6px 0 10px">المفتاح بيتكتب هنا مرة واحدة وبيتبعت للقاعدة. مش بيرجع للشاشة تاني، ومش بيتخزن على الجهاز.</div>'
+   +'<div class="cols" style="--n:2">'
+   +'<div class="field2"><label>مفتاح الـAPI</label><input class="ctl" id="aiKey" type="password" autocomplete="new-password" placeholder="••••••••"></div>'
+   +'<div class="field2"><label>الموديل</label><input class="ctl" id="aiModel" value="'+E(ST.model||'')+'" placeholder="بيظهر من القاعدة" readonly></div>'
+   +'</div>'
+   +'<div class="acts" style="margin-top:10px"><button class="b p" type="button" id="aiSet">حدّد المفتاح</button>'
+   +'<button class="b g" type="button" id="aiClear"'+(ST.configured===true?'':' disabled')+'>امسح المفتاح</button></div>'
+   +'<div id="aiErr" style="color:#b91c1c;font-size:12.5px;min-height:16px;margin-top:8px"></div></div>'
+   +'<div class="card sec"><h4>تحليلات منجز</h4><div class="mut" style="padding:6px 0">توقع المبيعات · سلوك العملاء · عروض وخصومات · منتجات راكدة — الأرقام من القاعدة.</div>'
+   +'<div class="note" style="margin-top:8px">لو مفيش مفتاح متسجل، التحليلات بتشتغل والتوصيات بس هى اللى محتاجة مفتاح.</div></div></div>';
  }
- window.mjFill=function(){
-  try{
-   if(typeof ROUTE!=='undefined'&&ROUTE!=='ai-settings')return;
-   var b=document.getElementById('mjSave'); if(!b||b.__w)return; b.__w=1;
-   b.addEventListener('click',function(ev){
-    ev.preventDefault(); ev.stopPropagation();
-    var inp=document.getElementById('mjKey'), st=document.getElementById('mjStat');
-    var v=inp?String(inp.value||'').trim():'';
-    if(!v){ if(st)st.textContent='اكتب المفتاح الأول'; return; }
-    b.disabled=true;
-    window.MunjizKeys.add(v).then(function(r){
-     b.disabled=false; if(inp)inp.value='';
-     if(st)st.textContent='اتحفظ المفتاح · آخر تحديث '+(r.updatedAt?String(r.updatedAt).replace('T',' ').slice(0,16):'—')+' · القيمة مش بتترجع من القاعدة';
-    }).catch(function(e){
-     b.disabled=false;
-     if(st)st.textContent='القاعدة رفضت: '+String((e&&(e.message||e.details))||e);
+ function status(){
+  var er=document.getElementById('aiErr');
+  return SB.rpc(RPC.status,{}).then(function(res){
+   var o=(res&&(res.data||res))||{};
+   if(o&&o.ok===false){ST.configured=false;ST.err=String(o.message||o.error||'');return}
+   ST.configured=(o.configured===true)?true:(o.configured===false?false:null);
+   ST.model=String(o.model||'');
+   ST.err='';
+  }).catch(function(e){
+   ST.err=errText(e);ST.configured=null;
+   if(er)er.textContent='مش قادر أقرأ الحالة: '+ST.err;
+  });
+ }
+ function paint(){
+  var scr=document.getElementById('screen'); if(!scr)return;
+  if(!document.getElementById('aiKey')) scr.innerHTML=html();
+  else{
+   var box=document.getElementById('aiStat'); if(box)box.textContent=ST.note||'';
+   var sl=document.getElementById('aiState');
+   if(sl){
+    var stt=(ST.configured===true)?'<span style="color:#15803d;font-weight:700">متظبط</span>'
+     :(ST.configured===false?'<span style="color:#b91c1c;font-weight:700">مش متظبط</span>'
+     :'<span class="mut">بيتم القراءة…</span>');
+    sl.innerHTML='المفتاح: '+stt+(ST.model?(' · الموديل: '+E(ST.model)):'');
+   }
+   var cb2=document.getElementById('aiClear'); if(cb2)cb2.disabled=(ST.configured!==true);
+  }
+  var rl=document.getElementById('aiReload');
+  if(rl&&!rl.__w){rl.__w=1;rl.addEventListener('click',function(){status().then(function(){ST.note='';paint();say('اتحدثت الحالة')})})}
+  var sb=document.getElementById('aiSet');
+  if(sb&&!sb.__w){sb.__w=1;sb.addEventListener('click',function(ev){
+   ev.preventDefault();ev.stopPropagation();
+   var inp=document.getElementById('aiKey'),er=document.getElementById('aiErr');
+   var v=inp?String(inp.value||'').trim():'';
+   if(!v){if(er)er.textContent='اكتب المفتاح الأول';return}
+   if(er)er.textContent='';
+   sb.disabled=true;
+   SB.rpc(RPC.set,{p_key:v}).then(function(res){
+    sb.disabled=false;
+    var o=(res&&(res.data||res))||{};
+    if(o&&o.ok===false){if(er)er.textContent='القاعدة رفضت: '+String(o.message||o.error||'مرفوض');return}
+    if(inp)inp.value='';
+    return status().then(function(){
+     ST.note='اتحفظ المفتاح '+new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})+' · المفتاح مش بيترجع للشاشة';
+     paint();
+     say(ST.configured===true?'المفتاح متظبط':'اتحفظ — بس الحالة لسه مش متظبط، راجع المفتاح');
     });
+   }).catch(function(e){
+    sb.disabled=false;
+    if(er)er.textContent='مش قادر أحفظ المفتاح: '+errText(e);
    });
-   var tb=document.getElementById('mjTest');
-   if(tb&&!tb.__w){ tb.__w=1; tb.addEventListener('click',function(ev){
-    ev.preventDefault(); ev.stopPropagation();
-    var st=document.getElementById('mjStat');
-    if(st)st.textContent='بيتم الاختبار…';
-    window.MunjizKeys.test().then(function(r){
-     if(st)st.textContent='الاتصال شغال'+(r&&r.model?(' · '+r.model):'')+' · الرد: '+String((r&&r.answer)||'').slice(0,60);
-    }).catch(function(e){ if(st)st.textContent=String((e&&e.message)||e); });
-   }); }
+  })}
+  var cb=document.getElementById('aiClear');
+  if(cb&&!cb.__w){cb.__w=1;cb.addEventListener('click',function(ev){
+   ev.preventDefault();ev.stopPropagation();
+   var er=document.getElementById('aiErr');
+   if(!window.confirm('هيتشال مفتاح المساعد. التحليلات هتفضل شغالة، والتوصيات هتقف لحد ما تحدد مفتاح جديد. تأكد؟'))return;
+   cb.disabled=true;
+   SB.rpc(RPC.clear,{}).then(function(res){
+    cb.disabled=false;
+    var o=(res&&(res.data||res))||{};
+    if(o&&o.ok===false){if(er)er.textContent='القاعدة رفضت: '+String(o.message||o.error||'مرفوض');return}
+    return status().then(function(){ST.note='اتمسح المفتاح';paint();say('اتمسح المفتاح')});
+   }).catch(function(e){
+    cb.disabled=false;
+    if(er)er.textContent='مش قادر أمسح المفتاح: '+errText(e);
+   });
+  })}
+ }
+ var tries=0;
+ (function reg(){
+  try{
+   if(typeof PAGES==='object'&&PAGES){
+    var def=PAGES['ai-settings']||{t:'منجز AI',sec:'الإعدادات'};
+    def.t='منجز AI';
+    def.sec=def.sec||'الإعدادات';
+    def.html=function(){return html()};
+    PAGES['ai-settings']=def;
+    return;
+   }
+  }catch(e){console.warn('[v831] register',e);return}
+  if(++tries>40)return;
+  setTimeout(reg,300);
+ })();
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__v831){
+  window.openRoute=function(){var ret=_o.apply(this,arguments);setTimeout(wire,0);setTimeout(wire,250);setTimeout(wire,900);return ret};
+  try{_o.__v831=1}catch(e){}
+ }
+ function wire(){
+  if(!mine())return;
+  var scr=document.getElementById('screen'); if(!scr)return;
+  if(!document.getElementById('aiKey')) scr.innerHTML=html();
+  paint();
+  if(ST.configured===null&&!ST.busy){ST.busy=1;status().then(function(){ST.busy=0;paint()})}
+ }
+ setTimeout(wire,700); setTimeout(wire,1600);
+})();
+})();
+
+</script>
+<script>
+/* v832: شبكة أمان للتواريخ — أي تاريخ معروض يوم/شهر/سنة يتحوّل ISO قبل ما يتبعت، والفاضي يتبعت null */
+(function(){
+ if(window.__v832dt)return; window.__v832dt=1;
+ var ISO=/^\d{4}-\d{2}-\d{2}$/;
+ var DMY=/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/;
+ var YMDs=/^(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})$/;
+ function pad(n){return (n<10?'0':'')+n}
+ function ok(mo,d){return mo>=1&&mo<=12&&d>=1&&d<=31}
+ function toISO(v){
+  var s=String(v).trim();
+  if(!s||ISO.test(s))return v;
+  var m=DMY.exec(s);
+  if(m){
+   var d=Number(m[1]),mo=Number(m[2]),y=Number(m[3]);
+   if(!ok(mo,d)&&ok(d,mo)){var t=d;d=mo;mo=t}
+   if(ok(mo,d))return y+'-'+pad(mo)+'-'+pad(d);
+   return v;
+  }
+  var m2=YMDs.exec(s);
+  if(m2){var y2=Number(m2[1]),mo2=Number(m2[2]),d2=Number(m2[3]);if(ok(mo2,d2))return y2+'-'+pad(mo2)+'-'+pad(d2)}
+  if(/^\d{4}-\d{2}-\d{2}T/.test(s))return s.slice(0,10);
+  return v;
+ }
+ var DATEKEY=/(date|_at$|from$|to$|birth|hire|insurance|due|expiry|start$|end$|period)/i;
+ window.__toISOdate=toISO;
+ function fixArgs(a){
+  if(!a||typeof a!=='object'||a instanceof Date)return a;
+  var out=Array.isArray(a)?[]:{};
+  Object.keys(a).forEach(function(k){
+   var v=a[k];
+   if(typeof v==='string'){
+    if(!DATEKEY.test(k)){out[k]=v;return}
+    if(v===''){out[k]=null;return}
+    out[k]=toISO(v);return;
+   }
+   if(v&&typeof v==='object'){out[k]=fixArgs(v);return}
+   out[k]=v;
+  });
+  return out;
+ }
+ window.__fixDates=fixArgs;
+ function wrap(name){
+  var f=window.SB&&SB[name];
+  if(typeof f!=='function'||f.__v832)return;
+  var w=function(){
+   var args=[].slice.call(arguments);
+   try{
+    for(var i=0;i<args.length;i++){ if(args[i]&&typeof args[i]==='object'&&!(args[i] instanceof Date)){ args[i]=fixArgs(args[i]); } }
+   }catch(e){console.warn('[v832] fixArgs',e)}
+   return f.apply(window.SB,args);
+  };
+  w.__v832=1;
+  try{SB[name]=w}catch(e){}
+ }
+ var n=0;
+ (function boot(){
+  try{
+   if(window.SB&&typeof SB.rpc==='function'){ wrap('rpc'); wrap('table'); wrap('call'); return }
   }catch(e){}
- };
+  if(++n>60)return;
+  setTimeout(boot,250);
+ })();
 })();
 </script>
 
@@ -21656,7 +21814,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
 
   var _o=window.openRoute;
   if(typeof _o==='function'&&!_o.__v610){
-   window.openRoute=function(){var r=_o.apply(this,arguments);setTimeout(function(){bkFill();lvFill();try{window.ceFill&&window.ceFill()}catch(e){try{window.__swallow&&window.__swallow('L21347',e)}catch(_){}};try{window.actFill&&window.actFill()}catch(e){try{window.__swallow&&window.__swallow('L21347',e)}catch(_){}};try{window.bkTruthPaint&&window.bkTruthPaint()}catch(e){try{window.__swallow&&window.__swallow('L21347',e)}catch(_){}};try{window.dedFill&&window.dedFill()}catch(e){try{window.__swallow&&window.__swallow('L21347',e)}catch(_){}};try{window.ccFill&&window.ccFill()}catch(e){};try{window.__closedPaint&&window.__closedPaint()}catch(e){};try{window.mjFill&&window.mjFill()}catch(e){};try{window.aiFill&&window.aiFill()}catch(e){try{window.__swallow&&window.__swallow('L21347',e)}catch(_){}}},300);setTimeout(function(){bkFill();lvFill();try{window.ceFill&&window.ceFill()}catch(e){try{window.__swallow&&window.__swallow('L21347',e)}catch(_){}};try{window.actFill&&window.actFill()}catch(e){try{window.__swallow&&window.__swallow('L21347',e)}catch(_){}};try{window.bkTruthPaint&&window.bkTruthPaint()}catch(e){try{window.__swallow&&window.__swallow('L21347',e)}catch(_){}};try{window.dedFill&&window.dedFill()}catch(e){try{window.__swallow&&window.__swallow('L21347',e)}catch(_){}};try{window.ccFill&&window.ccFill()}catch(e){};try{window.__closedPaint&&window.__closedPaint()}catch(e){};try{window.mjFill&&window.mjFill()}catch(e){};try{window.aiFill&&window.aiFill()}catch(e){try{window.__swallow&&window.__swallow('L21347',e)}catch(_){}}},950);return r};
+   window.openRoute=function(){var r=_o.apply(this,arguments);setTimeout(function(){bkFill();lvFill();try{window.ceFill&&window.ceFill()}catch(e){try{window.__swallow&&window.__swallow('L21347',e)}catch(_){}};try{window.actFill&&window.actFill()}catch(e){try{window.__swallow&&window.__swallow('L21347',e)}catch(_){}};try{window.bkTruthPaint&&window.bkTruthPaint()}catch(e){try{window.__swallow&&window.__swallow('L21347',e)}catch(_){}};try{window.dedFill&&window.dedFill()}catch(e){try{window.__swallow&&window.__swallow('L21347',e)}catch(_){}};try{window.ccFill&&window.ccFill()}catch(e){};try{window.__closedPaint&&window.__closedPaint()}catch(e){};;try{window.aiFill&&window.aiFill()}catch(e){try{window.__swallow&&window.__swallow('L21347',e)}catch(_){}}},300);setTimeout(function(){bkFill();lvFill();try{window.ceFill&&window.ceFill()}catch(e){try{window.__swallow&&window.__swallow('L21347',e)}catch(_){}};try{window.actFill&&window.actFill()}catch(e){try{window.__swallow&&window.__swallow('L21347',e)}catch(_){}};try{window.bkTruthPaint&&window.bkTruthPaint()}catch(e){try{window.__swallow&&window.__swallow('L21347',e)}catch(_){}};try{window.dedFill&&window.dedFill()}catch(e){try{window.__swallow&&window.__swallow('L21347',e)}catch(_){}};try{window.ccFill&&window.ccFill()}catch(e){};try{window.__closedPaint&&window.__closedPaint()}catch(e){};;try{window.aiFill&&window.aiFill()}catch(e){try{window.__swallow&&window.__swallow('L21347',e)}catch(_){}}},950);return r};
    try{_o.__v610=1}catch(e){try{window.__swallow&&window.__swallow('L21348',e)}catch(_){}}
   }
   setTimeout(function(){bkFill();lvFill()},1800);
@@ -28599,8 +28757,8 @@ window.__svSAVE['bom-new'].pre=function(L,a){
  function paintRows(){
   var host=document.getElementById('v830body'); if(!host)return;
   var cnt=document.getElementById('v830cnt');
-  if(ST.busy){host.innerHTML='<div class="mut" style="padding:14px">بيتم التحميل…</div>';if(cnt)cnt.textContent='—';return}
-  if(!ST.rows.length){host.innerHTML='<div class="card sec mut" style="padding:22px;text-align:center">مفيش درجات مسجّلة. اضغط «+ درجة موظف جديدة».</div>';if(cnt)cnt.textContent='0 درجة';return}
+  if(ST.busy){host.innerHTML='<div class="mut" style="padding:14px">بيتم التحميل…</div>';if(cnt)cnt.textContent='—';try{host.setAttribute('data-v830r','1')}catch(e){};return}
+  if(!ST.rows.length){host.innerHTML='<div class="card sec mut" style="padding:22px;text-align:center">مفيش درجات مسجّلة. اضغط «+ درجة موظف جديدة».</div>';if(cnt)cnt.textContent='0 درجة';try{host.setAttribute('data-v830r','1')}catch(e){};return}
   if(cnt)cnt.textContent=ST.rows.length+' درجة';
   var h='<div class="card sec"><div class="tw"><table style="width:100%"><thead><tr>'
    +'<th>الكود</th><th>اسم الدرجة</th><th>المستوى</th><th>أقل راتب</th><th>أكبر راتب</th><th>عدد الموظفين</th><th style="width:110px"></th></tr></thead><tbody>';
@@ -28613,6 +28771,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   });
   h+='</tbody></table></div><div class="mut" style="font-size:11.5px;margin-top:8px">'+ST.rows.length+' درجة</div></div>';
   host.innerHTML=h;
+  try{host.setAttribute('data-v830r','1')}catch(e){}
  }
  function load(){
   if(ST.busy)return;
@@ -28624,6 +28783,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   catch(e){ST.busy=false;if(er)er.textContent='القايمة فشلت: '+errText(e);paintRows();return}
   Promise.resolve(p).then(function(res){
    ST.busy=false;ST.done=true;ST.rows=rowsOf(res);paintRows();
+   try{window.__LST=window.__LST||{};window.__LST['employee-grades']=window.__LST['employee-grades']||{};window.__LST['employee-grades'].done=true}catch(e){}
   }).catch(function(e){
    ST.busy=false;var m=errText(e);
    if(er)er.textContent='القايمة فشلت: '+m;
@@ -28664,13 +28824,17 @@ window.__svSAVE['bom-new'].pre=function(L,a){
  function wire(){
   if(!mine())return;
   var scr=document.getElementById('screen'); if(!scr)return;
-  if(!document.getElementById('v830body')){ scr.innerHTML=shell(); ST.done=false }
+  var fresh=false;
+  if(!document.getElementById('v830body')){ scr.innerHTML=shell(); ST.done=false; fresh=true }
   var q=document.getElementById('v830q');
   if(q&&!q.__w){q.__w=1;var t=null;q.addEventListener('input',function(){clearTimeout(t);t=setTimeout(function(){ST.q=String(q.value||'').trim();load()},350)})}
   var a=document.getElementById('v830add');
   if(a&&!a.__w){a.__w=1;a.addEventListener('click',function(){try{openRoute('grade-new')}catch(e){console.warn('[v830] nav',e)}})}
   var r=document.getElementById('v830reload');
   if(r&&!r.__w){r.__w=1;r.addEventListener('click',function(){load()})}
+  var body=document.getElementById('v830body');
+  var painted=!!(body&&body.getAttribute&&body.getAttribute('data-v830r')==='1');
+  if(!painted){ ST.busy=false; load(); return }
   if(!ST.done&&!ST.busy)load();
  }
  document.addEventListener('click',function(e){
@@ -28712,144 +28876,6 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   }
  }catch(e){console.warn('[v830] rpc wrap',e)}
  setTimeout(wire,600); setTimeout(wire,1500);
-})();
-
-</script>
-<script>
-/* v831: شاشة إعدادات منجز — حالة المفتاح من القاعدة (متظبط/مش متظبط) + تعيين ومسح المفتاح */
-(function(){
- if(window.__v831ai)return; window.__v831ai=1;
- /* أسماء الدوال — مكان واحد يتغيّر لما وكيل القاعدة يبعتها نهائي */
- var RPC={status:'rpc_ai_status', set:'rpc_ai_set_key', clear:'rpc_ai_clear_key'};
- var ST={busy:0,configured:null,model:'',err:'',note:''};
- function E(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]})}
- function say(m){try{if(typeof window.toast==='function')window.toast(m);else console.log('[v831]',m)}catch(e){console.warn('[v831] toast',e)}}
- function errText(e){
-  var m=String((e&&(e.message||e.details||e.hint))||e||'');
-  if(/does not exist|not find the function|PGRST202|404/i.test(m))return 'الدالة مش موجودة على القاعدة لسه — وكيل القاعدة هيبعت الاسم النهائي';
-  if(/permission denied|42501|صلاحية/i.test(m))return 'مالكش صلاحية تعديل مفتاح المساعد — لازم حساب أدمن';
-  return m||'مرفوض';
- }
- function route(){try{return String(typeof ROUTE!=='undefined'?(ROUTE||''):'')}catch(e){return ''}}
- function mine(){return route()==='ai-settings'}
- function html(){
-  var st=(ST.configured===true)?'<span style="color:#15803d;font-weight:700">متظبط</span>'
-   :(ST.configured===false?'<span style="color:#b91c1c;font-weight:700">مش متظبط</span>'
-   :'<span class="mut">بيتم القراءة…</span>');
-  var model=ST.model?(' · الموديل: '+E(ST.model)):'';
-  return '<div data-form><div class="phead"><div class="ptitle"><h2>منجز AI</h2><small>حالة المفتاح والموديل</small></div>'
-   +'<div class="acts"><button class="b g" type="button" id="aiReload">تحديث الحالة</button></div></div>'
-   +'<div class="card sec"><div class="top"><b>حالة المساعد</b></div>'
-   +'<div id="aiState" style="margin-top:8px;font-size:13.5px">المفتاح: '+st+model+'</div>'
-   +'<div id="aiStat" class="mut" style="font-size:12px;margin-top:6px">'+E(ST.note||'')+'</div></div>'
-   +'<div class="card sec"><div class="top"><b>حدّد المفتاح</b></div>'
-   +'<div class="mut" style="font-size:12px;margin:6px 0 10px">المفتاح بيتكتب هنا مرة واحدة وبيتبعت للقاعدة. مش بيرجع للشاشة تاني، ومش بيتخزن على الجهاز.</div>'
-   +'<div class="cols" style="--n:2">'
-   +'<div class="field2"><label>مفتاح الـAPI</label><input class="ctl" id="aiKey" type="password" autocomplete="new-password" placeholder="••••••••"></div>'
-   +'<div class="field2"><label>الموديل</label><input class="ctl" id="aiModel" value="'+E(ST.model||'')+'" placeholder="بيظهر من القاعدة" readonly></div>'
-   +'</div>'
-   +'<div class="acts" style="margin-top:10px"><button class="b p" type="button" id="aiSet">حدّد المفتاح</button>'
-   +'<button class="b g" type="button" id="aiClear"'+(ST.configured===true?'':' disabled')+'>امسح المفتاح</button></div>'
-   +'<div id="aiErr" style="color:#b91c1c;font-size:12.5px;min-height:16px;margin-top:8px"></div></div>'
-   +'<div class="card sec"><h4>تحليلات منجز</h4><div class="mut" style="padding:6px 0">توقع المبيعات · سلوك العملاء · عروض وخصومات · منتجات راكدة — الأرقام من القاعدة.</div>'
-   +'<div class="note" style="margin-top:8px">لو مفيش مفتاح متسجل، التحليلات بتشتغل والتوصيات بس هى اللى محتاجة مفتاح.</div></div></div>';
- }
- function status(){
-  var er=document.getElementById('aiErr');
-  return SB.rpc(RPC.status,{}).then(function(res){
-   var o=(res&&(res.data||res))||{};
-   if(o&&o.ok===false){ST.configured=false;ST.err=String(o.message||o.error||'');return}
-   ST.configured=(o.configured===true)?true:(o.configured===false?false:null);
-   ST.model=String(o.model||'');
-   ST.err='';
-  }).catch(function(e){
-   ST.err=errText(e);ST.configured=null;
-   if(er)er.textContent='مش قادر أقرأ الحالة: '+ST.err;
-  });
- }
- function paint(){
-  var scr=document.getElementById('screen'); if(!scr)return;
-  if(!document.getElementById('aiKey')) scr.innerHTML=html();
-  else{
-   var box=document.getElementById('aiStat'); if(box)box.textContent=ST.note||'';
-   var sl=document.getElementById('aiState');
-   if(sl){
-    var stt=(ST.configured===true)?'<span style="color:#15803d;font-weight:700">متظبط</span>'
-     :(ST.configured===false?'<span style="color:#b91c1c;font-weight:700">مش متظبط</span>'
-     :'<span class="mut">بيتم القراءة…</span>');
-    sl.innerHTML='المفتاح: '+stt+(ST.model?(' · الموديل: '+E(ST.model)):'');
-   }
-   var cb2=document.getElementById('aiClear'); if(cb2)cb2.disabled=(ST.configured!==true);
-  }
-  var rl=document.getElementById('aiReload');
-  if(rl&&!rl.__w){rl.__w=1;rl.addEventListener('click',function(){status().then(function(){ST.note='';paint();say('اتحدثت الحالة')})})}
-  var sb=document.getElementById('aiSet');
-  if(sb&&!sb.__w){sb.__w=1;sb.addEventListener('click',function(ev){
-   ev.preventDefault();ev.stopPropagation();
-   var inp=document.getElementById('aiKey'),er=document.getElementById('aiErr');
-   var v=inp?String(inp.value||'').trim():'';
-   if(!v){if(er)er.textContent='اكتب المفتاح الأول';return}
-   if(er)er.textContent='';
-   sb.disabled=true;
-   SB.rpc(RPC.set,{p_key:v}).then(function(res){
-    sb.disabled=false;
-    var o=(res&&(res.data||res))||{};
-    if(o&&o.ok===false){if(er)er.textContent='القاعدة رفضت: '+String(o.message||o.error||'مرفوض');return}
-    if(inp)inp.value='';
-    return status().then(function(){
-     ST.note='اتحفظ المفتاح '+new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})+' · المفتاح مش بيترجع للشاشة';
-     paint();
-     say(ST.configured===true?'المفتاح متظبط':'اتحفظ — بس الحالة لسه مش متظبط، راجع المفتاح');
-    });
-   }).catch(function(e){
-    sb.disabled=false;
-    if(er)er.textContent='مش قادر أحفظ المفتاح: '+errText(e);
-   });
-  })}
-  var cb=document.getElementById('aiClear');
-  if(cb&&!cb.__w){cb.__w=1;cb.addEventListener('click',function(ev){
-   ev.preventDefault();ev.stopPropagation();
-   var er=document.getElementById('aiErr');
-   if(!window.confirm('هيتشال مفتاح المساعد. التحليلات هتفضل شغالة، والتوصيات هتقف لحد ما تحدد مفتاح جديد. تأكد؟'))return;
-   cb.disabled=true;
-   SB.rpc(RPC.clear,{}).then(function(res){
-    cb.disabled=false;
-    var o=(res&&(res.data||res))||{};
-    if(o&&o.ok===false){if(er)er.textContent='القاعدة رفضت: '+String(o.message||o.error||'مرفوض');return}
-    return status().then(function(){ST.note='اتمسح المفتاح';paint();say('اتمسح المفتاح')});
-   }).catch(function(e){
-    cb.disabled=false;
-    if(er)er.textContent='مش قادر أمسح المفتاح: '+errText(e);
-   });
-  })}
- }
- var tries=0;
- (function reg(){
-  try{
-   if(typeof PAGES==='object'&&PAGES&&PAGES['ai-settings']){
-    var def=PAGES['ai-settings'];
-    def.t='منجز AI';
-    def.html=function(){return html()};
-    PAGES['ai-settings']=def;
-    return;
-   }
-  }catch(e){console.warn('[v831] register',e);return}
-  if(++tries>40)return;
-  setTimeout(reg,300);
- })();
- var _o=window.openRoute;
- if(typeof _o==='function'&&!_o.__v831){
-  window.openRoute=function(){var ret=_o.apply(this,arguments);setTimeout(wire,0);setTimeout(wire,250);setTimeout(wire,900);return ret};
-  try{_o.__v831=1}catch(e){}
- }
- function wire(){
-  if(!mine())return;
-  var scr=document.getElementById('screen'); if(!scr)return;
-  if(!document.getElementById('aiKey')) scr.innerHTML=html();
-  paint();
-  if(ST.configured===null&&!ST.busy){ST.busy=1;status().then(function(){ST.busy=0;paint()})}
- }
- setTimeout(wire,700); setTimeout(wire,1600);
 })();
 
 </script>
@@ -35069,7 +35095,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
  var t=null;function sched(){if(t)return;t=setTimeout(function(){t=null;fix()},300)}
  try{new MutationObserver(sched).observe(document.body,{childList:true,subtree:true})}catch(e){try{window.__swallow&&window.__swallow('L34226',e)}catch(_){}}
  var _o=window.openRoute;
- if(typeof _o==='function'&&!_o.__closed){window.openRoute=function(){var x=_o.apply(this,arguments);setTimeout(function(){try{fix()}catch(e){};try{window.__closedPaint&&window.__closedPaint()}catch(e){};try{window.mjFill&&window.mjFill()}catch(e){};try{window.aiFill&&window.aiFill()}catch(e){}},200);setTimeout(function(){try{fix()}catch(e){};try{window.__closedPaint&&window.__closedPaint()}catch(e){};try{window.mjFill&&window.mjFill()}catch(e){};try{window.aiFill&&window.aiFill()}catch(e){}},900);return x};try{_o.__closed=1}catch(e){try{window.__swallow&&window.__swallow('L34228',e)}catch(_){}}}
+ if(typeof _o==='function'&&!_o.__closed){window.openRoute=function(){var x=_o.apply(this,arguments);setTimeout(function(){try{fix()}catch(e){};try{window.__closedPaint&&window.__closedPaint()}catch(e){};;try{window.aiFill&&window.aiFill()}catch(e){}},200);setTimeout(function(){try{fix()}catch(e){};try{window.__closedPaint&&window.__closedPaint()}catch(e){};;try{window.aiFill&&window.aiFill()}catch(e){}},900);return x};try{_o.__closed=1}catch(e){try{window.__swallow&&window.__swallow('L34228',e)}catch(_){}}}
  setTimeout(fix,1200);
 })();
 
