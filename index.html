@@ -39996,6 +39996,30 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   }catch(e){}
  }
 
+
+ /* شريط الحذف بره #screen — عشان هاندلر الكليك العام ما يبلعه */
+ function paintOuterBar(key){
+  try{
+   var old=document.getElementById('v980outer');
+   if(key!=='locations'){ if(old)old.remove(); return }
+   var rr=[]; try{ rr=(window.__v980rows&&window.__v980rows['locations'])||[] }catch(e){}
+   if(old&&old.getAttribute('data-n')===String(rr.length))return;
+   if(old)old.remove();
+   var bar=document.createElement('div'); bar.id='v980outer';
+   bar.style.cssText='position:fixed;top:64px;left:16px;z-index:9000;display:flex;gap:8px;align-items:center;background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:6px 10px;box-shadow:0 2px 8px rgba(0,0,0,.08)';
+   bar.innerHTML='<span style="font-size:12px;color:#6b7280;white-space:nowrap">حذف موقع:</span>'
+    +'<select id="v980pick" style="max-width:240px;padding:4px 6px;border:1px solid #e5e7eb;border-radius:8px"><option value="">اختر موقع…</option></select>'
+    +'<button class="b d" type="button" id="v980delBtn" style="height:28px">حذف المختار</button>';
+   bar.setAttribute('data-n',String(rr.length));
+   document.body.appendChild(bar);
+   var pick=document.getElementById('v980pick');
+   var rows=rr;
+   var ph='<option value="">اختر موقع…</option>';
+   for(var i=0;i<rows.length;i++){ var r=rows[i]||{}; if(r.id)ph+='<option value="'+E(r.id)+'" data-nm="'+E(nm(r.name))+'">'+E(nm(r.code)+' — '+nm(r.name))+'</option>' }
+   if(pick)pick.innerHTML=ph;
+  }catch(e){}
+ }
+
  function unblock(){ try{ if(window.__closedScreens){ delete window.__closedScreens['item-costs']; delete window.__closedScreens['asset-cap']; delete window.__closedScreens['asset-capitalization'] } }catch(e){} }
 
  function killRaw(){
@@ -40010,12 +40034,14 @@ window.__rpcErr=window.__rpcErr||function(where,e){
  function view(key){
   var c=CFG[key], sc=document.getElementById('screen'); if(!sc)return;
   var delBar = '';
+  var acts = '<button class="b" type="button" id="v980ref">تحديث</button>';
   sc.innerHTML='<div class="phead"><div class="ptitle"><h2>'+E(c.t)+'</h2><small id="v980cnt">بيتم التحميل…</small></div>'
-   +'<div class="acts"><button class="b" type="button" id="v980ref">تحديث</button></div></div>'
+   +'<div class="acts">'+acts+'</div></div>'
    +delBar
    +'<div id="v980body"><div class="mut" style="padding:16px 0;text-align:center">بيتم التحميل…</div></div>';
   var ref=document.getElementById('v980ref'); if(ref)ref.addEventListener('click',function(){ load(key) });
   load(key); killRaw(); setTimeout(killRaw,300); setTimeout(killRaw,900);
+  paintOuterBar(key);
  }
 
  function load(key){
@@ -40023,6 +40049,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   var a={}; for(var k in c.args)a[k]=c.args[k];
   window.SB.rpc(c.rpc,a).then(function(res){
    var rows=rowsOf(res), tot=(res&&res.total!=null)?Number(res.total):rows.length;
+   try{ window.__v980rows=window.__v980rows||{}; window.__v980rows[key]=rows }catch(e){}
    var cnt=document.getElementById('v980cnt'); if(cnt)cnt.textContent=(tot?('عدد السطور: '+tot):'');
    if(!rows.length){
     body.innerHTML='<div class="card blank"><h3>مفيش سطور مسجّلة</h3><p class="mut">لما تبقى فيه بيانات هتظهر هنا.</p></div>';
@@ -40039,6 +40066,8 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    body.innerHTML=h+'</tbody></table></div>';
    var pick=document.getElementById('v980pick');
    if(pick){ var ph='<option value="">اختر موقع…</option>'; for(var z=0;z<rows.length;z++){ var rz=rows[z]||{}; if(rz.id)ph+='<option value="'+E(rz.id)+'" data-nm="'+E(nm(rz.name))+'">'+E(nm(rz.code)+' — '+nm(rz.name))+'</option>' } pick.innerHTML=ph; }
+   var pick=document.getElementById('v980pick');
+   if(pick){ var ph='<option value="">اختر موقع…</option>'; for(var z=0;z<rows.length;z++){ var rz=rows[z]||{}; if(rz.id)ph+='<option value="'+E(rz.id)+'" data-nm="'+E(nm(rz.name))+'">'+E(nm(rz.code)+' — '+nm(rz.name))+'</option>' } pick.innerHTML=ph; }
   },function(e){
    console.warn('[v980] '+c.rpc,e);
    body.innerHTML='<div class="card blank"><h3>تعذّر تحميل '+E(c.t)+'</h3><p class="mut">'
@@ -40052,13 +40081,14 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   var r=route();
   if(r==='asset-capitalization')r='asset-cap';
   if(!CFG[r])return;
+  var ob=document.getElementById('v980outer'); if(ob&&r!=='locations')ob.remove();
   var sc=document.getElementById('screen'); if(!sc)return;
   if(sc.querySelector('#v980body')&&sc.querySelector('.phead h2')&&String(sc.querySelector('.phead h2').textContent||'')===CFG[r].t){ killRaw(); return }
   view(r);
  }
 
  unblock(); markLive();
- window.addEventListener('click',function(e){
+ window.addEventListener('mousedown',function(e){
   try{
    var b=e.target&&e.target.closest?e.target.closest('#v980delBtn'):null;
    if(!b)return;
