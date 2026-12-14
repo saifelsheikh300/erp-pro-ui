@@ -23257,7 +23257,9 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   function lvPaint(){
    var host=document.getElementById('lvBody'); if(!host)return;
    host.innerHTML='<span class="mut">بيتم التحميل…</span>';
-   SB.rpc('rpc_hr_requests_list',{p_status:'مرسل',p_kind:'إجازة',p_employee_id:null,p_from:null,p_to:null,p_page:1,p_size:100}).then(function(res){
+   /* v1058: الفلتر كان 'مرسل' والدالة بترجع 'بانتظار' — فكل طلب كان بيختفى من الاعتماد */
+   /* v1059: 'مرسل' مش قيمة فى hr_requests.status — الصح 'بانتظار' */
+   SB.rpc('rpc_hr_requests_list',{p_status:'بانتظار',p_kind:'إجازة',p_employee_id:null,p_from:null,p_to:null,p_page:1,p_size:100}).then(function(res){
     var rows=(res&&(res.rows||res.data||res.items))||[];
     if(!rows.length){ host.innerHTML='<div class="mut">مفيش طلبات إجازة مستنية قرار.</div>'; return; }
     var h='<table class="tbl"><thead><tr><th>الموظف</th><th>من</th><th>إلى</th><th>الحالة</th><th>قرار</th></tr></thead><tbody>';
@@ -42458,6 +42460,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   return p.length?String(p[0]):'مرفوض';
  }
  function wrap(){
+  if(window.__errNetDone)return;
   if(!window.SB||typeof SB.rpc!=='function')return;
   var cur=SB.rpc;
   if(cur.__errNet)return;
@@ -42477,8 +42480,97 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    }
    return p;
   };
-  w.__errNet=1; SB.rpc=w;
+  w.__errNet=1; SB.rpc=w; window.__errNetDone=1;
  }
  wrap(); setTimeout(wrap,300); setTimeout(wrap,1200); setTimeout(wrap,3000);
+})();
+</script>
+
+<script>/* v1058: توست نجاح مركزى — أى حفظ ناجح يقول اتحفظ + الرقم لو موجود */
+(function(){
+ if(window.__okNet1058)return; window.__okNet1058=1;
+ function toastOk(m){ try{ if(window.toast)toast(m); else console.info('[ok]',m) }catch(e){} }
+ function num(o){
+  if(!o||typeof o!=='object')return '';
+  var k=['requestNo','request_no','number','doc_number','docNumber','invoiceNumber','invoice_number','voucherNumber','voucher_number','code','custodyNo','saleNumber','entry_number','entryNumber','name'];
+  for(var i=0;i<k.length;i++){ var v=o[k[i]]; if(v!=null&&String(v).trim()!=='')return String(v) }
+  return '';
+ }
+ var LABEL={
+  rpc_hr_leave_save:'اتسجل طلب الإجازة',
+  rpc_attendance_save:'اتسجل الحضور',
+  rpc_asset_category_save:'اتحفظت فئة الأصل',
+  rpc_asset_save:'اتحفظ الأصل',
+  rpc_employee_custody_save:'اتسجلت العهدة',
+  rpc_employee_custody_settle:'اتسجلت التسوية',
+  rpc_receipt_voucher:'اتسجل التحصيل',
+  rpc_payment_voucher:'اتسجل الدفع',
+  rpc_add_employee_advance:'اتسجلت السلفة'
+ };
+ function wrap(){
+  if(window.__okNetDone)return;
+  if(!window.SB||typeof SB.rpc!=='function')return;
+  var cur=SB.rpc; if(cur.__okNet)return;
+  var orig=cur.bind(SB);
+  var w=function(n,a){
+   var p=orig(n,a);
+   if(p&&typeof p.then==='function'){
+    p.then(function(r){
+     try{
+      if(!LABEL[n])return;
+      var o=Array.isArray(r)?r[0]:r;
+      if(o&&o.ok===false)return; /* الفشل له شبكة تانية */
+      var id=num(o);
+      toastOk(LABEL[n]+(id?(' · '+id):''));
+     }catch(e){}
+    },function(){});
+   }
+   return p;
+  };
+  w.__okNet=1; SB.rpc=w; window.__okNetDone=1;
+ }
+ wrap(); setTimeout(wrap,300); setTimeout(wrap,1200); setTimeout(wrap,3000);
+})();
+</script>
+
+<script>/* v1059: كتالوج rpc_enums + تعبئة قوايم الـenums منه */
+(function(){
+ if(window.__enums1059)return; window.__enums1059=1;
+ window.__ENUMS=null;
+ function load(){
+  if(!window.SB||typeof SB.rpc!=='function')return;
+  if(window.__ENUMS||window.__ENUMS_BUSY)return;
+  window.__ENUMS_BUSY=1;
+  try{
+   SB.rpc('rpc_enums',{}).then(function(r){
+    var o=Array.isArray(r)?r[0]:r;
+    window.__ENUMS=(o&&typeof o==='object')?o:null;
+    window.__ENUMS_BUSY=0;
+    apply();
+   }).catch(function(){ window.__ENUMS_BUSY=0 });
+  }catch(e){ window.__ENUMS_BUSY=0 }
+ }
+ function listOf(){
+  var E=window.__ENUMS; if(!E)return null;
+  for(var i=0;i<arguments.length;i++){ var k=arguments[i]; if(Array.isArray(E[k]))return E[k] }
+  return null;
+ }
+ window.__enumList=function(){ return listOf.apply(null,arguments) };
+ function fillSelect(sel,vals){
+  if(!sel||!vals||!vals.length)return;
+  var cur=sel.value;
+  sel.innerHTML=vals.map(function(v){return '<option>'+String(v).replace(/</g,'&lt;')+'</option>'}).join('');
+  if(cur&&vals.indexOf(cur)>=0)sel.value=cur;
+ }
+ function apply(){
+  try{
+   var st=listOf('attendance_status','attendance.status');
+   if(st)fillSelect(document.getElementById('attStatus'),st);
+   var dm=listOf('asset_depreciation_method','asset_categories.depreciation_method');
+   if(dm)fillSelect(document.getElementById('acMethod'),dm);
+  }catch(e){}
+ }
+ var t=null; new MutationObserver(function(){ clearTimeout(t); t=setTimeout(function(){load();apply()},200) }).observe(document.body,{childList:true,subtree:true});
+ load(); setTimeout(load,800); setTimeout(load,2500);
 })();
 </script>
