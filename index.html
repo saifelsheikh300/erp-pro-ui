@@ -80,9 +80,10 @@
  }
  function wrap(orig){
   var w=function(){
+   var nm=String((arguments&&arguments[0])||'');
    var r;
    try{ r=orig.apply(this,arguments) }
-   catch(err){ throw norm(err) }
+   catch(err){ try{ console.error('[rpc-raw] '+nm, err&&(err.message||err)) }catch(_){} throw norm(err) }
    if(r&&typeof r.then==='function'){ return r.then(null,function(err){ throw norm(err) }) }
    return r;
   };
@@ -2038,6 +2039,7 @@ console.error('[pi] purchase_invoice_create', e);
 }
 }
 async function after() {
+busy = false; /* v1205: كان بيفضل true بعد أول نجاح — الفاتورة التانية مستحيلة فى نفس الجلسة */
 const tok = ++TOK;
 const sel = document.getElementById('piOrder');
 const saveBtn = document.getElementById('piSave');
@@ -3239,6 +3241,13 @@ const row = rows[0] || null;
 if (!row) throw new Error('قاعدة البيانات ردت من غير رقم مستند');
 say('تم تسجيل الرصيد الافتتاحي');
 showResult(row);
+/* v1205: الشاشة بتفضل مكانها، فلو busy فضل true الزرار يموت. بنصفّر ونفضّى السطور
+   عشان الضغطة التانية تترفض بجملة مفهومة مش بسكوت. */
+busy = false;
+if (btn) btn.disabled = false;
+try { var _tb = document.getElementById('prLines') || document.getElementById('oiLines'); if (_tb) _tb.innerHTML = ''; } catch(e){}
+try { if (typeof addRow === 'function') addRow(); } catch(e){}
+try { recalc(); } catch(e){}
 } catch (e) {
 busy = false;
 if (btn) btn.disabled = false;
@@ -3249,6 +3258,7 @@ console.error('[oi] add_opening_inventory', e);
 }
 }
 async function after() {
+busy = false; /* v1205: شاشة جديدة = مفيش حفظ شغال */
 const tok = ++TOK;
 const supSel = document.getElementById('oiSup');
 const whSel = document.getElementById('oiWh');
@@ -6828,6 +6838,11 @@ if(!/حفظ/.test((b.textContent||'').trim()))return;
 var f=fieldByLabel('قائمة أسعار البيع الافتراضية');
 var sel=f?f.querySelector('select'):null;
 if(!sel)return;
+/* v1206: كان بيمسك أى زرار فيه «حفظ» فى شاشة الإعدادات كلها، بيوقف انتشار الضغطة،
+   ويقارن قايمة الأسعار بس ويقول «مفيش تغيير في قايمة الأسعار». يعنى كل إعداد تانى
+   كان بيتقاله حاجة عن حاجة مش بتاعته ومبيتحفظش. دلوقتى بيمسك زراره هو بس. */
+var _host=f.closest('.card')||f.parentNode;
+if(!_host||!_host.contains(b))return;
 if(b.getAttribute('data-tab-save')==='1')return;
 ev.preventDefault();ev.stopPropagation();
 if(!sel||!sel.value||sel.innerHTML.indexOf('<option value=""')===0||!PL[sel.value]){
@@ -13092,6 +13107,25 @@ var body='<div class="cols" style="--n:2">'+
 '<div id="soErr" style="color:#dc2626;font-size:12.5px;margin-top:8px"></div>';
 try{modal('فتح وردية',body,'فتح الوردية')}catch(e){say('مقدرناش نفتح النافذة');return}
 var ov=document.querySelector('.over');if(!ov)return;
+/* v1207: الرصيد الافتتاحى كان بيتبعت صفر والدرج فيه فلوس — الوردية تتفتح على صفر
+   وأول إقفال يطلع فرق يساوى النقدية اللى كانت موجودة أصلاً. بنعبّيه من رصيد الخزينة
+   فى الدفاتر، والكاشير يشوف رقم الدفاتر ويعدّل لو الدرج مختلف. */
+(function(){
+ var treEl=document.getElementById('soTrea'), balEl=document.getElementById('soBal');
+ if(!treEl||!balEl)return;
+ var h=document.createElement('div'); h.id='soBookHint';
+ h.style.cssText='font-size:11.5px;margin-top:5px;color:#475569';
+ balEl.parentNode.appendChild(h);
+ function curTreas(){ var id=String(treEl.value||''); for(var i=0;i<(TREAS||[]).length;i++){ if(String(TREAS[i].id)===id) return TREAS[i] } return null }
+ function fill(){
+  var t=curTreas(); if(!t){ h.textContent=''; return }
+  var v=(t.balance!=null?t.balance:(t.currentBalance!=null?t.currentBalance:(t.current_balance!=null?t.current_balance:t.opening_balance)));
+  if(v!=null&&String(v).trim()!==''&&isFinite(Number(v))){ balEl.value=Number(v).toFixed(2); h.textContent='الدفاتر بتقول: '+money(Number(v))+' — عدّل لو الدرج مختلف.' }
+  else { balEl.value=''; h.textContent='الخزنة دى مالها رصيد مسجل — اكتب النقدية المعدودة.' }
+ }
+ fill();
+ treEl.addEventListener('change',fill);
+})();
 ov.addEventListener('click',function(ev){
 var b=ev.target.closest&&ev.target.closest('[data-ok]');if(!b)return;
 ev.preventDefault();ev.stopPropagation();
@@ -13099,7 +13133,8 @@ var g=function(id){var e=document.getElementById(id);return e?String(e.value||''
 var err=document.getElementById('soErr');
 var tre=g('soTrea'),raw=g('soBal');
 if(!tre){if(err)err.textContent='مفيش خزائن مسجلة، سجّل خزينة الأول';return}
-var bal=raw===''?0:Number(raw.replace(/,/g,''));
+if(raw===''){if(err)err.textContent='اكتب النقدية المعدودة فى الدرج — الصفر بيتسجل زيرو ويطلع فرق فى الإقفال';return}
+var bal=Number(raw.replace(/,/g,''));
 if(!isFinite(bal)||bal<0){if(err)err.textContent='الرصيد الافتتاحى لازم يكون رقم أكبر من أو يساوى صفر';return}
 if(b){b.disabled=true}
 window.__posOpenSession({tre:tre,bal:bal,notes:g('soNotes')||null,terminalId:g('soTerm')})
@@ -15195,7 +15230,10 @@ if(r==='chart-of-accounts'){[300,1000,2000].forEach(function(t){setTimeout(funct
 return ret};
 window.openRoute.__ob270o=1;
 }
-setInterval(function(){try{linkBtn();rescue()}catch(e){try{window.__swallow&&window.__swallow('L13777',e)}catch(_){}}},1100);
+/* v1206: اتشال rescue() — كان بيحقن فى نافذة فتح الوردية «لازم تسجّل رصيد الخزينة الافتتاحى الأول»
+   وزرار يودّى على «أرصدة أول المدة». الورْدية بتتقارن بالنقدية المعدودة مش برصيد افتتاحى،
+   واللى يروح يسجّل 4,104 هناك بيدخل قيد افتتاح والخزنة تبقى 8,208 لفلوس عنده مرة واحدة. */
+setInterval(function(){try{linkBtn()}catch(e){try{window.__swallow&&window.__swallow('L13777',e)}catch(_){}}},1100);
 })();
 </script>
 
