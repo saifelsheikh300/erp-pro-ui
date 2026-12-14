@@ -40679,12 +40679,24 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   var ex=Array.isArray(rb.excluded)?rb.excluded:[];
   var exHtml='';
   if(ex.length){
-   var parts=[];
-   for(var j=0;j<ex.length;j++){
-    var x=ex[j]||{};
-    parts.push(E(x.label||'')+(x.amount!=null?(' '+mny(x.amount)):'')+(x.note?(' — '+E(x.note)):''));
+   var note='';
+   for(var j=0;j<ex.length;j++){ var x0=ex[j]||{}; if(x0.note&&String(x0.note).trim()){ note=String(x0.note).trim(); break } }
+   var exSum=0, exRows='';
+   for(var j2=0;j2<ex.length;j2++){
+    var x=ex[j2]||{}, amt2=Number(x.amount)||0; exSum+=amt2;
+    exRows+='<tr>'
+     +'<td style="padding:6px 9px;border-bottom:1px solid #f3f4f6">'+E(x.label||'')+'</td>'
+     +'<td style="padding:6px 9px;border-bottom:1px solid #f3f4f6;white-space:nowrap"><bdi dir="ltr">'+mny(amt2)+'</bdi></td>'
+     +'</tr>';
    }
-   exHtml='<div class="mut" style="margin-top:8px;font-size:11.5px;line-height:1.9">مستثنى: '+parts.join(' · ')+'</div>';
+   exHtml='<div style="margin-top:12px">'
+    +'<b style="font-size:13px">مستثنى من التفكيك</b>'
+    +(note?('<div class="mut" style="font-size:11.5px;margin-top:3px">'+E(note)+'</div>'):'')
+    +'<div style="overflow:auto;border:1px solid #e5e7eb;border-radius:8px;margin-top:6px"><table style="width:100%;border-collapse:collapse;font-size:12px">'
+    +'<thead><tr><th style="text-align:right;padding:6px 9px;background:#f9fafb;border-bottom:1px solid #e5e7eb">المستند</th><th style="text-align:right;padding:6px 9px;background:#f9fafb;border-bottom:1px solid #e5e7eb">المبلغ</th></tr></thead>'
+    +'<tbody>'+exRows+'</tbody>'
+    +'<tfoot><tr><td style="padding:7px 9px;border-top:1px solid #e5e7eb"><b>إجمالى المستثنى</b></td><td style="padding:7px 9px;border-top:1px solid #e5e7eb"><b><bdi dir="ltr">'+mny(exSum)+'</bdi></b></td></tr></tfoot>'
+    +'</table></div></div>';
   }
   var h='<div class="card sec" style="margin-bottom:12px">'
    +'<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap">'
