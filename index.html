@@ -782,21 +782,23 @@ try{
  if(!window.__v955first[r])window.__v955first[r]=Date.now();
  var _n=Number(window.__v955t[r]||0);
  var _elapsed=Date.now()-window.__v955first[r];
- if(_n<4&&_elapsed<4000){
+ /* v1101: «بتجهّز…» مسموح لها ثانية واحدة بس — بعدها رسالة صريحة بالمفتاح، مفيش انتظار أبدى */
+ if(_n<1&&_elapsed<900){
   window.__v955t[r]=_n+1;
   $('#home').hidden=true;$('#screen').hidden=false;
-  $('#screen').innerHTML='<div class="card blank"><h3>الشاشة بتجهّز…</h3><p class="mut">لحظة واحدة وبتفتح.</p></div>';
+  $('#screen').innerHTML='<div class="card blank"><h3>بتجهّز…</h3><p class="mut">ثانية واحدة.</p></div>';
   setTimeout(function(){
    try{
     if(LISTS[r]||PAGES[r]){ try{ openRoute(r) }catch(e){} return }
     try{ if(typeof window.__ls595hook==='function'){ window.__ls595hook() } }catch(e){}
-    /* v965: لو المسار لسه مش مسجّل، بنعيد النداء — العدّاد بيقدّم، وبعد المهلة بيظهر «مش مبنية» بدل انتظار أبدى */
     try{ openRoute(r) }catch(e){}
    }catch(e){}
-  },900);
+  },450);
   return;
  }
 }catch(e){}
+try{ window.__missingRoutes=window.__missingRoutes||[]; if(window.__missingRoutes.indexOf(r)<0)window.__missingRoutes.push(r) }catch(e){}
+try{ console.warn('[route-missing] الشاشة مش مسجّلة: '+r) }catch(e){}
 $('header h1').textContent='شاشة غير مبنية';
 $('#home').hidden=true;$('#screen').hidden=false;
 $('#screen').innerHTML='<div class="card blank"><h3>الشاشة دي لسه ما اتبنتش</h3><p>مفتاح الشاشة: <bdi dir="ltr">'+r+'</bdi></p><button class="b g" data-crumb="dashboard">العودة إلى لوحة التحكم</button></div>';
@@ -15932,6 +15934,33 @@ function val(labelStart){
   return el?String(el.value||'').trim():'';
 }
 function numv(labelStart){var v=val(labelStart).replace(/,/g,'');var n=Number(v);return (v!==''&&isFinite(n))?n:null}
+function selId(labelStart){var b=fieldBox(labelStart);if(!b)return '';var el=b.querySelector('select');if(!el)return '';var v=String(el.value||'').trim();return /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-/.test(v)?v:''}
+function selText(labelStart){var b=fieldBox(labelStart);if(!b)return '';var el=b.querySelector('select');if(!el)return '';var o=el.options[el.selectedIndex];return o?String(o.textContent||'').trim():''}
+function dateOrNull(v){var x=String(v||'').trim();return /^\d{4}-\d{2}-\d{2}$/.test(x)?x:null}
+function showEmpStored(rec,args,id){
+  try{
+    var sc=document.getElementById('screen'); if(!sc)return;
+    var r=rec||{};
+    function pick(){for(var i=0;i<arguments.length;i++){var v=r[arguments[i]];if(v!=null&&v!=='')return String(v)}return ''}
+    var got=[['الاسم',pick('name')],['القسم',pick('department_name','department')],['الدرجة',pick('grade_name','grade')],
+             ['نوع الإجازة',pick('leave_type_name','leave_type')],['الحالة',pick('status')],['المرتب',pick('base_salary')]];
+    var miss=[];
+    if(!pick('department_name','department')&&args.p_department_id)miss.push('القسم');
+    if(!pick('grade_name','grade')&&args.p_grade_id)miss.push('الدرجة');
+    if(!pick('leave_type_name','leave_type')&&args.p_leave_type_id)miss.push('نوع الإجازة');
+    var old=document.getElementById('empStored'); if(old)old.remove();
+    var d=document.createElement('div'); d.id='empStored';
+    d.style.cssText='background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:12px 14px;margin:0 0 12px';
+    d.innerHTML='<div style="font-weight:700;margin-bottom:8px">اللى اتسجل فعلًا فى القاعدة (قراءة بعد الحفظ)</div>'
+      +'<div style="font-size:12.5px;line-height:1.9">'+got.map(function(x){return '<div>'+x[0]+': <b>'+String(x[1]||'—')+'</b></div>'}).join('')+'</div>'
+      +(miss.length?('<div style="margin-top:8px;color:#b91c1c;font-size:12.5px;font-weight:600">⚠ الحقل ده رجع فاضى رغم إنه اتبعت: '+miss.join(' · ')+'</div>')
+                  :'<div style="margin-top:8px;color:#047857;font-size:12.5px;font-weight:600">مطابق لللى اخترته</div>')
+      +'<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="b g" data-go="employees">قايمة الموظفين</button>'
+      +'<button type="button" class="b" data-go="employee-new">موظف جديد تانى</button></div>';
+    sc.insertBefore(d,sc.firstChild);
+    try{ d.scrollIntoView({block:'start',behavior:'smooth'}) }catch(e){}
+  }catch(e){}
+}
 function msg(e){return (e&&(e.message||e.details||e.hint))||'مش قادر أحفظ'}
 function reload(){var r=String(ROUTE||'');try{window.openRoute(r)}catch(e){try{window.__swallow&&window.__swallow('L14889',e)}catch(_){}}}
 
@@ -15950,12 +15979,31 @@ var SAVERS={
    }).catch(function(e){btn.disabled=false;say(msg(e))});
  },
  'employee-new':function(btn){
-   var name=[val('الاسم الأول'),val('اسم العائلة')].filter(Boolean).join(' ');
+   var first=val('الاسم الأول'), last=val('اسم العائلة');
+   var name=[first,last].filter(Boolean).join(' ');
    if(!name){say('اسم الموظف مطلوب');return}
+   /* v1100: القسم/الدرجة/نوع الإجازة لازم يتبعتوا كـuuid من الاختيار نفسه — rpc_add_employee مبقتش مستخدمة لأنها مش بتاخدهم */
+   var dept=selId('القسم'), grade=selId('الدرجة'), leave=selId('نوع الإجازة');
+   var hasGrade=!!fieldBox('الدرجة');
+   if(!dept||!leave||(hasGrade&&!grade)){
+     say('القسم والدرجة ونوع الإجازة لازم يكونوا مختارين من القوايم — مش هيتحفظ حاجة');
+     return;
+   }
+   var salary=(function(){var v=(document.getElementById('empSalary')||{}).value;var n=Number(String(v||'').replace(/,/g,''));return (v&&isFinite(n))?n:null})();
+   var phone=((document.getElementById('empPhone')||{}).value||'').trim()||null;
+   var args={p_id:null,p_name:name,p_job_title:selText('التسمية')||null,p_base_salary:salary,p_phone:phone,
+             p_department_id:dept,p_grade_id:grade||null,p_leave_type_id:leave,
+             p_hired_at:dateOrNull(val('تاريخ الالتحاق')),p_status:'نشط'};
    btn.disabled=true;
-   SB.rpc('rpc_add_employee',{p_name:name,p_job_title:val('التسمية')||null,p_base_salary:(function(){var v=(document.getElementById('empSalary')||{}).value;var n=Number(String(v||'').replace(/,/g,''));return (v&&isFinite(n))?n:null})(),p_phone:((document.getElementById('empPhone')||{}).value||'').trim()||null})
-    .then(function(){btn.disabled=false;say('اتضاف الموظف: '+name);try{window.openRoute('employees')}catch(e){try{window.__swallow&&window.__swallow('L14910',e)}catch(_){}}})
-    .catch(function(e){btn.disabled=false;say(msg(e))});
+   SB.rpc('rpc_employee_save',args).then(function(res){
+     btn.disabled=false;
+     var id=(res&&(res.id||res.employee_id||(res.row&&res.row.id)))||'';
+     if(!id){ say('القاعدة قبلت الحفظ بس مفيش id راجع — مش قادر أقرا السجل عشان أتأكد'); return }
+     SB.rpc('rpc_employee_get',{p_id:id}).then(function(rec){
+       say('اتضاف الموظف: '+name);
+       showEmpStored(rec||{},args,id);
+     }).catch(function(e){ say('اتحفظ — بس قراءة السجل رجعت خطأ: '+msg(e)) });
+   }).catch(function(e){btn.disabled=false;say(msg(e))});
  },
  'warehouse-new':function(btn){
    var name=val('اسم المخزن');
@@ -15984,6 +16032,8 @@ document.addEventListener('click',function(e){
   if(!b)return;
   var r='';try{r=String(ROUTE||'')}catch(err){try{window.__swallow&&window.__swallow('L14938',err)}catch(_){}}
   var f=SAVERS[r];if(!f)return;
+  /* v1100: ممنوع أى كتابة للقاعدة قبل ما التحقق يعدّى — الراوتر كان بيكتب وبعدين يعتذر */
+  if(typeof window.__reqOk==='function'&&!window.__reqOk(document.getElementById('screen'))){try{b.disabled=false}catch(_){};return}
   e.preventDefault();e.stopImmediatePropagation();
   f(b);
 },true);
@@ -29241,7 +29291,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
  if(typeof _o==='function'&&!_o.__v678b){
   window.openRoute=function(r){
    var ret=_o.apply(this,arguments);
-   if(String(r||'')==='branches'){ setTimeout(enter,0); setTimeout(enter,400) }
+   if(String(r||'')==='branches'){ window.__later(enter,0); window.__later(enter,400) }
    return ret;
   };
   try{_o.__v678b=1}catch(e){console.warn('[v678] flag',e)}
@@ -29586,7 +29636,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
  if(typeof _o==='function'&&!_o.__v680){
   window.openRoute=function(r){
    var ret=_o.apply(this,arguments);
-   if(DEFS[String(r||'')]){ setTimeout(enter,0); setTimeout(enter,400) }
+   if(DEFS[String(r||'')]){ window.__later(enter,0); window.__later(enter,400) }
    return ret;
   };
   try{_o.__v680=1}catch(e){console.warn('[v680] flag',e)}
@@ -29768,7 +29818,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
  if(typeof _o==='function'&&!_o.__v681){
   window.openRoute=function(r){
    var ret=_o.apply(this,arguments);
-   if(String(r||'')==='salary-structures'){ setTimeout(enter,0); setTimeout(enter,400) }
+   if(String(r||'')==='salary-structures'){ window.__later(enter,0); window.__later(enter,400) }
    return ret;
   };
   try{_o.__v681=1}catch(e){console.warn('[v681] flag',e)}
@@ -30706,7 +30756,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
  if(typeof _o==='function'&&!_o.__v689){
   window.openRoute=function(r){
    var ret=_o.apply(this,arguments);
-   if(String(r||'')==='party-statement'){ setTimeout(enter,0); setTimeout(enter,300) }
+   if(String(r||'')==='party-statement'){ window.__later(enter,0); window.__later(enter,300) }
    else { setTimeout(hooks,120); setTimeout(hooks,600) }
    return ret;
   };
@@ -31889,7 +31939,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
  if(typeof _o==='function'&&!_o.__v690){
   window.openRoute=function(r){
    var ret=_o.apply(this,arguments);
-   if(String(r||'')==='doc-design'){ setTimeout(enter,0); setTimeout(enter,350) }
+   if(String(r||'')==='doc-design'){ window.__later(enter,0); window.__later(enter,350) }
    var rr=String(r||'');
    if(rr==='settings'||rr==='settings-company'||rr==='acc-settings'){ setTimeout(embedSettings,80); setTimeout(embedSettings,500) }
    return ret;
@@ -32982,7 +33032,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    var ret=_o.apply(this,arguments);
    var k=String(r||'');
    try{if(!DEFS[k]&&window.GHOSTROUTE&&window.GHOSTROUTE[k])k=String(window.GHOSTROUTE[k])}catch(_ge){}
-   if(k==='crm-lookups'||DEFS[k]){ setTimeout(enter,0); setTimeout(enter,400); setTimeout(enter,900) }
+   if(k==='crm-lookups'||DEFS[k]){ window.__later(enter,0); window.__later(enter,400); window.__later(enter,900) }
    return ret;
   };
   try{_o.__v695=1}catch(e){console.warn('[v695] flag',e)}
@@ -33346,7 +33396,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
  if(typeof _o==='function'&&!_o.__v698recon){
   window.openRoute=function(r){
    var ret=_o.apply(this,arguments);
-   if(String(r||'')==='payment-recon'){ setTimeout(enter,0); setTimeout(enter,400) }
+   if(String(r||'')==='payment-recon'){ window.__later(enter,0); window.__later(enter,400) }
    return ret;
   };
   try{_o.__v698recon=1}catch(e){console.warn('[v698] flag',e)}
@@ -36206,7 +36256,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
  try{ if(typeof PAGES==='object'&&PAGES){ PAGES['data-integrity']={t:'فحص سلامة البيانات',sec:'التقارير',up:'reports',html:function(){return shell()}}; } }catch(e){console.warn('[v736] register',e)}
  var _o=window.openRoute;
  if(typeof _o==='function'&&!_o.__v736){
-  window.openRoute=function(r){var ret=_o.apply(this,arguments);if(String(r||'')==='data-integrity'){setTimeout(enter,0);setTimeout(enter,400);setTimeout(enter,1100)}return ret};
+  window.openRoute=function(r){var ret=_o.apply(this,arguments);if(String(r||'')==='data-integrity'){window.__later(enter,0);window.__later(enter,400);window.__later(enter,1100)}return ret};
   try{_o.__v736=1}catch(e){try{window.__swallow&&window.__swallow('L32765',e)}catch(_){}}
  }
  window.openDataIntegrity=function(){try{window.openRoute('data-integrity')}catch(e){try{window.__swallow&&window.__swallow('L32767',e)}catch(_){}}}
@@ -36278,7 +36328,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
  try{ if(typeof PAGES==='object'&&PAGES){ PAGES['project-milestones']={t:'مراحل المشاريع',sec:'المشاريع',up:'projects',html:function(){return shell()}}; } }catch(e){console.warn('[v743] register',e)}
  var _o=window.openRoute;
  if(typeof _o==='function'&&!_o.__v743){
-  window.openRoute=function(r){var ret=_o.apply(this,arguments);if(String(r||'')==='project-milestones'){setTimeout(enter,0);setTimeout(enter,400);setTimeout(enter,1100)}return ret};
+  window.openRoute=function(r){var ret=_o.apply(this,arguments);if(String(r||'')==='project-milestones'){window.__later(enter,0);window.__later(enter,400);window.__later(enter,1100)}return ret};
   try{_o.__v743=1}catch(e){try{window.__swallow&&window.__swallow('L32837',e)}catch(_){}}
  }
 })();
@@ -36406,7 +36456,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
  }
  var _o=window.openRoute;
  if(typeof _o==='function'&&!_o.__v744){
-  window.openRoute=function(r){var ret=_o.apply(this,arguments);if(String(r||'')==='countries'){setTimeout(enter,0);setTimeout(enter,400);setTimeout(enter,1100)}return ret};
+  window.openRoute=function(r){var ret=_o.apply(this,arguments);if(String(r||'')==='countries'){window.__later(enter,0);window.__later(enter,400);window.__later(enter,1100)}return ret};
   try{_o.__v744=1}catch(e){try{window.__swallow&&window.__swallow('L32963',e)}catch(_){}}
  }
 })();
@@ -36570,8 +36620,8 @@ window.__svSAVE['bom-new'].pre=function(L,a){
  var _o=window.openRoute;
  if(typeof _o==='function'&&!_o.__v745){
   window.openRoute=function(r){var ret=_o.apply(this,arguments);var k=String(r||'');
-   if(k==='report-attendance'){setTimeout(enterAtt,0);setTimeout(enterAtt,400);setTimeout(enterAtt,1100)}
-   if(k==='report-leave-balance'){setTimeout(enterLv,0);setTimeout(enterLv,400);setTimeout(enterLv,1100)}
+   if(k==='report-attendance'){window.__later(enterAtt,0);window.__later(enterAtt,400);window.__later(enterAtt,1100)}
+   if(k==='report-leave-balance'){window.__later(enterLv,0);window.__later(enterLv,400);window.__later(enterLv,1100)}
    return ret};
   try{_o.__v745=1}catch(e){try{window.__swallow&&window.__swallow('L33129',e)}catch(_){}}
  }
@@ -43210,5 +43260,147 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   }
  }catch(e){}
  setTimeout(paintLocBanner,800);
+})();
+</script>
+
+<script>/* v1100: حارس الرسّام المتأخر · تحقق قبل الكتابة · قوايم الموظف من القاعدة · زرار «أصل جديد» · شبكة الأزرار الميتة */
+(function(){
+ if(window.__v1100)return; window.__v1100=1;
+ function R(){try{return String(typeof ROUTE!=='undefined'?ROUTE:'')}catch(e){return ''}}
+ function say(m){try{if(typeof window.toast==='function')window.toast(m)}catch(e){}}
+ function rpc(n,a){return SB.rpc(n,a)}
+
+ /* (أ) الرسّام المتأخر: لو المستخدم غيّر الشاشة، الرسّام بتاع الشاشة القديمة ميرسمش */
+ window.__later=function(fn,ms){
+   var r0=R();
+   return setTimeout(function(){
+     var r1=R();
+     if(r1===r0){ try{fn()}catch(e){} }
+   },ms||0);
+ };
+
+ /* (ب) تحقق قبل الكتابة: مفيش نداء للقاعدة وفيه حقل مطلوب فاضى */
+ window.__reqOk=function(root){
+   if(!root)return true;
+   var bad=[];
+   var nodes=[].slice.call(root.querySelectorAll('[data-req]'));
+   nodes.forEach(function(f){
+     try{
+       if(f.offsetParent===null)return;
+       var el=f.querySelector('input,select,textarea'); if(!el)return;
+       var v=String(el.value==null?'':el.value).trim();
+       if(!v){
+         f.classList.add('bad');
+         var sl=f.querySelector('select');
+         bad.push({lbl:String((f.querySelector('label')||{}).textContent||''),empty:!!(sl&&sl.options.length<=1)});
+       }
+       else f.classList.remove('bad');
+     }catch(e){}
+   });
+   if(!bad.length)return true;
+   var f0b=bad[0]||{}, first=String(f0b.lbl||'').replace('*','').trim();
+   if(f0b.empty) say('مش هيتحفظ حاجة — قايمة «'+first+'» فاضية. أضف عنصر من شاشة الإعدادات الأول.');
+   else say(first?('مش هيتحفظ حاجة — حقل «'+first+'» مطلوب'):'مش هيتحفظ حاجة — أكمل الحقول المطلوبة');
+   try{ var f0=root.querySelector('.bad'); if(f0)f0.scrollIntoView({block:'center',behavior:'smooth'}) }catch(e){}
+   return false;
+ };
+
+ /* (ج) قوايم الموظف: القسم/الدرجة/نوع الإجازة بالـid من القاعدة */
+ function rowsOf(res){
+   if(Array.isArray(res))return res;
+   if(res&&Array.isArray(res.rows))return res.rows;
+   if(res&&Array.isArray(res.data))return res.data;
+   if(res&&Array.isArray(res.items))return res.items;
+   return [];
+ }
+ function fieldBox(sc,label){
+   var bs=[].slice.call(sc.querySelectorAll('.field2'));
+   for(var i=0;i<bs.length;i++){
+     var t=String((bs[i].querySelector('label')||{}).textContent||'').trim();
+     if(t.indexOf(label)===0)return bs[i];
+   }
+   return null;
+ }
+ function fillSel(sc,label,rpcName,goRoute,emptyTxt,enable){
+   var box=fieldBox(sc,label); if(!box)return;
+   var sel=box.querySelector('select'); if(!sel)return;
+   if(sel.getAttribute('data-org')==='1')return;
+   sel.setAttribute('data-org','1');
+   if(enable){ try{sel.disabled=false;sel.removeAttribute('disabled')}catch(e){} }
+   rpc(rpcName,{p_search:null,p_page:1,p_size:200}).then(function(res){
+     var rows=rowsOf(res);
+     if(!rows.length){
+       sel.innerHTML='<option value="">'+emptyTxt+'</option>';
+       var note=box.querySelector('[data-orgnote]');
+       if(!note){ note=document.createElement('div'); note.setAttribute('data-orgnote','1');
+         note.style.cssText='font-size:11.5px;color:#b45309;margin-top:4px';
+         var nm={departments:'الأقسام','employee-grades':'درجات الموظفين','m-leave-types':'أنواع الإجازات','job-titles':'المسميات الوظيفية'}[goRoute]||goRoute;
+         note.innerHTML=emptyTxt+' — <button type="button" class="b g" style="padding:2px 8px;font-size:11px" data-go="'+goRoute+'">افتح شاشة '+nm+'</button>';
+         box.appendChild(note);
+       }
+       return;
+     }
+     var cur=String(sel.value||'');
+     sel.innerHTML='<option value="">اختر...</option>'+rows.map(function(r){
+       var id=String(r.id||''); var nm=String(r.name||r.title||r.code||id);
+       return '<option value="'+id+'">'+nm.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</option>';
+     }).join('');
+     if(cur&&sel.querySelector('option[value="'+cur+'"]'))sel.value=cur;
+     if(enable){ try{sel.disabled=false;sel.removeAttribute('disabled')}catch(e){} }
+   }).catch(function(){
+     sel.setAttribute('data-org','0');
+     sel.innerHTML='<option value="">مش قادر أجيب القايمة من القاعدة</option>';
+   });
+ }
+ function ensureLeave(sc){
+   if(fieldBox(sc,'نوع الإجازة'))return;
+   var deptBox=fieldBox(sc,'القسم'); if(!deptBox||!deptBox.parentNode)return;
+   var d=document.createElement('div'); d.className='field2'; d.setAttribute('data-req','1');
+   d.innerHTML='<label>نوع الإجازة *</label><select class="ctl"><option value="">اختر...</option></select><span class="err">هذا الحقل مطلوب</span>';
+   deptBox.parentNode.appendChild(d);
+ }
+ function empOrg(){
+   var sc=document.getElementById('screen'); if(!sc)return;
+   if(R()!=='employee-new')return;
+   ensureLeave(sc);
+   fillSel(sc,'القسم','rpc_hr_departments_list','departments','مفيش أقسام مسجّلة');
+   fillSel(sc,'الدرجة','rpc_hr_grades_list','employee-grades','مفيش درجات مسجّلة');
+   fillSel(sc,'نوع الإجازة','rpc_hr_leave_types_list','m-leave-types','مفيش أنواع إجازة مسجّلة');
+   fillSel(sc,'التسمية','rpc_job_titles_list','job-titles','مفيش مسميات وظيفية مسجّلة',true);
+ }
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__v1100){
+   window.openRoute=function(){ var ret=_o.apply(this,arguments); setTimeout(empOrg,120); setTimeout(empOrg,600); return ret };
+   try{window.openRoute.__v1100=1}catch(e){}
+ }
+ setTimeout(empOrg,900);
+
+ /* (د) زرار «أصل جديد» + شبكة تمنع أى زرار إضافة إنه يبقى صامت */
+ function snap(){
+   var sc=document.getElementById('screen');
+   var n=sc?sc.querySelectorAll('input,select,textarea,table,form,.card').length:0;
+   return R()+'|'+document.querySelectorAll('.over').length+'|'+n;
+ }
+ document.addEventListener('click',function(e){
+   var b=e.target&&e.target.closest?e.target.closest('[data-act="add"]'):null;
+   if(!b)return;
+   var r=R(), label=String(b.textContent||'').trim().slice(0,30);
+   if(r==='assets'){
+     e.preventDefault(); e.stopImmediatePropagation();
+     var opened=false;
+     try{ if(typeof window.__v852open==='function'){ window.__v852open(null); opened=true } }catch(x){}
+     if(!opened)say('فورم الأصل مش متاح فى النسخة دى — اتسجل كعيب');
+     return;
+   }
+   var before=snap();
+   setTimeout(function(){
+     if(snap()===before){
+       window.__deadAdds=window.__deadAdds||[];
+       var key=r+'|'+label;
+       if(window.__deadAdds.indexOf(key)<0)window.__deadAdds.push(key);
+       say('الزرار «'+label+'» فى شاشة «'+r+'» مش موصّل بفورم — اتسجل كعيب');
+     }
+   },450);
+ },true);
 })();
 </script>
