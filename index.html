@@ -6734,7 +6734,8 @@ var SRC={
  term:{rpc:'rpc_pos_terminals_list',v:function(r){return r.id},t:function(r){var p=[];if(r.code)p.push(String(r.code));if(r.name&&r.name!==r.code)p.push(String(r.name));return p.join(' · ')}},
  usr:{rpc:'rpc_users_list',v:function(r){return r.id},t:function(r){return String(r.full_name||r.fullName||r.username||r.name||r.email||'')}},
  tax:{rpc:'rpc_tax_definitions_list',v:function(r){return r.id},t:function(r){var p=[];var lb=String(r.label_ar||r.labelAr||r.name||'');var cd=String(r.code||'');if(lb)p.push(lb);if(cd&&cd!==lb)p.push(cd);return p.join(' · ')}},
- tre:{rpc:'rpc_treasury_accounts_list',v:function(r){return r.id},t:function(r){return r.name}}
+ tre:{rpc:'rpc_treasury_accounts_list',v:function(r){return r.id},t:function(r){return r.name}},
+ dept:{rpc:'rpc_hr_departments_list',args:{p_search:null,p_page:1,p_size:200},v:function(r){return r.id},t:function(r){return r.name}}
 };
 var STATIC={
  'الإجراء عند تجاوز الميزانية السنوية':['تحذير فقط','منع الحفظ'],
@@ -6767,6 +6768,7 @@ var MAP={
  'pos-opening-new':[['أمين الصندوق','term'],['أمين الصندوق','usr']],
  'pos-closing-new':[['أمين الصندوق','term'],['أمين الصندوق','usr'],['قيد الافتتاح','jrn']],
  'tax-new':[['فئة الضريبة','tax']],
+ 'transfer-new':[['من قسم','dept'],['إلى قسم','dept']],
  'payment-recon':[['حساب المدينون','acc']],
  'custody-cash-new':[['الخزينة المستلمة','tre']]
 };
@@ -6785,7 +6787,7 @@ return hit;
 }
 async function rows(key){
 if(CACHE[key])return CACHE[key];
-var src=SRC[key],r=await SB.rpc(src.rpc,{});
+var src=SRC[key],r=await SB.rpc(src.rpc,src.args||{});
 var list=Array.isArray(r)?r:(r&&(r.rows||r.data||r.orders))||[];
 /* v1163: تحذير القاعدة عن خزنة بدون حساب فى الأستاذ */
 try{
@@ -21885,7 +21887,7 @@ if(typeof _o==='function'&&!_o.__cc531){
    free();
    if(cfg.idem){ idemClear(r); }
    var id=(res&&(res.id||res.code||res.number))||'';
-   say(cfg.msg?String(cfg.msg(res)):('اتحفظ'+(id?(' · '+id):'')+' — '+cfg.rpc),true);
+   say(cfg.msg?String(cfg.msg(res)):('اتحفظ'+((id&&!/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-/.test(String(id)))?(' · '+id):'')),true);
    var to=LIST[r];
    if(to){ setTimeout(function(){ try{window.openRoute(to)}catch(e){try{window.__swallow&&window.__swallow('L19837',e)}catch(_){}} },900); }
   }).catch(function(e){
@@ -44312,13 +44314,16 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   var d=dates();
   var btn=function(label,attr){return '<div style="margin-top:8px"><button class="b g" type="button" '+attr+'>'+label+'</button></div>'};
   if(kind==='filter'){
+   /* v1176: «وسّع التاريخ» بس لو فيه فلتر تاريخ أو بحث فعلاً بيضيّق — غير كده القايمة فاضية وبس */
+   var _q=false; try{ _q=[].slice.call(document.querySelectorAll('#screen input[type="search"], #screen input[placeholder*="بحث"], #screen input[data-q]')).some(function(i){return String(i.value||'').trim()!==''}) }catch(e){}
+   if(!d&&!_q) return '<div class="mut" style="padding:14px;text-align:center">'+(what==='البيانات'?'مفيش بيانات مسجّلة':'مفيش '+what+' مسجّلة')+'.</div>';
    var range=d?(' من <bdi dir="ltr">'+d.from+'</bdi> لـ <bdi dir="ltr">'+d.to+'</bdi>'):'';
    return '<div class="mut" style="padding:14px;text-align:center">مفيش نتائج فى الفترة'+range+' — جرّب توسّع التاريخ.'+btn('وسّع الفترة','data-empty-widen="1"')+btn('امسح الفلتر','data-empty-clear="1"')+'</div>';
   }
   if(kind==='fail'){
    return '<div class="mut" style="padding:14px;text-align:center;color:#b91c1c">مقدرناش نحمّل '+what+' — جرّب تانى.'+btn('إعادة المحاولة','data-empty-retry="1"')+'</div>';
   }
-  return '<div class="mut" style="padding:14px;text-align:center">مفيش '+what+' مسجّلة.</div>';
+  return '<div class="mut" style="padding:14px;text-align:center">'+(what==='البيانات'?'مفيش بيانات مسجّلة':'مفيش '+what+' مسجّلة')+'.</div>';
  };
  document.addEventListener('click',function(e){
   var b=e.target&&e.target.closest?e.target.closest('[data-empty-widen],[data-empty-retry],[data-empty-clear]'):null;
