@@ -14721,7 +14721,7 @@ var m=g('pdMonth'),d=window.__dtVal(document.getElementById('pdDate'));
 if(!/^\d{4}-\d{2}$/.test(m)){if(err)err.textContent='اختار الشهر بالشكل سنة-شهر (YYYY-MM)';return}
 if(!d){if(err)err.textContent='تاريخ القيد مطلوب';return}
 if(BUSY)return;BUSY=true;b.disabled=true;
-call('rpc_profit_distribute',{p_from:from,p_to:to,p_month_label:m,p_entry_date:d,p_notes:g('pdNotes')||null})
+call('rpc_profit_distribute',{p_from:from,p_to:to,p_month_label:m,p_entry_date:d,p_notes:g('pdNotes')||null,p_idempotency_key:('dist-'+String(m))})
 .then(function(r){BUSY=false;try{closeModal()}catch(e){try{window.__swallow&&window.__swallow('L13628',e)}catch(_){}};say('اتعمل التوزيع'+(r&&r.number?(' · '+r.number):''));load()})
 .catch(function(e){BUSY=false;b.disabled=false;if(err)err.textContent=errText(e)});
 },true);
@@ -29828,7 +29828,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   return '<div class="phead"><div class="ptitle"><h2>هياكل الرواتب</h2><span class="count" id="v681cnt">…</span></div>'
    +'<div class="acts"><button class="b p" type="button" data-v681add>هيكل جديد</button><button class="b g" type="button" data-v681rel>تحديث</button></div></div>'
    +'<div class="note">الهيكل = مجموعة مكونات (استحقاق/خصم) بمبلغ أو نسبة من الأساس. '
-   +'<b>تعديل سطور هيكل موجود مش متاح من الواجهة</b> لأن مفيش دالة بترجّع سطور الهيكل (<bdi dir="ltr">rpc_salary_structure_get</bdi> مش موجودة في القاعدة) — ولو بعتنا حفظ من غير السطور القديمة الدالة بتمسحها. عشان كده الإنشاء والحذف بس.</div>'
+   +'تعديل السطور متاح من زرار <b>«تعديل السطور»</b> على كل هيكل: بيتقرا من <bdi dir="ltr">rpc_salary_structure_get</bdi> وبيتحفظ بـ<bdi dir="ltr">rpc_salary_structure_save</bdi> بالمصفوفة كاملة.</div>'
    +'<div id="v681body" class="card sec" style="margin-top:12px;padding:10px"><span class="mut">بيتم التحميل…</span></div>';
  }
  function paint(){
@@ -29842,7 +29842,8 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    var id=String(x.id||'');
    h+='<tr data-id="'+esc(id)+'"><td dir="ltr">'+esc(String(x.code||'—'))+'</td><td>'+esc(String(x.name||'—'))+'</td>'
     +'<td dir="ltr">'+esc(String(x.lines!=null?x.lines:'—'))+'</td><td>'+((x.isActive===false)?'لا':'نعم')+'</td>'
-    +'<td><button class="b sq g" type="button" data-v681del="'+esc(id)+'" data-nm="'+esc(String(x.name||''))+'" style="font-size:11px;padding:2px 7px">حذف</button></td></tr>';
+    +'<td><button class="b sq g" type="button" data-v681lines="'+esc(id)+'" data-nm="'+esc(String(x.name||''))+'" data-cd="'+esc(String(x.code||''))+'" style="font-size:11px;padding:2px 7px;margin-inline-start:4px">تعديل السطور</button>'
+    +'<button class="b sq g" type="button" data-v681del="'+esc(id)+'" data-nm="'+esc(String(x.name||''))+'" style="font-size:11px;padding:2px 7px">حذف</button></td></tr>';
   });
   b.innerHTML=h+'</tbody></table></div>';
  }
@@ -32753,6 +32754,16 @@ window.__svSAVE['bom-new'].pre=function(L,a){
  }
  function saveLines(rec,o,REF){
   var lines=[];
+  /* v1115: الأساسى بيتحسب تلقائى — أى سطر بند اسمه «الراتب الأساسى» بيترفض قبل النداء */
+  try{
+    var _bad=false;
+    for(var _i=0;_i<REF.rows.length;_i++){
+      var _row=REF.rows[_i], _c=_row.querySelector('[data-slcomp]');
+      var _txt=_c&&_c.selectedIndex>=0?String((_c.options[_c.selectedIndex]||{}).textContent||''):'';
+      if(/الأساسى|الاساسى/.test(_txt)){ _bad=true; break }
+    }
+    if(_bad){ say('مش هيتحفظ حاجة — «الراتب الأساسى» مش سطر فى الهيكل: بيتحسب تلقائى من بيانات الموظف. شيل السطر ده.'); return }
+  }catch(e){}
   for(var i=0;i<REF.rows.length;i++){
    var row=REF.rows[i];
    var c=row.querySelector('[data-slcomp]'), t=row.querySelector('[data-sltype]');
@@ -32793,6 +32804,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    window.modal('سطور هيكل الرواتب',h,'إغلاق',function(){});
   }).catch(function(e){ var m=errText(e); console.warn('[v695] structure_get',m); say('تعذّر تحميل السطور: '+human(m)) });
  }
+ window.__v697editLines=function(rec){ return editLines(rec) };
  function editLines(rec){
   loadComponents(function(){
    SB.rpc('rpc_salary_structure_get',{p_id:String(rec.id),p_code:null}).then(function(r){
@@ -44081,5 +44093,22 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    try{window.openRoute.__v1113=1}catch(e){}
  }
  setTimeout(fill,900);
+})();
+</script>
+
+<script>/* v1115: ربط «تعديل السطور» فى شاشة هياكل الرواتب بالمحرّر الموجود (v697) */
+(function(){
+ if(window.__v1115)return; window.__v1115=1;
+ function say(m){try{if(typeof window.toast==='function')window.toast(m)}catch(e){}}
+ document.addEventListener('click',function(e){
+   var t=e.target; if(!t||!t.closest)return;
+   var b=t.closest('[data-v681lines]');
+   if(!b)return;
+   e.preventDefault(); e.stopPropagation();
+   var id=b.getAttribute('data-v681lines')||'';
+   var rec={id:id,name:b.getAttribute('data-nm')||'',code:b.getAttribute('data-cd')||''};
+   if(typeof window.__v697editLines==='function'){ try{ window.__v697editLines(rec); return }catch(x){} }
+   say('محرّر السطور مش متاح فى النسخة دى — قول للدعم');
+ },true);
 })();
 </script>
