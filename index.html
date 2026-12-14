@@ -17033,7 +17033,19 @@ window.addEventListener('load',function(){setTimeout(function(){try{refill()}cat
        try{
         if(act==='submit'){await SB.rpc('rpc_payroll_submit',{p_entry_id:id});say('تم الاعتماد');}
         else if(act==='pay'){await SB.rpc('rpc_payroll_pay',{p_entry_id:id,p_entry_date:null});say('تم الصرف');}
-        else {await SB.rpc('rpc_payroll_recalc',{p_entry_id:id});say('اتعمل إعادة حساب');}
+        else {
+         /* v1142: نتيجة إعادة الحساب بقت بتفرّق بين «مفيش تغيير» و«اتغيّر» */
+         var rr=await SB.rpc('rpc_payroll_recalc',{p_entry_id:id});
+         var ro=(Array.isArray(rr)?rr[0]:rr)||{};
+         if(ro.changed===false){ say('مفيش تغيير فى المسير') }
+         else if(ro.changed===true){
+          var _msg='اتغيّر الصافى من '+money(ro.netBefore)+' لـ '+money(ro.netAfter)+' فى '+String(ro.changedSlips==null?'—':ro.changedSlips)+' سطر';
+          if(ro.journalNumber)_msg+=' — قيد العكس '+String(ro.journalNumber);
+          if(String(ro.mode||'')==='posted-reversal')_msg+=' (المسير كان مرحّل فاتعمل عكس)';
+          say(_msg);
+         }
+         else { say('اتعمل إعادة حساب') }
+        }
         await load();
         if(act==='pay'){
          try{
@@ -20367,7 +20379,7 @@ var ST={draft:'مسودة',approved:'معتمد',cancelled:'ملغي',canceled:'
 function body(){
  if(J.err)return '<div style="color:#dc2626;font-size:12.5px">تعذّر تحميل القيود: '+esc(J.err)+'</div>';
  if(J.rows===null)return '<div class="mut">بيتم التحميل…</div>';
- if(!J.rows.length)return '<div class="empty2" style="padding:30px 20px"><b style="font-size:13px">لا توجد سجلات</b><p style="max-width:380px;margin:4px auto 0">مفيش قيود يومية مسجلة.</p></div>';
+ if(!J.rows.length)return (window.__emptyText?window.__emptyText('filter'):'مفيش قيود يومية مسجلة.');
  return '<div class="tw"><table style="min-width:820px"><thead><tr><th>رقم القيد</th><th>النوع</th><th>التاريخ</th><th>البيان</th><th>سطور</th><th>مدين</th><th>دائن</th><th>الحالة</th></tr></thead><tbody>'
   +J.rows.map(function(r){
    return '<tr><td dir="ltr">'+esc(r.number||'لم يُسجَّل')+'</td>'
@@ -20456,7 +20468,7 @@ function jeBody(){
    '<bdi dir="ltr">'+esc(r.linesCount!=null?String(r.linesCount):'لم يُسجَّل')+'</bdi>',
    '<bdi dir="ltr">'+num(r.totalDebit)+'</bdi>','<bdi dir="ltr">'+num(r.totalCredit)+'</bdi>',
    esc(JST[String(r.status||'')]||r.status||'لم يُسجَّل')];
- }),'مفيش قيود يومية مسجلة.');
+ }),(window.__emptyText?window.__emptyText('filter'):'مفيش قيود يومية مسجلة.'));
 }
 function jePaint(){var c=document.getElementById('jeCount');if(c)c.textContent=(JE.total!=null?String(JE.total):'لم يُسجَّل');var b=document.getElementById('jeBody');if(b)b.innerHTML=jeBody()}
 function jeLoad(){SB.rpc('rpc_journals_list',{}).then(function(r){var rows=Array.isArray(r)?r:((r&&r.rows)||[]);JE.rows=rows;JE.total=(r&&r.total!=null)?r.total:rows.length;JE.err='';jePaint()}).catch(function(e){JE.rows=[];JE.err=String((e&&(e.message||e.details))||e).slice(0,140);jePaint()})}
@@ -44336,5 +44348,20 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    paint();
   }catch(e){}
  },1800);
+})();
+</script>
+
+<script>
+/* v1144: نسخة نصية من رسالة الفراغ — للشاشات اللى بتعمل esc على الرسالة فبتظهر كـHTML */
+(function(){
+ if(window.__emptyText)return;
+ window.__emptyText=function(kind,what){
+  try{ if(window.__emptyState){
+    var h=window.__emptyState(kind,what);
+    var d=document.createElement('div'); d.innerHTML=h;
+    return String(d.textContent||'').replace(/\s+/g,' ').trim();
+  } }catch(e){}
+  return kind==='filter'?'مفيش نتائج فى الفترة — جرّب توسّع التاريخ.':(kind==='fail'?'مقدرناش نحمّل — جرّب تانى.':'مفيش بيانات مسجّلة.');
+ };
 })();
 </script>
