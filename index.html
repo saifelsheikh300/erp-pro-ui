@@ -28646,7 +28646,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
  }
 
  /* ٣) أي حد بيكتب في #toast مباشرة (banner/say) — نضمن إنه يظهر */
- function forceVisible(){
+ function forceVisible(){ return; /* v1085: الموتاسيون كان بيعيد إظهار #toast بعد ما toast تخفيه — بنوقفه */
   try{
    var t=document.getElementById('toast');
    if(!t)return;
@@ -42788,3 +42788,4 @@ window.__rpcErr=window.__rpcErr||function(where,e){
  };
 })();
 </script>
+<style id="v1085nost2">#v676toast{display:none !important}</style>
