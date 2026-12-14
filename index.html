@@ -417,6 +417,9 @@ $('#tabs').innerHTML=Object.entries(PANES).map(([k,[n,i]])=>`<button class="tab"
 let toastTimer;
 var __tLastMsg='',__tLastAt=0;function __tStem(m){try{return String(m).split(/[:·—(\[]/)[0].replace(/\s+/g,' ').trim()}catch(e){return String(m)}}
 function toast(msg){const t=$('#toast');const m=String(msg==null?'':msg);const now=Date.now();
+ /* v1084: تسجيل من بينادى التوست ومن فين — عشان نعرف مين بيطبع المكرر */
+ try{(window.__toastLog=window.__toastLog||[]).push({m:m,st:String(new Error().stack||'').split('\n').slice(1,4).join(' | '),at:Date.now()});if(window.__toastLog.length>80)window.__toastLog.splice(0,40)}catch(_){}
+ try{var _v6=document.getElementById('v676toast');if(_v6&&_v6.style&&_v6.style.display==='block'&&String(_v6.textContent||'').trim()){(window.__toastLog=window.__toastLog||[]).push({m:m,st:'SECOND-TOAST-#v676toast VISIBLE',at:Date.now()})}}catch(_){}
  if(m){const dt=now-__tLastAt,a=__tStem(m),b=__tStem(__tLastMsg);
   if(dt<3000&&(m===__tLastMsg||a===b))return;
   if(dt<3000&&(m.indexOf(__tLastMsg)===0||__tLastMsg.indexOf(m)===0))return; /* v1078: «اتسجل الحضور» ⊂ «اتسجل الحضور (إجازة)» */
