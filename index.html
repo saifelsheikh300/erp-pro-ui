@@ -171,7 +171,7 @@ stock:{value:null,items:null,low:null,out:null,inQty:[],outQty:[],warehouses:[],
 const dashSum=a=>{if(!a||!a.length)return null;let t=0;for(const x of a){if(x==null||!isFinite(Number(x)))return null;t+=Number(x)}return t};
 const dashAdd=(a,b)=>(a==null||b==null)?null:a+b;
 const _pl=v=>(v==null||v==='')?'لم يُسجَّل':v;
-const cnt=(v,u)=>(v==null||v==='')?'لم يُسجَّل':v+' '+u;
+const cnt=(v,u)=>(v==null||v==='')?'لم يُسجَّل':(u?(v+' '+u):String(v));
 const ovCount=a=>DASH.smOk?cnt((a||[]).length,'فواتير'):'لم يُسجَّل';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const icon=(n,s=14,c='')=>`<svg class="i ${c}" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`;
@@ -1210,7 +1210,7 @@ route(S.fin,{'الحسابات البنكية والخزائن':'bank-accounts',
 const pr=[];
 R(S.pos,'pos-opening',{t:'قيود فتح نقطة البيع',add:'إنشاء قيود فتح نقطة البيع جديد',io:1,pills:['مفتوح','مغلق','ملغي'],pillCol:1,
 stats:[['store','violet','غير متاح','إجمالي الجلسات'],['clock','green','غير متاح','مفتوحة'],['circle-check','','غير متاح','مغلقة'],['circle-x','orange','غير متاح','ملغي']],
-cols:[['الاسم',170],['الحالة',100],['ملف نقطة البيع',200],['أمين الصندوق',160],['التاريخ',120],['بداية الفترة',120],['نهاية الفترة',120]]},
+cols:[['الاسم',170],['الحالة',100],['أمين الصندوق',200],['أمين الصندوق',160],['التاريخ',120],['بداية الفترة',120],['نهاية الفترة',120]]},
 []);
 imp(S.pos,'pos-opening');
 let cart=[];
@@ -2720,11 +2720,11 @@ const sub=(t,o={})=>o;
 Object.assign(LISTS['pos-opening'],{addTo:'pos-opening-new',crumb:crumbs(POS,'فتح نقطة البيع')});
 const pf=[['Cash','نقدي']];
 P2('pos-opening-new','قيد فتح نقطة بيع جديد',()=>frm('قيد فتح نقطة بيع جديد',[
-['عام',3,[['الخزينة',sel('اختر...').replace('<select','<select id="posTrea" data-pos-trea="1"'),1],['أمين الصندوق',sel('اختر...').replace('<select','<select id="posCashier"'),1],['ملف نقطة البيع',sel('اختر...').replace('<select','<select id="posTerm"')+'<button class="b g" style="width:100%;margin-top:4px" data-go="pos-profile-new">'+icon('plus',12)+' إنشاء ملف نقطة بيع جديد</button>',1],['شركة',sel('اختر...',['*'+__CO()]),1],['بداية الفترة',input('',window.__now(),'type="datetime-local" disabled'),1]]],
+['عام',3,[['الخزينة',sel('اختر...').replace('<select','<select id="posTrea" data-pos-trea="1"'),1],['أمين الصندوق',sel('اختر...').replace('<select','<select id="posCashier"'),1],['أمين الصندوق',sel('اختر...').replace('<select','<select id="posTerm"')+'<button class="b g" style="width:100%;margin-top:4px" data-go="pos-profile-new">'+icon('plus',12)+' إنشاء ملف نقطة بيع جديد</button>',1],['شركة',sel('اختر...',['*'+__CO()]),1],['بداية الفترة',input('',window.__now(),'type="datetime-local" disabled'),1]]],
 ['تفاصيل الرصيد الافتتاحي',1,[['',`<div class="note">الرصيد الافتتاحي بيتسجل نقدي على الخزينة المختارة فوق.</div>`]]]]),
 {up:'pos-opening',crumb:crumbs(POS,['فتح نقطة البيع','pos-opening'],'قيد فتح نقطة بيع جديد')});
 P2('pos-closing-new','قيد إقفال نقطة بيع جديد',()=>frm('قيد إقفال نقطة بيع جديد',[
-['عام',3,[['قيد الافتتاح',sel('اختر...'),1],['ملف نقطة البيع',sel('اختر...').replace('<select','<select disabled'),1],['بداية الفترة',input('','','type="datetime-local" disabled'),1],['نهاية الفترة',input('','','type="datetime-local"'),1],['أمين الصندوق',sel('اختر...').replace('<select','<select disabled'),1],['تاريخ القيد',dt(),1],['وقت القيد',input('',window.__nowTime(),'type="time" step="1"'),1],['الرصيد المعدود',input('0.00','','inputmode="decimal" id="posCounted"'),1]]],
+['عام',3,[['قيد الافتتاح',sel('اختر...'),1],['أمين الصندوق',sel('اختر...').replace('<select','<select disabled'),1],['بداية الفترة',input('','','type="datetime-local" disabled'),1],['نهاية الفترة',input('','','type="datetime-local"'),1],['أمين الصندوق',sel('اختر...').replace('<select','<select disabled'),1],['تاريخ القيد',dt(),1],['وقت القيد',input('',window.__nowTime(),'type="time" step="1"'),1],['الرصيد المعدود',input('0.00','','inputmode="decimal" id="posCounted"'),1]]],
 ['تسوية المدفوعات',1,[['',`<div class="tw"><table><thead><tr><th>طريقة الدفع</th><th>المبلغ الافتتاحي</th><th>المتوقع</th><th>الإغلاق</th><th>الفرق</th></tr></thead><tbody><tr><td colspan="5" class="mut" style="text-align:center">لا توجد صفوف</td></tr></tbody></table></div>`]]]],{badge:false}),
 {up:'pos-closing',crumb:crumbs(POS,['إقفال نقطة البيع','pos-closing'],'قيد إقفال نقطة بيع جديد')});
 L2('pos-merge',{t:'دمج الفواتير',count:0,pills:['مسودة','معتمد','ملغي'],pillCol:3,crumb:crumbs(POS,'دمج الفواتير'),cols:[['الاسم',160],['قيد الإغلاق',150],['التاريخ',110],['الحالة',100],['العميل',140],['الدمج بناءً على',150]],noadd:1},[]);
@@ -5917,11 +5917,24 @@ if(typeof _ol==='function'&&!_ol.__liv){var w3=function(r){var ret=_ol.apply(thi
     b.disabled=true;
     var okKeys=[],failMsg=null;
     try{
+      /* v1021: مفاتيح نقاط البيع ليها دالة بكائن camelCase */
+      var POSMAP={pos_currency:'currency',pos_default_warehouse_id:'defaultWarehouseId',pos_allow_credit_sales:'allowCreditSales',
+                  pos_print_receipt:'printReceipt',pos_cash_rounding:'cashRounding',pos_invoice_prefix:'invoicePrefix'};
+      var posObj={},posKeys=[];
       for(var i=0;i<pairs.length;i++){
-        await SB.rpc('rpc_set_setting',{p_key:pairs[i].key,p_value:String(pairs[i].value)});
+        var pk=pairs[i].key;
+        if(POSMAP[pk]){
+          var pv2=pairs[i].value;
+          if(pk==='pos_allow_credit_sales'||pk==='pos_print_receipt') pv2=/نعم|true|مفعّل/i.test(pv2);
+          else if(pk==='pos_cash_rounding') pv2=Number(pv2);
+          posObj[POSMAP[pk]]=pv2; posKeys.push(pk);
+        } else {
+          await SB.rpc('rpc_set_setting',{p_key:pk,p_value:String(pairs[i].value)});
+        }
       }
+      if(posKeys.length) await SB.rpc('rpc_pos_settings_save',{p_settings:posObj});
       var after=await load(true);
-      var bad=pairs.filter(function(x){return String(after[x.key])!==String(x.value)});
+      var bad=pairs.filter(function(x){ return posKeys.indexOf(x.key)>=0 ? false : String(after[x.key])!==String(x.value) });
       if(bad.length)failMsg='الحفظ لم يتأكد من الداتابيز: '+bad.map(function(x){return x.key}).join('، ');
       else{
         pairs.forEach(function(x){x.el.setAttribute('data-orig',String(x.value))});
@@ -6607,8 +6620,8 @@ var MAP={
  'payment-new':[['مورد','sup']],
  'task-new':[['المشروع','proj']],
  'budget-new':[['المشروع','proj'],['الحساب','acc']],
- 'pos-opening-new':[['ملف نقطة البيع','term'],['أمين الصندوق','usr']],
- 'pos-closing-new':[['ملف نقطة البيع','term'],['أمين الصندوق','usr'],['قيد الافتتاح','jrn']],
+ 'pos-opening-new':[['أمين الصندوق','term'],['أمين الصندوق','usr']],
+ 'pos-closing-new':[['أمين الصندوق','term'],['أمين الصندوق','usr'],['قيد الافتتاح','jrn']],
  'tax-new':[['فئة الضريبة','tax']],
  'payment-recon':[['حساب المدينون','acc']],
  'custody-cash-new':[['الخزينة المستلمة','tre']]
@@ -9468,7 +9481,7 @@ r => money(r.countedCash),
 r => money(r.salesCash),
 r => money(r.cashIn),
 r => isNum(r.difference) ? '<b style="color:' + (Math.abs(n0(r.difference)) < 0.005 ? '#15803d' : '#b91c1c') + '">' + money(r.difference) + '</b>' : 'لم يُسجَّل',
-r => cnt(r.invoicesCount),
+r => (r.invoicesCount==null?'لم يُسجَّل':('<bdi dir="ltr">'+Number(r.invoicesCount)+'</bdi>')),
 r => txt(r.terminalName)
 ]
 });
@@ -9482,7 +9495,7 @@ r => txt(r.code),
 r => txt(r.name),
 r => (r.isActive === true ? '<span class="tag2 green">نشط</span>' : (r.isActive === false ? '<span class="tag2 red">معطل</span>' : 'لم يُسجَّل')),
 r => txt(r.openShiftNo),
-r => cnt(r.openSessions),
+r => (r.openSessions==null?'لم يُسجَّل':('<bdi dir="ltr">'+Number(r.openSessions)+'</bdi>')),
 r => txt(r.warehouseName),
 r => txt(r.treasuryName),
 r => txt(r.invoicePrefix)
@@ -11082,7 +11095,7 @@ var SIX_TEXT={
  'delivery-notes':['الاسم','العميل','الحالة','قناة البيع'],
  receipts:['الاسم','المورد','الحالة'],
  'stock-entries':['المستند','نوع الإذن','المصدر / الهدف','الحالة'],
- 'pos-opening':['الاسم','الحالة','ملف نقطة البيع','أمين الصندوق'],
+ 'pos-opening':['الاسم','الحالة','أمين الصندوق','أمين الصندوق'],
  'sales-persons':['المندوب','الفريق','الهاتف','العمولة','مفعّل']
 };
 function build(){
@@ -18591,6 +18604,43 @@ window.__posOpenSession=function(opt){
  if(typeof _o==='function'&&!_o.__posClose1001){ window.openRoute=function(){ var r=_o.apply(this,arguments); setTimeout(inject,90); setTimeout(inject,450); return r }; try{_o.__posClose1001=1}catch(e){} }
  inject();
 })();
+/* v1020: «إعدادات نقاط البيع» كانت مسار شغال ومش موصول من أى تنقّل — بند فى الإعدادات + زرار فى شاشة البيع */
+(function(){
+ if(window.__posCfgLink)return; window.__posCfgLink=1;
+ function addBtn(){
+  try{
+   if(typeof route!=='function')return;
+   var r=route();
+   if(r!=='pos-screen'&&r!=='pos-config-hub'&&r!=='pos-opening')return;
+   if(document.getElementById('posCfgBtn'))return;
+   var acts=document.querySelector('#screen .phead .acts')||document.querySelector('#screen .phead');
+   if(!acts)return;
+   var b=document.createElement('button'); b.id='posCfgBtn'; b.className='b g'; b.type='button'; b.textContent='إعدادات نقاط البيع';
+   b.addEventListener('click',function(e){ e.preventDefault(); e.stopPropagation(); try{ openRoute('pos-config') }catch(_){} },true);
+   acts.appendChild(b);
+  }catch(e){}
+ }
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__posCfgLink){ window.openRoute=function(){ var r=_o.apply(this,arguments); setTimeout(addBtn,150); setTimeout(addBtn,700); return r }; try{_o.__posCfgLink=1}catch(e){} }
+ addBtn();
+})();
+/* v1019: «أجهزة نقطة البيع» — زرار «جهاز جديد» يوصّل للمسار الشغال pos-profile-new */
+(function(){
+ if(window.__posProfBtn)return; window.__posProfBtn=1;
+ function inject(){
+  try{
+   if(typeof route!=='function'||route()!=='pos-profiles')return;
+   var acts=document.querySelector('#screen .phead .acts')||document.querySelector('#screen .phead');
+   if(!acts||document.getElementById('posProfNew'))return;
+   var b=document.createElement('button'); b.id='posProfNew'; b.className='b p'; b.type='button'; b.textContent='جهاز جديد';
+   b.addEventListener('click',function(e){ e.preventDefault(); e.stopPropagation(); try{ openRoute('pos-profile-new') }catch(_){} },true);
+   acts.appendChild(b);
+  }catch(e){}
+ }
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__posProfBtn){ window.openRoute=function(){ var r=_o.apply(this,arguments); setTimeout(inject,150); setTimeout(inject,700); return r }; try{_o.__posProfBtn=1}catch(e){} }
+ inject();
+})();
 /* v1012: شاشة «سجلات التدقيق» (audit) — قراءة من audit_log بترتيب at desc, id desc. */
 (function(){
  if(window.__audit1012)return; window.__audit1012=1;
@@ -19797,7 +19847,7 @@ window.addEventListener('hashchange',function(){try{resetPage()}catch(e){try{win
   map:function(r){return [id8(r.id),esc(r.line1||'لم يُسجَّل'),esc(r.label||'لم يُسجَّل'),esc(r.city_name_ar||'لم يُسجَّل'),esc(r.country_name_ar||'لم يُسجَّل'),yn(r.is_default)]},stats:function(){return {}}});
 
  live('pos-opening',{rpc:'rpc_pos_sessions_list',args:function(q,pg){return {p_status:null,p_terminal_id:null,p_profile_id:null,p_from:null,p_to:null,p_page:pg||1,p_size:20}},
-  cols:[['الاسم',150],['الحالة',120],['ملف نقطة البيع',150],['أمين الصندوق',160],['التاريخ',120],['بداية الفترة',140],['نهاية الفترة',140]],
+  cols:[['الاسم',150],['الحالة',120],['أمين الصندوق',150],['أمين الصندوق',160],['التاريخ',120],['بداية الفترة',140],['نهاية الفترة',140]],
   map:function(r){return ['<bdi dir="ltr">'+esc(r.shiftNo||'لم يُسجَّل')+'</bdi>',st(r.status),esc(r.terminalName||'لم يُسجَّل'),esc(r.userName||r.username||'لم يُسجَّل'),dt(r.openedAt),dt(r.openedAt),dt(r.closedAt)]},stats:function(){return {}}});
 
  live('pos-merge',{rpc:'rpc_pos_invoices_list',args:function(q,pg){return {p_terminal_id:null,p_shift_id:null,p_from:null,p_to:null,p_payment_method:null,p_page:pg||1,p_size:20}},
@@ -28204,12 +28254,14 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    });
    return Promise.all([company(),p]);
   }).then(function(a){
-   var det=a[1];
+   var det=(a&&a[1])||null;
+   /* v1023: رد البيع نفسه بقى بيرجّع items/invoiceNumber — نبني الإيصال منه بدل ما نفشل */
+   if(!det && res && res.items && res.items.length){ det={items:res.items,invoiceNumber:res.invoiceNumber,invoiceId:res.invoiceId,saleNumber:res.saleNumber}; }
    if(!det){ say('مش هنطبع إيصال — تفاصيل الفاتورة مجتش من القاعدة'); return }
    showPreview(buildModel(det,payload,res));
   }).catch(function(e){
    console.warn('[v675] openReceipt',e);
-   say('مقدرناش نجهّز الإيصال: '+((e&&e.message)||errText(e)));
+   say('البيعة تمت — بس الإيصال مش اتجهّز: '+((e&&e.message)||errText(e)));
   });
  }
 
@@ -28287,7 +28339,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
         upgradeOverlay();
         if(!document.getElementById('posReceiptOverlay')&&!document.getElementById('v675rcpt'))showPreview(LAST);
        },250);
-      }).catch(function(e){ console.warn('[v675] receipt build',e); say('مقدرناش نجهّز الإيصال: '+((e&&e.message)||errText(e))) });
+      }).catch(function(e){ console.warn('[v675] receipt build',e); say('البيعة تمت — بس الإيصال مش اتجهّز: '+((e&&e.message)||errText(e))) });
      }).catch(function(e){console.warn('[v675] json',e)});
     }
     return res;
