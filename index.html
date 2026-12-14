@@ -41264,6 +41264,16 @@ window.__rpcErr=window.__rpcErr||function(where,e){
  }
  function notify(msg,kind){
   var m=String(msg==null?'':msg).trim(); if(!m)return;
+  /* v1086: ده المكان الوحيد اللى بيوصل للمستخدم — التكرار بيتمنع هنا */
+  function _stem(x){ var t=String(x||''); var i=t.search(/[·:—–(\[]/); return (i>0?t.slice(0,i):t).replace(/\s+/g,' ').trim() }
+  try{
+   var _now=Date.now(), _last=window.__notifyLast||null;
+   var _af=_last?String(_last.full||''):'', _bf=String(m);
+   if(_last&&(_now-_last.at)<3000){
+    if(_af===_bf||_bf.indexOf(_af)===0||_af.indexOf(_bf)===0||_stem(_af)===_stem(_bf))return;
+   }
+   window.__notifyLast={full:_bf,at:_now};
+  }catch(_){}
   var h=ensure();
   var ok=(kind!=='error');
   var el=document.createElement('div');
