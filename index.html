@@ -57,6 +57,24 @@
    الرفض العربى الجاهز من القاعدة (زى «الكمية أكبر من المتبقى») بيفضل زى ما هو. */
 (function(){
  if(window.__v1204)return; window.__v1204=1;
+ /* v1208: أى معرّف بيتبعت لدالة بتاخده uuid لازم يكون uuid فعلاً، وإلا Postgres يرمى
+    «فيه قيمة اتبعتت للسيرفر مش بالشكل المطلوب» والمستخدم يشوف رسالة ملهاش معنى.
+    اللى مش uuid بيتبعت null — والدالة بتتعامل مع null. */
+ /* v1209: قراءة إعداد بـkey لازم تفلتر بالـkey فى الـJS كمان. فلتر الـREST رجّع
+    صف مختلف (easyOrdersStockSource = "variant") فالمستودع بقى "variant" ووقعت الأصناف. */
+ window.__settingValue=window.__settingValue||function(key,fb){
+  try{
+   return SB.table('settings','select=key,value&key=eq.'+encodeURIComponent(key)+'&limit=5').then(function(rows){
+    var arr=Array.isArray(rows)?rows:((rows&&(rows.rows||rows.data))||[]);
+    for(var i=0;i<arr.length;i++){ if(arr[i]&&String(arr[i].key)===String(key)) return arr[i].value }
+    return (fb===undefined?null:fb);
+   }).catch(function(){ return (fb===undefined?null:fb) });
+  }catch(e){ return Promise.resolve(fb===undefined?null:fb) }
+ };
+ window.__uuidOrNull=window.__uuidOrNull||function(v){
+  var t=String(v==null?'':v).trim();
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(t)?t:null;
+ };
  var FALLBACK='مقدرناش نكمّل العملية دلوقتي، جرّب تاني، ولو اتكرر قول لي';
  var TECH=/could not choose|is not unique|ambiguous|violates|duplicate key|null value in column|invalid input syntax|permission denied|JWT|PGRST|does not exist|schema cache|syntax error|constraint|operator does not exist|function .* does not exist|invalid regular expression|malformed/i;
  function norm(e){
@@ -7037,13 +7055,13 @@ function say2(msg,isErr){try{if(typeof banner==='function')banner(msg,isErr?'err
 function route(){try{return ROUTE}catch(e){return null}}
 async function whId(){
  if(WH)return WH;
- var st=await SB.table('settings','select=key,value&key=eq.pos_default_warehouse_id&limit=1');
+ var st=await window.__settingValue('pos_default_warehouse_id').then(function(v){return v?[{value:v}]:[]});
  WH=(st&&st[0]&&st[0].value)?st[0].value:null;
  return WH;
 }
 async function treasuryId(){
  if(TRE)return TRE;
- var st=await SB.table('settings','select=key,value&key=eq.pos_default_treasury_id&limit=1');
+ var st=await window.__settingValue('pos_default_treasury_id').then(function(v){return v?[{value:v}]:[]});
  TRE=(st&&st[0]&&st[0].value)?st[0].value:null;
  return TRE;
 }
@@ -7056,7 +7074,7 @@ async function loadProds(){
  var P=window.__pos; if(!P)return;
  if(route()!=='pos-screen')return;
  try{
-  var wh=await whId();
+  var wh=window.__uuidOrNull(await whId());
   if(wh){window.__posNoWh=0}
   if(!wh){if(!window.__posNoWh){window.__posNoWh=1;say2('مفيش مستودع افتراضي مضبوط لنقطة البيع، اضبطه من إعدادات نقطة البيع.',true)}return}
   var r=await SB.rpc('rpc_pos_products_list',{p_search:null,p_barcode:null,p_category_code:null,p_warehouse_id:wh,p_terminal_id:null,p_page:1,p_size:200});
@@ -7315,7 +7333,7 @@ function retMethodLabel(o){
 function wrap(){return document.getElementById('ret-wrap')}
 async function treasuryId(){
  if(TRE)return TRE;
- try{var st=await SB.table('settings','select=key,value&key=eq.pos_default_treasury_id&limit=1');TRE=(st&&st[0]&&st[0].value)?st[0].value:null}catch(e){TRE=null}
+ try{var st=await window.__settingValue('pos_default_treasury_id').then(function(v){return v?[{value:v}]:[]});TRE=(st&&st[0]&&st[0].value)?st[0].value:null}catch(e){TRE=null}
  return TRE;
 }
 function shell(){
@@ -8427,7 +8445,7 @@ window.addEventListener('keydown',function(e){
    try{var r=await SB.rpc('rpc_treasury_accounts_list',{p_include_inactive:false});rows=(Array.isArray(r)?r:(r&&r.rows)||[])}catch(e){try{window.__swallow&&window.__swallow('L7253',e)}catch(_){}}
    if(!rows.length){try{var r2=await SB.rpc('rpc_cash_accounts',{p_search:null,p_page:1,p_size:200});rows=(Array.isArray(r2)?r2:(r2&&r2.rows)||[])}catch(e){try{window.__swallow&&window.__swallow('L7254',e)}catch(_){}}}
    var def=null;
-   try{var st=await SB.table('settings','select=key,value&key=eq.pos_default_treasury_id&limit=1');def=(st&&st[0])?st[0].value:null}catch(e){try{window.__swallow&&window.__swallow('L7256',e)}catch(_){}}
+   try{var st=await window.__settingValue('pos_default_treasury_id').then(function(v){return v?[{value:v}]:[]});def=(st&&st[0])?st[0].value:null}catch(e){try{window.__swallow&&window.__swallow('L7256',e)}catch(_){}}
    var keep=s.value;
    s.innerHTML='<option value="">اختر الخزينة...</option>'+rows.map(function(x){return '<option value="'+String(x.id||'')+'">'+String(x.name||x.accountNumber||x.code||'')+(x.active===false?' (موقوف)':'')+'</option>'}).join('');
    var want=keep||def;
@@ -9532,7 +9550,7 @@ if(!window.__posWhReady&&window.__posWhReadyPromise){try{await Promise.race([win
 const host = document.getElementById('posGrid');
 if (host && !PRODS.length) host.innerHTML = '<div class="mut" style="padding:18px">جاري تحميل الأصناف…</div>';
 try {
-const res = await SB.rpc('rpc_pos_products_list', { p_search: q || null, p_barcode: null, p_category_code: null, p_warehouse_id: (window.__posWh || null), p_terminal_id: null, p_page: 1, p_size: 50 });
+const res = await SB.rpc('rpc_pos_products_list', { p_search: q || null, p_barcode: null, p_category_code: null, p_warehouse_id: window.__uuidOrNull(window.__posWh), p_terminal_id: null, p_page: 1, p_size: 50 });
 if (tok !== TOK) return;
 PRODS = rowsOf(res);
 renderGrid();
@@ -14203,10 +14221,30 @@ bar.appendChild(d);
 async function loadWh(){
 if(!(window.SB&&typeof SB.table==='function'))return;
 try{
-var rows=await SB.table('settings','select=key,value&key=eq.pos_default_warehouse_id&limit=1');
+var rows=await window.__settingValue('pos_default_warehouse_id').then(function(v){return v?[{value:v}]:[]});
 var v=(rows&&rows[0]&&rows[0].value)?String(rows[0].value).trim():'';
+/* v1208: القيمة دى كانت «variant» بدل معرّف مستودع، فبقت بتتبعت كـuuid وPostgres
+   رماها 22P02 وشبكة الأصناف وقعت والكاشير مش قادر يبيع. قيمة مش uuid = مرفوضة:
+   نرجع للمستودع اللى راجع من إعدادات نقطة البيع، ونقولها مرة واحدة. */
 var prev=window.__posWh||null;
+var badV=false;
+if(v&&!window.__uuidOrNull(v)){
+ badV=true;
+ var fb=window.__uuidOrNull(window.__posDefaultWh);
+ v=fb||'';
+}
 window.__posWh=v||null;
+if(badV){
+ try{
+  var host0=document.getElementById('posShiftBar')||document.getElementById('screen');
+  if(host0&&!document.getElementById('posWhBad')){
+   var d0=document.createElement('div'); d0.id='posWhBad';
+   d0.style.cssText='margin:8px 0 0;padding:9px 11px;border:1px solid #f59e0b;border-inline-start:4px solid #f59e0b;background:#fffbeb;color:#92400e;border-radius:8px;font-size:12.5px;line-height:1.8;display:block;box-sizing:border-box;width:100%';
+   d0.textContent='المستودع الافتراضي المحفوظ لنقطة البيع مش معرّف مستودع صالح، فبنستخدم المستودع من إعدادات نقطة البيع'+(window.__posWh?'':' — ومفيش مستودع صالح، فالأصناف هتتعرض من غير فلتر مستودع')+'.';
+   host0.appendChild(d0);
+  }
+ }catch(e){}
+}
 if(window.__posWh&&window.__posWh!==prev){
 window.__posWhRefreshed=1;
 setTimeout(function(){try{var b=document.getElementById('posRefresh');if(b)b.click()}catch(e){try{window.__swallow&&window.__swallow('L12759',e)}catch(_){}}},250);
@@ -20079,7 +20117,7 @@ window.addEventListener('hashchange',function(){try{resetPage()}catch(e){try{win
   try{var r=await SB.rpc('rpc_treasury_accounts_list',{p_include_inactive:false});rows=(Array.isArray(r)?r:(r&&r.rows)||[])}catch(e){try{window.__swallow&&window.__swallow('L17667',e)}catch(_){}}
   if(!rows.length){try{var r2=await SB.rpc('rpc_cash_accounts',{p_search:null,p_page:1,p_size:200});rows=(Array.isArray(r2)?r2:(r2&&r2.rows)||[])}catch(e){try{window.__swallow&&window.__swallow('L17668',e)}catch(_){}}}
   var cur='';
-  try{var st=await SB.table('settings','select=key,value&key=eq.pos_default_treasury_id&limit=1');cur=(st&&st[0])?String(st[0].value||''):''}catch(e){try{window.__swallow&&window.__swallow('L17670',e)}catch(_){}}
+  try{var st=await window.__settingValue('pos_default_treasury_id').then(function(v){return v?[{value:v}]:[]});cur=(st&&st[0])?String(st[0].value||''):''}catch(e){try{window.__swallow&&window.__swallow('L17670',e)}catch(_){}}
   sel.innerHTML='<option value="">لم يُسجَّل</option>'+rows.map(function(x){return '<option value="'+String(x.id||'')+'">'+String(x.name||x.accountNumber||x.code||'')+'</option>'}).join('');
   sel.value=cur;
   sel.setAttribute('data-orig',sel.value||'');
@@ -21183,7 +21221,7 @@ function paint(){
  }
 }
 function loadUom(){
- SB.rpc('rpc_pos_products_list',{p_search:null,p_barcode:null,p_category_code:null,p_warehouse_id:(window.__posWh||null),p_terminal_id:null,p_page:1,p_size:200})
+ SB.rpc('rpc_pos_products_list',{p_search:null,p_barcode:null,p_category_code:null,p_warehouse_id:window.__uuidOrNull(window.__posWh),p_terminal_id:null,p_page:1,p_size:200})
  .then(function(r){
   var rows=Array.isArray(r)?r:((r&&(r.rows||r.data))||[]);
   rows.forEach(function(p){var c=String(p.variantCode||p.productCode||'').trim(); if(c)UOM[c]=p.uom||''});
