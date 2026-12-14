@@ -18630,6 +18630,8 @@ window.__dbMsg=function(s){
  function n(id){var v=g(id).replace(/,/g,'');var x=Number(v);return (v!==''&&isFinite(x))?x:null}
 
  var CATS=[], TREAS=[];
+ /* v1202: حارس إعادة دخول — ضغطتين متتاليتين كانوا بيعملوا مصروفين وقيدين والفلوس تخرج مرتين. */
+ var CE_BUSY=false;
  function loadRefs(){
   if(!window.SB||typeof SB.rpc!=='function') return Promise.resolve();
   return Promise.all([
@@ -18652,7 +18654,28 @@ window.__dbMsg=function(s){
   var f=document.getElementById('ceFixed'), b=document.getElementById('ceFixedBox');
   if(b) b.style.display=(f&&f.checked)?'':'none';
  }
+ /* v1202: رقم المستند مش بيرجع من rpc_add_expense (بيرجع uuid بس) — بنقراه من القايمة بالـid */
+ function ceReadNumber(id,cb){
+  function fin(v){ try{ if(cb)cb(v||'') }catch(e){} }
+  if(!id||!window.SB||typeof SB.rpc!=='function'){ fin(''); return }
+  var KEYRE=/^(expense_no|expense_number|entry_no|doc_no|document_no|number|code|ref|reference|serial|seq)$/i;
+  function pick(row){
+   if(!row||typeof row!=='object')return '';
+   for(var k in row){ if(KEYRE.test(String(k))){ var v=row[k]; if(v!=null&&String(v).trim()!=='')return String(v).trim() } }
+   return '';
+  }
+  SB.rpc('rpc_expenses_list',{p_page:1,p_size:20}).then(function(res){
+   var rows=rowsOf(res); if(!rows||!rows.length){ fin(''); return }
+   var hit=null;
+   for(var i=0;i<rows.length;i++){ var r=rows[i]; if(r&&String(r.id||'')===id){ hit=r; break } }
+   var num=pick(hit); if(!num){ fin(''); return }
+   var out=document.getElementById('ceOut');
+   var bdi=out?out.querySelector('bdi'):null; if(bdi) bdi.textContent=num;
+   fin(num);
+  }).catch(function(){ fin('') });
+ }
  function saveExpense(){
+  if(CE_BUSY) return;
   var err=document.getElementById('ceErr'); if(err)err.textContent='';
   var amt=n('ceAmount');
   if(amt==null||amt<=0){ if(err)err.textContent='المبلغ مطلوب وأكبر من صفر'; return }
@@ -18686,12 +18709,25 @@ window.__dbMsg=function(s){
    }
   }
   var b=document.getElementById('ceSave'); if(b)b.disabled=true;
+  CE_BUSY=true;
   SB.rpc('rpc_add_expense',args).then(function(id){
+   CE_BUSY=false;
    if(b)b.disabled=false;
+   var num='';
+   try{ if(id&&typeof id==='object'){ num=String(id.expenseNo||id.expense_no||id.number||id.doc_no||'') } }catch(e){}
+   var ref=num||(id?String(id).slice(0,8):'');
    var out=document.getElementById('ceOut');
-   if(out) out.innerHTML='<div class="card sec" style="margin-top:10px">اتسجل المصروف · <bdi dir="ltr">'+esc(String(id||'').slice(0,8))+'</bdi></div>';
-   say('اتسجل المصروف');
+   if(out) out.innerHTML='<div class="card sec" style="margin-top:10px;border:1px solid #bbf7d0"><b>اتسجل المصروف</b>'+
+     (ref?(' · رقم المستند: <bdi dir="ltr">'+esc(ref)+'</bdi>'):'')+
+     '<div class="mut" style="font-size:12px;margin-top:6px">المبلغ '+esc(String(args.p_amount))+' · '+esc(String(args.p_main_category||''))+(args.p_description?(' · '+esc(String(args.p_description))):'')+'</div></div>';
+   try{ var a1=document.getElementById('ceAmount'); if(a1)a1.value=''; var d1=document.getElementById('ceDesc'); if(d1)d1.value=''; }catch(e){}
+   /* v1202: توست واحد، ومش بنقوله «اتسجل» قبل ما نعرف رقم المستند (أو نتأكد إنه مش راجع) */
+   var _said=false;
+   function _say1(r){ if(_said)return; _said=true; var v=r||ref; say('اتسجل المصروف'+(v?(' · '+v):'')) }
+   setTimeout(function(){ _say1('') },1500);
+   try{ ceReadNumber(String(id||''),_say1) }catch(e){ _say1('') }
   }).catch(function(e){
+   CE_BUSY=false;
    if(b)b.disabled=false;
    var m=(e&&(e.message||e.details||e.hint))||'مقدرناش نسجل المصروف';
    if(err) err.textContent=String(m);
