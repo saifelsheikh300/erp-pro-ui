@@ -26912,6 +26912,19 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   return {heads:keep.map(function(j){return heads[j]}), rows:rows.map(function(r){return keep.map(function(j){return r[j]||''})})};
  }
  var EXPORTING=0;
+ (function(){
+  function h(){
+   if(!window.SB||typeof SB.rpc!=='function'||SB.rpc.__v973t)return setTimeout(h,200);
+   var o=SB.rpc;
+   var w=function(n,a){
+    var p=o.apply(this,arguments);
+    try{ if(p&&p.then&&/_list$/.test(String(n))){ p.then(function(r){ try{ if(r&&r.total!=null){ var k=String(window.__v902cur||window.ROUTE||''); window.__v973tot=window.__v973tot||{}; window.__v973tot[k]=Number(r.total) } }catch(_e){} },function(){}) } }catch(_e){}
+    return p;
+   };
+   w.__v973t=1; SB.rpc=w;
+  }
+  h();
+ })();
  window.addEventListener('click',function(e){
   var t=null;
   try{ t=e.target&&e.target.closest?e.target.closest('[data-act="export"],[data-more="export"]'):null }catch(x){ t=null }
@@ -26924,9 +26937,31 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    if(typeof window.__xlsxExport!=='function'){ say('تصدير Excel مش متاح على الشاشة دي.'); return }
    EXPORTING=1;
    var base=(route()||'export').replace(/[\/\\]/g,'-');
-   var f=window.__xlsxExport(base,g.heads,g.rows);
-   say('اتصدّر '+g.rows.length+' صف'+(window.__expNote?window.__expNote(g.rows.length):'')+' فى '+((f&&f.name)||base));
-   setTimeout(function(){EXPORTING=0},600);
+   /* v973: لو القاعدة فيها صفوف أكتر من اللى على الشاشة، بنجيب الكل قبل التصدير */
+   var rr=route(), cfg=(window.LIVE||{})[rr], tot=(window.__v973tot||{})[rr];
+   function visibleOnly(note){
+    var f=window.__xlsxExport(base,g.heads,g.rows);
+    say('اتصدّر '+g.rows.length+' صف'+note+' فى '+((f&&f.name)||base));
+    setTimeout(function(){EXPORTING=0},600);
+   }
+   if(cfg&&typeof cfg.map==='function'&&tot&&tot>g.rows.length){
+    var a={}; try{a=cfg.args(null,1)||{}}catch(_e){a={}}
+    if(Object.keys(a).indexOf('p_limit')>=0){ a.p_limit=50000; a.p_offset=0 } else { a.p_page=1; a.p_size=50000 }
+    SB.rpc(cfg.rpc,a).then(function(res){
+     var all=Array.isArray(res)?res:((res&&(res.rows||res.data))||[]);
+     if(all.length>g.rows.length){
+      var heads=(cfg.cols||[]).map(function(c){return String(c[0])});
+      var data=all.map(function(x){ var l=cfg.map(x)||[]; return l.map(function(v){ return String(v==null?'':v).replace(/<[^>]*>/g,'').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/\s+/g,' ').trim() }) });
+      var f2=window.__xlsxExport(base,heads,data);
+      say('اتصدّر '+data.length+' صف'+(tot&&data.length!==tot?(' من '+tot+' فى القاعدة'):'')+' فى '+((f2&&f2.name)||base));
+      setTimeout(function(){EXPORTING=0},600);
+      return;
+     }
+     visibleOnly(' من '+tot+' — القاعدة رجّعت أقل من المطلوب');
+    },function(_e){ visibleOnly(' من '+tot+' — تعذّر جلب الباقى'); });
+    return;
+   }
+   visibleOnly(tot&&tot>g.rows.length?(' من '+tot+' — اللى محمّل على الشاشة بس'):'');
   }catch(x){
    EXPORTING=0;
    console.warn('[v668] export',x);
