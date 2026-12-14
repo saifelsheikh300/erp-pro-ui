@@ -6706,7 +6706,26 @@ function esc(v){return v==null?'':String(v).replace(/&/g,'&amp;').replace(/</g,'
 function norm(t){return String(t||'').replace(/[\s*:]+$/,'').trim()}
 var SRC={
  wh:{rpc:'rpc_warehouses_select_list',v:function(r){return r.id},t:function(r){return r.name||r.code}},
- items:{rpc:'rpc_items_list',v:function(r){return r.id||r.product_code},t:function(r){return (r.product_name||r.name||'')+(r.product_code?'، '+r.product_code:'')}},
+ pick:{rpc:'rpc_items_for_picker',
+  v:function(r){return r.variant_id||r.variantId||r.id},
+  t:function(r){
+   var pc=String(r.product_code||''), nm=String(r.product_name||''), vn=String(r.variant_name||'');
+   var parts=[]; if(pc)parts.push(pc); if(nm&&nm!==pc)parts.push(nm); if(vn&&vn!==nm)parts.push(vn);
+   return parts.join(' · ');
+  }},
+ /* v1162: خريطة حقول صريحة من الرد الفعلى — القيمة variant_id، والنص product_code · product_name (· variant_label) */
+ items:{rpc:'rpc_items_list',
+  v:function(r){return r.variant_id||r.variantId||r.id},
+  t:function(r){
+   var pc=String(r.product_code||r.productCode||'');
+   var nm=String(r.product_name||r.productName||r.name||'');
+   var lb=String(r.variant_label||r.variantLabel||'');
+   var parts=[];
+   if(pc)parts.push(pc);
+   if(nm&&nm!==pc)parts.push(nm);
+   if(lb&&lb!==nm&&lb!==pc)parts.push(lb);
+   return parts.join(' · ');
+  }},
  cust:{rpc:'rpc_customers_list',v:function(r){return r.id},t:function(r){return r.name}},
  sup:{rpc:'rpc_suppliers_list',v:function(r){return r.id},t:function(r){return r.name}},
  proj:{rpc:'rpc_projects_list',v:function(r){return r.id},t:function(r){return r.name}},
