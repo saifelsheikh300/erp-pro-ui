@@ -417,9 +417,10 @@ $('#tabs').innerHTML=Object.entries(PANES).map(([k,[n,i]])=>`<button class="tab"
 let toastTimer;
 var __tLastMsg='',__tLastAt=0;function __tStem(m){try{return String(m).split(/[:·—(\[]/)[0].replace(/\s+/g,' ').trim()}catch(e){return String(m)}}
 function toast(msg){const t=$('#toast');const m=String(msg==null?'':msg);const now=Date.now();
- if(m&&(now-__tLastAt)<500){const a=__tStem(m),b=__tStem(__tLastMsg);
-  if(m===__tLastMsg||a===b||m.indexOf(__tLastMsg)===0||__tLastMsg.indexOf(m)===0)return;
-  if(m.indexOf('خطأ')===0&&__tLastMsg.indexOf('خطأ')===0)return;}
+ if(m){const dt=now-__tLastAt,a=__tStem(m),b=__tStem(__tLastMsg);
+  if(dt<3000&&(m===__tLastMsg||a===b))return;
+  if(dt<1200&&(m.indexOf(__tLastMsg)===0||__tLastMsg.indexOf(m)===0))return;
+  if(dt<1200&&m.indexOf('خطأ')===0&&__tLastMsg.indexOf('خطأ')===0)return;}
  __tLastMsg=m;__tLastAt=now;
  t.textContent=msg;t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.hidden=true,2000)}
 const app=$('#app'), narrow=matchMedia('(max-width:760px)');
@@ -7836,7 +7837,7 @@ try{
   var id=String(pick(rec,['id'])||''); if(!id){err.textContent='مش قادر أحدد الأصل';return}
   var d=window.__askSync('dispose-date','تاريخ الشطب (يوم/شهر/سنة أو YYYY-MM-DD):',new Date().toISOString().slice(0,10),function(){dispose(rec,w,err)});
   if(d===undefined||d===null)return;
-  var p=window.__askSync('dispose-proceeds','المتحصلات من الشطب (رقم، أو سيب فاضي):','0',function(){dispose(rec,w,err)});
+  var p=window.__askSync('dispose-proceeds','المتحصلات من الشطب (رقم، أو سيب فاضي):','0',function(){dispose(rec,w,err)},{required:false});
   if(p===undefined||p===null)return;
   var rs=window.__askSync('dispose-reason','سبب الشطب:','',function(){dispose(rec,w,err)});
   if(rs===undefined||rs===null)return;
@@ -7941,7 +7942,7 @@ try{
   if(!id){ say('اختار أصل من الجدول الأول'); return }
   var d=window.__askSync('dispose2-date','تاريخ الشطب (YYYY-MM-DD):',new Date().toISOString().slice(0,10),function(){window.__disposeAssetById(id)});
   if(d===undefined||d===null)return;
-  var p=window.__askSync('dispose2-proceeds','المتحصلات من الشطب (رقم أو صفر):','0',function(){window.__disposeAssetById(id)});
+  var p=window.__askSync('dispose2-proceeds','المتحصلات من الشطب (رقم أو صفر):','0',function(){window.__disposeAssetById(id)},{required:false});
   if(p===undefined||p===null)return;
   var rs=window.__askSync('dispose2-reason','سبب الشطب:','',function(){window.__disposeAssetById(id)});
   if(rs===undefined||rs===null)return;
@@ -36337,7 +36338,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
  function addCountry(){
   var ar=window.__askSync('country-ar','اسم الدولة بالعربي:','',function(){addCountry()}); if(ar===undefined||ar===null)return;
   ar=String(ar||'').trim(); if(!ar){say('اسم الدولة إلزامي');return}
-  var code=window.__askSync('country-code','كود الدولة (اختياري):','',function(){addCountry()}); if(code===undefined)return; if(code===null)code='';
+  var code=window.__askSync('country-code','كود الدولة (اختياري):','',function(){addCountry()},{required:false}); if(code===undefined)return; if(code===null)code='';
   var payload={name_ar:ar}; if(String(code).trim())payload.code=String(code).trim();
   SB.rpc('rpc_country_save',{p_country:payload}).then(function(r){
    var o=Array.isArray(r)?r[0]:(r||{});
@@ -40613,7 +40614,9 @@ window.__rpcErr=window.__rpcErr||function(where,e){
  function num(v){ if(v==null||v==='')return '—'; var n=Number(v); return isFinite(n)?n.toLocaleString('en-US'):String(v) }
  function mny(v){ if(v==null||v==='')return '—'; var n=Number(v); return isFinite(n)?n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):String(v) }
  function dt(v){ return v?String(v).slice(0,10):'—' }
- function nm(v,alt){ return (v==null||String(v).trim()==='')?(alt||'—'):String(v) }
+ function nm(v,alt){ /* v1075: ٠ فى حقول الأقساط/الإهلاك معناها «مفيش خطة» = مش متاح، مش صفر */
+ function zd(v){ if(v==null||v==='')return '—'; var n=Number(v); return (!isFinite(n)||n===0)?'—':n.toLocaleString('en-US') }
+ function zm(v){ if(v==null||v==='')return '—'; var n=Number(v); return (!isFinite(n)||n===0)?'—':n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}) } return (v==null||String(v).trim()==='')?(alt||'—'):String(v) }
  function stA(v){
   var raw=String(v==null?'':v).trim(); var t=raw.toLowerCase();
   if(!t)return 'بدون حالة';
@@ -40675,7 +40678,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    t:'الأصول', rpc:'rpc_assets_list',
    args:{p_search:null,p_category_id:null,p_status:null,p_page:1,p_size:200},
    cols:['الكود','الاسم','التصنيف','التكلفة','مجمع الإهلاك','القيمة الدفترية','تاريخ الاقتناء','العمر (شهر)','أول قسط','أقساط متبقية','إهلاك شهرى','الحالة'],
-   row:function(r){return [esc(nm(r.code)),esc(nm(r.name)),esc(nm(r.categoryName,'بدون تصنيف')),mny(r.cost),mny(r.accumulated),mny(r.netBookValue),dt(r.acquiredAt),num(r.usefulLifeMonths),dt(r.firstInstallmentDate),num(r.installmentsRemaining),mny(r.monthlyDepreciation),esc(stA(r.status))]}
+   row:function(r){return [esc(nm(r.code)),esc(nm(r.name)),esc(nm(r.categoryName,'بدون تصنيف')),mny(r.cost),mny(r.accumulated),mny(r.netBookValue),dt(r.acquiredAt),num(r.usefulLifeMonths),dt(r.firstInstallmentDate),zd(r.installmentsRemaining),zm(r.monthlyDepreciation),esc(stA(r.status))]}
   },
   'workstations':{
    t:'مراكز العمل', rpc:'rpc_workstations_list',
@@ -42458,8 +42461,9 @@ window.__rpcErr=window.__rpcErr||function(where,e){
     var o=Array.isArray(res)?res[0]:(res||{});
     if(o&&o.ok===false){er.textContent=String(o.message||o.error||'مرفوض');b.disabled=false;try{if(window.__releaseBtn)window.__releaseBtn(b);else if(b.__release)b.__release()}catch(_){}return}
     document.getElementById('hrBox').remove();
-    var _no=(o&&(o.number||o.id))?String(o.number||o.id):'';
-    say('اتسجلت السلفة: '+empName+(_no?(' · '+_no):''));
+    /* v1075: الدالة بترجّع id (UUID) مش رقم السلفة — ممنوع نعرض UUID للمستخدم */
+    var _no=(o&&(o.number||o.advance_no||o.advanceNo))?String(o.number||o.advance_no||o.advanceNo):'';
+    say('اتسجلت السلفة: '+empName+' · '+amt.toLocaleString('en-US')+(_no?(' · '+_no):''));
     try{openRoute('advances')}catch(e){}
    }).catch(function(e){er.textContent=String((e&&(e.message||e.details||e.hint))||e);b.disabled=false;try{if(window.__releaseBtn)window.__releaseBtn(b);else if(b.__release)b.__release()}catch(_){}});
   });
@@ -42642,8 +42646,9 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    var r=ev&&ev.reason;
    var m=(r&&(r.message||r.details||r.hint))||r||'وعد مرفوض';
    var f=where(r&&r.stack);
-   window.__jsErrs.push({msg:String(m),frame:f,at:new Date().toISOString()});
-   show(m+(f?(' · '+f):''));
+   var _known=!!(r&&(r.status||r.raw)); /* v1075: رفض RPC اتطبع من شبكة الأخطاء بالفعل — مانطبعوش تانى كـ«خطأ غير متوقع» */
+   window.__jsErrs.push({msg:String(m),frame:f,known:_known,at:new Date().toISOString()});
+   if(!_known)show(m+(f?(' · '+f):''));
   }catch(e){}
  },true);
 })();
@@ -42734,10 +42739,10 @@ window.__rpcErr=window.__rpcErr||function(where,e){
  };
  /* نفس شكل window.prompt بالظبط: بترجع القيمة لو الإجابة اتسجلت، وundefined لو المودال اتفتح للتو.
     الإجابة بتتسجل وبيتنادى rerun، فالكود الأصلى بيكمّل من غير ما يتغيّر. */
- window.__askSync=function(key,msg,def,rerun){
+ window.__askSync=function(key,msg,def,rerun,opt){
   var A=window.__askAns;
   if(Object.prototype.hasOwnProperty.call(A,key)){ return A[key] }
-  window.__ask({title:'مطلوب إدخال',label:msg,value:def},function(v){
+  window.__ask({title:'مطلوب إدخال',label:msg,value:def,required:!(opt&&opt.required===false)},function(v){
    A[key]=v;
    try{ if(typeof rerun==='function')rerun() }catch(e){ try{console.error('[ask rerun]',e)}catch(_){} }
    /* v1071: الإجابات بتفضل لحد ما العملية تخلص (مفيش مودال مفتوح بعد الرجوع) — بعدها بتتمسح كلها */
