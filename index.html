@@ -41604,3 +41604,176 @@ window.__rpcErr=window.__rpcErr||function(where,e){
  }catch(e){}
 })();
 </script>
+
+<script>/* v1029: تحصيل من عميل (rpc_receipt_voucher) + دفع مورد من القايمة — نافذة مستقلة مش بتتأثر بـcloseModal */
+(function(){
+ if(window.__xpay1029)return; window.__xpay1029=1;
+ function say(m){try{console.info('[xpay]',m)}catch(e){}}
+ function pick(o,ks){for(var i=0;i<ks.length;i++){var k=ks[i];if(o&&o[k]!=null&&String(o[k]).trim()!=='')return o[k]}return null}
+ function num(v){if(v==null||String(v).trim()==='')return null;var n=Number(String(v).replace(/,/g,''));return isFinite(n)?n:null}
+ function mny(v){var n=num(v);if(n==null)return '—';return n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
+ function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+ function routeNow(){try{return (typeof ROUTE!=='undefined'&&ROUTE)?String(ROUTE):''}catch(e){return ''}}
+ function idem(p){return p+'-'+Date.now()+'-'+Math.random().toString(36).slice(2,8)}
+ function rem(inv){
+  var r=num(pick(inv,['remaining','remaining_amount','remainingAmount','balance','due_amount','dueAmount']));
+  if(r!=null)return r;
+  var t=num(pick(inv,['total','total_net','grand_total','net_total'])), p=num(pick(inv,['paid','paid_amount','paidAmount']));
+  if(t!=null&&p!=null)return Math.max(0,t-p);
+  return null;
+ }
+ function isVoid(inv){
+  if(pick(inv,['isVoided','is_voided','voided'])===true)return true;
+  var s=String(pick(inv,['docStatus','status','state'])||'');
+  return /ملغ|ملغي|void|cancel/i.test(s);
+ }
+ /* ---------- نافذة الدفع/التحصيل ---------- */
+ function openBox(kind,inv,onDone){
+  var old=document.getElementById('xpayBox'); if(old)old.remove();
+  var isIn=kind==='in';
+  var r=rem(inv);
+  var ov=document.createElement('div');
+  ov.id='xpayBox'; ov.className='xpay-over';
+  ov.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px';
+  var party=String(pick(inv,['customer_name','supplier_name','party_name'])||'');
+  ov.innerHTML='<div style="background:#fff;border-radius:14px;max-width:460px;width:100%;max-height:90vh;overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.25)">'+
+   '<div style="display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid #eef2f7">'+
+    '<b style="font-size:15px">'+(isIn?'تحصيل من عميل':'دفع لمورد')+'</b>'+
+    '<button type="button" data-xpay-x aria-label="إغلاق" style="border:0;background:transparent;font-size:22px;line-height:1;cursor:pointer">×</button></div>'+
+   '<div style="padding:14px 16px">'+
+    '<div style="font-size:12.5px;color:#64748b;line-height:1.9;margin-bottom:10px">'+(party?esc(party)+'<br>':'')+
+     'المستند: '+esc(String(pick(inv,['invoice_number','sale_number','document_number'])||'—'))+
+     ' · المتبقي: <b dir="ltr">'+mny(r)+'</b></div>'+
+    '<label style="font-size:12px;color:#475569">المبلغ</label>'+
+    '<input id="xpayAmt" inputmode="decimal" value="'+esc(r==null?'':String(r))+'" style="width:100%;padding:9px 10px;border:1px solid #cbd5e1;border-radius:9px;margin:4px 0 10px;font-size:14px">'+
+    '<label style="font-size:12px;color:#475569">الخزنة</label>'+
+    '<select id="xpayTre" style="width:100%;padding:9px 10px;border:1px solid #cbd5e1;border-radius:9px;margin:4px 0 10px;font-size:14px"><option value="">بيتم التحميل…</option></select>'+
+    '<label style="font-size:12px;color:#475569">طريقة الدفع</label>'+
+    '<select id="xpayPm" style="width:100%;padding:9px 10px;border:1px solid #cbd5e1;border-radius:9px;margin:4px 0 10px;font-size:14px"><option>نقدي</option><option>تحويل بنكي</option><option>شيك</option></select>'+
+    '<label style="font-size:12px;color:#475569">تاريخ القيد</label>'+
+    '<input id="xpayDate" type="date" value="'+(new Date()).toISOString().slice(0,10)+'" style="width:100%;padding:9px 10px;border:1px solid #cbd5e1;border-radius:9px;margin:4px 0 10px;font-size:14px">'+
+    '<label style="font-size:12px;color:#475569">ملاحظات</label>'+
+    '<input id="xpayNotes" placeholder="اختياري" style="width:100%;padding:9px 10px;border:1px solid #cbd5e1;border-radius:9px;margin:4px 0 4px;font-size:14px">'+
+    '<div id="xpayErr" style="color:#b91c1c;font-size:12.5px;min-height:18px;margin-top:6px"></div></div>'+
+   '<div style="display:flex;gap:8px;justify-content:flex-end;padding:12px 16px;border-top:1px solid #eef2f7">'+
+    '<button type="button" data-xpay-x style="padding:9px 16px;border:1px solid #cbd5e1;background:#fff;border-radius:9px;cursor:pointer">إلغاء</button>'+
+    '<button type="button" id="xpayOk" style="padding:9px 18px;border:0;background:#1d4ed8;color:#fff;border-radius:9px;cursor:pointer">حفظ</button></div></div>';
+  document.body.appendChild(ov);
+  ov.addEventListener('click',function(e){ if(e.target.closest('[data-xpay-x]')||e.target===ov) ov.remove() });
+  document.addEventListener('keydown',function esc2(e){ if(e.key==='Escape'&&document.getElementById('xpayBox')){ov.remove();document.removeEventListener('keydown',esc2,true)} },true);
+  (function loadTres(){
+   if(!window.SB||typeof SB.rpc!=='function')return;
+   SB.rpc('rpc_treasury_accounts_list',{}).then(function(t){
+    var rows=Array.isArray(t)?t:((t&&t.rows)||[]);
+    var sel=document.getElementById('xpayTre'); if(!sel)return;
+    if(!rows.length){ sel.innerHTML='<option value="">مفيش خزنة مسجلة</option>'; return }
+    sel.innerHTML=rows.map(function(x){return '<option value="'+esc(x.id)+'">'+esc(x.name||x.account_number||x.id)+'</option>'}).join('');
+   }).catch(function(e){ var sel=document.getElementById('xpayTre'); if(sel)sel.innerHTML='<option value="">مقدرناش نجيب الخزائن</option>' });
+  })();
+  var ok=document.getElementById('xpayOk');
+  ok.addEventListener('click',async function(){
+   var er=document.getElementById('xpayErr'); er.textContent='';
+   var amt=num(document.getElementById('xpayAmt').value);
+   var tre=document.getElementById('xpayTre').value;
+   var pm=document.getElementById('xpayPm').value;
+   var dt=document.getElementById('xpayDate').value;
+   var nt=String(document.getElementById('xpayNotes').value||'').trim();
+   if(amt==null||!(amt>0)){er.textContent='اكتب مبلغ أكبر من صفر';return}
+   if(r!=null&&amt>r+0.0001){er.textContent='المبلغ أكبر من المتبقي ('+mny(r)+')';return}
+   if(!tre){er.textContent='اختار الخزنة';return}
+   ok.disabled=true; ok.textContent='بيتحفظ…';
+   var args;
+   if(isIn){
+    args={p_amount:amt,p_treasury_account_id:tre,p_payment_method:pm,
+      p_customer_id:pick(inv,['customer_id','customerId'])||null,
+      p_customer_name:party||null,
+      p_customer_phone:pick(inv,['customer_phone','customerPhone'])||null,
+      p_invoice_id:pick(inv,['invoice_id','id'])||null,
+      p_sale_id:pick(inv,['sale_id','saleId'])||null,
+      p_entry_date:dt||null,p_notes:nt||null,p_offset_account:null,
+      p_idempotency_key:idem('rcpt')};
+   }else{
+    args={p_amount:amt,p_treasury_account_id:tre,p_payment_method:pm,
+      p_supplier_id:pick(inv,['supplier_id','supplierId'])||null,
+      p_supplier_name:party||null,
+      p_purchase_order_id:pick(inv,['purchase_order_id','purchaseOrderId'])||null,
+      p_expense_account:'',p_entry_date:dt||null,p_notes:nt||null,
+      p_idempotency_key:idem('pay'),
+      p_invoice_id:pick(inv,['invoice_id','id'])||null};
+   }
+   try{
+    var res=await SB.rpc(isIn?'rpc_receipt_voucher':'rpc_payment_voucher',args);
+    var o=Array.isArray(res)?res[0]:(res||{});
+    if(o&&o.ok===false){ er.textContent=String(o.message||o.error||'مرفوض'); ok.disabled=false; ok.textContent='حفظ'; return }
+    ov.remove();
+    try{ if(window.say)say((isIn?'اتسجل تحصيل ':'اتسجل دفع ')+mny(amt)) }catch(_){}
+    try{ if(onDone)onDone(o) }catch(_){}
+    try{ openRoute(routeNow()) }catch(_){}
+   }catch(e){
+    er.textContent=String((e&&(e.message||e.details||e.hint))||e);
+    ok.disabled=false; ok.textContent='حفظ';
+   }
+  });
+ }
+ /* ---------- الزراير ---------- */
+ function mkBtn(txt,cls){var b=document.createElement('button');b.type='button';b.className=cls||'b p';b.textContent=txt;return b}
+ function injectInvoiceView(){
+  if(routeNow()!=='invoice-view')return;
+  var inv=window.__ivInv||null; if(!inv)return;
+  var acts=document.querySelector('#screen .phead .acts'); if(!acts)return;
+  var have=document.getElementById('xpayCollect');
+  var r=rem(inv), vd=isVoid(inv);
+  if(r==null||!(r>0)||vd){ if(have)have.remove(); return }
+  if(have)return;
+  var b=mkBtn('تسجيل دفعة','b p'); b.id='xpayCollect';
+  b.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();openBox('in',inv)});
+  acts.insertBefore(b,acts.firstChild);
+ }
+ function injectInvRows(){
+  var rt=routeNow();
+  if(rt!=='invoices'&&rt!=='cash-invoice'&&rt!=='pos-invoices')return;
+  var st=window.__LST&&window.__LST[rt]; var raw=(st&&st.raw)||null;
+  var trs=document.querySelectorAll('#screen tbody tr[data-row]');
+  [].slice.call(trs).forEach(function(tr){
+   if(tr.querySelector('[data-xpay-row]'))return;
+   var i=Number(tr.getAttribute('data-row')); var row=raw&&raw[i]; if(!row)return;
+   var r=rem(row); if(r==null||!(r>0)||isVoid(row))return;
+   var td=tr.cells[tr.cells.length-1]; if(!td)return;
+   var b=mkBtn('تحصيل','b g'); b.setAttribute('data-xpay-row','1'); b.style.padding='4px 10px';
+   b.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();openBox('in',row)});
+   td.appendChild(b);
+  });
+ }
+ function injectPurchaseRows(){
+  if(routeNow()!=='purchase-invoices')return;
+  var trs=document.querySelectorAll('#pilRows tr[data-pil-row]');
+  [].slice.call(trs).forEach(function(tr){
+   if(tr.querySelector('[data-xpay-row]'))return;
+   var i=Number(tr.getAttribute('data-pil-row'));
+   var td=tr.cells[tr.cells.length-1]; if(!td)return;
+   var b=mkBtn('دفع','b g'); b.setAttribute('data-xpay-row','1'); b.style.padding='4px 10px';
+   b.addEventListener('click',function(e){
+    e.preventDefault(); e.stopPropagation();
+    var cells=tr.cells;
+    var row={invoice_number:(cells[0]?cells[0].textContent:'').trim(),supplier_name:(cells[2]?cells[2].textContent:'').trim()};
+    window.__xpayPIRow=row;
+    try{ openRoute('purchase-invoice-view') }catch(_){}
+   });
+   td.appendChild(b);
+  });
+ }
+ var t=null;
+ function sweep(){ clearTimeout(t); t=setTimeout(function(){
+   try{injectInvoiceView()}catch(e){}
+   try{injectInvRows()}catch(e){}
+   try{injectPurchaseRows()}catch(e){}
+ },120) }
+ new MutationObserver(sweep).observe(document.body,{childList:true,subtree:true});
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__xpay){
+  window.openRoute=function(){ var r=_o.apply(this,arguments); setTimeout(sweep,200); setTimeout(sweep,700); return r };
+  try{_o.__xpay=1}catch(e){}
+ }
+ sweep();
+})();
+</script>
