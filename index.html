@@ -3255,7 +3255,9 @@ window.__loadingWatch=function(){
    var t=(all[i].textContent||'').trim();
    if(t==='بيتم التحميل…'||t==='جاري التحميل…'||t==='بيتم التحميل...'){ stale.push(all[i]); }
   }
+  /* v1015: الفلتر اللى بيعتمد على شكل الـDOM اتشال */
   if(!stale.length)return;
+  if(window.__loadSince&&window.__rpcSettledAt&&window.__rpcSettledAt>window.__loadSince)return;
   if(!window.__loadSince||window.__loadRoute!==r){ window.__loadSince=Date.now(); window.__loadRoute=r; return; }
   if(Date.now()-window.__loadSince < 15000)return;
   stale.forEach(function(el){
@@ -3265,6 +3267,7 @@ window.__loadingWatch=function(){
   try{ window.__swallow&&window.__swallow('loading-watch:'+r,new Error('loading timeout')); }catch(_){}
  }catch(e){}
 };
+window.__rpcSettled=function(ok){ try{ window.__rpcSettledAt=Date.now(); if(ok) window.__loadSince=Date.now(); }catch(e){} };
 window.__closedPaint=function(){
  try{
   var r=(typeof ROUTE!=='undefined')?String(ROUTE||''):'';
@@ -3351,7 +3354,7 @@ deductions: [
 B.L2('payroll', {
 t: 'صرف الرواتب', nocount: 1, add: 'كشف رواتب جديد', addTo: 'payroll-new', date: 1,
 pills: ['مسودة', 'معتمد', 'ملغي'], pillCol: 5, crumb: cr('صرف الرواتب'),
-cols: [['المعرف', 140], ['الشهر', 140], ['الفرع', 200], ['عدد الموظفين', 120], ['الإجمالي', 140], ['الحالة', 110]]
+cols: [['المعرف', 140], ['الشهر', 140], ['عدد الموظفين', 120], ['الإجمالي', 140], ['الحالة', 110]]
 }, []);
 B.L2('deductions', {
 t: 'الخصومات والجزاءات', nocount: 1, add: 'خصم جديد', addTo: 'deduction-new', date: 1,
@@ -4482,6 +4485,7 @@ if ((r.status === 401 || r.status === 403) && !opt.__retried) {
   return call(path, o2);
 }
 if (!r.ok) { var _er = new Error(arErr(j, r.status) || ('خطأ ' + r.status)); try{ _er.raw = String((j && (j.message || j.msg || j.error_description)) || ''); _er.status = r.status; }catch(_x){} throw _er }
+try{ window.__rpcSettled&&window.__rpcSettled(true) }catch(_){}
 return j;
 }
 const rpc = (name, args) => call('/rest/v1/rpc/' + name, { method: 'POST', body: args || {} });
@@ -19581,7 +19585,7 @@ window.addEventListener('hashchange',function(){try{resetPage()}catch(e){try{win
 
  live('receipts',{rpc:'rpc_purchase_receipts_list',
   args:function(q,pg){return {p_search:q||null,p_supplier_id:null,p_doc_status:null,p_from:null,p_to:null,p_page:pg||1,p_size:20}},
-  cols:[['الاسم',170],['المورد',180],['المخزن',150],['أمر الشراء',150],['الحالة',120],['التاريخ',120],['الصافي',120],['الضريبة',110],['الإجمالي',130],['عدد الأصناف',110]],
+  cols:[['الاسم',170],['المورد',180],['المخزن',150],['أمر الشراء',150],['الحالة',120],['التاريخ',120],['الصافي',120],['الضريبة',110],['الإجمالي قبل الضريبة',150],['عدد الأصناف',110]],
   map:function(r){return ['<bdi dir="ltr">'+esc(r.receipt_number||'لم يُسجَّل')+'</bdi>',esc(r.supplier_name||'لم يُسجَّل'),
    (r.warehouse_name?esc(r.warehouse_name):'—'),
    (r.order_number?('<bdi dir="ltr">'+esc(r.order_number)+'</bdi>'):'—'),
@@ -19628,8 +19632,8 @@ window.addEventListener('hashchange',function(){try{resetPage()}catch(e){try{win
 
  live('payroll',{rpc:'rpc_payroll_entries_list',
   args:function(q,pg){return {p_page:pg||1,p_size:20,p_search:q||null,p_status:null}},
-  cols:[['المعرف',140],['الشهر',150],['الفرع',140],['عدد الموظفين',120],['الإجمالي',140],['الحالة',120]],
-  map:function(r){return [id8(r.id),esc(r.monthLabel||'لم يُسجَّل'),'لم يُسجَّل',num(r.slipsCount),mny(r.netTotal),st(r.status)]},
+  cols:[['المعرف',140],['الشهر',150],['عدد الموظفين',120],['الإجمالي',140],['الحالة',120]],
+  map:function(r){return [id8(r.id),esc(r.monthLabel||'لم يُسجَّل'),num(r.slipsCount),mny(r.netTotal),st(r.status)]},
   stats:function(t){return {}}});
 
  live('deductions',{rpc:'rpc_hr_deductions_list',
