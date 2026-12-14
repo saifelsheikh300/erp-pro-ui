@@ -26946,14 +26946,18 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    }
    if(cfg&&typeof cfg.map==='function'&&tot&&tot>g.rows.length){
     var a={}; try{a=cfg.args(null,1)||{}}catch(_e){a={}}
-    if(Object.keys(a).indexOf('p_limit')>=0){ a.p_limit=50000; a.p_offset=0 } else { a.p_page=1; a.p_size=50000 }
+    var CAP=5000;
+    if(Object.keys(a).indexOf('p_limit')>=0){ a.p_limit=CAP; a.p_offset=0 } else { a.p_page=1; a.p_size=CAP }
     SB.rpc(cfg.rpc,a).then(function(res){
      var all=Array.isArray(res)?res:((res&&(res.rows||res.data))||[]);
      if(all.length>g.rows.length){
       var heads=(cfg.cols||[]).map(function(c){return String(c[0])});
       var data=all.map(function(x){ var l=cfg.map(x)||[]; return l.map(function(v){ return String(v==null?'':v).replace(/<[^>]*>/g,'').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/\s+/g,' ').trim() }) });
       var f2=window.__xlsxExport(base,heads,data);
-      say('اتصدّر '+data.length+' صف'+(tot&&data.length!==tot?(' من '+tot+' فى القاعدة'):'')+' فى '+((f2&&f2.name)||base));
+      var note='';
+      if(tot&&data.length<tot){ note=' — القاعدة فيها '+tot+'، والملف فيه أول '+data.length+' بس' }
+      else if(tot&&data.length!==tot){ note=' من '+tot+' فى القاعدة' }
+      say('اتصدّر '+data.length+' صف'+note+' فى '+((f2&&f2.name)||base));
       setTimeout(function(){EXPORTING=0},600);
       return;
      }
@@ -39624,6 +39628,236 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    if(window.__v972raf)return;
    window.__v972raf=1;
    requestAnimationFrame(function(){ window.__v972raf=0; try{paint()}catch(e){} });
+  });
+  mo.observe(document.documentElement,{childList:true,subtree:true});
+ }catch(e){}
+})();
+</script>
+<script>
+/* v974: شاشتين من اللى كانت «بيانات مباشرة» بقوا جدول حقيقى — الناقلون والمواقع (+ منع التفريغ الخام لو فيه إعداد قايمة) */
+(function(){
+ if(window.__v974)return; window.__v974=1;
+ function E(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+ function esc(v){return E(v)}
+ function num(v){ if(v==null||v==='')return '—'; var n=Number(v); return isFinite(n)?n.toLocaleString('en-US'):String(v) }
+ function mny(v){ if(v==null||v==='')return '—'; var n=Number(v); return isFinite(n)?n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):String(v) }
+ function dt(v){ return v?String(v).slice(0,10):'—' }
+ function rowsOf(r){ if(Array.isArray(r))return r; return (r&&(r.rows||r.data))||[] }
+
+ try{
+  if(typeof LIVE==='undefined'||!LIVE)return;
+
+  /* ===== الناقلون ===== */
+  var CAR_COLS=[['الكود',120],['الاسم',200],['الهاتف',140],['المورد',170],['التسويات',110],['إجمالى التسويات',150],['مفعّل',100]];
+  LIVE['carriers']={rpc:'rpc_carrier_list',
+   args:function(q,pg){return {p_search:q||null,p_page:pg||1,p_size:20,p_active:null}},
+   cols:CAR_COLS,
+   pillCol:6,
+   map:function(r){return [
+    '<bdi dir="ltr">'+esc(r.code||'—')+'</bdi>',
+    esc(r.name||'—'),
+    (r.phone?'<bdi dir="ltr">'+esc(r.phone)+'</bdi>':'—'),
+    esc(r.supplier_name||'بدون مورد'),
+    num(r.settlements_count),
+    mny(r.settlements_total),
+    (r.active===false?'معطل':'مفعّل')]},
+   stats:function(t){return {}}};
+
+
+  /* ===== المواقع ===== */
+  var LOC_COLS=[['الكود',120],['الاسم',200],['النوع',120],['الموقع الأب',170],['المخزن',170],['المسؤول',150],['العنوان',200]];
+  LIVE['locations']={rpc:'rpc_locations_list',
+   args:function(q,pg){return {p_search:q||null,p_page:pg||1,p_size:20,p_kind:null,p_parent_id:null}},
+   cols:LOC_COLS,
+   map:function(r){return [
+    '<bdi dir="ltr">'+esc(r.code||'—')+'</bdi>',
+    esc(r.name||'—'),
+    esc(r.kind||'—'),
+    esc(r.parent_name||'بدون أب'),
+    esc(r.warehouse_name||'بدون مخزن'),
+    esc(r.responsible||'بدون مسؤول'),
+    esc(r.address||'—')]},
+   stats:function(t){return {}}};
+
+
+ /* تصدير من الجدول المعروض للشاشات اللى لسه من غير إعداد قايمة (زي «بيانات مباشرة») */
+ function domTable(){
+  try{
+   var s=document.getElementById('screen'); if(!s)return null;
+   var ts=s.querySelectorAll('table'), t=null;
+   for(var i=0;i<ts.length;i++){ if(ts[i].querySelector('tbody tr')){ t=ts[i]; break } }
+   if(!t)return null;
+   var ths=[].slice.call(t.querySelectorAll('thead th'));
+   var heads=ths.map(function(th){return String(th.textContent||'').replace(/[\u2191\u2193]/g,'').trim()});
+   var start=(ths[0]&&ths[0].querySelector('input'))?1:0;
+   var keep=[]; for(var j=start;j<heads.length;j++){ if(heads[j])keep.push(j) }
+   var rows=[].slice.call(t.querySelectorAll('tbody tr')).map(function(tr){
+    return [].slice.call(tr.cells).map(function(td){ return String(td.innerText||'').replace(/\s+/g,' ').trim() });
+   }).filter(function(r){ return r.join('').trim()!=='' });
+   if(!rows.length)return null;
+   return {heads:keep.map(function(j){return heads[j]}), rows:rows.map(function(r){return keep.map(function(j){return r[j]||''})})};
+  }catch(e){ return null }
+ }
+ window.addEventListener('click',function(e){
+  try{
+   var t=e.target&&e.target.closest?e.target.closest('[data-act="export"]'):null;
+   if(!t)return;
+   var r=String(window.__v902cur||window.ROUTE||'');
+   if((window.LIVE||{})[r])return;
+   var g=domTable(); if(!g)return;
+   if(typeof window.__xlsxExport!=='function'){ try{window.toast&&window.toast('تصدير Excel مش متاح')}catch(_){}; return }
+   e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+   var base=(r||'export').replace(/[\/\\]/g,'-');
+   var f=window.__xlsxExport(base,g.heads,g.rows);
+   try{ window.toast&&window.toast('اتصدّر '+g.rows.length+' صف من الجدول المعروض فى '+((f&&f.name)||base)) }catch(_){}
+  }catch(_e){}
+ },true);
+ }catch(e){}
+})();
+</script>
+<script>
+/* v975: حذف على شاشات ليها دالة حذف مؤكدة فى الكتالوج — حضور / خصومات / إضافى / مزايا / إعادة تصنيع / مهام */
+(function(){
+ if(window.__v975del)return; window.__v975del=1;
+ var MAP2={
+  'attendance':{list:'rpc_attendance_list',del:'rpc_attendance_delete',arg:'p_id',lab:'سجل الحضور'},
+  'deductions':{list:'rpc_hr_deductions_list',del:'rpc_hr_deduction_delete',arg:'p_id',lab:'الخصم'},
+  'overtime':{list:'rpc_hr_overtime_list',del:'rpc_hr_overtime_delete',arg:'p_id',lab:'سجل الإضافى'},
+  'benefits':{list:'rpc_hr_benefits_list',del:'rpc_hr_benefits_delete',arg:'p_id',lab:'المزية'},
+  'rework':{list:'rpc_mfg_rework_list',del:'rpc_mfg_rework_delete',arg:'p_id',lab:'أمر الإعادة'},
+  'tasks':{list:'rpc_pm_tasks_list',del:'rpc_project_task_delete',arg:'p_task_id',lab:'المهمة'}
+ };
+ var ROWS={};
+ function E(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+ function say(m){try{ if(typeof window.toast==='function')window.toast(m); else console.log('[v975]',m) }catch(e){}}
+ function errText(e){var p=[e&&e.message,e&&e.details,e&&e.hint].filter(function(x){return x&&String(x).trim()});return p.length?String(p[0]):'مرفوض'}
+ function missingFn(e){var t=String((e&&(e.message||e.details||e.hint))||e||'');return /could not find the function|does not exist|schema cache|PGRST202/i.test(t)}
+ function route(){try{return String(window.__v902cur||window.ROUTE||'')}catch(e){return ''}}
+ function rowsOf(r){ if(Array.isArray(r))return r; return (r&&(r.rows||r.data))||[] }
+ function uuid(v){ return typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v) }
+
+ (function hook(){
+  function h(){
+   if(!window.SB||typeof SB.rpc!=='function'||SB.rpc.__v975)return setTimeout(h,200);
+   var o=SB.rpc;
+   var w=function(n,a){
+    var p=o.apply(this,arguments);
+    try{
+     if(p&&p.then&&/_list$/.test(String(n))){
+      p.then(function(r){ try{ ROWS[String(n)]=rowsOf(r) }catch(e){} },function(){});
+     }
+    }catch(e){}
+    return p;
+   };
+   w.__v975=1; SB.rpc=w;
+  }
+  h();
+ })();
+
+ function cfg(){ return MAP2[route()]||null }
+ function label(r){ try{ var c=[r.code,r.number,r.name,r.title,r.employeeName,r.orderNo]; for(var i=0;i<c.length;i++){ if(c[i]!=null&&String(c[i]).trim())return String(c[i]).trim() } }catch(e){} return '' }
+
+ function paint(){
+  try{
+   var d=cfg(); if(!d)return;
+   var sc=document.getElementById('screen'); if(!sc)return;
+   var tbs=sc.querySelectorAll('table tbody');
+   var rows=ROWS[d.list]||[];
+   for(var t=0;t<tbs.length;t++){
+    var tb=tbs[t], trs=tb.querySelectorAll('tr');
+    if(!trs.length)continue;
+    for(var i=0;i<trs.length;i++){
+     var tr=trs[i]; if(tr.querySelector('.v975d'))continue;
+     var row=rows[i]||null;
+     if(!row||!uuid(row.id))continue;
+     var td=document.createElement('td'); td.className='v975d'; td.style.whiteSpace='nowrap';
+     var b=document.createElement('button');
+     b.type='button'; b.className='b d'; b.textContent='حذف';
+     b.style.cssText='height:24px;font-size:10.5px;padding:0 10px';
+     b.setAttribute('data-v975del','1');
+     b.setAttribute('data-v975row',String(i));
+     td.appendChild(b); tr.appendChild(td);
+    }
+   }
+  }catch(e){}
+ }
+
+ function ask(row,d){
+  var lbl=label(row);
+  var ov=document.createElement('div'); ov.className='over';
+  ov.innerHTML='<div class="modal"><header><b>حذف '+E(d.lab)+(lbl?(' '+E(lbl)):'')+'</b></header><div class="mb">'
+   +'<div class="warn">الحذف نهائى. لو السجل مرتبط بحركات القاعدة هترفضه وهيظهر سببها هنا.</div>'
+   +'<div class="err" id="v975err" style="display:none;color:#b91c1c;font-size:12.5px;margin-top:8px"></div></div>'
+   +'<div class="mf"><button class="b g" type="button" id="v975no">رجوع</button><button class="b d" type="button" id="v975yes">تأكيد الحذف</button></div></div>';
+  document.body.appendChild(ov);
+  function close(){try{ov.remove()}catch(e){}}
+  ov.querySelector('#v975no').addEventListener('click',close);
+  ov.addEventListener('click',function(e){ if(e.target===ov)close() });
+  function err(m){ var el=ov.querySelector('#v975err'); if(!el)return; if(!m){el.style.display='none';el.textContent='';return} el.style.display=''; el.textContent=m }
+  ov.querySelector('#v975yes').addEventListener('click',function(){
+   var btn=this; btn.disabled=true;
+   var args={}; args[d.arg]=row.id;
+   window.SB.rpc(d.del,args).then(function(res){
+    var o=(Array.isArray(res)?res[0]:res)||{};
+    if(o&&o.ok===false){ err(String(o.message||o.reason||'مرفوض')); btn.disabled=false; return }
+    /* تأكيد بإعادة القراءة: لازم السجل يختفى من القايمة */
+    window.SB.rpc(d.list,d.args||{p_search:null,p_page:1,p_size:50}).then(function(r2){
+     var now=rowsOf(r2), still=false;
+     for(var i=0;i<now.length;i++){ if(String(now[i].id)===String(row.id)){ still=true; break } }
+     close();
+     if(still){ say('النداء رجع من غير خطأ، بس السجل لسه ظاهر فى القايمة — راجع'); return }
+     say('اتحذف '+d.lab+(lbl?(' '+lbl):''));
+     try{ var btns=document.querySelectorAll('#screen .acts button'); for(var k=0;k<btns.length;k++){ if(/تحديث/.test(btns[k].textContent)){ btns[k].click(); break } } }catch(e){}
+    },function(e2){ close(); say('اتنفذ، بس مش قادر أتأكد بالقراءة: '+errText(e2)) });
+   },function(e){
+    btn.disabled=false;
+    if(missingFn(e)){ err('دالة الحذف لسه مش موجودة على السيرفر — مش هحذف'); return }
+    err(errText(e));
+   });
+  });
+ }
+
+ document.addEventListener('click',function(e){
+  try{
+   var b=e.target&&e.target.closest?e.target.closest('[data-v975del]'):null;
+   if(!b)return;
+   var d=cfg(); if(!d)return;
+   var idx=Number(b.getAttribute('data-v975row'));
+   var row=(ROWS[d.list]||[])[idx];
+   if(!row||!uuid(row.id)){ say('مش قادر أحدد السجل من الجدول — حدّث الشاشة وجرّب تانى'); return }
+   e.preventDefault(); e.stopPropagation();
+   ask(row,d);
+  }catch(_){}
+ },true);
+
+
+ /* الشاشات اللى بتتعرض كجدول مباشر: الرسالة تقول السبب الحقيقى مش «ما اتبنتش» */
+ var RAWSET={'carriers':1,'locations':1,'asset-reval':1,'maint-sched':1,'downtime':1,'onboarding':1,'onboarding-tpl':1,'prod-plans':1,'budgets':1,'asset-repairs':1,'overtime':1,'benefits':1,'rework':1,'tasks':1,'dunning':1,'maint-logs':1,'att-requests':1,'asset-maint':1,'asset-locs':1,'carrier-settle':1,'timesheets':1};
+ function fixRawMsg(){
+  try{
+   var r=route(); if(!RAWSET[r])return;
+   var sc=document.getElementById('screen'); if(!sc)return;
+   var h=sc.querySelector('h3'); if(!h)return;
+   if(String(h.textContent||'').indexOf('ما اتبنتش')<0)return;
+   h.textContent='الشاشة دى لسه جدول مباشر، محتاجة بناء';
+   var p=sc.querySelector('p'); if(p)p.textContent='مفتاح الشاشة: '+r+' — بتتعرض كجدول بيانات مباشر، ومفيش شاشة كاملة متبنية لها.';
+  }catch(e){}
+ }
+
+ var _o=window.openRoute;
+ function hook2(){
+  if(typeof window.openRoute==='function'&&!window.openRoute.__v975){
+   var f=window.openRoute;
+   window.openRoute=function(){ var ret=f.apply(this,arguments); setTimeout(paint,700); setTimeout(paint,1500); setTimeout(fixRawMsg,600); setTimeout(fixRawMsg,1400); return ret };
+   try{window.openRoute.__v975=1}catch(e){}
+  }
+ }
+ hook2(); setTimeout(hook2,0); setTimeout(hook2,500); setTimeout(paint,2000); setTimeout(fixRawMsg,2200);
+ try{
+  var mo=new MutationObserver(function(){
+   if(window.__v975raf)return;
+   window.__v975raf=1;
+   requestAnimationFrame(function(){ window.__v975raf=0; try{paint()}catch(e){} try{fixRawMsg()}catch(e){} });
   });
   mo.observe(document.documentElement,{childList:true,subtree:true});
  }catch(e){}
