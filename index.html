@@ -44458,3 +44458,89 @@ window.__rpcErr=window.__rpcErr||function(where,e){
  },1500);
 })();
 </script>
+
+<script>
+/* v1150: تمرير مركزى لأعمدة الحالة — أى خلية تحت عمود «الحالة» بتتحول لعربى وقت الرسم */
+(function(){
+ if(window.__statusPass)return; window.__statusPass=1;
+ window.__statusStats={cols:0, cells:0, raw:0, samples:[]};
+ function isLatin(t){ return /^[A-Za-z][A-Za-z0-9_\- ]*$/.test(String(t||'').trim()) }
+ function pass(root){
+  try{
+   root=root||document.getElementById('screen');
+   if(!root)return;
+   var tables=root.querySelectorAll('table');
+   for(var ti=0;ti<tables.length;ti++){
+    var tb=tables[ti];
+    var heads=tb.querySelectorAll('thead th');
+    var idx=[];
+    for(var h=0;h<heads.length;h++){
+     var ht=String(heads[h].textContent||'').trim();
+     if(/حالة|الحالة|status/i.test(ht))idx.push(h);
+    }
+    if(!idx.length)continue;
+    window.__statusStats.cols++;
+    var rows=tb.querySelectorAll('tbody tr');
+    for(var r=0;r<rows.length;r++){
+     for(var k=0;k<idx.length;k++){
+      var cell=rows[r].children[idx[k]];
+      if(!cell)continue;
+      var txt=String(cell.textContent||'').trim();
+      if(!txt)continue;
+      window.__statusStats.cells++;
+      if(isLatin(txt)&&typeof window.__arStatus==='function'){
+       var ar=window.__arStatus(txt);
+       if(ar&&ar!==txt){
+        cell.textContent=ar; window.__statusStats.raw++;
+        if(window.__statusStats.samples.length<10)window.__statusStats.samples.push(txt+'→'+ar);
+       }
+      }
+     }
+    }
+   }
+  }catch(e){}
+ }
+ try{ window.__statusPass=pass }catch(_){}
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__sp1150){
+  window.openRoute=function(){ var r=_o.apply(this,arguments); setTimeout(function(){pass()},150); setTimeout(function(){pass()},700); setTimeout(function(){pass()},1800); return r };
+  try{_o.__sp1150=1}catch(e){}
+ }
+ setTimeout(function(){
+  try{
+   var sc=document.getElementById('screen');
+   if(sc&&!sc.__obs1150){ sc.__obs1150=1; new MutationObserver(function(){ setTimeout(function(){pass()},80) }).observe(sc,{childList:true,subtree:true}) }
+   pass();
+  }catch(e){}
+ },1500);
+})();
+</script>
+
+<script>
+/* v1151: مفيش زرار «تعديل» ميت — لو الضغط ماعملش حاجة (لا مودال ولا راوت ولا رسالة) بنقول للمستخدم بصراحة */
+(function(){
+ if(window.__deadBtnGuard)return; window.__deadBtnGuard=1;
+ var lastAct=0;
+ try{
+  var _t=window.toast;
+  window.toast=function(m){ lastAct=Date.now(); return _t?_t.apply(window,arguments):undefined };
+ }catch(_){}
+ document.addEventListener('click',function(e){
+  var b=e.target&&e.target.closest?e.target.closest('button'):null;
+  if(!b)return;
+  var label=String(b.textContent||'').trim();
+  if(!/^تعديل/.test(label))return;
+  var hash0=location.hash; var act0=lastAct; var over0=!!document.querySelector('.over');
+  setTimeout(function(){
+   try{
+    var changed=(location.hash!==hash0)||(!!document.querySelector('.over')&&!over0)||(lastAct>act0);
+    if(changed)return;
+    /* مفيش حاجة حصلت — الرسالة الصريحة */
+    var route=''; try{ route=String(typeof ROUTE!=='undefined'?ROUTE:'') }catch(_){}
+    try{ window.__deadEdit=(window.__deadEdit||[]); if(route&&window.__deadEdit.indexOf(route)<0)window.__deadEdit.push(route) }catch(_){}
+    try{ if(typeof window.toast==='function') window.toast('التعديل فى الشاشة دى لسه مش متاح — استخدم «إضافة» لحد ما يتبنى') }catch(_){}
+   }catch(_){}
+  },450);
+ },true);
+})();
+</script>
