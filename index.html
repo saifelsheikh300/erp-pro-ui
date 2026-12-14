@@ -2512,7 +2512,6 @@ L2('asset-moves',{t:'حركة الأصول',nocount:1,add:'حركة أصل جد�
 L2('asset-cap',{t:'رسملة الأصول',nocount:1,add:'رسملة أصل جديدة',pills:['مسودة','معتمد','ملغي'],pillCol:4,crumb:crumbs(AS,'رسملة الأصول'),cols:[['المعرف',140],['طريقة الرسملة',150],['نوع الحركة',130],['التاريخ',120],['الحالة',100]],emptyHTML:AEMP('layers','لا توجد سجلات رسملة بعد','حوّل أصناف المخزون أو المصاريف إلى أصول ثابتة.','إضافة رسملة')},[]);
 L2('asset-repairs',{t:'إصلاحات الأصول',nocount:1,add:'إصلاح أصل جديد',pills:['قيد الانتظار','مكتمل','ملغي'],pillCol:2,crumb:crumbs(AS,'إصلاحات الأصول'),cols:[['المعرف',140],['الأصل',150],['الحالة',100],['تاريخ العطل',120],['تكلفة الإصلاح الإجمالية',170]],emptyHTML:AEMP('wrench','لا توجد إصلاحات أصول بعد','تتبع وإدارة أعمال إصلاح الأصول الثابتة.','إضافة إصلاح أصل')},[]);
 L2('asset-maint',{t:'صيانة الأصول',nocount:1,add:'صيانة أصل جديد',crumb:crumbs(AS,'صيانة الأصول'),cols:[['المعرف',140],['الأصل',150],['مدير الصيانة',150],['فريق الصيانة',150]],emptyHTML:AEMP('wrench','لا توجد سجلات صيانة بعد','جدولة وتتبع الصيانة الوقائية لأصولك.','إضافة صيانة أصل')},[]);
-L2('asset-logs',{t:'سجلات الصيانة',nocount:1,add:'سجل صيانة جديد',pills:['مخطط','مكتمل','ملغي','متأخر السداد'],pillCol:3,date:0,crumb:crumbs(AS,'سجلات الصيانة'),cols:[['المعرف',140],['الأصل',150],['نوع الصيانة',130],['الحالة',100],['تاريخ الاستحقاق',130]],emptyHTML:AEMP('file-text','لا توجد سجلات صيانة بعد','سجل أنشطة الصيانة المنجزة على أصولك.','إضافة سجل صيانة')},[]);
 L2('asset-cats',{t:'فئات الأصول',nocount:1,add:'فئة أصل جديدة',crumb:crumbs(AS,CONFP.concat('assets-config'),'فئات الأصول'),cols:[['المعرف',140],['فئة الأصل',150],['طريقة الإهلاك',150],['إجمالي الإهلاكات',150]],emptyHTML:AEMP('network','لا توجد فئات أصول بعد','أنشئ فئات لتصنيف وإدارة أصولك.','إضافة فئة أصل')},[]);
 L2('asset-locs',{t:'المواقع',nocount:1,add:'موقع جديد',crumb:crumbs(AS,CONFP.concat('assets-config'),'المواقع'),cols:[['المعرف',150],['الاسم',150],['مجموعة',90],['الموقع الأصلي',130],['خط العرض',100],['خط الطول',100]]},[]);
 P2('assets-config','الإعدادات والبيانات الأساسية',()=>cfgHub('landmark','الأصول','إعدادات الأصول',[['البيانات الأساسية',[['network','فئات الأصول','عرض وإدارة فئات الأصول.','asset-cats'],['map-pin','المواقع','عرض وإدارة المواقع.','asset-locs'],['users','فرق الصيانة','عرض وإدارة فرق الصيانة.']]]]),{crumb:crumbs(AS,'الإعدادات والبيانات الأساسية')});
@@ -7650,6 +7649,7 @@ try{
    +(rec?'<button type="button" data-v852dispose="1" style="background:#fee2e2;color:#991b1b;border:0;border-radius:10px;padding:9px 18px;font:inherit;font-weight:700;cursor:pointer">شطب الأصل</button>':'')
    +'<button type="button" data-v852cancel="1" style="background:#e2e8f0;color:#0f172a;border:0;border-radius:10px;padding:9px 18px;font:inherit;cursor:pointer">إلغاء</button></div>'
    +'</div>';
+  try{w.setAttribute('data-keep','1')}catch(e){}
   document.body.appendChild(w);
   var q=function(k){return w.querySelector('[data-f="'+k+'"]')};
   var err=w.querySelector('#v852err');
@@ -18394,7 +18394,7 @@ function fillGroups(){
 /* ٢) جدول الإهلاك */
 function depTable(){
  var ov=document.createElement('div');ov.className='over';ov.id='depOv';
- ov.innerHTML='<div class="modal" style="max-width:900px;width:92%"><header><h4>جدول الإهلاك</h4><button data-x aria-label="إغلاق">×</button></header><div class="bd" id="depBody" style="max-height:60vh;overflow:auto"><div class="mut">بيتم التحميل…</div></div><footer><button class="b g" data-x>إغلاق</button></footer></div>';
+ ov.innerHTML='<div class="modal" data-keep="1" style="max-width:900px;width:92%"><header><h4>جدول الإهلاك</h4><button data-x aria-label="إغلاق">×</button></header><div class="bd" id="depBody" style="max-height:60vh;overflow:auto"><div class="mut">بيتم التحميل…</div></div><footer><button class="b g" data-x>إغلاق</button></footer></div>';
  document.body.appendChild(ov);
  ov.addEventListener('click',function(e){ if(e.target.closest('[data-x]')) ov.remove(); });
  (function(){var _q=null;
@@ -18413,11 +18413,12 @@ function depTable(){
   var rows=Array.isArray(res)?res:((res&&(res.rows||res.data))||[]);var body=document.getElementById('depBody');
   if(!body)return;
   if(!rows.length){body.innerHTML='<div class="mut" style="padding:14px">مفيش أقساط إهلاك متولّدة. اضغط «ترحيل الإهلاك» الأول.</div>';return}
-  var tot=0;rows.forEach(function(x){var v=Number(x.amount);if(isFinite(v))tot+=v});
+  var tot=0,posted=0;rows.forEach(function(x){var v=Number(x.amount);if(isFinite(v)){tot+=v;if(x.posted)posted+=v}});
+
   body.innerHTML='<div class="tw"><table style="width:100%;min-width:760px"><thead><tr><th>الأصل</th><th>التاريخ</th><th>القسط</th><th>المبلغ</th><th>مرحّل</th><th>رقم القيد</th></tr></thead><tbody>'+
    rows.map(function(x){
     return '<tr><td>'+esc(x.assetName||x.assetCode||'')+'</td><td dir="ltr">'+esc(String(x.schedule_date||x.scheduleDate||'').slice(0,10))+'</td><td>'+esc(x.installment==null?'':x.installment)+'</td><td dir="ltr">'+esc(Number(x.amount||0).toFixed(2))+'</td><td>'+(x.posted?'نعم':'لا')+'</td><td dir="ltr">'+esc(x.journal_number||x.journalNumber||'—')+'</td></tr>'
-   }).join('')+'</tbody></table></div><div class="mut" style="margin-top:8px">إجمالى المبالغ المعروضة: <b dir="ltr">'+tot.toFixed(2)+'</b> · عدد الصفوف: '+rows.length+'</div>';
+   }).join('')+'</tbody><tfoot><tr style="font-weight:700;background:#f8fafc"><td colspan="3">إجمالى الإهلاك (الأقساط المعروضة)</td><td dir="ltr">'+tot.toFixed(2)+'</td><td colspan="2">منها مرحّل: <span dir="ltr">'+posted.toFixed(2)+'</span> · غير مرحّل: <span dir="ltr">'+(tot-posted).toFixed(2)+'</span></td></tr></tfoot></table></div><div class="mut" style="margin-top:8px">عدد الصفوف المعروضة: '+rows.length+' · الإجمالى محسوب من الأقساط الظاهرة فى الجدول بس'+(window.__depAssetId?'':' (كل الأصول)')+'</div>';
  }).catch(function(e){var body=document.getElementById('depBody');if(body)body.innerHTML='<div style="color:#dc2626;padding:14px">مقدرناش نجيب جدول الإهلاك: '+esc((e&&(e.message||e.details))||'خطأ')+'</div>'});
  })();
 }
@@ -19324,12 +19325,7 @@ window.addEventListener('hashchange',function(){try{resetPage()}catch(e){try{win
   map:function(r){return ['<bdi dir="ltr">'+esc(r.code||'لم يُسجَّل')+'</bdi>',esc(r.name||'لم يُسجَّل'),esc(r.depreciationMethod||'لم يُسجَّل'),'لم يُسجَّل']},
   stats:function(t){return {}}});
 
- live('asset-logs',{rpc:'rpc_asset_movements_list',
-  args:function(q,pg){return {p_search:q||null,p_asset_id:null,p_from:null,p_to:null,p_page:pg||1,p_size:20}},
-  cols:[['المعرف',150],['الأصل',180],['نوع الصيانة',160],['الحالة',120],['تاريخ الاستحقاق',140]],
-  map:function(r){return [id8(r.id),esc((r.assetName||'')+(r.assetCode?(' · '+r.assetCode):'')||'لم يُسجَّل'),esc(r.purpose||'لم يُسجَّل'),'لم يُسجَّل',dt(r.movementDate)]},
-  stats:function(t){return {}}});
-})();
+ })();
 </script>
 <script id="fleet516">
 (function(){
@@ -34935,7 +34931,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   var sp=BY[k],S=st(k);
   var rec=(idx==null)?null:S.rows[idx];
   var old=document.getElementById('v707dlg');if(old)old.remove();
-  var w=document.createElement('div');w.id='v707dlg';
+  var w=document.createElement('div');w.id='v707dlg';w.setAttribute('data-keep','1');
   w.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:flex-start;justify-content:center;z-index:10000;padding:50px 12px;overflow:auto';
   var body=sp.fields.map(function(f){
    /* v851: القيمة الافتراضية كانت مش بتتطبق خالص — الحقل بيفتح فاضي حتى لو له def */
@@ -35238,7 +35234,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    return;
   }
   var old=document.getElementById('v707dlg');if(old)old.remove();
-  var w=document.createElement('div');w.id='v707dlg';
+  var w=document.createElement('div');w.id='v707dlg';w.setAttribute('data-keep','1');
   w.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:flex-start;justify-content:center;z-index:10000;padding:50px 12px;overflow:auto';
   var sal=(rec.new_salary!=null&&rec.new_salary!=='')?(' · الراتب الجديد '+E(String(rec.new_salary))):'';
   w.innerHTML='<div class="card sec" style="background:var(--card,#fff);border-radius:14px;padding:18px 20px;width:min(500px,96vw)">'+
@@ -35275,7 +35271,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   var rid=idOf(rec);
   if(!rid)return say('مفيش معرف للسجل — حقول الصف: '+(keysOf(rec)||'فاضي'));
   var old=document.getElementById('v707dlg');if(old)old.remove();
-  var w=document.createElement('div');w.id='v707dlg';
+  var w=document.createElement('div');w.id='v707dlg';w.setAttribute('data-keep','1');
   w.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:flex-start;justify-content:center;z-index:10000;padding:50px 12px;overflow:auto';
   var nm=(function(){for(var i=0;i<FKLAB.length;i++){var x=rec[FKLAB[i]];if(x)return String(x)}return 'السجل'})();
   w.innerHTML='<div class="card sec" style="background:var(--card,#fff);border-radius:14px;padding:18px 20px;width:min(480px,96vw)">'+
@@ -36974,6 +36970,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   try{
    ['v753dlg','v757dlg','v758lf','v758af'].forEach(function(id){var e=document.getElementById(id); if(e&&e.parentNode)e.parentNode.removeChild(e)});
    [].slice.call(document.querySelectorAll('[role="dialog"],.modal,.modal-backdrop,.overlay,[data-overlay]')).forEach(function(e){
+    if(e&&e.hasAttribute&&e.hasAttribute('data-keep'))return;
     if(e&&e.parentNode)e.parentNode.removeChild(e);
    });
    [].slice.call(document.querySelectorAll('body > div')).forEach(function(e){
