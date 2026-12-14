@@ -44535,10 +44535,23 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    try{
     var changed=(location.hash!==hash0)||(!!document.querySelector('.over')&&!over0)||(lastAct>act0);
     if(changed)return;
-    /* مفيش حاجة حصلت — الرسالة الصريحة */
+    /* v1152: بدل الرسالة — نودّى على شاشة التعديل الحقيقية لو موجودة */
     var route=''; try{ route=String(typeof ROUTE!=='undefined'?ROUTE:'') }catch(_){}
+    var base=route.split('/')[0].split('?')[0];
+    var canEdit={'customers':'customers/edit','suppliers':'suppliers/edit','items':'items/edit'}[base];
+    var rid='';
+    try{
+     var tr=b.closest('tr');
+     if(tr){
+      rid=String(tr.getAttribute('data-id')||tr.getAttribute('data-key')||'').trim();
+      if(!rid){ var c0=tr.children&&tr.children[0]; rid=String((c0&&c0.textContent)||'').trim().split(/\s+/)[0] }
+     }
+    }catch(_){}
+    if(canEdit&&rid){
+     try{ window.openRoute(canEdit+'?id='+encodeURIComponent(rid)); return }catch(_){}
+    }
     try{ window.__deadEdit=(window.__deadEdit||[]); if(route&&window.__deadEdit.indexOf(route)<0)window.__deadEdit.push(route) }catch(_){}
-    try{ if(typeof window.toast==='function') window.toast('التعديل فى الشاشة دى لسه مش متاح — استخدم «إضافة» لحد ما يتبنى') }catch(_){}
+    try{ if(typeof window.toast==='function') window.toast('التعديل فى الشاشة دى لسه مش متاح — مفيش شاشة تعديل مربوطة') }catch(_){}
    }catch(_){}
   },450);
  },true);
