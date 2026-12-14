@@ -4472,7 +4472,9 @@ const humanErr = (j, status, path) => {
   /* رفض عمل بنص عربى من القاعدة: بيتعرض زى ما هو */
   if (hasAr) return clean(raw) || raw;
   /* قيود وارتباطات: الشاشات بتترجمها بـ__dbMsg من النص الأصلى */
-  if (/^(23503|23505)$/.test(code) || /violates foreign key|duplicate key/i.test(raw)) return clean(raw);
+  /* v1182: التكرار والارتباط بيتترجموا عند المصدر (الرسالة الأصلية فى e.raw والكونسول) */
+  if (code === '23505' || /duplicate key/i.test(raw)) return 'فيه سجل بنفس الكود أو الاسم بالفعل — غيّر القيمة.';
+  if (code === '23503' || /violates foreign key/i.test(raw)) return /update or delete on table/i.test(raw) ? 'السجل ده مستخدم فى سجلات تانية، فمينفعش يتمسح أو يتغيّر.' : 'القيمة المختارة مش موجودة أو اتمسحت — اختار قيمة تانية.';
   const T = {
     '22P02': 'فيه قيمة اتبعتت للسيرفر مش بالشكل المطلوب، فالعملية ما اتنفذتش. ده عطل فى البرنامج مش فى بياناتك — بلّغ الدعم.',
     '22003': 'فيه رقم أكبر من الحد المسموح.',
@@ -21497,7 +21499,7 @@ function prepForm(){
 function friendly(e){
  var m=String((e&&(e.message||e.details||e.hint))||'');var st=Number(e&&(e.status||e.code)||0);
  if(st===42501||/permission denied|not authorized|صلاحي/i.test(m))return 'permission';
- if(st===23505||/duplicate/i.test(m))return 'duplicate';
+ if(st===23505||Number(e&&e.code)===23505||/duplicate|بنفس الكود أو الاسم/i.test(m))return 'duplicate';
  if(st===400||st===422||/P0001|required|invalid/i.test(m))return 'reject';
  return 'uncertain';
 }
@@ -41857,7 +41859,6 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    var rows=rowsOf(res), found=null;
    for(var i=0;i<rows.length;i++){ var rv=(kf==='code')?(rows[i].product_code||rows[i].code||rows[i].variant_code):rows[i].id; if(String(rv)===String(key)){ found=rows[i]; break } }
    if(!found){ ERR='الصف مش موجود فى القايمة — ممكن اتمسح من تاب تانية. ارجع للقائمة وحدّث.'; render(); return }
-   if(found.base_price==null&&found.price!=null&&CUR==='items/edit'){ found=Object.assign({},found,{base_price:found.price}) }
    ROW=found; render();
   },function(e){ ERR=missingFn(e)?('دالة قراءة '+c.label+' مش موجودة على السيرفر'):errText(e); render() });
  }
@@ -41892,7 +41893,8 @@ window.__rpcErr=window.__rpcErr||function(where,e){
     if(!fd)continue;
     var rv=changed.hasOwnProperty(rk)?changed[rk]:ROW[rk];
     if(rv==null||String(rv).trim()===''){ _miss.push(fd[1]); continue }
-    args[fd[2]]=(typeof ROW[rk]==='number'&&isFinite(Number(rv)))?Number(rv):String(rv).trim();
+    if(rk==='base_price'||typeof ROW[rk]==='number'){ var _nv=Number(String(rv).replace(/,/g,'')); if(!isFinite(_nv)||_nv<0){ _miss.push(fd[1]+' (رقم صحيح)'); continue } args[fd[2]]=_nv }
+    else{ args[fd[2]]=String(rv).trim() }
    }
    if(_miss.length){ say('الحفظ محتاج «'+_miss.join('» و«')+'» — اكتبه الأول (السيرفر بيرفض التعديل من غيره)','error'); return }
   }
@@ -41905,15 +41907,17 @@ window.__rpcErr=window.__rpcErr||function(where,e){
     var rows=rowsOf(res), now=null;
     for(var i=0;i<rows.length;i++){ var rv2=(c.keyField==='code')?(rows[i].product_code||rows[i].code||rows[i].variant_code):rows[i].id; if(String(rv2)===String((c.keyField==='code')?(ROW.product_code||ROW.code||ROW.variant_code):ROW.id)){ now=rows[i]; break } }
     if(!now){ say('الحفظ رجع من غير خطأ، بس الصف مش لاقيه بعد الحفظ — راجع','error'); if(why)why.textContent='راجع القايمة'; return }
-    if(now.base_price==null&&now.price!=null&&CUR==='items/edit'){ now=Object.assign({},now,{base_price:now.price}) }
-    var bad=[];
+    var bad=[], unv=[];
     for(var k in changed){
+     /* v1184: الحقل اللى مش راجع فى صف القايمة مينفعش نقارنه — بنقول إننا مش قادرين نتأكد منه بدل ما نقول إنه اتحفظ غلط */
+     if(!Object.prototype.hasOwnProperty.call(now,k)){ unv.push(k); continue }
      var want=changed[k]===''?'':String(changed[k]).trim();
      var got=now[k]==null?'':String(now[k]).trim();
      if(want!==got)bad.push(k);
     }
     ROW=now; render();
     if(bad.length){ say('اتحفظ، بس القيم دى مش زى ما كتبتها: '+bad.join('، '),'error') }
+    else if(unv.length){ say('اتحفظت بيانات '+c.label+' «'+c.nm(now)+'» — بس مقدرتش أتأكد بالقراءة من: '+unv.join('، ')+' (مش راجعين فى القايمة)') }
     else{ say('اتحفظت بيانات '+c.label+' «'+c.nm(now)+'» — واتأكدت بالقراءة') }
    },function(e){ BUSY=false; say('اتنفذ، بس مش قادر أتأكد بالقراءة: '+errText(e),'error'); if(why)why.textContent='' });
   },function(e){
