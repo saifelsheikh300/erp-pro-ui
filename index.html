@@ -4631,6 +4631,8 @@ window.SB = { cfg: CFG, login: login, logout: () => { writeSess(null); showLogin
   }catch(e){}
  };
  window.showFloat=function(name,msg){
+  /* v1089: رفض عمل بنص عربى من القاعدة مش عطل تحميل — مفيش إشعار عام معاه */
+  try{ var _tf=String(msg==null?'':msg); if(/[\u0600-\u06FF]/.test(_tf)&&!/Failed to fetch|NetworkError|Load failed|PGRST|does not exist|timeout|ERR_/i.test(_tf))return }catch(_){}
   try{
    var host=document.getElementById('v855net');
    if(!host){
