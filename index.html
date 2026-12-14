@@ -45009,3 +45009,160 @@ window.__rpcErr=window.__rpcErr||function(where,e){
  setTimeout(audit,2000);
 })();
 </script>
+
+<script>
+/* v1189: شاشة المرتجع (إشعار دائن) — rpc_invoice_return.
+   قبل كده «إشعار دائن جديد» مالوش هدف خالص، فمفيش طريقة ترجّع بيعة من الواجهة. */
+(function(){
+ if(window.__v1189)return; window.__v1189=1;
+ function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+ function num(v){var t=String(v==null?'':v).replace(/,/g,'').trim(); if(t==='')return null; var n=Number(t); return isFinite(n)?n:null}
+ function rowsOf(r){return Array.isArray(r)?r:((r&&(r.rows||r.data||r.items||r.lines))||[])}
+ function errBox(){var e=document.getElementById('cnErr');return e}
+ function sayErr(m){var e=errBox(); if(e){e.textContent=String(m||'')} try{ if(m&&typeof window.toast==='function')window.toast(m) }catch(_){} }
+ function today(){var d=new Date(),p=function(x){return ('0'+x).slice(-2)};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
+ function pick(o,keys){ for(var i=0;i<keys.length;i++){ if(o&&o[keys[i]]!=null&&o[keys[i]]!=='')return o[keys[i]] } return null }
+
+ PAGES['credit-note-new']={t:'إشعار دائن جديد',up:'credit-notes',sec:'المبيعات',html:function(){
+  return '<div class="phead"><div class="ptitle"><div><h2>إشعار دائن جديد</h2><small>مرتجع من فاتورة مبيعات — بيترحّل عكس البيع والضريبة والتكلفة</small></div></div></div>'
+  +'<div class="card sec" data-cn="1">'
+  +'<div class="cols" style="--n:2">'
+  +'<div class="field2"><label>الفاتورة *</label><select class="ctl" id="cnInv"><option value="">بيتم تحميل الفواتير…</option></select></div>'
+  +'<div class="field2"><label>تاريخ المرتجع</label><input class="ctl" type="date" id="cnDate" lang="en-GB" value="'+today()+'"></div>'
+  +'</div>'
+  +'<div class="field2" style="margin-top:10px"><label>السبب</label><input class="ctl" id="cnReason" placeholder="مثلاً: المقاس مش مظبوط"></div>'
+  +'<div id="cnLines" style="margin-top:12px"></div>'
+  +'<div id="cnErr" style="color:#b91c1c;font-size:12.5px;margin-top:8px;min-height:16px"></div>'
+  +'<div style="margin-top:12px"><button class="b p" type="button" id="cnGo">ارجع</button></div>'
+  +'<div id="cnOut" style="margin-top:12px"></div>'
+  +'</div>';
+ }};
+ try{ if(typeof LISTS!=='undefined'&&LISTS['credit-notes']) LISTS['credit-notes'].addTo='credit-note-new' }catch(e){}
+
+ function fillInvoices(){
+  var sel=document.getElementById('cnInv');
+  if(!sel||sel.getAttribute('data-cn'))return;
+  sel.setAttribute('data-cn','1');
+  SB.rpc('rpc_invoices_list',{p_page:1,p_size:200}).then(function(res){
+   var rows=rowsOf(res);
+   if(!rows.length){ sel.innerHTML='<option value="">مفيش فواتير مسجّلة</option>'; return }
+   sel.innerHTML='<option value="">اختر الفاتورة</option>'+rows.map(function(r){
+    var id=pick(r,['id','invoice_id','invoiceId'])||'';
+    var no=pick(r,['invoice_number','invoiceNumber','number','no'])||'';
+    var nm=pick(r,['customer_name','customerName','party_name'])||'';
+    var tot=pick(r,['total','total_net','grand_total']);
+    var st=pick(r,['status'])||'';
+    return '<option value="'+esc(id)+'">'+esc(no)+' · '+esc(nm)+(tot!=null?' · '+esc(tot):'')+(st?' · '+esc(st):'')+'</option>';
+   }).join('');
+  }).catch(function(e){
+   sel.innerHTML='<option value="">مش قادر أجيب الفواتير</option>';
+   sayErr('مش قادر أجيب الفواتير: '+String((e&&(e.raw||e.message))||e));
+  });
+ }
+
+ /* أسماء الحقول زى ما rpc_get_invoice_details بترجّعها بالحرف:
+    unitPrice · netAmount · taxAmount · lineTotal(صافى!) · taxRate · qty · returnedQty · remainingQty · variantCode · uom.
+    lineTotal اسمه بيوهم إنه إجمالى وهو صافى — مابنستعملوش خالص. */
+ function lineQty(r){ return num(pick(r,['qty','quantity','sold_qty','soldQty'])) }
+ function lineReturned(r){ var v=num(pick(r,['returnedQty','returned_qty','qty_returned','returned'])); return v==null?0:v }
+ function lineRemaining(r){
+  var rem=num(pick(r,['remainingQty','remaining_qty']));
+  if(rem!=null)return rem;
+  var q=lineQty(r); if(q==null)return null;
+  return Math.max(0,q-lineReturned(r));
+ }
+ function lineCode(r){ return pick(r,['variantCode','variant_code','code','item_code','product_code'])||'' }
+ function lineName(r){ return pick(r,['productName','product_name','name','item_name','description'])||'' }
+ /* السعر المعروض = (الصافى + الضريبة) ÷ الكمية — إجمالى الوحدة. للعرض بس، مابيتشحنش. */
+ function linePrice(r){
+  var net=num(pick(r,['netAmount','net_amount'])), tax=num(pick(r,['taxAmount','tax_amount'])), q=lineQty(r);
+  if(net!=null&&tax!=null&&q)return Math.round(((net+tax)/q)*100)/100;
+  var u=num(pick(r,['unitPrice','unit_price','price'])); return u;
+ }
+
+ function loadLines(id){
+  var host=document.getElementById('cnLines'); if(!host)return;
+  host.innerHTML='<div class="mut">بيتم تحميل سطور الفاتورة…</div>';
+  SB.rpc('rpc_get_invoice_details',{p_invoice_id:id}).then(function(res){
+   var o=(res&&(res.data||res))||{};
+   var lines=rowsOf(o.lines||o.items||o.details||o);
+   if(!lines.length){ host.innerHTML='<div class="mut">الفاتورة ملهاش سطور مقروءة.</div>'; return }
+   var h='<table class="tbl"><thead><tr><th>الكود</th><th>الصنف</th><th>المبيعة</th><th>المرتجع قبل كده</th><th>المتاح</th><th>كمية الإرجاع</th><th>السعر</th></tr></thead><tbody>';
+   lines.forEach(function(r,i){
+    var q=lineQty(r), ret=lineReturned(r), avail=lineRemaining(r), price=linePrice(r), code=lineCode(r);
+    h+='<tr><td><bdi dir="ltr">'+esc(code)+'</bdi></td><td>'+esc(lineName(r))+'</td>'
+     +'<td>'+(q==null?'لم يُسجَّل':esc(q))+'</td><td>'+esc(ret)+'</td>'
+     +'<td>'+(avail==null?'لم يُسجَّل':esc(avail))+'</td>'
+     +'<td><input class="ctl" data-cn-qty="'+esc(code)+'" data-cn-max="'+(avail==null?'':avail)+'" data-cn-price="'+(price==null?'':price)+'" data-cn-uom="'+esc(pick(r,['uom','unit','unit_name'])||'')+'" data-cn-name="'+esc(lineName(r))+'" type="number" min="0" step="any" placeholder="0" style="max-width:110px"'+(avail===0?' disabled':'')+'></td>'
+     +'<td>'+(price==null?'لم يُسجَّل':esc(price))+'</td></tr>';
+   });
+   h+='</tbody></table>';
+   host.innerHTML=h;
+  }).catch(function(e){
+   host.innerHTML='<div style="color:#b91c1c;font-size:12.5px">مش قادر أقرا سطور الفاتورة: '+esc((e&&(e.raw||e.message))||e)+'</div>';
+  });
+ }
+
+ function submit(){
+  var e=errBox(); if(e)e.textContent='';
+  var out=document.getElementById('cnOut'); if(out)out.innerHTML='';
+  var sel=document.getElementById('cnInv');
+  var invId=sel?String(sel.value||''):'';
+  if(!invId){ sayErr('اختار الفاتورة الأول.'); return }
+  var ins=[].slice.call(document.querySelectorAll('[data-cn-qty]'));
+  if(!ins.length){ sayErr('مفيش سطور فى الفاتورة.'); return }
+  var items=[], any=false, allFull=true;
+  for(var i=0;i<ins.length;i++){
+   var el=ins[i], nm=el.getAttribute('data-cn-name')||'', code=el.getAttribute('data-cn-qty')||'';
+   var maxRaw=el.getAttribute('data-cn-max'), max=(maxRaw===''?null:Number(maxRaw));
+   var raw=String(el.value||'').trim(); var q=raw?Number(raw.replace(/,/g,'')):0;
+   if(raw&&(!isFinite(q)||q<0)){ sayErr('الكمية فى سطر «'+nm+'» مش رقم صحيح.'); el.focus(); return }
+   if(max!=null&&q>max){ sayErr('الكمية فى سطر «'+nm+'» أكبر من المتاح ('+max+') — متقدرش ترجّع أكتر من اللى اتباع وناقص المرتجع.'); el.focus(); return }
+   if(max!=null&&q<max)allFull=false;
+   /* v1189: مابنبعتش price — القاعدة بتحسب قيمة المرتجع من سطر البيعة الأصلى.
+      السعر اللى على الشاشة للعرض بس. */
+   if(q>0){ var it={variant_code:code,qty:q}; var uom=el.getAttribute('data-cn-uom'); if(uom)it.uom=uom; items.push(it); any=true }
+  }
+  if(!any){ sayErr('اكتب كمية فى سطر واحد على الأقل.'); return }
+  var btn=document.getElementById('cnGo'); if(btn)btn.disabled=true;
+  var args={p_invoice_id:invId,p_items:items,p_is_full:allFull,p_entry_date:(document.getElementById('cnDate')||{}).value||null,
+            p_reason:((document.getElementById('cnReason')||{}).value||'').trim(),p_notes:'',p_treasury_account_id:null};
+  SB.rpc('rpc_invoice_return',args).then(function(res){
+   if(btn)btn.disabled=false;
+   var o=(res&&(res.data||res))||{};
+   var cn=pick(o,['creditNoteNo','credit_note_no','ref'])||'';
+   var h='<div style="border:1px solid #86efac;background:#f0fdf4;border-radius:10px;padding:10px 12px">';
+   h+='<b>اتعمل المرتجع</b>'+(cn?' · إشعار دائن <bdi dir="ltr">'+esc(cn)+'</bdi>':'');
+   var parts=[];
+   if(o.credit!=null)parts.push('قيمة الإشعار: <bdi dir="ltr">'+esc(o.credit)+'</bdi>');
+   if(o.net!=null)parts.push('صافى: <bdi dir="ltr">'+esc(o.net)+'</bdi>');
+   if(o.tax!=null)parts.push('ضريبة: <bdi dir="ltr">'+esc(o.tax)+'</bdi>');
+   if(o.cogs_reversed!=null)parts.push('تكلفة مرتجعة: <bdi dir="ltr">'+esc(o.cogs_reversed)+'</bdi>');
+   if(o.full===true)parts.push('مرتجع كامل');
+   if(o.saleStatus)parts.push('حالة البيعة: '+esc(o.saleStatus));
+   if(o.invoiceNumber)parts.push('الفاتورة: <bdi dir="ltr">'+esc(o.invoiceNumber)+'</bdi>');
+   if(parts.length)h+='<div style="margin-top:6px;font-size:12.5px">'+parts.join(' · ')+'</div>';
+   h+='<div class="mut" style="font-size:12px;margin-top:6px">التلات قيود (عكس البيع · عكس الضريبة · عكس التكلفة) اتكتبت فى الدفتر — راجعها من شاشة القيود.</div></div>';
+   if(out)out.innerHTML=h;
+   try{ if(window.toast)window.toast('اتعمل المرتجع'+(cn?(' · '+cn):'')) }catch(_){}
+   loadLines(invId);
+  }).catch(function(err){
+   if(btn)btn.disabled=false;
+   var m=String((err&&(err.raw||err.message))||err||'مرفوض');
+   sayErr(m);
+  });
+ }
+
+ function wire(){
+  var sel=document.getElementById('cnInv');
+  if(sel&&!sel.__cnw){ sel.__cnw=1; sel.addEventListener('change',function(){ var v=String(sel.value||''); if(v)loadLines(v); else { var h=document.getElementById('cnLines'); if(h)h.innerHTML='' } }) }
+  var go=document.getElementById('cnGo');
+  if(go&&!go.__cnw){ go.__cnw=1; go.addEventListener('click',function(ev){ ev.preventDefault(); ev.stopPropagation(); submit() }) }
+ }
+ function tick(){ try{ var r=String(typeof ROUTE!=='undefined'?(ROUTE||''):''); if(r!=='credit-note-new')return; fillInvoices(); wire() }catch(e){} }
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__v1189){ window.openRoute=function(){var ret=_o.apply(this,arguments);setTimeout(tick,150);setTimeout(tick,700);return ret}; try{_o.__v1189=1}catch(e){} }
+ try{ new MutationObserver(function(){ setTimeout(tick,80) }).observe(document.body,{childList:true,subtree:true}) }catch(e){}
+ setTimeout(tick,900);
+})();
+</script>
