@@ -19414,7 +19414,14 @@ window.addEventListener('hashchange',function(){try{resetPage()}catch(e){try{win
 
  live('appraisals',{rpc:'rpc_hr_appraisals_list',args:function(q,pg){return {p_search:q||null,p_page:pg||1,p_size:20,p_from:null,p_to:null,p_employee_id:null,p_department_id:null,p_status:null}},
   cols:[['المعرف',150],['الموظف',170],['الفترة',180],['الدرجة',110],['الحالة',110]],
-  map:function(r){return [id8(r.id),esc(r.employeeName||'لم يُسجَّل'),(dt(r.periodFrom)+' — '+dt(r.periodTo)),(r.score==null?'لم يُسجَّل':num(r.score)),st(r.status)]},stats:function(){return {}}});
+  map:function(r){
+   var f=r.periodFrom,t=r.periodTo,per;
+   if(f&&t)per=(String(f).slice(0,10)+' — '+String(t).slice(0,10));
+   else if(f)per='من '+String(f).slice(0,10);
+   else if(t)per='إلى '+String(t).slice(0,10);
+   else per='بدون فترة';
+   var stt=(r.status&&String(r.status).trim())?st(r.status):'بدون حالة';
+   return [id8(r.id),esc(r.employeeName||'بدون اسم'),per,(r.score==null?'بدون درجة':num(r.score)),stt]},stats:function(){return {}}});
 
  live('applicants',{rpc:'rpc_hr_applicants_list',args:function(q,pg){return {p_search:q||null,p_page:pg||1,p_size:20,p_from:null,p_to:null,p_department_id:null,p_status:null}},
   cols:[['المعرف',150],['الاسم',180],['الوظيفة',160],['القسم',150],['الحالة',110]],
@@ -39725,7 +39732,15 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   'overtime':{list:'rpc_hr_overtime_list',del:'rpc_hr_overtime_delete',arg:'p_id',lab:'سجل الإضافى'},
   'benefits':{list:'rpc_hr_benefits_list',del:'rpc_hr_benefits_delete',arg:'p_id',lab:'المزية'},
   'rework':{list:'rpc_mfg_rework_list',del:'rpc_mfg_rework_delete',arg:'p_id',lab:'أمر الإعادة'},
-  'tasks':{list:'rpc_pm_tasks_list',del:'rpc_project_task_delete',arg:'p_task_id',lab:'المهمة'}
+  'tasks':{list:'rpc_pm_tasks_list',del:'rpc_project_task_delete',arg:'p_task_id',lab:'المهمة'},
+  'territories':{list:'rpc_territories_list',del:'rpc_territory_delete',arg:'p_id',lab:'المنطقة'},
+  'loyalty-programs':{list:'rpc_loyalty_programs_list',del:'rpc_loyalty_program_delete',arg:'p_id',lab:'برنامج الولاء'},
+  'transfers':{list:'rpc_hr_transfers_list',del:'rpc_hr_transfer_delete',arg:'p_id',lab:'التحويل'},
+  'appraisals':{list:'rpc_hr_appraisals_list',del:'rpc_hr_appraisal_delete',arg:'p_id',lab:'التقييم'},
+  'offers':{list:'rpc_hr_offers_list',del:'rpc_hr_offer_delete',arg:'p_id',lab:'العرض الوظيفى'},
+  'delivery-notes':{list:'rpc_delivery_notes_list',del:'rpc_delivery_note_cancel',arg:'p_note_id',lab:'إذن التسليم',reason:true},
+  'orders':{list:'rpc_sales_orders_list',del:'rpc_sales_order_cancel',arg:'p_order_id',lab:'أمر البيع',reason:true},
+  'att-requests':{list:'rpc_hr_requests_list',del:'rpc_hr_request_cancel',arg:'p_request_id',lab:'الطلب',reason:true,reasonArg:'p_notes'}
  };
  var ROWS={};
  function E(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
@@ -39733,7 +39748,10 @@ window.__rpcErr=window.__rpcErr||function(where,e){
  function errText(e){var p=[e&&e.message,e&&e.details,e&&e.hint].filter(function(x){return x&&String(x).trim()});return p.length?String(p[0]):'مرفوض'}
  function missingFn(e){var t=String((e&&(e.message||e.details||e.hint))||e||'');return /could not find the function|does not exist|schema cache|PGRST202/i.test(t)}
  function route(){try{return String(window.__v902cur||window.ROUTE||'')}catch(e){return ''}}
- function rowsOf(r){ if(Array.isArray(r))return r; return (r&&(r.rows||r.data))||[] }
+ function rowsOf(r){ if(Array.isArray(r))return r; if(!r)return [];
+  var ks=['rows','data','notes','orders','items','returns','lines'];
+  for(var i=0;i<ks.length;i++){ if(Array.isArray(r[ks[i]]))return r[ks[i]] }
+  return [] }
  function uuid(v){ return typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v) }
 
  (function hook(){
@@ -39786,9 +39804,10 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   var lbl=label(row);
   var ov=document.createElement('div'); ov.className='over';
   ov.innerHTML='<div class="modal"><header><b>حذف '+E(d.lab)+(lbl?(' '+E(lbl)):'')+'</b></header><div class="mb">'
-   +'<div class="warn">الحذف نهائى. لو السجل مرتبط بحركات القاعدة هترفضه وهيظهر سببها هنا.</div>'
+   +'<div class="warn">'+(d.reason?'الإلغاء بيرجّع الحركة ويسجّل السبب. لازم تكتب السبب.':'الحذف نهائى. لو السجل مرتبط بحركات القاعدة هترفضه وهيظهر سببها هنا.')+'</div>'
+   +(d.reason?'<div class="field2"><label>السبب *</label><textarea class="ctl" id="v975why" rows="2"></textarea></div>':'')
    +'<div class="err" id="v975err" style="display:none;color:#b91c1c;font-size:12.5px;margin-top:8px"></div></div>'
-   +'<div class="mf"><button class="b g" type="button" id="v975no">رجوع</button><button class="b d" type="button" id="v975yes">تأكيد الحذف</button></div></div>';
+   +'<div class="mf"><button class="b g" type="button" id="v975no">رجوع</button><button class="b d" type="button" id="v975yes">'+(d.reason?'تأكيد الإلغاء':'تأكيد الحذف')+'</button></div></div>';
   document.body.appendChild(ov);
   function close(){try{ov.remove()}catch(e){}}
   ov.querySelector('#v975no').addEventListener('click',close);
@@ -39796,7 +39815,13 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   function err(m){ var el=ov.querySelector('#v975err'); if(!el)return; if(!m){el.style.display='none';el.textContent='';return} el.style.display=''; el.textContent=m }
   ov.querySelector('#v975yes').addEventListener('click',function(){
    var btn=this; btn.disabled=true;
+   var why='';
+   if(d.reason){
+    why=String((ov.querySelector('#v975why')||{}).value||'').trim();
+    if(why.length<3){ err('السبب مطلوب (٣ حروف على الأقل)'); btn.disabled=false; return }
+   }
    var args={}; args[d.arg]=row.id;
+   if(d.reason)args[d.reasonArg||'p_reason']=why;
    window.SB.rpc(d.del,args).then(function(res){
     var o=(Array.isArray(res)?res[0]:res)||{};
     if(o&&o.ok===false){ err(String(o.message||o.reason||'مرفوض')); btn.disabled=false; return }
@@ -39806,7 +39831,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
      for(var i=0;i<now.length;i++){ if(String(now[i].id)===String(row.id)){ still=true; break } }
      close();
      if(still){ say('النداء رجع من غير خطأ، بس السجل لسه ظاهر فى القايمة — راجع'); return }
-     say('اتحذف '+d.lab+(lbl?(' '+lbl):''));
+     say((d.reason?'اتلغى ':'اتحذف ')+d.lab+(lbl?(' '+lbl):''));
      try{ var btns=document.querySelectorAll('#screen .acts button'); for(var k=0;k<btns.length;k++){ if(/تحديث/.test(btns[k].textContent)){ btns[k].click(); break } } }catch(e){}
     },function(e2){ close(); say('اتنفذ، بس مش قادر أتأكد بالقراءة: '+errText(e2)) });
    },function(e){
@@ -39844,11 +39869,27 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   }catch(e){}
  }
 
+
+ function sweep(){
+  try{
+   var s=document.getElementById('screen'); if(!s)return;
+   var cells=s.querySelectorAll('td');
+   for(var i=0;i<cells.length;i++){
+    var t=String(cells[i].textContent||'');
+    if(t.indexOf('لم يُسجَّل')>=0&&t.indexOf(' — ')>=0){
+     var parts=t.split(' — ');
+     var non=parts.filter(function(x){return String(x).trim()&&String(x).trim()!=='لم يُسجَّل'});
+     cells[i].textContent = non.length? non.join(' — ') : 'بدون فترة';
+    }
+   }
+  }catch(e){}
+ }
+
  var _o=window.openRoute;
  function hook2(){
   if(typeof window.openRoute==='function'&&!window.openRoute.__v975){
    var f=window.openRoute;
-   window.openRoute=function(){ var ret=f.apply(this,arguments); setTimeout(paint,700); setTimeout(paint,1500); setTimeout(fixRawMsg,600); setTimeout(fixRawMsg,1400); return ret };
+   window.openRoute=function(){ var ret=f.apply(this,arguments); setTimeout(paint,700); setTimeout(paint,1500); setTimeout(fixRawMsg,600); setTimeout(fixRawMsg,1400); setTimeout(sweep,800); setTimeout(sweep,1600); return ret };
    try{window.openRoute.__v975=1}catch(e){}
   }
  }
@@ -39857,7 +39898,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   var mo=new MutationObserver(function(){
    if(window.__v975raf)return;
    window.__v975raf=1;
-   requestAnimationFrame(function(){ window.__v975raf=0; try{paint()}catch(e){} try{fixRawMsg()}catch(e){} });
+   requestAnimationFrame(function(){ window.__v975raf=0; try{paint()}catch(e){} try{fixRawMsg()}catch(e){} try{sweep()}catch(e){} });
   });
   mo.observe(document.documentElement,{childList:true,subtree:true});
  }catch(e){}
