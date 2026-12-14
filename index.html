@@ -43598,7 +43598,9 @@ window.__rpcErr=window.__rpcErr||function(where,e){
     var arr=null;
     ['rows','data','items','warehouses','customers','products'].forEach(function(k){ if(!arr&&Array.isArray(r[k]))arr=r[k] });
     if(!arr&&r.data&&typeof r.data==='object'){ ['rows','data','items'].forEach(function(k){ if(!arr&&Array.isArray(r.data[k]))arr=r.data[k] }) }
-    if(arr)return arr.filter(function(x){return x&&typeof x==='object'&&(x.id||x.code)}).length;
+    /* v1198: كان بيشترط id أو code — وصفوف الأصناف بتيجى بـproduct_code/variant_code
+       فالعدّاد بيرجع 0 والبانر يقول «فاضى» على قاعدة فيها أصناف. */
+    if(arr)return arr.filter(function(x){return x&&typeof x==='object'}).length;
     return null;
    }
   }catch(e){}
@@ -43612,7 +43614,8 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    rpc('rpc_customers_list',{p_search:null,p_page:1,p_size:5}).then(countOf).catch(function(){return null})
   ]).then(function(a){
    ST.tre=a[0]; ST.wh=a[1]; ST.prod=a[2]; ST.cus=a[3]; ST.loaded=true;
-   window.__needSetup=(ST.tre===0||ST.wh===0||ST.prod===0);
+   /* v1198: البانر بيقول «محتاج خزنة ومخزن» — شرطه خزنة ومخزن بس، الأصناف مش شرط. */
+   window.__needSetup=(ST.tre===0||ST.wh===0);
    try{ paintBanner() }catch(e){}
    return ST;
   });
@@ -43625,11 +43628,13 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    if(r==='first-setup'){ if(old)old.remove(); return }
    if(old)return;
    var d=document.createElement('div'); d.id='setupBanner';
-   d.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:9000;background:#fff7ed;border:1px solid #fdba74;color:#7c2d12;border-radius:12px;padding:9px 12px;display:flex;gap:10px;align-items:center;box-shadow:0 4px 14px rgba(0,0,0,.08);font-size:12.5px';
+   /* v1198: كان fixed عند top:56px وبيدفن أزرار الهيدر. بقى بانر فى أول المحتوى. */
+   d.style.cssText='background:#fff7ed;border:1px solid #fdba74;color:#7c2d12;border-radius:12px;padding:9px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 12px;font-size:12.5px';
    d.innerHTML='<b>البرنامج لسه فاضى — محتاج خزنة ومخزن عشان تبدأ</b>'
     +'<button type="button" id="setupGo" style="padding:7px 12px;border:0;background:#c2410c;color:#fff;border-radius:9px;cursor:pointer">ابدأ التهيئة</button>'
     +'<button type="button" id="setupX" style="border:0;background:transparent;font-size:18px;cursor:pointer;color:#7c2d12">x</button>';
-   document.body.appendChild(d);
+   var host=document.getElementById('screen');
+   if(host&&host.firstChild)host.insertBefore(d,host.firstChild); else if(host)host.appendChild(d); else document.body.appendChild(d);
    var g=document.getElementById('setupGo'); if(g)g.addEventListener('click',function(){ try{openRoute('first-setup')}catch(e){} });
    var x=document.getElementById('setupX'); if(x)x.addEventListener('click',function(){ d.remove() });
   }catch(e){}
