@@ -684,7 +684,7 @@ let TPL='قوالب أوامر البيع';
 const MASTERS=[['users','مجموعات العملاء','عرض وإدارة مجموعات العملاء.','customer-groups'],['map-pin','مناطق المبيعات','عرض وإدارة مناطق المبيعات.','territories'],['radio','قنوات البيع','عرض وإدارة قنوات البيع.'],['percent','التوزيع الشهري','عرض وإدارة التوزيع الشهري.'],['target','الفرص','عرض وإدارة الفرص.'],['circle-dollar-sign','قوائم الأسعار','عرض وإدارة قوائم الأسعار.'],['calendar','شروط الدفع','عرض وإدارة شروط الدفع.'],['calendar','قواعد شروط الدفع','عرض وإدارة قواعد شروط الدفع.','payment-term-rules'],['circle-dollar-sign','برامج الولاء','عرض وإدارة برامج الولاء.','loyalty-programs'],['shield-check','استثناءات الحد الائتماني','عرض وإدارة استثناءات الحد الائتماني.'],['file-text','الشروط والأحكام','عرض وإدارة الشروط والأحكام.'],['file-text','قوالب عروض الأسعار','عرض وإدارة قوالب عروض الأسعار.','templates'],['file-text','قوالب أوامر البيع','عرض وإدارة قوالب أوامر البيع.','templates'],['file-text','قوالب فواتير البيع','عرض وإدارة قوالب فواتير البيع.','templates']];
 function mcard([i,t,d,to,kind='بيانات أساسية']){return `<div class="card mcard"><div class="row1"><span class="chip violet">${icon(i,13)}</span><span>${kind}</span></div><h5>${t}</h5><p>${d}</p><div class="go"><button ${to?`data-go="${to}" data-title="${t}"`:'data-act="na"'}>فتح ←</button></div></div>`}
 let ROUTE='';
-var GHOSTROUTE={'ledger':'account-ledger','store-connections':'m-store-connections','store_connections':'m-store-connections','approvals':'approval-workflows','ai':'ai-analytics','ai-insights':'ai-analytics','products':'items','report':'report-sales','preview':'dashboard','busy':'dashboard','data':'dashboard','fileName':'dashboard','filters':'dashboard','head':'dashboard','map':'dashboard','page':'dashboard','rows':'dashboard','size':'dashboard','tok':'dashboard','total':'dashboard'};
+var GHOSTROUTE={'ledger':'account-ledger','driver-load-new':'driver-load','driver-loads':'driver-load','store-connections':'m-store-connections','store_connections':'m-store-connections','approvals':'approval-workflows','ai':'ai-analytics','ai-insights':'ai-analytics','products':'items','report':'report-sales','preview':'dashboard','busy':'dashboard','data':'dashboard','fileName':'dashboard','filters':'dashboard','head':'dashboard','map':'dashboard','page':'dashboard','rows':'dashboard','size':'dashboard','tok':'dashboard','total':'dashboard'};
 function openRoute(r,title){
 /* v875: مفيش مسار يشتغل من غير جلسة — الرفض هنا جوه الدالة نفسها */
 try{
@@ -701,8 +701,11 @@ if(!LISTS[r]&&!PAGES[r]){
 /* v955: المسارات بتتسجل على مراحل وقت التحميل — مبنحكمش «مش موجودة» من أول لحظة */
 try{
  window.__v955t=window.__v955t||{};
+ window.__v955first=window.__v955first||{};
+ if(!window.__v955first[r])window.__v955first[r]=Date.now();
  var _n=Number(window.__v955t[r]||0);
- if(_n<4){
+ var _elapsed=Date.now()-window.__v955first[r];
+ if(_n<4&&_elapsed<4000){
   window.__v955t[r]=_n+1;
   $('#home').hidden=true;$('#screen').hidden=false;
   $('#screen').innerHTML='<div class="card blank"><h3>الشاشة بتجهّز…</h3><p class="mut">لحظة واحدة وبتفتح.</p></div>';
@@ -710,6 +713,8 @@ try{
    try{
     if(LISTS[r]||PAGES[r]){ try{ openRoute(r) }catch(e){} return }
     try{ if(typeof window.__ls595hook==='function'){ window.__ls595hook() } }catch(e){}
+    /* v965: لو المسار لسه مش مسجّل، بنعيد النداء — العدّاد بيقدّم، وبعد المهلة بيظهر «مش مبنية» بدل انتظار أبدى */
+    try{ openRoute(r) }catch(e){}
    }catch(e){}
   },900);
   return;
