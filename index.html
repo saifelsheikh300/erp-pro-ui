@@ -42274,7 +42274,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    '<div style="padding:14px 16px">'+
     '<label style="font-size:12px;color:#475569">الموظف *</label><select id="attEmp" style="width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:9px;margin:4px 0 10px"><option value="">بيتم التحميل…</option></select>'+
     '<label style="font-size:12px;color:#475569">التاريخ *</label><input id="attDate" type="date" value="'+(new Date()).toISOString().slice(0,10)+'" style="width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:9px;margin:4px 0 10px">'+
-    '<label style="font-size:12px;color:#475569">الحالة *</label><select id="attStatus" style="width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:9px;margin:4px 0 10px"><option>حاضر</option><option>غائب</option><option>نصف يوم</option><option>في إجازة</option></select>'+
+    '<label style="font-size:12px;color:#475569">الحالة *</label><select id="attStatus" style="width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:9px;margin:4px 0 10px"><option>حضور</option><option>غياب</option><option>إجازة</option></select>'+
     '<label style="font-size:12px;color:#475569">ملاحظات</label><input id="attNotes" placeholder="اختياري" style="width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:9px;margin:4px 0 4px">'+
     '<div id="attErr" style="color:#b91c1c;font-size:12.5px;min-height:18px;margin-top:6px"></div></div>'+
    '<div style="display:flex;gap:8px;justify-content:flex-end;padding:12px 16px;border-top:1px solid #eef2f7">'+
@@ -42436,5 +42436,49 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   /* v1055: مسار السلفة لسه مش موصول — بنسيبه لرسالة البرنامج الأمينة بدل زرار بيفتح فورم مش بيحفظ */
   if(r==='advances'){ return }
  },true);
+})();
+</script>
+
+<script>/* v1056: شبكة أمان مركزية — أى خطأ RPC يبان (توست أحمر + __rpcErrs) بدل ما يتبلع */
+(function(){
+ if(window.__rpcErrNet)return; window.__rpcErrNet=1;
+ window.__rpcErrs=window.__rpcErrs||[];
+ var lastMsg='', lastAt=0;
+ function toastErr(msg){
+  var m=String(msg||'مرفوض');
+  var now=Date.now();
+  if(m===lastMsg&&now-lastAt<2500)return;
+  lastMsg=m; lastAt=now;
+  try{ if(window.toast)toast('خطأ: '+m); else console.error('[rpc]',m) }catch(e){}
+ }
+ function msgOf(e){
+  if(!e)return 'مرفوض';
+  if(typeof e==='string')return e;
+  var p=[e.message,e.details,e.hint].filter(function(x){return x&&String(x).trim()});
+  return p.length?String(p[0]):'مرفوض';
+ }
+ function wrap(){
+  if(!window.SB||typeof SB.rpc!=='function')return;
+  var cur=SB.rpc;
+  if(cur.__errNet)return;
+  var orig=cur.bind(SB);
+  var w=function(n,a){
+   var p;
+   try{ p=orig(n,a) }catch(e){ window.__rpcErrs.push({fn:String(n),msg:msgOf(e),at:new Date().toISOString()}); toastErr(msgOf(e)); throw e }
+   if(p&&typeof p.then==='function'){
+    p.then(function(r){
+     try{
+      var o=Array.isArray(r)?r[0]:r;
+      if(o&&o.ok===false){ var m=msgOf(o.message||o.error||o); window.__rpcErrs.push({fn:String(n),msg:m,at:new Date().toISOString()}); toastErr(m) }
+     }catch(e){}
+    },function(e){
+     try{ window.__rpcErrs.push({fn:String(n),msg:msgOf(e),at:new Date().toISOString()}); toastErr(msgOf(e)) }catch(x){}
+    });
+   }
+   return p;
+  };
+  w.__errNet=1; SB.rpc=w;
+ }
+ wrap(); setTimeout(wrap,300); setTimeout(wrap,1200); setTimeout(wrap,3000);
 })();
 </script>
