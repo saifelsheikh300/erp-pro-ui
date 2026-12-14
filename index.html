@@ -928,7 +928,7 @@ back:()=>openRoute(PAGES[ROUTE]?.up||PAGES[ROUTE]?.back||'customers'),
 export:()=>exportCsv(),
 unseen:()=>{},done:()=>toast('الزرار ده لسه مش متاح'),make:()=>openRoute('invoices'),
 cancel:()=>modal('إلغاء المستند','<p>هل تريد إلغاء هذا المستند؟</p>','تأكيد'),
-save:()=>{if(window.__ownSave&&window.__ownSave[String(typeof ROUTE!=='undefined'?ROUTE:'')])return;if(validate(scr()))toast('الحفظ مش متاح فى الشاشة دى لسه')},
+save:()=>{if(window.__ownSave&&window.__ownSave[String(typeof ROUTE!=='undefined'?ROUTE:'')])return;if(!validate(scr()))return;try{window.__unbuiltSave=window.__unbuiltSave||[];var __rk=String(typeof ROUTE!=='undefined'?ROUTE:'');if(window.__unbuiltSave.indexOf(__rk)<0)window.__unbuiltSave.push(__rk)}catch(_){};toast('الحفظ فى الشاشة دى لسه مش مبني')},
 fold:b=>{const o=b.parentElement.classList.toggle('open');b.setAttribute('aria-expanded',o)},
 level:()=>$('#levels').insertAdjacentHTML('beforeend',level()),rm:b=>b.parentElement.remove(),
 prev:()=>{const st=window.__LST&&window.__LST[L.key];if(st&&st.size&&st.paged&&!(L.q||L.pill)&&L.page<=0&&(st.spage||0)>0){window.__lstGo(L.key,st.spage-1,'last');return}L.page--;table()},next:()=>{const st=window.__LST&&window.__LST[L.key];if(st&&st.size&&st.paged&&!(L.q||L.pill)){const n=visibleRows().length,pg=Math.max(1,Math.ceil(n/20));if(L.page>=pg-1&&st.total!=null&&(st.spage||0)*st.size+n<st.total){window.__lstGo(L.key,(st.spage||0)+1,'first');return}}L.page++;table()},
@@ -1327,7 +1327,8 @@ Object.assign(D,{addTo:'purchase-orders/new',cols:[['المعرف',180],['الم
 stats:[['banknote','violet','غير متاح','الإجمالي'],['package','orange','غير متاح','للاستلام'],['file-text','red','غير متاح','للفوترة'],['circle-check','green','غير متاح','مكتمل']]});
 const E=LISTS['receipts'],rr=[];
 Object.assign(E,{cols:[['الاسم',180],['المورد',200],['الحالة',110],['التاريخ',130],['الإجمالي',130],['عدد الأصناف',100]],rows:()=>(window.__RRECEIPTS||[]),stats:[['banknote','violet','غير متاح','الإجمالي'],['file-text','red','غير متاح','للفوترة'],['circle-check','green','غير متاح','مكتمل']]});
-P(S.buy,'purchase-orders/new','أمر شراء جديد',()=>form('أمر شراء جديد','',S.buy,[['',3,[['المورد',sel('ابحث عن مورد...'),1],['التاريخ',dt(),1],['التاريخ المطلوب',dt(),1],['العملة',sel('اختر...',['*جنيه مصري'])]]]],{pre:'',save:'حفظ'})+`<div class="note" style="margin-bottom:14px">احفظ الفاتورة لإرفاق المستندات الداعمة.</div><div class="pills" style="margin-bottom:6px"><button disabled style="opacity:.55">خدمة</button><button class="on" disabled style="opacity:.55">معدل ضريبي: خال من الضريبة</button><button disabled style="opacity:.55">الخصم</button></div><div class="mut" style="font-size:11.5px;margin-bottom:14px">الضريبة والخصم مش مدعومين في دالة أمر الشراء، مش متاح، قيد التفعيل. مش هيتحفظوا.</div><div class="card sec"><h4>الأصناف</h4><div class="tw"><table style="min-width:640px"><thead><tr><th>الصنف</th><th>وحدة القياس</th><th>الكمية</th><th>السعر</th><th>المستودع</th><th>المبلغ</th></tr></thead><tbody><tr><td>${sel('اختر صنف...')}</td><td></td><td>${input('مطلوب')}</td><td>${input('مطلوب')}</td><td><span class="mut">مش متاح، بيتحدد عند الاستلام</span></td><td>${'لم يُسجَّل'}</td></tr></tbody></table></div><div class="acts" style="margin-top:10px">${btn('إضافة صنف','plus','g','data-act="poAddLine"')}${btn('مسح','x','g','data-act="poClearLines"')}</div></div>`,{up:'purchase-orders'});
+/* v1123: نسخة قديمة من «أمر شراء جديد» — معطّلة. الشاشة الشغالة هى نسخة rpc_create_purchase_order */
+0&&P(S.buy,'purchase-orders/new','أمر شراء جديد',()=>form('أمر شراء جديد','',S.buy,[['',3,[['المورد',sel('ابحث عن مورد...'),1],['التاريخ',dt(),1],['التاريخ المطلوب',dt(),1],['العملة',sel('اختر...',['*جنيه مصري'])]]]],{pre:'',save:'حفظ'})+`<div class="note" style="margin-bottom:14px">احفظ الفاتورة لإرفاق المستندات الداعمة.</div><div class="pills" style="margin-bottom:6px"><button disabled style="opacity:.55">خدمة</button><button class="on" disabled style="opacity:.55">معدل ضريبي: خال من الضريبة</button><button disabled style="opacity:.55">الخصم</button></div><div class="mut" style="font-size:11.5px;margin-bottom:14px">الضريبة والخصم مش مدعومين في دالة أمر الشراء، مش متاح، قيد التفعيل. مش هيتحفظوا.</div><div class="card sec"><h4>الأصناف</h4><div class="tw"><table style="min-width:640px"><thead><tr><th>الصنف</th><th>وحدة القياس</th><th>الكمية</th><th>السعر</th><th>المستودع</th><th>المبلغ</th></tr></thead><tbody><tr><td>${sel('اختر صنف...')}</td><td></td><td>${input('مطلوب')}</td><td>${input('مطلوب')}</td><td><span class="mut">مش متاح، بيتحدد عند الاستلام</span></td><td>${'لم يُسجَّل'}</td></tr></tbody></table></div><div class="acts" style="margin-top:10px">${btn('إضافة صنف','plus','g','data-act="poAddLine"')}${btn('مسح','x','g','data-act="poClearLines"')}</div></div>`,{up:'purchase-orders'});
 }
 document.addEventListener('input',e=>{const f=e.target.closest('[data-form]');if(f){const u=f.querySelector('.unsaved');if(u)u.hidden=false}});
 /* ---- إذن استلام جديد: شاشة واحدة على rpc_create_purchase_receipt ----
@@ -7083,11 +7084,11 @@ function invHead(){
  var rets=(INV.returns_total!=null)?INV.returns_total:null;
  var note='';
  if(rets!=null&&Number(rets)>0&&String(inv.status||'').indexOf('بالكامل')>=0){
-  note='<div class="mut" style="margin-top:6px;font-size:12px">الفاتورة «'+esc(inv.status)+'» ومسددة بالكامل، والفلوس رجعت للعميل من الخزنة. مبلغ المرتجعات المسجّل على الفاتورة <bdi dir="ltr">'+money(rets)+'</bdi> '+esc(inv.currency_code||'EGP')+'.</div>';
+  note='<div class="mut" style="margin-top:6px;font-size:12px">الفاتورة «'+esc(window.__arStatus?window.__arStatus(inv.status):inv.status)+'» ومسددة بالكامل، والفلوس رجعت للعميل من الخزنة. مبلغ المرتجعات المسجّل على الفاتورة <bdi dir="ltr">'+money(rets)+'</bdi> '+esc(inv.currency_code||'EGP')+'.</div>';
  }
  return '<div class="card sec"><h4>فاتورة '+esc(inv.invoice_number||'لم يُسجَّل')+' · '+esc(inv.customer_name||'لم يُسجَّل')+'</h4>'+
   '<div class="tw"><table><thead><tr><th>الحالة</th><th>إجمالي الفاتورة</th><th>المدفوع</th><th>المتبقي على العميل</th><th>مرتجعات مسجّلة</th><th>صافي المتبقي</th></tr></thead><tbody><tr>'+
-  '<td>'+esc(inv.status||'لم يُسجَّل')+'</td><td dir="ltr">'+money(inv.total)+'</td><td dir="ltr">'+money(inv.paid)+'</td><td dir="ltr">'+money(inv.remaining)+'</td><td dir="ltr">'+((INV.returns_total!=null)?money(INV.returns_total):'لم يُسجَّل')+'</td><td dir="ltr">'+money(inv.net_remaining)+'</td>'+
+  '<td>'+esc((window.__arStatus?window.__arStatus(inv.status):inv.status)||'لم يُسجَّل')+'</td><td dir="ltr">'+money(inv.total)+'</td><td dir="ltr">'+money(inv.paid)+'</td><td dir="ltr">'+money(inv.remaining)+'</td><td dir="ltr">'+((INV.returns_total!=null)?money(INV.returns_total):'لم يُسجَّل')+'</td><td dir="ltr">'+money(inv.net_remaining)+'</td>'+
   '</tr></tbody></table></div>'+note+'</div>';
 }
 function linesTable(){
@@ -11041,7 +11042,7 @@ var body='<div class="cols" style="--n:2"><div class="field2"><label>الكود<
 '<div class="field2"><label>الاسم</label><input class="ctl" id="pjName" value="'+esc(row.name||'')+'"></div>'+
 '<div class="field2"><label>تاريخ البداية</label><input class="ctl" id="pjStart" dir="ltr" placeholder="YYYY-MM-DD" value="'+esc(row.startDate||row.start_date||'')+'"></div>'+
 '<div class="field2"><label>تاريخ النهاية</label><input class="ctl" id="pjEnd" dir="ltr" placeholder="YYYY-MM-DD" value="'+esc(row.endDate||row.end_date||'')+'"></div>'+
-'<div class="field2"><label>الحالة</label><input class="ctl" id="pjStatus" value="'+esc(row.status||'مخطط')+'"></div>'+
+'<div class="field2"><label>الحالة</label><input class="ctl" id="pjStatus" value="'+esc((window.__arStatus?window.__arStatus(row.status):row.status)||'مخطط')+'"></div>'+
 '<div class="field2"><label>الميزانية</label><input class="ctl" id="pjBudget" inputmode="decimal" value="'+esc(row.budget!=null?row.budget:0)+'"></div>'+
 '<div class="field2"><label>قيمة العقد</label><input class="ctl" id="pjContract" inputmode="decimal" value="'+esc(row.contractValue!=null?row.contractValue:0)+'"></div>'+
 '<div class="field2"><label>التكلفة التقديرية</label><input class="ctl" id="pjEst" inputmode="decimal" value="'+esc(row.estimatedCosting!=null?row.estimatedCosting:0)+'"></div></div>'+
@@ -15259,7 +15260,7 @@ document.addEventListener('click',function(e){
   SB.rpc('rpc_journal_get',{p_id:row.journalEntryId}).then(function(res){
     var d=(res&&typeof res==='object')?res:{};
     var lines=(d.lines||[]);
-    var body='<div class="mut" style="font-size:12px;margin-bottom:8px">قيد '+esc(d.number||row.entryNumber||'')+' · '+esc(iso(d.date||row.entryDate))+(d.status?(' · '+esc(d.status)):'')+'</div>'+
+    var body='<div class="mut" style="font-size:12px;margin-bottom:8px">قيد '+esc(d.number||row.entryNumber||'')+' · '+esc(iso(d.date||row.entryDate))+(d.status?(' · '+esc(window.__arStatus?window.__arStatus(d.status):d.status)):'')+'</div>'+
       (d.description?('<div style="font-size:12.5px;margin-bottom:8px">'+esc(d.description)+'</div>'):'')+
       '<div class="tw"><table style="width:100%"><thead><tr><th>الحساب</th><th>مدين</th><th>دائن</th><th>البيان</th></tr></thead><tbody>'+
       (lines.length?lines.map(function(l){return '<tr><td>'+esc(l.accountCode||'')+' '+esc(l.accountName||'')+'</td><td>'+n2(l.debit)+'</td><td>'+n2(l.credit)+'</td><td>'+esc(l.description||'')+'</td></tr>'}).join(''):'<tr><td colspan="4" class="mut" style="text-align:center;padding:14px">مفيش بنود فى الرد.</td></tr>')+
@@ -31537,7 +31538,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    +(meta.date?'<div><span class="mut">التاريخ: </span><b dir="ltr">'+esc(dtxt(meta.date))+'</b></div>':'')
    +(meta.dueDate?'<div><span class="mut">الاستحقاق: </span><b dir="ltr">'+esc(dtxt(meta.dueDate))+'</b></div>':'')
    +((meta.period&&d.type!=='statement')?'<div><span class="mut">الفترة: </span><b dir="ltr">'+esc(dtxt(meta.period.from))+' → '+esc(dtxt(meta.period.to))+'</b></div>':'')
-   +(meta.status?'<div><span class="mut">الحالة: </span><b>'+esc(meta.status)+'</b></div>':'')
+   +(meta.status?'<div><span class="mut">الحالة: </span><b>'+esc(window.__arStatus?window.__arStatus(meta.status):meta.status)+'</b></div>':'')
    +(meta.currency?'<div><span class="mut">العملة: </span><b>'+esc(meta.currency)+'</b></div>':'')
    +'</div></div>';
   return h;
