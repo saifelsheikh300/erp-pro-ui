@@ -6365,7 +6365,17 @@ async function saveEmp(b){
   try{
     var r=await SB.rpc('rpc_employee_save',args);
     b.disabled=false;
-    if(r&&r.id){window.__emp=r;window.__docId=r.id;window.__empFor=r.id;try{openRoute('employee-view')}catch(e){try{window.__swallow&&window.__swallow('L5830',e)}catch(_){}}}
+    /* v1147: ممنوع «اتحفظ» من غير تأكيد — لو الرد رفض أو مافيهوش معرّف مش بنقول نجح */
+    var _ro=(Array.isArray(r)?r[0]:r)||{};
+    if(_ro && _ro.ok===false){
+      try{ if(typeof msg==='function')msg('القاعدة رفضت: '+String(_ro.message||_ro.error||'مرفوض'),0); else if(typeof window.toast==='function')window.toast('القاعدة رفضت: '+String(_ro.message||'مرفوض')) }catch(_){}
+      return;
+    }
+    if(!_ro.id){
+      try{ if(typeof window.toast==='function')window.toast('مقدرناش نتأكد إن الموظف اتحفظ — الرد مافيهوش معرّف. راجع القايمة قبل ما تكمّل') }catch(_){}
+      return;
+    }
+    if(_ro&&_ro.id){window.__emp=_ro;window.__docId=_ro.id;window.__empFor=_ro.id;try{openRoute('employee-view')}catch(e){try{window.__swallow&&window.__swallow('L5830',e)}catch(_){}}}
     try{ if(typeof window.toast==='function')window.toast('اتحفظ الموظف: '+name) }catch(_e){}
     (async function(){
       try{
@@ -17012,15 +17022,15 @@ window.addEventListener('load',function(){setTimeout(function(){try{refill()}cat
        /* v1141: الرسالة بتتفرّع على حالة المسير — مفيش «اتعكست القيود» لمسودة */
        SB.rpc('rpc_payroll_void',{p_entry_id:id,p_reason:rs}).then(function(res){
         var o=(Array.isArray(res)?res[0]:res)||{};
-        var st=String(o.status||ent.status||'').toLowerCase();
+        /* v1146: التفريق بأعلام الرد مش بحالة ما بعد الإلغاء */
         var jv=[].concat(o.reversalEntries||o.entries||o.journalEntries||[]).map(function(x){
           return typeof x==='string'?x:String((x&&(x.entryNumber||x.number||x.docNo||x.id))||'')
         }).filter(Boolean);
         var msg;
-        if(/draft|مسودة/.test(st)){ msg='اتلغى المسير (كان مسودة — مفيش قيود تتعكس)' }
-        else if(/paid|مدفوع|صرف/.test(st)){ msg='اتلغى المسير واتعكست قيود الاستحقاق والصرف، ورجع المبلغ للخزنة' }
-        else if(/posted|مرحّل|مرحل|مسجل|registered/.test(st)){ msg='اتلغى المسير واتعكست قيود الاستحقاق' }
-        else { msg='اتلغى المسير'+(jv.length?' — اتشالت قيوده':'') }
+        if(o.reversedPayment){ msg='اتلغى المسير واتعكست قيود الاستحقاق والصرف، ورجع المبلغ للخزنة' }
+        else if(o.reversedAccrual){ msg='اتلغى المسير واتعكست قيود الاستحقاق' }
+        else { msg='اتلغى المسير (كان مسودة — مفيش قيود تتعكس)' }
+        if(Number(o.releasedInstallments||0)>0) msg+=' واتفك '+Number(o.releasedInstallments)+' قسط سلفة';
         if(jv.length) msg+=' ('+jv.join(' · ')+')';
         say(msg); load();
        }).catch(function(e3){say(err(e3))});
@@ -44120,12 +44130,28 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   present:'حاضر', absent:'غائب', late:'متأخر', leave:'إجازة', holiday:'عطلة',
   success:'ناجح', failed:'فاشل',
   sale:'بيع', purchase:'شراء', return:'مرتجع', adjustment:'تسوية', transfer:'تحويل',
-  manual:'يدوي', system:'آلي', auto:'آلي'
+  manual:'يدوي', system:'آلي', auto:'آلي',
+  voided:'ملغي', cancelled_after_post:'ملغي بعد الترحيل', partially_received:'مُستلم جزئيًا',
+  partially_delivered:'مُسلَّم جزئيًا', partially_returned:'مرتجع جزئيًا', on_hold:'معلّق',
+  overdue:'متأخر', expired:'منتهي الصلاحية', renewed:'متجدّد', superseded:'مُستبدل',
+  booked:'محجوز', shipped:'تم الشحن', in_transit:'فى الطريق', out_for_delivery:'خارج للتسليم',
+  failed_delivery:'فشل التسليم', returned:'مرتجع', refunded:'مُسترد', settled:'مُسوّى',
+  reconciled:'مُطابَق', unreconciled:'غير مُطابَق', matched:'مطابق', unmatched:'غير مطابق',
+  draft_approved:'معتمد مبدئيًا', final:'نهائى', provisional:'مؤقت', estimated:'تقديرى',
+  not_started:'لم يبدأ', started:'بدأ', in_review:'قيد المراجعة', under_review:'قيد المراجعة',
+  open_session:'جلسة مفتوحة', locked:'مقفول', unlocked:'مفتوح', frozen:'مُجمّد'
  };
  window.__arStatus=function(v){
   if(v==null)return v;
   var k=String(v).trim(); if(!k)return v;
-  return window.__AR_STATUS[k] || window.__AR_STATUS[k.toLowerCase()] || v;
+  var hit=window.__AR_STATUS[k]||window.__AR_STATUS[k.toLowerCase()];
+  if(hit)return hit;
+  /* v1146: قيمة إنجليزية غير معروفة ما تتعرضش خام للمستخدم */
+  if(/^[A-Za-z][A-Za-z0-9_\- ]*$/.test(k)){
+   try{ (window.__unknownStatus=window.__unknownStatus||[]).push(k); if(window.__unknownStatus.length>200)window.__unknownStatus.shift() }catch(_){}
+   return 'حالة غير معروفة';
+  }
+  return v;
  };
 })();
 </script>
