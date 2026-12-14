@@ -6068,8 +6068,56 @@ return;
 }
 }catch(e){try{window.__swallow&&window.__swallow('L5515',e)}catch(_){}}
 }
+function ivRetOf(res){
+try{
+var cand=[['returns_total',res&&res.returns_total],['returnsTotal',res&&res.returnsTotal],['credit_notes_total',res&&res.credit_notes_total],['credits_total',res&&res.credits_total]];
+for(var i=0;i<cand.length;i++){ var v=cand[i][1]; if(v!=null&&v!==''&&isFinite(Number(v)))return Number(v) }
+}catch(e){}
+return null;
+}
+function ivNotes(res){
+var a=(res&&(res.credit_notes||res.creditNotes))||[];
+if(!Array.isArray(a))a=(a&&(a.rows||a.data))||[];
+return Array.isArray(a)?a:[];
+}
+function ivReturns(res){
+try{
+var scr=document.getElementById('screen'); if(!scr)return;
+var total=ivRetOf(res), notes=ivNotes(res);
+var old=document.getElementById('ivRetBox'); if(old)old.remove();
+if(total==null&&!notes.length)return;
+var money=function(v){var n=Number(v);if(!isFinite(n))return 'لم يُسجَّل';return n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})};
+var h='<div id="ivRetBox" class="card sec" style="margin-bottom:12px;border-inline-start:4px solid #b45309">';
+h+='<div class="top"><h4>مرتجع مسجّل على الفاتورة</h4>'+(total!=null?('<b style="font-size:16px">'+money(total)+'</b>'):'')+'</div>';
+h+='<div class="mut" style="font-size:12.5px;margin-top:4px">الفلوس رجعت للعميل، والمرتجع متسجّل كمستند منفصل — عشان كده حالة الفاتورة نفسها ممكن تفضل «مدفوعة بالكامل».</div>';
+if(notes.length){
+h+='<div class="tw" style="margin-top:8px"><table><thead><tr><th>الإشعار الدائن</th><th>التاريخ</th><th>المبلغ</th><th>الحالة</th></tr></thead><tbody>';
+notes.forEach(function(n){
+var no=n.credit_note_no||n.creditNoteNo||n.note_no||n.noteNo||n.number||n.no||'لم يُسجَّل';
+var dt=n.note_date||n.noteDate||n.date||n.created_at||'';
+var tt=(n.total!=null?n.total:(n.grand_total!=null?n.grand_total:n.amount));
+h+='<tr><td><bdi dir="ltr">'+String(no)+'</bdi></td><td><bdi dir="ltr">'+String(dt||'').slice(0,10)+'</bdi></td><td><bdi dir="ltr">'+(tt==null?'لم يُسجَّل':money(tt))+'</bdi></td><td>'+String(n.status||'لم يُسجَّل')+'</td></tr>';
+});
+h+='</tbody></table></div>';
+}
+h+='</div>';
+var box=document.createElement('div'); box.innerHTML=h;
+var node=box.firstChild;
+var _items=document.getElementById('ivItems');
+var _anchor=_items?(_items.closest('.card')||_items.closest('table')):null;
+if(_anchor&&_anchor.parentNode)_anchor.parentNode.insertBefore(node,_anchor);
+else{
+ var ph=scr.querySelector('.phead');
+ if(ph&&ph.parentNode)ph.parentNode.insertBefore(node,ph.nextSibling);
+ else scr.insertBefore(node,scr.firstChild);
+}
+var t=document.getElementById('ivTitle');
+try{ if(t&&!document.querySelector('.iv-ret-chip')){ var ch=document.createElement('span'); ch.className='chip iv-ret-chip'; ch.style.cssText='background:#fef2f2;color:#b91c1c;margin-inline-start:8px;font-size:11px;vertical-align:middle'; ch.textContent='مرتجع'; if(t.parentNode)t.parentNode.insertBefore(ch,t.nextSibling); } }catch(e){}
+}catch(e){try{window.__swallow&&window.__swallow('L5580',e)}catch(_){}}
+}
 function render(res){
 var inv=(res&&res.invoice)||{};
+try{ ivReturns(res) }catch(e){}
 try{window.__ivInv=inv}catch(e){try{window.__swallow&&window.__swallow('L5519',e)}catch(_){}}
 fillIvField('العميل',inv.customer_name);fillIvField('تاريخ القيد',inv.invoice_date?fmtDate(inv.invoice_date):null);
 fillIvField('تاريخ الاستحقاق',inv.due_date?fmtDate(inv.due_date):null);fillIvField('العملة',inv.currency_code);fillIvField('المستودع',null);
@@ -7173,6 +7221,13 @@ function money(v){var n=Number(v||0);return n.toLocaleString('en-US',{minimumFra
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function rowsOf(res){if(Array.isArray(res))return res;if(res&&Array.isArray(res.rows))return res.rows;if(res&&Array.isArray(res.data))return res.data;return []}
 function lbl(v){if(v==null||v==='')return 'لم يُسجَّل';var k=String(v).toLowerCase();return STATUS_LBL[k]||String(v)}
+/* v1193: طريقة الاسترداد الافتراضية = طريقة دفع البيعة الأصلية، مش أول طريقة فى القايمة. */
+function retMethodLabel(o){
+ if(!o||typeof o!=='object')return '';
+ var cand=['payment_method_name','paymentMethodName','payment_method','paymentMethod','method_name','pay_method','payment_name'];
+ for(var i=0;i<cand.length;i++){ var x=o[cand[i]]; if(x==null||x==='')continue; if(typeof x==='object')x=x.name||x.label||null; if(x!=null&&String(x).trim()!=='')return String(x).trim() }
+ return '';
+}
 function wrap(){return document.getElementById('ret-wrap')}
 async function treasuryId(){
  if(TRE)return TRE;
@@ -7249,6 +7304,7 @@ async function pickSale(id){
  var w=wrap(); if(!w)return;
  if(BUSY)return; BUSY=true;
  SALE=SALES.filter(function(s){return String(s.id)===String(id)})[0]||null;
+ try{ window.__retSaleMethod=retMethodLabel(SALE) }catch(_e){}
  LINES=[]; INV=null; INV_ERR='';
  if(!SALE){BUSY=false;return}
  w.innerHTML='<div class="card blank"><h3>جاري تحميل سطور البيعة…</h3></div>';
@@ -7262,6 +7318,7 @@ async function pickSale(id){
  if(SALE.invoice_id){
   try{INV=await SB.rpc('rpc_get_invoice_details',{p_invoice_id:SALE.invoice_id})}
   catch(e){INV=null;INV_ERR='مش قادر أجيب بيانات الفاتورة: '+((e&&e.message)?e.message:'خطأ');console.warn('[ret] details',e)}
+  try{ if(!window.__retSaleMethod&&INV)window.__retSaleMethod=retMethodLabel(INV.invoice||{}) }catch(_e){}
  }
  w.innerHTML=linesTable();
  BUSY=false;
@@ -7282,7 +7339,12 @@ async function submitReturn(){
  }
  if(!any){say('اكتب كمية في سطر واحد على الأقل قبل التنفيذ.',true);return}
  var _rcash=(window.__retIsCash?window.__retIsCash():true);
- var tre=(document.getElementById('retTre')&&document.getElementById('retTre').value)||await treasuryId();
+ /* v1193: القيمة بتتقرا وقت التنفيذ. لو القايمة نفسها فاضية (الـxsel أو الفيلر مامشّاش change)
+    بنرجع للـid اللى الفيلر شايفه، واللى اتحفظ آخر مرة، وبعدين لإعداد نقطة البيع. */
+ var _treEl=document.getElementById('retTre');
+ var tre=String((_treEl&&_treEl.value)||window.__retTreasuryId||'');
+ if(!tre){ try{ tre=String(localStorage.getItem('__lastTreasuryId')||'') }catch(e){ tre='' } }
+ if(!tre){ tre=await treasuryId(); }
  if(_rcash && !tre){say('اختار الخزنة اللى هيرجع منها الفلوس.',true);return}
  var b=w.querySelector('[data-ret-submit]'); if(b)b.disabled=true;
  try{
@@ -8334,6 +8396,7 @@ window.addEventListener('keydown',function(e){
     ev.preventDefault();
     var add=s.querySelector('.phead [data-act="add"],.phead button.p,.phead [data-goto]');
     if(add){add.click();return}
+    if(r==='credit-notes'){try{openRoute('credit-note-new');return}catch(e0){}}
     try{toast('الإنشاء مش متاح على الشاشة دي لسه')}catch(e){try{window.__swallow&&window.__swallow('L7309',e)}catch(_){}}
    });
    em.appendChild(b);
@@ -16733,6 +16796,7 @@ window.addEventListener('load',function(){setTimeout(function(){try{refill()}cat
   }).join('');
   s.addEventListener('change',function(){
     TRE_ID=s.value;
+    try{ window.__retTreasuryId=s.value }catch(e){}
     try{localStorage.setItem(LAST_TRE_KEY,s.value)}catch(e){try{window.__swallow&&window.__swallow('L15449',e)}catch(_){}}
     var h=document.getElementById('retTreHint');
     var t=TRE.filter(function(x){return x.id===s.value})[0];
@@ -16744,6 +16808,7 @@ window.addEventListener('load',function(){setTimeout(function(){try{refill()}cat
   if(route()!=='pos-return')return;
   await loadTre();
   if(!TRE_ID)TRE_ID=await defaultId();
+  try{ window.__retTreasuryId=TRE_ID }catch(e){}
   paint();
   var s=document.getElementById('retTre');
   if(s&&!s.value&&TRE_ID){s.value=TRE_ID;s.dispatchEvent(new Event('change',{bubbles:true}))}
@@ -18251,6 +18316,7 @@ window.__dbMsg=function(s){
  };
  window.__retIsCash=function(){
   var sel=document.getElementById('retPayMethod'); if(!sel) return true;
+  if(!sel.value) return true;
   var o=sel.options[sel.selectedIndex]; if(!o) return true;
   var kind=String(o.getAttribute('data-kind')||'');
   if(!kind) return /كاش/.test(String(o.textContent||''));
@@ -18270,10 +18336,23 @@ window.__dbMsg=function(s){
   }
   var sel=document.getElementById('retPayMethod');
   if(sel&&sel.options.length&&String(sel.options[0].textContent||'').indexOf('مفيش طرق')>=0){ sel.innerHTML=''; }
-  if(sel&&!sel.options.length){
-   fillSel(sel);
+  if(sel&&!sel.options.length) fillSel(sel);
+  /* v1193: fillSel بتحط أول طريقة فيها كلمة «كاش» — و«فودافون كاش» محفظة، فكانت بتوقع عليها
+     وتسيب الخزنة مخفية و p_treasury_account_id فاضى. الاختيار هنا بيتم بعد ما القايمة تتملى:
+     طريقة الاسترداد = طريقة دفع البيعة الأصلية، ولو مش معروفة بنسأل بدل ما نخمّن. */
+  if(sel&&sel.options.length&&!sel.__retPref){
+   sel.__retPref=1;
    var pref=(window.__retSaleMethod||'').toString();
-   if(pref){ var hit=[].slice.call(sel.options).filter(function(o){return String(o.textContent||'').trim()===pref})[0]; if(hit) sel.value=hit.value; }
+   var hit=pref?[].slice.call(sel.options).filter(function(o){return String(o.textContent||'').trim()===pref})[0]:null;
+   if(hit){
+    sel.value=hit.value;
+    try{ sel.dispatchEvent(new Event('change',{bubbles:true})) }catch(e){}
+   }else{
+    var ph=document.createElement('option'); ph.value=''; ph.textContent='اختار طريقة الاسترداد…';
+    if(sel.firstChild)sel.insertBefore(ph,sel.firstChild); else sel.appendChild(ph);
+    sel.value='';
+    try{ syncSel(sel); gateTre() }catch(e){}
+   }
   }
   if(!document.getElementById('retFullBtn')){
    var b=document.createElement('button'); b.type='button'; b.id='retFullBtn'; b.className='b g';
@@ -45031,13 +45110,35 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   +'<div class="field2"><label>تاريخ المرتجع</label><input class="ctl" type="date" id="cnDate" lang="en-GB" value="'+today()+'"></div>'
   +'</div>'
   +'<div class="field2" style="margin-top:10px"><label>السبب</label><input class="ctl" id="cnReason" placeholder="مثلاً: المقاس مش مظبوط"></div>'
+  +'<div class="field2" id="cnTreWrap" style="margin-top:10px" hidden><label id="cnTreLbl">الخزنة اللي هترجع منها الفلوس</label><select class="ctl" id="cnTre"><option value="">بيتم التحميل…</option></select><small class="mut" id="cnTreHint" style="font-size:11.5px"></small></div>'
   +'<div id="cnLines" style="margin-top:12px"></div>'
   +'<div id="cnErr" style="color:#b91c1c;font-size:12.5px;margin-top:8px;min-height:16px"></div>'
-  +'<div style="margin-top:12px"><button class="b p" type="button" id="cnGo">ارجع</button></div>'
+  +'<div style="margin-top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">'
+  +'<button class="b p" type="button" id="cnGo">اعمل المرتجع</button>'
+  +'<button class="b g" type="button" id="cnCancel">إلغاء والرجوع</button>'
+  +'<small class="mut" style="font-size:11.5px">«اعمل المرتجع» بينفّذ مرتجع فعلى ويكتب قيود عكسية — للإلغاء استخدم «إلغاء والرجوع».</small></div>'
   +'<div id="cnOut" style="margin-top:12px"></div>'
   +'</div>';
  }};
- try{ if(typeof LISTS!=='undefined'&&LISTS['credit-notes']) LISTS['credit-notes'].addTo='credit-note-new' }catch(e){}
+ /* v1193: v1189 حطّ addTo بس، والراسم بيرسم الزرار لو فيه add — فمكانش فيه زرار خالص. */
+ try{ if(typeof LISTS!=='undefined'&&LISTS['credit-notes']){ LISTS['credit-notes'].addTo='credit-note-new'; LISTS['credit-notes'].add='إشعار دائن جديد' } }catch(e){}
+ /* v1193: علامة «مرتجع» فى قايمة الفواتير — بتظهر بس لو الصف جايب رقم مرتجع فعلاً. */
+ try{
+  var _invL=(typeof LIVE!=='undefined')?LIVE.invoices:null;
+  var _im=_invL&&_invL.map;
+  if(_im&&!_im.__v1193){
+   var _wrapped=function(r){
+    var a=_im.apply(this,arguments);
+    try{
+     var v=null, cand=['returns_total','returnsTotal','credit_notes_total','credits_total','returned_total'];
+     for(var i=0;i<cand.length;i++){ var x=r&&r[cand[i]]; if(x!=null&&x!==''&&isFinite(Number(x))){ v=Number(x); break } }
+     if(v!=null&&v>0&&a&&a.length){ a[0]=String(a[0])+' <span style="display:inline-block;background:#fef2f2;color:#b91c1c;font-size:11px;padding:1px 6px;border-radius:6px;margin-inline-start:4px">مرتجع</span>' }
+    }catch(e){}
+    return a;
+   };
+   _wrapped.__v1193=1; _invL.map=_wrapped;
+  }
+ }catch(e){}
 
  function fillInvoices(){
   var sel=document.getElementById('cnInv');
@@ -45085,6 +45186,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   host.innerHTML='<div class="mut">بيتم تحميل سطور الفاتورة…</div>';
   SB.rpc('rpc_get_invoice_details',{p_invoice_id:id}).then(function(res){
    var o=(res&&(res.data||res))||{};
+   try{ cnApplyKind(o) }catch(_e){}
    var lines=rowsOf(o.lines||o.items||o.details||o);
    if(!lines.length){ host.innerHTML='<div class="mut">الفاتورة ملهاش سطور مقروءة.</div>'; return }
    var h='<table class="tbl"><thead><tr><th>الكود</th><th>الصنف</th><th>المبيعة</th><th>المرتجع قبل كده</th><th>المتاح</th><th>كمية الإرجاع</th><th>السعر</th></tr></thead><tbody>';
@@ -45103,6 +45205,70 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   });
  }
 
+ /* v1193: الخزنة مطلوبة للبيع النقدي بس. نوع الدفع بيتقرا من الفاتورة بأكتر من اسم محتمل،
+    ولو النوع مش معروف بنسيب الخزنة ظاهرة واختيارية بدل ما نخمّن. */
+ function invKind(inv){
+  if(!inv||typeof inv!=='object')return '';
+  var cand=['payment_kind','paymentKind','payment_method_kind','paymentMethodKind','pay_kind','kind',
+            'payment_method_name','paymentMethodName','payment_method','paymentMethod','method_name','sale_type','saleType'];
+  for(var i=0;i<cand.length;i++){
+   var x=inv[cand[i]];
+   if(x==null||x==='')continue;
+   if(typeof x==='object')x=x.kind||x.name||x.label||null;
+   if(x!=null&&String(x).trim()!=='')return String(x).trim();
+  }
+  return '';
+ }
+ function kindClass(k){
+  if(!k)return 'unknown';
+  if(/نقد|كاش|cash/i.test(k))return 'cash';
+  if(/آجل|اجل|credit/i.test(k))return 'credit';
+  if(/بنك|محفظ|bank|wallet/i.test(k))return 'bank';
+  return 'unknown';
+ }
+ function treBox(){return document.getElementById('cnTreWrap')}
+ function fillTre(){
+  var sel=document.getElementById('cnTre'); if(!sel||sel.__cnf)return;
+  sel.__cnf=1;
+  SB.rpc('rpc_treasury_accounts_list',{p_include_inactive:false}).then(function(res){
+   var rows=rowsOf(res);
+   if(!rows.length){
+    sel.innerHTML='<option value="">مفيش خزائن مسجلة</option>';
+    var h0=document.getElementById('cnTreHint'); if(h0)h0.textContent='مفيش خزائن — اعمل خزنة من شاشة الحسابات البنكية والخزائن';
+    return;
+   }
+   sel.innerHTML='<option value="">اختار الخزنة…</option>'+rows.map(function(t){
+    return '<option value="'+esc(String(t.id||''))+'">'+esc(String(t.name||t.id||''))+(t.isActive===false?' — موقوفة':'')+'</option>';
+   }).join('');
+   var first=rows.filter(function(t){return t.isActive!==false})[0]||rows[0];
+   if(first&&first.id&&window.__cnKind==='cash'){ sel.value=String(first.id) }
+  }).catch(function(e){
+   sel.innerHTML='<option value="">تعذّر تحميل الخزائن</option>';
+   var h=document.getElementById('cnTreHint'); if(h)h.textContent='تعذّر تحميل الخزائن: '+String((e&&(e.raw||e.message))||e);
+  });
+ }
+ function cnApplyKind(o){
+  var inv=(o&&(o.invoice||o.data&&o.data.invoice))||o||{};
+  var k=invKind(inv);
+  var cls=kindClass(k);
+  window.__cnKind=cls;
+  var wrap=treBox(), lbl=document.getElementById('cnTreLbl'), hint=document.getElementById('cnTreHint');
+  if(!wrap)return;
+  if(cls==='credit'||cls==='bank'){
+   wrap.hidden=true;
+   if(hint)hint.textContent='';
+   return;
+  }
+  wrap.hidden=false;
+  if(cls==='cash'){
+   if(lbl)lbl.textContent='الخزنة اللي هترجع منها الفلوس *';
+   if(hint)hint.textContent='البيعة نقدية — لازم تحدد الخزنة اللي الفلوس هترجع منها.';
+  }else{
+   if(lbl)lbl.textContent='الخزنة اللي هترجع منها الفلوس (لو البيعة نقدية)';
+   if(hint)hint.textContent='نوع دفع البيعة مش معروف من البيانات — لو نقدية اختار الخزنة، ولو آجلة/بنك سيبها فاضية.';
+  }
+  fillTre();
+ }
  function submit(){
   var e=errBox(); if(e)e.textContent='';
   var out=document.getElementById('cnOut'); if(out)out.innerHTML='';
@@ -45125,8 +45291,18 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   }
   if(!any){ sayErr('اكتب كمية فى سطر واحد على الأقل.'); return }
   var btn=document.getElementById('cnGo'); if(btn)btn.disabled=true;
+  /* v1193: الخزنة بتتقرا وقت التنفيذ من القايمة نفسها (مش من قيمة مخزّنة وقت التعبئة). */
+  var treSel=document.getElementById('cnTre');
+  var treId=treSel?String(treSel.value||''):'';
+  var cls=String(window.__cnKind||'unknown');
+  if(cls==='cash'&&!treId){
+   sayErr('اختار الخزنة اللي هترجع منها الفلوس — البيعة دي نقدية.');
+   if(treSel&&treSel.focus)treSel.focus();
+   return;
+  }
   var args={p_invoice_id:invId,p_items:items,p_is_full:allFull,p_entry_date:(document.getElementById('cnDate')||{}).value||null,
-            p_reason:((document.getElementById('cnReason')||{}).value||'').trim(),p_notes:'',p_treasury_account_id:null};
+            p_reason:((document.getElementById('cnReason')||{}).value||'').trim(),p_notes:'',
+            p_treasury_account_id:((cls==='cash'||(cls==='unknown'&&treId))?treId:null)};
   SB.rpc('rpc_invoice_return',args).then(function(res){
    if(btn)btn.disabled=false;
    var o=(res&&(res.data||res))||{};
@@ -45158,6 +45334,8 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   if(sel&&!sel.__cnw){ sel.__cnw=1; sel.addEventListener('change',function(){ var v=String(sel.value||''); if(v)loadLines(v); else { var h=document.getElementById('cnLines'); if(h)h.innerHTML='' } }) }
   var go=document.getElementById('cnGo');
   if(go&&!go.__cnw){ go.__cnw=1; go.addEventListener('click',function(ev){ ev.preventDefault(); ev.stopPropagation(); submit() }) }
+  var cx=document.getElementById('cnCancel');
+  if(cx&&!cx.__cnw){ cx.__cnw=1; cx.addEventListener('click',function(ev){ ev.preventDefault(); ev.stopPropagation(); try{openRoute('credit-notes')}catch(_e){} }) }
  }
  function tick(){ try{ var r=String(typeof ROUTE!=='undefined'?(ROUTE||''):''); if(r!=='credit-note-new')return; fillInvoices(); wire() }catch(e){} }
  var _o=window.openRoute;
