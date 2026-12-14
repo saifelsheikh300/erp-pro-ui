@@ -4582,6 +4582,12 @@ window.SB = { cfg: CFG, login: login, logout: () => { writeSess(null); showLogin
  };
  window.__rpcFail=function(name,err){
   var msg=window.__normErr(err);
+  /* v1194: قبل الدخول كل نداء بيرجع 401 — يتسجل فى الكونسول ويتعد، مش إشعار للمستخدم */
+  try{
+   var _lgw=document.getElementById('lgw');
+   var _sn=(window.SB&&typeof SB.signedIn==='function')?SB.signedIn():false;
+   if(_lgw||!_sn){ window.__preLoginFails=(window.__preLoginFails||0)+1; try{ console.info('[v1194] نداء فاشل قبل الدخول:',name,msg) }catch(e){} return }
+  }catch(e){}
   /* v861: رفض عمل مشروع (مسير موجود · وردية مقفولة · رصيد مش كفاية) — مش عطل نظام */
   if(window.__bizMsg(msg)){
    try{ console.info('[v861] رفض عمل:',name,msg) }catch(e){}
@@ -6119,8 +6125,14 @@ function render(res){
 var inv=(res&&res.invoice)||{};
 try{ ivReturns(res) }catch(e){}
 try{window.__ivInv=inv}catch(e){try{window.__swallow&&window.__swallow('L5519',e)}catch(_){}}
-fillIvField('العميل',inv.customer_name);fillIvField('تاريخ القيد',inv.invoice_date?fmtDate(inv.invoice_date):null);
-fillIvField('تاريخ الاستحقاق',inv.due_date?fmtDate(inv.due_date):null);fillIvField('العملة',inv.currency_code);fillIvField('المستودع',null);
+/* v1194: الحقول كانت بتتعرض «لم يُسجّل» والبيانات موجودة — الاسم الصح للحقل مش مؤكد،
+   فبنقرا كل الأسماء المحتملة بدل ما نعرض فراغ يوهم المستخدم إن مفيش تاريخ أو مستودع. */
+function ivF(o,ks){ for(var i=0;i<ks.length;i++){ var x=o?o[ks[i]]:null; if(x!=null&&String(x).trim()!=='')return x } return null }
+fillIvField('العميل',ivF(inv,['customer_name','customerName','party_name','partyName']));
+fillIvField('تاريخ القيد',fmtDate(ivF(inv,['invoice_date','invoiceDate','entry_date','entryDate','doc_date','docDate','date'])));
+fillIvField('تاريخ الاستحقاق',fmtDate(ivF(inv,['due_date','dueDate','payment_due_date','paymentDueDate'])));
+fillIvField('العملة',ivF(inv,['currency_code','currencyCode','currency']));
+fillIvField('المستودع',ivF(inv,['warehouse_name','warehouseName','warehouse','warehouse_code','warehouseCode','store_name','storeName']));
 var t=document.getElementById('ivTitle');try{var _h=t&&t.parentElement;if(_h){var _pb=_h.querySelector('.badge2.pos');if(_pb)_pb.style.display='none';var _tg=_h.querySelector('.tgo');var _stv=pick(inv,['status']);if(_tg)_tg.textContent=(_stv==null?'لم يُسجَّل':String(_stv))}}catch(e){try{window.__swallow&&window.__swallow('L5522',e)}catch(_){}}
 var no=pick(inv,['invoice_number']);
 if(t&&no)t.textContent=String(no);
@@ -43281,8 +43293,24 @@ window.__rpcErr=window.__rpcErr||function(where,e){
  if(window.__errNet1063)return; window.__errNet1063=1;
  window.__jsErrs=window.__jsErrs||[];
  var last='', lastAt=0;
+ /* v1194: قبل الدخول مفيش جلسة، فكل وحدة بترمى «محتاج تسجيل دخول» — وكانت بتدفن فورم الدخول
+    تحت عشرات الإشعارات وفيها مسار الملف ورقم السطر. المستخدم مش محتاج يشوف أى حاجة من دى. */
+ function preLogin(){
+  try{ if(document.getElementById('lgw'))return true }catch(e){}
+  try{ if(!window.SB||typeof SB.signedIn!=='function')return true; return !SB.signedIn() }catch(e){ return true }
+ }
+ /* ممنوع مسار ملف أو رقم سطر أو stack يظهر للمستخدم */
+ function clean(m){
+  var s=String(m==null?'':m);
+  s=s.replace(/\s*[·|]\s*at\s+[^\n]*$/i,'');
+  s=s.replace(/\s*\(?(?:https?|file):\/\/[^\s)]*:\d+:\d+\)?/g,'');
+  s=s.replace(/\s+at\s+[^\s()]+:\d+:\d+/g,'');
+  s=s.replace(/\s*\n\s*at\s+[^\n]*/g,'');
+  return s.trim();
+ }
  function show(m){
-  var s=String(m||'').slice(0,220);
+  var s=clean(m).slice(0,220);
+  if(!s)return;
   var now=Date.now();
   if(s===last&&now-lastAt<2500)return;
   last=s; lastAt=now;
@@ -43300,7 +43328,8 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    var m=(ev&&ev.message)||'خطأ';
    var f=where(ev&&ev.error&&ev.error.stack);
    window.__jsErrs.push({msg:String(m),frame:f,at:new Date().toISOString()});
-   show(m+(f?(' · '+f):''));
+   if(preLogin()){ window.__preLoginErrs=(window.__preLoginErrs||0)+1; return }
+   show(m);
   }catch(e){}
  },true);
  window.addEventListener('unhandledrejection',function(ev){
@@ -43310,7 +43339,8 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    var f=where(r&&r.stack);
    var _known=!!(r&&(r.__printed||r.status||r.raw)); /* v1075/v1078: نفس الكود اللى طبع هو اللى علّم — مفيش استنتاج من شكل الخطأ */
    window.__jsErrs.push({msg:String(m),frame:f,known:_known,at:new Date().toISOString()});
-   if(!_known)show(m+(f?(' · '+f):''));
+   if(preLogin()){ window.__preLoginErrs=(window.__preLoginErrs||0)+1; return }
+   if(!_known)show(m);
   }catch(e){}
  },true);
 })();
