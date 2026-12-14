@@ -2782,7 +2782,7 @@ P2('invoice-view','فاتورة مبيعات',()=>`<div data-form><div class="ph
 {up:'pos-invoices',crumb:crumbs(['المبيعات'],['فواتير المبيعات','invoices'],'لم يُسجَّل')});
 ACT.payments=()=>modal('المدفوعات المرتبطة',`<p class="mut">جميع قيود الدفع وقيود اليومية المخصصة لهذه الفاتورة.</p><b style="display:block;margin:10px 0 6px;font-size:10px">المدفوعات المسجلة على هذه الفاتورة</b><div class="card" style="padding:12px;display:flex;justify-content:space-between;align-items:center"><div><b>لم يُسجَّل</b><br><small class="mut" dir="ltr">لم يُسجَّل</small></div><b style="color:var(--pri)">${(window.__ivInv&&window.__ivInv.paid!=null)?money(window.__ivInv.paid):'لم يُسجَّل'}</b></div>`);
 Object.assign(LISTS.invoices,{open:'invoice-view'});
-document.getElementById('screen').addEventListener('click',e=>{const tr=e.target.closest('tr[data-row]');if(!tr||e.target.closest('input,button,a'))return;const d=LISTS[ROUTE];if(d&&d.open){try{window.__docNo=(tr.cells[0]?tr.cells[0].textContent:'').trim();window.__docId='';try{var _rid=tr.getAttribute('data-row');if(_rid&&!/^[0-9]+$/.test(_rid)){window.__docId=_rid}else{var _st=window.__LST&&window.__LST[ROUTE],_rw=_st&&_st.raw&&_st.raw[Number(_rid)];if(_rw&&_rw.id)window.__docId=_rw.id;}window.__dnvFor=null;window.__veh=null;window.__vehFor=null;window.__emp=null;window.__empFor=null;window.__ivDone=null;window.__ivBusy=null}catch(_){try{window.__swallow&&window.__swallow('L2606',_)}catch(_){}}}catch(_){try{window.__swallow&&window.__swallow('L2606',_)}catch(_){}}openRoute(d.open)}},true);
+document.getElementById('screen').addEventListener('click',e=>{const tr=e.target.closest('tr[data-row]');if(!tr||e.target.closest('input,button,a'))return;const d=LISTS[ROUTE];if(d&&d.open){try{window.__docNo=(tr.cells[0]?tr.cells[0].textContent:'').trim();window.__docId='';try{var _rid=tr.getAttribute('data-id')||'';if(_rid){window.__docId=_rid}else{var _rr=tr.getAttribute('data-row');if(_rr&&!/^[0-9]+$/.test(_rr)){window.__docId=_rr}else{var _st=window.__LST&&window.__LST[ROUTE],_rw=_st&&_st.raw&&_st.raw[Number(_rr)];if(_rw&&_rw.id)window.__docId=_rw.id;}}if(!window.__docId&&window.__docNo&&window.__resolveDocId){window.__resolveDocId(ROUTE,window.__docNo);}window.__dnvFor=null;window.__veh=null;window.__vehFor=null;window.__emp=null;window.__empFor=null;window.__ivDone=null;window.__ivBusy=null}catch(_){try{window.__swallow&&window.__swallow('L2606',_)}catch(_){}}}catch(_){try{window.__swallow&&window.__swallow('L2606',_)}catch(_){}}openRoute(d.open)}},true);
 LISTS.departments.addTo='dept-new';LISTS['job-titles'].addTo='jobtitle-new';LISTS.bom.addTo='bom-new';LISTS['work-orders'].addTo='wo-new';
 P2('dept-new','قسم جديد',()=>frm('قسم جديد',[
 ['المعلومات الأساسية',3,[['الاسم بالإنجليزية',input('الاسم بالإنجليزية'),1],['الاسم بالعربية',input('الاسم بالعربية'),1],['كود القسم',input('','','dir="ltr"'),1],['مدير القسم','<select class="ctl" data-sv-emp="1"><option value="">بدون</option></select>',1],['الشركة',sel('اختر...',['*'+__CO()])+'<small class="mut">الأقسام خاصة بالشركة.</small>',1],['القسم الرئيسي',sel('اختر...')+'<small class="mut">اتركه فارغاً لجعلها مجموعة رئيسية</small>']]]],
@@ -42053,5 +42053,98 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   window.openRoute=function(r){ var ret=_o.apply(this,arguments); if(String(r)==='employee-custody'){ setTimeout(function(){try{load()}catch(e){}},120) } return ret };
   try{_o.__ec1035=1}catch(e){}
  }
+})();
+</script>
+
+<script>/* v1042: data-id حقيقى لكل صف مستند (مطابقة رقم المستند من رد RPC) + القارئ يقرا data-id بس */
+(function(){
+ if(window.__rid1042)return; window.__rid1042=1;
+ var CACHE={};
+ var DOCKEYS=['invoice_number','invoiceNumber','order_number','orderNumber','orderNo','receipt_number','receiptNumber',
+  'voucher_number','voucherNumber','entry_number','entryNumber','journal_number','journalNumber','saleNumber','sale_number',
+  'custodyNo','asset_code','variant_code','doc_number','docNumber','code'];
+ var IDKEYS=['id','invoice_id','order_id','receipt_id','voucher_id','entry_id','journal_id','asset_id','custody_id','sale_id'];
+ function rowsOf(r){ if(Array.isArray(r))return r; if(!r)return []; return r.rows||r.data||r.items||r.returns||[] }
+ function wrap(){
+  if(!window.SB||typeof SB.rpc!=='function'||SB.rpc.__rid1042)return;
+  var orig=SB.rpc.bind(SB);
+  var w=function(n,a){
+   var p=orig(n,a);
+   try{ if(p&&typeof p.then==='function'&&/_list$|_picker$/.test(String(n))){
+     p.then(function(res){ try{ CACHE[n]=rowsOf(res) }catch(e){} }).catch(function(){});
+   } }catch(e){}
+   return p;
+  };
+  w.__rid1042=1; SB.rpc=w;
+ }
+ function idOf(r){ for(var i=0;i<IDKEYS.length;i++){ if(r&&r[IDKEYS[i]]!=null&&String(r[IDKEYS[i]]).trim()!=='')return String(r[IDKEYS[i]]) } return '' }
+ function docOf(r){ for(var i=0;i<DOCKEYS.length;i++){ if(r&&r[DOCKEYS[i]]!=null&&String(r[DOCKEYS[i]]).trim()!=='')return String(r[DOCKEYS[i]]).trim() } return '' }
+ function stamp(){
+  try{
+   var trs=document.querySelectorAll('#screen tbody tr');
+   if(!trs.length)return;
+   var pool=[]; for(var k in CACHE){ if(!CACHE.hasOwnProperty(k))continue; (CACHE[k]||[]).forEach(function(r){ pool.push(r) }) }
+   if(!pool.length)return;
+   [].slice.call(trs).forEach(function(tr){
+    if(tr.getAttribute('data-id'))return;
+    var c0=tr.cells&&tr.cells[0]?String(tr.cells[0].textContent||'').trim():'';
+    if(!c0)return;
+    for(var i=0;i<pool.length;i++){
+     var d=docOf(pool[i]);
+     if(d&&(d===c0||c0.indexOf(d)===0)){ var id=idOf(pool[i]); if(id){ tr.setAttribute('data-id',id); return } }
+    }
+   });
+  }catch(e){}
+ }
+ var t=null;
+ new MutationObserver(function(){ clearTimeout(t); t=setTimeout(function(){wrap();stamp()},120) }).observe(document.body,{childList:true,subtree:true});
+ document.addEventListener('click',function(e){
+  var tr=e.target&&e.target.closest?e.target.closest('#screen tbody tr'):null;
+  if(!tr)return;
+  var id=tr.getAttribute('data-id');
+  if(!id)return;
+  window.__docId=id;
+  var c0=tr.cells&&tr.cells[0]?String(tr.cells[0].textContent||'').trim():'';
+  if(c0)window.__docNo=c0;
+ },true);
+ wrap(); setTimeout(function(){wrap();stamp()},400); setTimeout(function(){wrap();stamp()},1200);
+})();
+</script>
+
+<script>/* v1043: لو الصف مش حامل data-id — بنجيب المعرّف من رقم المستند بـRPC ونفتح الصح */
+(function(){
+ if(window.__rd1043)return; window.__rd1043=1;
+ var M={
+  'invoices':['rpc_invoices_list','invoice_number'],
+  'cash-invoice':['rpc_invoices_list','invoice_number'],
+  'pos-invoices':['rpc_pos_invoices_list','saleNumber'],
+  'purchase-invoices':['rpc_purchase_invoices_list','invoice_number'],
+  'purchase-orders':['rpc_purchase_orders_list','order_number'],
+  'receipts':['rpc_purchase_receipts_list','receipt_number'],
+  'payment-orders':['rpc_payment_orders_list','order_number'],
+  'journal-entries':['rpc_journal_entries_list','entry_number'],
+  'assets':['rpc_assets_list','code'],
+  'employee-custody':['rpc_employee_custody_list','custodyNo'],
+  'stock-entries':['rpc_stock_entries_list','doc_number'],
+  'payroll':['rpc_payroll_entries_list','periodStart']
+ };
+ function rowsOf(r){ if(Array.isArray(r))return r; if(!r)return []; return r.rows||r.data||r.items||[] }
+ window.__resolveDocId=function(route,docNo){
+  var cfg=M[String(route||'')]; if(!cfg||!docNo)return false;
+  if(window.__resolvingDoc)return true;
+  window.__resolvingDoc=1;
+  try{
+   SB.rpc(cfg[0],{p_search:String(docNo),p_page:1,p_size:10}).then(function(res){
+    var rows=rowsOf(res), hit=null;
+    for(var i=0;i<rows.length;i++){ var v=rows[i]&&rows[i][cfg[1]]; if(v!=null&&String(v).trim()===String(docNo).trim()){ hit=rows[i]; break } }
+    if(!hit&&rows.length===1)hit=rows[0];
+    window.__resolvingDoc=0;
+    if(!hit||!hit.id)return;
+    window.__docId=String(hit.id);
+    try{ openRoute(route) }catch(e){}
+   }).catch(function(){ window.__resolvingDoc=0 });
+  }catch(e){ window.__resolvingDoc=0 }
+  return true;
+ };
 })();
 </script>
