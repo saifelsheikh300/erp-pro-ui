@@ -6705,7 +6705,7 @@ if(window.__fillWired)return; window.__fillWired=1;
 function esc(v){return v==null?'':String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 function norm(t){return String(t||'').replace(/[\s*:]+$/,'').trim()}
 var SRC={
- wh:{rpc:'rpc_warehouses_select_list',v:function(r){return r.id},t:function(r){return r.name||r.code}},
+ wh:{rpc:'rpc_warehouses_select_list',v:function(r){return r.id},t:function(r){var p=[];if(r.code)p.push(String(r.code));if(r.name&&r.name!==r.code)p.push(String(r.name));return p.join(' · ')}},
  pick:{rpc:'rpc_items_for_picker',
   v:function(r){return r.variant_id||r.variantId||r.id},
   t:function(r){
@@ -6729,11 +6729,11 @@ var SRC={
  cust:{rpc:'rpc_customers_list',v:function(r){return r.id},t:function(r){return r.name}},
  sup:{rpc:'rpc_suppliers_list',v:function(r){return r.id},t:function(r){return r.name}},
  proj:{rpc:'rpc_projects_list',v:function(r){return r.id},t:function(r){return r.name}},
- acc:{rpc:'rpc_accounts_picker',v:function(r){return r.id},t:function(r){return (r.code?r.code+'، ':'')+(r.name||'')}},
- jrn:{rpc:'rpc_journals_list',v:function(r){return r.id},t:function(r){return r.name||r.number||r.code||r.id}},
- term:{rpc:'rpc_pos_terminals_list',v:function(r){return r.id},t:function(r){return r.name||r.code||r.id}},
- usr:{rpc:'rpc_users_list',v:function(r){return r.id},t:function(r){return r.full_name||r.name||r.username||r.email||'مستخدم غير مسمّى'}},
- tax:{rpc:'rpc_tax_definitions_list',v:function(r){return r.id},t:function(r){return r.name||r.code}},
+ acc:{rpc:'rpc_accounts_picker',v:function(r){return r.id},t:function(r){var p=[];if(r.code)p.push(String(r.code));if(r.name&&r.name!==r.code)p.push(String(r.name));return p.join(' · ')}},
+ jrn:{rpc:'rpc_journals_list',v:function(r){return r.id},t:function(r){return String(r.number||r.entryNumber||r.name||r.code||'')}},
+ term:{rpc:'rpc_pos_terminals_list',v:function(r){return r.id},t:function(r){var p=[];if(r.code)p.push(String(r.code));if(r.name&&r.name!==r.code)p.push(String(r.name));return p.join(' · ')}},
+ usr:{rpc:'rpc_users_list',v:function(r){return r.id},t:function(r){return String(r.full_name||r.fullName||r.username||r.name||r.email||'')}},
+ tax:{rpc:'rpc_tax_definitions_list',v:function(r){return r.id},t:function(r){var p=[];var lb=String(r.label_ar||r.labelAr||r.name||'');var cd=String(r.code||'');if(lb)p.push(lb);if(cd&&cd!==lb)p.push(cd);return p.join(' · ')}},
  tre:{rpc:'rpc_treasury_accounts_list',v:function(r){return r.id},t:function(r){return r.name}}
 };
 var STATIC={
@@ -6787,6 +6787,12 @@ async function rows(key){
 if(CACHE[key])return CACHE[key];
 var src=SRC[key],r=await SB.rpc(src.rpc,{});
 var list=Array.isArray(r)?r:(r&&(r.rows||r.data||r.orders))||[];
+/* v1163: تحذير القاعدة عن خزنة بدون حساب فى الأستاذ */
+try{
+ if(key==='tre'&&r&&!Array.isArray(r)&&r.warn&&!window.__treWarnShown){
+  window.__treWarnShown=1; say(String(r.warn));
+ }
+}catch(_){}
 CACHE[key]=list;return list;
 }
 async function fillRoute(){
