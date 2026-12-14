@@ -12369,9 +12369,19 @@ return '<div class="phead"><div class="ptitle"><h2>تحميل مندوب</h2><sm
 function itemOpts(sel){
 /* v962: صنف واحد لكل كود (الدالة بترجّع نفس الصنف لكل مخزن)، ومفيش خيار من غير نص */
 var seen={},h='<option value="">اختر صنف...</option>';
+/* v964: بعض الصفوف بترجّع الكود بلاحقة مخزن (01010020@W4) — نعتبرها نفس الصنف ونفضّل الكود النضيف */
+var BEST={};
 ITEMS.forEach(function(x){
-var code=String(x.variant_code||x.code||'');
-if(!code||seen[code])return;
+var raw=String(x.variant_code||x.code||'');
+var base=raw.split('@')[0];
+if(!base)return;
+var cur=BEST[base];
+var clean=(raw.indexOf('@')<0);
+if(!cur||(clean&&cur.raw.indexOf('@')>=0)){ BEST[base]={raw:raw,x:x} }
+});
+Object.keys(BEST).forEach(function(base){
+var x=BEST[base].x;
+var code=base;
 var nm=String(x.product_name||x.name||x.productName||x.variant_label||'').trim();
 if(!nm){ /* لو أول ظهور بلا اسم، ممكن ظهور تالى بنفس الكود معاه اسم — نستنى */
  var alt=null;
@@ -12380,7 +12390,7 @@ if(!nm){ /* لو أول ظهور بلا اسم، ممكن ظهور تالى بن
 }
 seen[code]=1;
 var lab=nm?(code+'، '+nm):code;
-var on=(sel!=null&&String(sel)!==''&&String(sel)===code)?' selected':'';
+var on=(sel!=null&&String(sel)!==''&&String(sel).split('@')[0]===code)?' selected':'';
 h+='<option value="'+esc2(code)+'"'+on+'>'+esc2(lab)+'</option>';
 });
 return h;
@@ -38936,5 +38946,110 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   var mo9=new MutationObserver(function(){ if(_t9)return; _t9=setTimeout(function(){ _t9=null; try{add()}catch(e){} },200) });
   mo9.observe(document.body,{childList:true,subtree:true});
  }catch(e){}
+})();
+</script>
+<script>
+/* v964: تحميلات المندوب السابقة — قايمة من rpc_driver_loads_list + إلغاء بسبب */
+(function(){
+ if(window.__v964dl)return; window.__v964dl=1;
+ function E(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+ function say(m){try{ if(typeof window.toast==='function')window.toast(m); else console.log('[v964]',m) }catch(e){}}
+ function errText(e){var p=[e&&e.message,e&&e.details,e&&e.hint].filter(function(x){return x&&String(x).trim()});return p.length?String(p[0]):'مرفوض'}
+ function route(){try{return String(window.__v902cur||window.ROUTE||'')}catch(e){return ''}}
+ function rowsOf(r){ if(Array.isArray(r))return r; return (r&&(r.rows||r.data))||[] }
+ function d(v){ if(!v)return 'لم يُسجَّل'; var s=String(v).slice(0,10); return /^\d{4}-\d{2}-\d{2}$/.test(s)?s:String(v) }
+ function num(v){ if(v==null||v==='')return 'لم يُسجَّل'; var n=Number(v); return isFinite(n)?String(n):String(v) }
+
+ var ST={'مسودة':'مسودة','معتمد':'معتمد','ملغي':'ملغي','ملغى':'ملغي'};
+
+ function listView(){
+  var sc=document.getElementById('screen'); if(!sc)return;
+  sc.innerHTML='<div class="phead"><div class="ptitle"><h2>تحميلات المندوبين</h2><small id="v964cnt">بيتم التحميل…</small></div>'
+   +'<div class="acts"><button class="b g" type="button" id="v964back">رجوع</button><button class="b" type="button" id="v964ref">تحديث</button></div></div>'
+   +'<div id="v964body"><div class="mut" style="padding:18px 0;text-align:center">بيتم تحميل التحميلات…</div></div>';
+  var back=document.getElementById('v964back'); if(back)back.addEventListener('click',function(){ try{openRoute('driver-load')}catch(e){} });
+  var ref=document.getElementById('v964ref'); if(ref)ref.addEventListener('click',function(){ load() });
+  load();
+ }
+
+ function load(){
+  var body=document.getElementById('v964body'); if(!body)return;
+  window.SB.rpc('rpc_driver_loads_list',{p_search:null,p_rep_id:null,p_status:null,p_from:null,p_to:null,p_page:1,p_size:100}).then(function(res){
+   var rows=rowsOf(res);
+   var total=(res&&res.total!=null)?Number(res.total):rows.length;
+   var cnt=document.getElementById('v964cnt'); if(cnt)cnt.textContent=(total?('عدد التحميلات: '+total):'');
+   if(!rows.length){ body.innerHTML='<div class="card blank"><h3>مفيش تحميلات مسجّلة</h3><p class="mut">لما تعمل تحميل مندوب هيظهر هنا.</p></div>'; return }
+   var h='<div class="tw"><table style="width:100%"><thead><tr><th>رقم التحميل</th><th>المندوب</th><th>المستودع</th><th>التاريخ</th><th>البنود</th><th>الكمية</th><th>الحالة</th><th></th></tr></thead><tbody>';
+   for(var i=0;i<rows.length;i++){
+    var r=rows[i]||{};
+    var st=String(r.status||'');
+    var can=!/(ملغي|ملغى|معتمد)/.test(st);
+    h+='<tr><td>'+E(r.loadNumber||r.id||'')+'</td><td>'+E(r.repName||'لم يُسجَّل')+'</td><td>'+E(r.warehouseName||'لم يُسجَّل')+'</td><td>'+E(d(r.loadDate))+'</td>'
+     +'<td>'+E(num(r.itemsCount))+'</td><td>'+E(num(r.qtyLoaded))+'</td><td>'+E(ST[st]||st||'لم يُسجَّل')+'</td>'
+     +'<td>'+(can?('<button class="b d" type="button" data-v964cancel="'+E(r.id)+'" data-v964num="'+E(r.loadNumber||'')+'">إلغاء</button>'):'')+'</td></tr>';
+   }
+   body.innerHTML=h+'</tbody></table></div>';
+  },function(e){
+   var t=errText(e); console.warn('[v964] list',e);
+   body.innerHTML='<div class="card blank"><h3>تعذّر تحميل التحميلات</h3><p class="mut">'+E(t)+'</p><button class="b g" type="button" id="v964retry">جرّب تانى</button></div>';
+   var rt=document.getElementById('v964retry'); if(rt)rt.addEventListener('click',function(){ load() });
+  });
+ }
+
+ function cancel(id,numTxt){
+  var ov=document.createElement('div'); ov.className='over';
+  ov.innerHTML='<div class="modal"><header><b>إلغاء تحميل '+E(numTxt||'')+'</b></header><div class="mb">'
+   +'<div class="warn">الإلغاء بيرجّع العهدة — اكتب السبب.</div>'
+   +'<div class="field2"><label>سبب الإلغاء *</label><textarea class="ctl" id="v964reason" rows="2"></textarea><div class="err">السبب مطلوب</div></div></div>'
+   +'<div class="mf"><button class="b g" type="button" id="v964no">رجوع</button><button class="b d" type="button" id="v964yes">تأكيد الإلغاء</button></div></div>';
+  document.body.appendChild(ov);
+  function close(){try{ov.remove()}catch(e){}}
+  ov.querySelector('#v964no').addEventListener('click',close);
+  ov.addEventListener('click',function(e){ if(e.target===ov)close() });
+  ov.querySelector('#v964yes').addEventListener('click',function(){
+   var ta=ov.querySelector('#v964reason');
+   var reason=String((ta&&ta.value)||'').trim();
+   if(reason.length<3){ if(ta)ta.closest('.field2').classList.add('bad'); return }
+   close();
+   window.SB.rpc('rpc_rep_load_cancel',{p_load_id:id,p_reason:reason}).then(function(res){
+    var o=Array.isArray(res)?res[0]:(res||{});
+    if(o&&o.ok===false){ say('مقدرناش نلغى التحميل: '+String(o.message||o.reason||'مرفوض')); return }
+    say('اتلغى التحميل '+(numTxt||''));
+    load();
+   },function(e){
+    var t=errText(e); console.warn('[v964] cancel',e);
+    say('مقدرناش نلغى التحميل: '+t);
+   });
+  });
+ }
+
+ document.addEventListener('click',function(e){
+  try{
+   var b=e.target&&e.target.closest?e.target.closest('[data-v964cancel]'):null;
+   if(!b)return;
+   e.preventDefault(); e.stopPropagation();
+   cancel(b.getAttribute('data-v964cancel'), b.getAttribute('data-v964num'));
+  }catch(_){}
+ },true);
+
+ function addBtn(){
+  if(route()!=='driver-load')return;
+  var head=document.querySelector('#screen .phead'); if(!head)return;
+  var acts=head.querySelector('.acts'); if(!acts)return;
+  if(document.getElementById('v964open'))return;
+  var b=document.createElement('button');
+  b.type='button'; b.className='b'; b.id='v964open'; b.textContent='التحميلات السابقة';
+  b.addEventListener('click',function(ev){ ev.preventDefault(); ev.stopPropagation(); listView() });
+  acts.insertBefore(b,acts.firstChild);
+ }
+ var _o=window.openRoute;
+ function hook(){
+  if(typeof window.openRoute==='function'&&!window.openRoute.__v964){
+   var f=window.openRoute;
+   window.openRoute=function(){ var ret=f.apply(this,arguments); setTimeout(addBtn,400); setTimeout(addBtn,1100); return ret };
+   try{window.openRoute.__v964=1}catch(e){}
+  }
+ }
+ hook(); setTimeout(hook,0); setTimeout(hook,400); setTimeout(addBtn,1600);
 })();
 </script>
