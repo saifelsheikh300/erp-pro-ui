@@ -8750,9 +8750,12 @@ el.innerHTML = '<div class="card sec" style="margin-bottom:14px;border:1px solid
 (ok ? '' : '<div class="mut" style="font-size:12px;margin-top:8px">لازم حقوق الملكية تزيد أو تقل بـ<b>' + money(Math.abs(s.diff)) + '</b> ' + (s.diff > 0 ? 'عشان تتوازن' : '(زيادة فى الأصول أو خصم من حقوق الملكية)') + ' قبل الحفظ.</div>') +
 '</div>';
 const btn = document.getElementById('obSave');
-if (btn) btn.disabled = !(ok && (s.assets !== 0 || s.liab !== 0) && S.report && S.report.canEdit !== false && !busy);
+if (btn) btn.disabled = !(ok && (s.assets !== 0 || s.liab !== 0) && !isLocked() && !busy);
 }
 const S = { report: null };
+/* v1034: الاقفال = canEdit:false + تاريخ اقفال موجود. من غير تاريخ مفيش اقفال. */
+function lockDate(){ try{ return String((S.report && S.report.openingDate) || '').trim() }catch(e){ return '' } }
+function isLocked(){ try{ return !!(S.report && S.report.canEdit === false && lockDate() !== '') }catch(e){ return false } }
 function rowHtml(sec, r, ix) {
 const a = 'data-ob-ix="' + ix + '" data-ob-k="' + sec.k + '"';
 const amt = sec.k === 'stk'
@@ -8770,7 +8773,8 @@ return '<tr data-ob-row="' + ix + '" data-ob-k="' + sec.k + '"><td>' + txt(r.nam
 function render() {
 const host = document.getElementById('obBody');
 if (!host) return;
-const canEdit = !(S.report && S.report.canEdit === false);
+/* v1034: الاقفال مش صحيح غير لما يكون فيه تاريخ اقفال فعلى. canEdit:false من غير تاريخ = مفتوحة. */
+const canEdit = !isLocked();
 host.innerHTML = SECS.map(function (sec) {
 const rows = ROWS[sec.k] || [];
 return '<div class="card sec" style="margin-bottom:14px"><div class="top"><h4>' + sec.t + '</h4>' +
@@ -8843,10 +8847,10 @@ EQ_UNFILTERED = false;
 SRC.eq = eqTyped.map(function (x) { return { id: x.id, name: x.name, code: x.code }; });
 applyReport(r);
 render();
-const locked = r.canEdit === false || r.locked === true;
+const locked = isLocked();
 if (note) {
 note.innerHTML = locked
-? 'الأرصدة الافتتاحية <b>مقفولة</b> من تاريخ ' + txt(r.openingDate ? String(r.openingDate).slice(0, 10) : '') + '. مفيش تعديل.'
+? 'الأرصدة الافتتاحية <b>مقفولة</b> من تاريخ ' + txt(lockDate().slice(0, 10)) + '. مفيش تعديل.'
 : (r.hasOpening ? 'فيه أرصدة محفوظة' + (r.openingDate ? ' بتاريخ ' + String(r.openingDate).slice(0, 10) : '') + '. عدّل واعتمد من جديد.' : 'مفيش أرصدة محفوظة لسه. اكتب المبالغ واضغط اعتماد.');
 }
 const save = document.getElementById('obSave');
@@ -41785,5 +41789,59 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   try{_o.__xpay=1}catch(e){}
  }
  sweep();
+})();
+</script>
+
+<script>/* v1033: اغلاق موحد لكل النوافذ + «ادارة التصنيفات» على شاشة المصروف النقدى */
+(function(){
+ if(window.__ux1033)return; window.__ux1033=1;
+ function ensureX(ov){
+  try{
+   var head=ov.querySelector('.modal > header, .modal header, header');
+   if(!head)return;
+   if(head.querySelector('[data-uxclose]'))return;
+   var b=document.createElement('button');
+   b.type='button'; b.setAttribute('data-uxclose','1'); b.setAttribute('aria-label','اغلاق');
+   b.textContent='×';
+   b.style.cssText='border:0;background:transparent;font-size:22px;line-height:1;cursor:pointer;color:inherit;padding:0 4px';
+   b.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();ov.remove()});
+   head.appendChild(b);
+  }catch(e){}
+ }
+ function sweep(){
+  try{ [].slice.call(document.querySelectorAll('.over')).forEach(ensureX) }catch(e){}
+ }
+ document.addEventListener('keydown',function(e){
+  if(e.key!=='Escape')return;
+  try{
+   var ovs=[].slice.call(document.querySelectorAll('.over')).filter(function(o){return o.offsetParent!==null});
+   var top=ovs[ovs.length-1];
+   if(top){ e.stopPropagation(); top.remove() }
+  }catch(x){}
+ },true);
+ var t=null;
+ new MutationObserver(function(){ clearTimeout(t); t=setTimeout(sweep,80) }).observe(document.body,{childList:true,subtree:true});
+ function injectCat(){
+  try{
+   var r=''; try{ r=(typeof ROUTE!=='undefined'&&ROUTE)?String(ROUTE):'' }catch(e){}
+   if(r!=='cash-expense')return;
+   if(document.getElementById('uxCats'))return;
+   var host=document.querySelector('#screen .phead .acts')||document.querySelector('#screen .acts');
+   if(!host)return;
+   var b=document.createElement('button');
+   b.type='button'; b.id='uxCats'; b.className='b g'; b.textContent='ادارة التصنيفات';
+   b.addEventListener('click',function(e){
+    e.preventDefault(); e.stopPropagation();
+    try{ window.openRoute('m-expense-categories') }catch(x){ try{ console.warn('[v1033] cats',x) }catch(_){} }
+   });
+   host.appendChild(b);
+  }catch(e){}
+ }
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__ux1033){
+  window.openRoute=function(){ var r=_o.apply(this,arguments); setTimeout(function(){try{sweep();injectCat()}catch(e){}},150); return r };
+  try{_o.__ux1033=1}catch(e){}
+ }
+ setTimeout(function(){try{sweep();injectCat()}catch(e){}},300);
 })();
 </script>
