@@ -2808,7 +2808,7 @@ L3('accounts',{t:'الحسابات',count:4,add:'إضافة الحساب',io:0,c
 stats:[['building-2','violet','غير متاح','إجمالي الحسابات'],['circle-check','green','غير متاح','نشط'],['circle-x','red','غير متاح','في خطر'],['clock','orange','غير متاح','منقطع']],
 cols:[['الشركة',200],['حالة الحساب',120],['نوع الحساب',130],['مالك الحساب',130],['مؤشر الصحة',120],['حالة الصحة',110]]},
 []);
-P3('location-new','موقع جديد',()=>`<div data-form>${formHead('موقع جديد',bdg+btn('حفظ','save','p','data-act="save"'))}<div class="card sec" style="margin-bottom:14px"><h4>المعلومات الأساسية</h4><div class="cols" style="--n:2">${field('اسم الموقع',input('',''),1)}${field('الموقع الأصلي',sel('اختر...'))}</div></div>${toggleRow('مجموعة','فعّل إذا كان هذا الموقع مجموعة رئيسية')}${toggleRow('حاوية','هذا الموقع عبارة عن حاوية (مثل رف، خزانة)')}<div class="card sec"><h4>تفاصيل الموقع</h4><div class="cols" style="--n:2">${field('خط العرض',input('e.g. 24.7136'))}${field('خط الطول',input('e.g. 46.6753'))}${field('المساحة',input('','0'))}${field('وحدة قياس المساحة',sel('اختر...'))}</div></div></div>`,{up:'asset-locs',crumb:crumbs('الأصول','المواقع','موقع جديد')});
+P3('location-new','موقع جديد',()=>`<div data-form>${formHead('موقع جديد',bdg+btn('حفظ','save','p','data-act="save"'))}<div class="card sec" style="margin-bottom:14px"><h4>المعلومات الأساسية</h4><div class="cols" style="--n:2">${field('كود الموقع',input('',''),1)}${field('اسم الموقع',input('',''),1)}${field('الموقع الأصلي',sel('اختر...'))}</div></div>${toggleRow('مجموعة','فعّل إذا كان هذا الموقع مجموعة رئيسية')}${toggleRow('حاوية','هذا الموقع عبارة عن حاوية (مثل رف، خزانة)')}<div class="card sec"><h4>تفاصيل الموقع</h4><div class="cols" style="--n:2">${field('خط العرض',input('e.g. 24.7136'))}${field('خط الطول',input('e.g. 46.6753'))}${field('المساحة',input('','0'))}${field('وحدة قياس المساحة',sel('اختر...'))}</div></div></div>`,{up:'asset-locs',crumb:crumbs('الأصول','المواقع','موقع جديد')});
 if(LISTS['asset-locs'])LISTS['asset-locs'].addTo='location-new';
 })();
 </script><script>
@@ -25134,7 +25134,6 @@ window.__svSAVE['bom-new'].pre=function(L,a){
  /* ============ شاشات بلا دالة: تعطيل بسبب مكتوب ============ */
  var NOSAVE={
   'veh-stock-new':'مفيش دالة لتسجيل مخزون مركبة في القاعدة. الموجود rpc_veh_stock_load_list للقراءة بس (من شاشة تحميل المندوب).',
-  'vehicle-view':'rpc_vehicle_save بتحفظ بيانات السيارة نفسها، مش «عرض المركبة». الشاشة دي عرض، والحفظ منها مالوش دالة.',
   'sales-persons':'مفيش كيان «مندوب مبيعات» في القاعدة.',
   'driver-new':'مفيش كيان «سائق» في القاعدة. الموجود rpc_vehicle_save لبيانات العربية وrpc_vehicle_drivers_list لقراءة السائقين.'
  };
@@ -38475,5 +38474,37 @@ window.__rpcErr=window.__rpcErr||function(where,e){
  }
  observe();
  hook(); setTimeout(hook,0); setTimeout(hook,500); setTimeout(sweep,1800);
+})();
+</script>
+<script>
+/* v948: زرار «جديد» للناقلين والمواقع — شاشتهم بتحرس من محرك القوايم المباشرة، فمفيش add فى الهيدر */
+(function(){
+ if(window.__v948add)return; window.__v948add=1;
+ var W={'carriers':{lab:'ناقل جديد',to:'carrier-new'},'locations':{lab:'موقع جديد',to:'location-new'}};
+ function route(){try{return String(window.__v902cur||window.ROUTE||'')}catch(e){return ''}}
+ function add(){
+  try{
+   var r=route(); var w=W[r]; if(!w)return;
+   var head=document.querySelector('#screen .phead'); if(!head)return;
+   var acts=head.querySelector('.acts');
+   if(!acts){acts=document.createElement('div');acts.className='acts';head.appendChild(acts)}
+   var id='v948add_'+r;
+   if(document.getElementById(id))return;
+   var b=document.createElement('button');
+   b.type='button'; b.className='b p'; b.id=id; b.textContent=w.lab;
+   b.style.cssText='margin-inline-start:6px';
+   b.addEventListener('click',function(ev){ ev.preventDefault(); ev.stopPropagation(); try{window.openRoute(w.to)}catch(e){console.warn('[v948] nav',e)} });
+   acts.appendChild(b);
+  }catch(e){console.warn('[v948] add',e)}
+ }
+ var _o=window.openRoute;
+ function hook(){
+  if(typeof window.openRoute==='function'&&!window.openRoute.__v948){
+   var f=window.openRoute;
+   window.openRoute=function(){ var ret=f.apply(this,arguments); setTimeout(add,300); setTimeout(add,900); return ret };
+   try{window.openRoute.__v948=1}catch(e){}
+  }
+ }
+ hook(); setTimeout(hook,0); setTimeout(hook,400); setTimeout(add,1500);
 })();
 </script>
