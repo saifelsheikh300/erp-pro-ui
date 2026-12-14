@@ -793,11 +793,10 @@ function bulkVoid(){
  var raw=L.raw||[],ids=[];
  for(var i=0;i<idx.length;i++){var r=raw[idx[i]];if(r){var id=r.id||r.invoice_id;if(id)ids.push(String(id))}}
  if(!ids.length){toast('مش قادر أحدد الفواتير المحددة — اعمل تحديث للشاشة');return}
- var why=window.prompt('سبب الإلغاء (إلزامي) — هيظهر في كل فاتورة:',"");
- if(why===null)return;
- why=String(why||'').trim();
- if(!why){toast('السبب إلزامي — مفيش إلغاء من غيره');return}
- SB.rpc('rpc_bulk_void_invoices',{p_ids:ids,p_reason:why}).then(function(res){
+ function __runVoid(why){
+  why=String(why||'').trim();
+  if(!why){toast('السبب إلزامي — مفيش إلغاء من غيره');return}
+  SB.rpc('rpc_bulk_void_invoices',{p_ids:ids,p_reason:why}).then(function(res){
   var o=Array.isArray(res)?res[0]:(res||{});
   var total=o.total!=null?o.total:ids.length, okc=o.succeeded!=null?o.succeeded:0, bad=o.failed!=null?o.failed:0;
   var lines=[].slice.call(o.results||[]).map(function(x){
@@ -813,6 +812,13 @@ function bulkVoid(){
   var m=errOf(e);toast('مقدرناش نلغي: '+m);
   modal('الإلغاء الجماعي','<p>القاعدة رفضت الطلب: '+String(m).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</p>');
  });
+ }
+ /* v978: تأكيد صريح بعدد الفواتير قبل الإلغاء الجماعى */
+ if(typeof window.__v978askVoid==='function'){ window.__v978askVoid(ids,__runVoid); return }
+ if(!window.confirm('هيتم إلغاء '+ids.length+' فاتورة. متأكد؟'))return;
+ var why=window.prompt('سبب الإلغاء (إلزامي) — '+ids.length+' فاتورة:',"");
+ if(why===null)return;
+ __runVoid(why);
 }
 function errOf(e){var p=[e&&e.message,e&&e.details,e&&e.hint].filter(function(x){return x&&String(x).trim()});return p.length?String(p[0]):'مرفوض'}
 function exportCsv(){
@@ -8376,7 +8382,7 @@ var nm=(x.product_name||x.name||'')+(x.variant_name?('، '+x.variant_name):'');
 var code=x.variant_code||x.code||'';
 var pr=(x.sale_price!=null?x.sale_price:null);
 var av=(x.available_qty!=null&&isFinite(Number(x.available_qty)))?Number(x.available_qty):'';
-return '<option value="'+i+'" data-uid="'+tx(u.val||'')+'" data-ukey="'+tx(u.key||'')+'" data-price="'+(pr==null?'':pr)+'" data-avail="'+av+'">'+tx((code?code+'، ':'')+nm)+(av!==''?(' · المتاح: '+av):'')+'</option>';
+return '<option value="'+i+'" data-uid="'+tx(u.val||'')+'" data-ukey="'+tx(u.key||'')+'" data-code="'+tx(code)+'" data-price="'+(pr==null?'':pr)+'" data-avail="'+av+'">'+tx((code?code+'، ':'')+nm)+(av!==''?(' · المتاح: '+av):'')+'</option>';
 }).join('');
 });
 }
@@ -8466,7 +8472,8 @@ var avRaw=opt.getAttribute('data-avail');
 if(avRaw!==null&&avRaw!==''&&isFinite(Number(avRaw))&&q>Number(avRaw)){
 bad='السطر '+(i+1)+': الكمية '+q+' أكبر من المتاح '+Number(avRaw);return;
 }
-var line={qty:q,unit_price:p,discount:d};
+var _code=String(opt.getAttribute('data-code')||'').trim();
+var line={qty:q,price:p,unit_price:p,discount:d,variant_code:_code};
 if(ukey.indexOf('variant')>=0)line.variant_id=uid;else line.product_id=uid;
 lines.push(line);
 });
@@ -33057,7 +33064,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
      var code=x.variant_code||x.code||'';
      var pr=(x.sale_price!=null?x.sale_price:null);
      var av=(x.available_qty!=null&&isFinite(Number(x.available_qty)))?Number(x.available_qty):'';
-     return '<option value="'+i+'" data-uid="'+esc(u.val||'')+'" data-ukey="'+esc(u.key||'')+'" data-price="'+(pr==null?'':pr)+'" data-avail="'+av+'">'+esc((code?code+'، ':'')+nm)+(av!==''?(' · المتاح: '+av):'')+'</option>';
+     return '<option value="'+i+'" data-uid="'+esc(u.val||'')+'" data-ukey="'+esc(u.key||'')+'" data-code="'+esc(code)+'" data-price="'+(pr==null?'':pr)+'" data-avail="'+av+'">'+esc((code?code+'، ':'')+nm)+(av!==''?(' · المتاح: '+av):'')+'</option>';
     }).join('');
    });
   }
@@ -33168,7 +33175,8 @@ window.__svSAVE['bom-new'].pre=function(L,a){
     if(d>q*p){bad='خصم السطر '+(i+1)+' أكبر من قيمة السطر';return}
     var avRaw=opt.getAttribute('data-avail');
     if(avRaw!==null&&avRaw!==''&&isFinite(Number(avRaw))&&q>Number(avRaw)){bad='السطر '+(i+1)+': الكمية '+q+' أكبر من المتاح '+Number(avRaw);return}
-    var line={qty:q,unit_price:p,discount:d};
+    var _code=String(opt.getAttribute('data-code')||'').trim();
+    var line={qty:q,price:p,unit_price:p,discount:d,variant_code:_code};
     if(ukey.indexOf('variant')>=0)line.variant_id=uid;else line.product_id=uid;
     lines.push(line);
    });
@@ -39855,6 +39863,31 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   }catch(_){}
  },true);
 
+
+
+ /* v978: تأكيد صريح للإلغاء الجماعى — بيعدّد الفواتير ويعرض أول ٥ أرقام */
+ window.__v978askVoid=function(ids,cb){
+  try{
+   ids=ids||[];
+   var ov=document.createElement('div'); ov.className='over';
+   var sample=ids.slice(0,5).map(function(x){return String(x).slice(0,8)}).join(' · ');
+   ov.innerHTML='<div class="modal"><header><b>إلغاء جماعى — '+ids.length+' فاتورة</b></header><div class="mb">'
+    +'<div class="warn">هيتم إلغاء <b>'+ids.length+'</b> فاتورة. الإلغاء بيرجّع القيود والمخزون ومش بيتمسح — بيقفل الفواتير.</div>'
+    +(ids.length?'<div class="mut" style="font-size:12px;direction:ltr;text-align:left">'+sample+(ids.length>5?' …':'')+'</div>':'')
+    +'<div class="field2" style="margin-top:8px"><label>سبب الإلغاء *</label><textarea class="ctl" id="v978why" rows="2"></textarea></div>'
+    +'<div class="err" id="v978err" style="display:none;color:#b91c1c;font-size:12.5px;margin-top:8px"></div></div>'
+    +'<div class="mf"><button class="b g" type="button" id="v978no">رجوع</button><button class="b d" type="button" id="v978yes">تأكيد إلغاء '+ids.length+' فاتورة</button></div></div>';
+   document.body.appendChild(ov);
+   function close(){try{ov.remove()}catch(e){}}
+   ov.querySelector('#v978no').addEventListener('click',close);
+   ov.addEventListener('click',function(e){ if(e.target===ov)close() });
+   ov.querySelector('#v978yes').addEventListener('click',function(){
+    var why=String((ov.querySelector('#v978why')||{}).value||'').trim();
+    if(why.length<3){ var d=ov.querySelector('#v978err'); if(d){d.style.display='';d.textContent='السبب مطلوب (٣ حروف على الأقل)'} return }
+    close(); cb(why);
+   });
+  }catch(e){ try{ if(window.confirm('هيتم إلغاء '+ids.length+' فاتورة. متأكد؟')){ var w=window.prompt('السبب:',''); if(w)cb(w) } }catch(_){} }
+ };
 
  /* الشاشات اللى بتتعرض كجدول مباشر: الرسالة تقول السبب الحقيقى مش «ما اتبنتش» */
  var RAWSET={'carriers':1,'locations':1,'asset-reval':1,'maint-sched':1,'downtime':1,'onboarding':1,'onboarding-tpl':1,'prod-plans':1,'budgets':1,'asset-repairs':1,'overtime':1,'benefits':1,'rework':1,'tasks':1,'dunning':1,'maint-logs':1,'att-requests':1,'asset-maint':1,'asset-locs':1,'carrier-settle':1,'timesheets':1};
