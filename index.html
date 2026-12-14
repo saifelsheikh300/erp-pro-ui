@@ -121,6 +121,8 @@
   }catch(_){}
   try{ (window.__rpcErrs=window.__rpcErrs||[]).push({where:String(where||''),text:String(window.__errText?window.__errText(e):'خطأ'),msg:String((e&&(e.message||e.details||e.hint))||e||'').slice(0,200),r:String(location.hash||''),at:Date.now()}); }catch(_){try{window.__swallow&&window.__swallow('L58',_)}catch(_){}}
   try{ console.warn('[rpc-fail]',where,e); }catch(_){try{window.__swallow&&window.__swallow('L59',_)}catch(_){}}
+  /* v1121: خطأ سكربت غير ممسوك لازم يبان — الزرار اللى بيقع من غير رسالة = عيب */
+  try{ if(String(where||'')==='خطأ سكربت'&&typeof toast==='function'){ toast('حصل خطأ فى الشاشة: '+String(t||'خطأ غير معروف').slice(0,160)) } }catch(_){try{window.__swallow&&window.__swallow('L60',_)}catch(_){}}
   /* v875: اتشالت شارة الأخطاء من الشاشة — التفاصيل فى الكونسول بس */
  };
  window.addEventListener('unhandledrejection',function(ev){ try{ window.__rpcErr('نداء فشل (مش ممسوك)',ev&&ev.reason); }catch(_){try{window.__swallow&&window.__swallow('L73',_)}catch(_){}} });
@@ -547,14 +549,25 @@ if(e.target.closest('[data-ok]')&&validate(o)){try{if(typeof cb==='function'){cb
 });
 }
 function validate(root){
-let ok=true;
-root.querySelectorAll('[data-req]').forEach(f=>{
-if(f.offsetParent===null)return;
-const v=f.querySelector('input,select,textarea').value.trim();f.classList.toggle('bad',!v);if(!v)ok=false;
-});
-if(!ok){const lbl=(root.querySelector('.bad label')?.textContent||'').replace('*','').trim();
-toast(lbl?`حقل «${lbl}» مطلوب`:'أكمل الحقول المطلوبة');root.querySelector('.bad')?.scrollIntoView({block:'center',behavior:'smooth'})}
-return ok;
+/* v1121: كل مسار بيرجع رسالة — مفيش فشل صامت، ومفيش استثناء بياكل الزرار */
+try{
+ if(!root){ toast('الشاشة مش محمّلة — أعد فتحها'); return false }
+ let ok=true; const missing=[];
+ root.querySelectorAll('[data-req]').forEach(f=>{
+  if(f.offsetParent===null)return;
+  const ctl=f.querySelector('input,select,textarea');
+  if(!ctl)return;
+  const v=String(ctl.value==null?'':ctl.value).trim();
+  f.classList.toggle('bad',!v);
+  if(!v){ ok=false; const l=(f.querySelector('label')?.textContent||'').replace('*','').trim(); if(l)missing.push(l) }
+ });
+ if(!ok){
+  const lbl=missing.length?missing[0]:'';
+  toast(lbl?`حقل «${lbl}» مطلوب`:'أكمل الحقول المطلوبة');
+  try{ root.querySelector('.bad')?.scrollIntoView({block:'center',behavior:'smooth'}) }catch(_){}
+ }
+ return ok;
+}catch(e){ toast('مقدرناش نتحقق من الحقول: '+String((e&&e.message)||e||'')); return false }
 }
 const MODALS={
 assign:()=>modal('تعيين موظف كمندوب مبيعات',`<p class="mut">اختر الموظف ثم أكمل بيانات المندوب.</p>${field('الموظف',select2([],'ابحث باسم الموظف أو كوده'),1)}<div class="note">اختر موظفاً لعرض بيانات المندوب.</div>`,'تعيين كمندوب'),
@@ -21288,7 +21301,7 @@ function paintEnr(courseId){
   if(rows.length){
    h+='<div class="tw"><table style="width:100%"><thead><tr><th>الموظف</th><th>الحالة</th><th>الدرجة</th><th>ملاحظات</th><th></th></tr></thead><tbody>';
    rows.forEach(function(x){
-    h+='<tr><td>'+esc(x.employeeName||x.employee_name||x.employeeId||'—')+'</td><td>'+esc(x.status||'—')+'</td><td>'+num(x.score)+'</td><td>'+esc(x.notes||'')+'</td><td><button class="b g" data-crs-del="'+esc(x.id)+'" data-crs-course="'+esc(courseId)+'">حذف</button></td></tr>';
+    h+='<tr><td>'+esc(x.employeeName||x.employee_name||x.employeeId||'—')+'</td><td>'+esc((window.__arStatus?window.__arStatus(x.status):x.status)||'—')+'</td><td>'+num(x.score)+'</td><td>'+esc(x.notes||'')+'</td><td><button class="b g" data-crs-del="'+esc(x.id)+'" data-crs-course="'+esc(courseId)+'">حذف</button></td></tr>';
    });
    h+='</tbody></table></div>';
   }else{h+='<div class="mut">مفيش تسجيلات للدورة دي.</div>'}
@@ -21619,7 +21632,7 @@ if(typeof _o==='function'&&!_o.__cc531){
     var html=statsHtml([['ساعات العمل',mins(tt.workedMinutes)],['ساعات إضافية',mins(tt.overtimeMinutes)],['دقائق تأخير',num(tt.lateMinutes)],['أيام عطلات',num(tt.holidays)],['عدد السجلات',num(r&&r.total)]]);
     if(!rows.length){html+=emptyHtml('مفيش بيانات حضور للفترة');body.innerHTML=html;return}
     html+=tableHtml(['الموظف','القسم','التاريخ','الحالة','حضور','انصراف','ساعات العمل','تأخير (د)','إضافي (د)','ملاحظات'],
-     rows.map(function(x){return [esc(x.employeeName||'لم يُسجَّل'),esc(x.departmentName||'لم يُسجَّل'),dt(x.attendanceDate),esc(x.status||'لم يُسجَّل'),esc(x.checkIn||'لم يُسجَّل'),esc(x.checkOut||'لم يُسجَّل'),isNum(x.workedHours)?num(x.workedHours):mins(x.workedMinutes),num(x.lateMinutes),num(x.overtimeMinutes),esc(x.notes||'—')]}));
+     rows.map(function(x){return [esc(x.employeeName||'لم يُسجَّل'),esc(x.departmentName||'لم يُسجَّل'),dt(x.attendanceDate),esc((window.__arStatus?window.__arStatus(x.status):x.status)||'لم يُسجَّل'),esc(x.checkIn||'لم يُسجَّل'),esc(x.checkOut||'لم يُسجَّل'),isNum(x.workedHours)?num(x.workedHours):mins(x.workedMinutes),num(x.lateMinutes),num(x.overtimeMinutes),esc(x.notes||'—')]}));
     body.innerHTML=html;
    }).catch(function(e){body.innerHTML=errHtml(e)});
   }
@@ -25203,14 +25216,14 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    LISTBUSY=0;
    var rows=rowsOf(r);
    var h='<div class="card sec"><div class="top"><h4>جلسات الجرد</h4><small class="mut">آخر ٢٠ جلسة</small></div>';
-   if(!rows.length){ h+='<div class="mut" style="padding:10px">مفيش جلسات جرد مسجلة.</div></div>'; box.innerHTML=h; return }
+   if(!rows.length){ h+='<div class="mut" style="padding:10px">مفيش جلسات جرد مسجّلة — ابدأ جلسة من الفورم فوق (اختار المستودع ثم «ابدأ الجرد»).<div style="margin-top:8px"><button class="b p" type="button" data-st-goto="1">ابدأ جلسة جديدة</button></div></div></div>'; box.innerHTML=h; return }
    h+='<div class="tw"><table style="width:100%"><thead><tr><th>الجلسة</th><th>المستودع</th><th>الحالة</th><th>بدأت</th><th></th></tr></thead><tbody>';
    rows.forEach(function(x){
     var id=String(pick(x,['id','session_id','stocktake_id'])||'');
     var st=String(pick(x,['status','state'])||'');
     var wh=whName(x);
     var dt=String(pick(x,['started_at','created_at','date'])||'غير متاح');
-    h+='<tr><td dir="ltr">'+esc(id||'غير متاح')+'</td><td>'+esc(wh)+'</td><td>'+esc(st||'غير متاح')+'</td><td>'+esc(dt)+'</td>';
+    h+='<tr><td dir="ltr">'+esc(id||'غير متاح')+'</td><td>'+esc(wh)+'</td><td>'+esc((window.__arStatus?window.__arStatus(st):st)||'غير متاح')+'</td><td>'+esc(dt)+'</td>';
     h+='<td>'+(id?'<button class="b g" type="button" data-st-open="'+esc(id)+'">فتح</button>':'')+'</td></tr>';
    });
    h+='</tbody></table></div></div>';
@@ -25321,25 +25334,39 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   }catch(e){try{window.__swallow&&window.__swallow('L23082',e)}catch(_){}}
  }
  var CXLBUSY=0;
+ /* v1120: كل مسار بيفرج العلم — نجاح · رفض القاعدة · سبب فاضى · إلغاء البوب أب · استثناء · تغيير راوت */
+ function __relCXL(){ CXLBUSY=0 }
+ window.__relCXL=__relCXL;
  function cancelSession(){
   if(CXLBUSY)return; CXLBUSY=1;
+  var rel=function(){ CXLBUSY=0 };
   try{
-   if(!SESS||!SESS.id){ CXLBUSY=0; say('مفيش جلسة مفتوحة'); return }
-   var why=window.__askSync('st-cancel','سبب إلغاء الجلسة (إلزامي):','',function(){CXLBUSY=0;cancelSession()});
-   if(why===undefined||why===null){ if(why===null)CXLBUSY=0; return }
+   if(!SESS||!SESS.id){ rel(); say('مفيش جلسة مفتوحة'); return }
+   var why=window.__askSync('st-cancel','سبب إلغاء الجلسة (إلزامي):','',function(){ rel(); cancelSession() });
+   if(why===undefined||why===null){ rel(); return }
    why=String(why||'').trim();
-   if(!why){ say('السبب إلزامي — الإلغاء مابيتمش من غيره'); return }
+   if(!why){ rel(); say('السبب إلزامي — الإلغاء مابيتمش من غيره'); return }
    SB.rpc('rpc_stocktake_cancel',{p_session_id:SESS.id,p_reason:why}).then(function(r){
+    rel();
     var o=Array.isArray(r)?r[0]:(r||{});
     if(o&&o.ok===false){ say('القاعدة رفضت الإلغاء: '+String(o.message||o.error||'مرفوض')); return }
     say('اتلغت الجلسة'); SESS=null; ROWS=null; MSG=''; paintPanel(); var lb=document.getElementById('stList'); if(lb){lb.remove();loadList()}
    }).catch(function(e){
+    rel();
     var m=errText(e);
     if(/posted|مرحّل|مرحل|void_stocktake/i.test(m)){ say('الجلسة مرحّلة — استخدم إلغاء الترحيل (rpc_void_stocktake) مش إلغاء الجلسة. نص القاعدة: '+m) }
     else say('مقدرناش نلغي: '+m);
    });
-  }catch(e){try{window.__swallow&&window.__swallow('L23102',e)}catch(_){}}
+  }catch(e){ rel(); try{window.__swallow&&window.__swallow('L23102',e)}catch(_){} }
  }
+ /* v1120: لو الراوت اتغير والعلم لسه مرفوع، بيتفرج — الزرار مابيموتش */
+ try{
+  var __oRoute=window.openRoute;
+  if(typeof __oRoute==='function'&&!window.__cxlRouteHook){
+   window.__cxlRouteHook=1;
+   window.openRoute=function(){ try{ if(typeof window.__relCXL==='function')window.__relCXL() }catch(_){} return __oRoute.apply(this,arguments) };
+  }
+ }catch(_){}
  function post(){
   try{
    if(!SESS||!SESS.id)return;
@@ -42209,7 +42236,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    h+='<tr data-ec-row="'+i+'"><td>'+esc(r.emp||'—')+'</td><td>'+esc(r.item||'—')+'</td><td><bdi dir="ltr">'+fmtq(r.qty)+'</bdi></td>'+
       '<td><bdi dir="ltr">'+fmt(r.cost)+'</bdi></td><td><bdi dir="ltr">'+fmt(remaining(r))+'</bdi></td>'+
       '<td><bdi dir="ltr">'+fmtq(r.settled)+'</bdi></td><td><bdi dir="ltr">'+fmtq(rem)+'</bdi></td>'+
-      '<td><bdi dir="ltr">'+esc(r.date?String(r.date).slice(0,10):'—')+'</bdi></td><td>'+esc(r.status||'—')+'</td>'+
+      '<td><bdi dir="ltr">'+esc(r.date?String(r.date).slice(0,10):'—')+'</bdi></td><td>'+esc((window.__arStatus?window.__arStatus(r.status):r.status)||'—')+'</td>'+
       '<td>'+(rem!=null&&rem>0?'<button class="b p" type="button" data-ec-set="'+i+'" style="margin-inline-end:6px">تسوية</button>':'')+
       '<button class="b g" type="button" data-ec-del="'+i+'"'+(canDel?'':' disabled title="'+esc(why)+'"')+'>حذف</button>'+
       (canDel?'':'<div class="mut" style="font-size:11px;margin-top:4px">'+esc(why)+'</div>')+'</td></tr>';
@@ -44089,5 +44116,31 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    if(typeof window.__v697editLines==='function'){ try{ window.__v697editLines(rec); return }catch(x){} }
    say('محرّر السطور مش متاح فى النسخة دى — قول للدعم');
  },true);
+})();
+</script>
+<script>
+/* v1120: خريطة تحويل الحالات المركزية — القيمة فى القاعدة إنجليزى، المعروض عربى */
+(function(){
+ window.__AR_STATUS={
+  open:'مفتوح', opened:'مفتوح', closed:'مغلق',
+  posted:'مرحّل', unposted:'غير مرحّل', draft:'مسودة',
+  cancelled:'ملغي', canceled:'ملغي', void:'ملغي', voided:'ملغي',
+  approved:'معتمد', pending:'قيد الانتظار', pending_approval:'بانتظار الاعتماد', rejected:'مرفوض',
+  paid:'مدفوع', unpaid:'غير مدفوع', partially_paid:'مدفوع جزئيًا', partial:'جزئي',
+  active:'نشط', inactive:'غير نشط', suspended:'موقوف', archived:'مؤرشف',
+  completed:'مكتمل', done:'منتهي', in_progress:'قيد التنفيذ', processing:'قيد المعالجة',
+  submitted:'مُرسل', confirmed:'مؤكد', received:'مُستلم', delivered:'تم التسليم',
+  new:'جديد', converted:'تم تحويله', lost:'مفقود', won:'مكسوب',
+  scheduled:'مجدول', planned:'مخطط', running:'شغّال', stopped:'متوقف', paused:'موقوف مؤقتًا',
+  present:'حاضر', absent:'غائب', late:'متأخر', leave:'إجازة', holiday:'عطلة',
+  success:'ناجح', failed:'فاشل',
+  sale:'بيع', purchase:'شراء', return:'مرتجع', adjustment:'تسوية', transfer:'تحويل',
+  manual:'يدوي', system:'آلي', auto:'آلي'
+ };
+ window.__arStatus=function(v){
+  if(v==null)return v;
+  var k=String(v).trim(); if(!k)return v;
+  return window.__AR_STATUS[k] || window.__AR_STATUS[k.toLowerCase()] || v;
+ };
 })();
 </script>
