@@ -1309,7 +1309,8 @@ P(S.pos,'pos-config','إعدادات نقطة البيع',()=>sets(S.pos,'إعد
 document.addEventListener('change',e=>{const r=e.target.closest('.rcard input');if(r)$$('.rcard').forEach(x=>x.classList.toggle('on',x.contains(r)))});
 route(S.pos,{'شاشة البيع':'pos-screen','فتح نقطة البيع':'pos-opening','إعدادات نقاط البيع':'pos-config'});
 P(S.fleet,'driver-new','سائق جديد',()=>form('سائق جديد','',S.fleet,[['المعلومات الأساسية',3,[['الاسم الكامل',input('الاسم الكامل'),1],['مندوب المبيعات المرتبط',sel('بحث...')],['الحالة',sel('اختر...',['*نشط','موقوف']),1],['مندوب مبيعات',`<label class="sw" style="margin-top:6px">${sw('',0).replace(/<\/?label[^>]*>/g,'')}<span class="mut">فعّل الخيار إذا كان السائق مندوب مبيعات.</span></label>`],['رقم الموبايل',phone()],['رقم الرخصة',input('LIC-2026-0042')],['البريد الإلكتروني',input('e.g., driver@company.com','','type="email"')],['سعر الكيلومتر',`<div class="phone"><span>EGP</span>${input('0','0','inputmode="decimal"')}</div>`],['الناقل',sel('بحث...')]]]],{note:'أعدّ بيانات السائق ورخصته وحساب دخوله.'}));
-P(S.hr,'employee-new','موظف جديد',()=>form('موظف جديد','',S.hr,[['المعلومات الأساسية',3,[['الاسم الأول',input('الاسم الأول'),1],['اسم العائلة',input('اسم العائلة')],['الجنس',sel('اختر...',['ذكر','أنثى']),1],['تاريخ الميلاد',dt(),1]]],['تفاصيل التوظيف',3,[['القسم',sel('اختر...',['الإدارة','المبيعات','المحاسبة']),1],['التسمية',sel('اختر...'),1],['الفرع',sel('اختر...')],['تاريخ الالتحاق',dt(),1],['نوع التوظيف',sel('اختر...',['دوام كامل','دوام جزئي','عقد']),1],['تاريخ نهاية العقد',dt(),1]]]]));
+/* v1124: نسخة قديمة من «employee-new» — معطّلة، الشغالة هى الأخيرة */
+0&&P(S.hr,'employee-new','موظف جديد',()=>form('موظف جديد','',S.hr,[['المعلومات الأساسية',3,[['الاسم الأول',input('الاسم الأول'),1],['اسم العائلة',input('اسم العائلة')],['الجنس',sel('اختر...',['ذكر','أنثى']),1],['تاريخ الميلاد',dt(),1]]],['تفاصيل التوظيف',3,[['القسم',sel('اختر...',['الإدارة','المبيعات','المحاسبة']),1],['التسمية',sel('اختر...'),1],['الفرع',sel('اختر...')],['تاريخ الالتحاق',dt(),1],['نوع التوظيف',sel('اختر...',['دوام كامل','دوام جزئي','عقد']),1],['تاريخ نهاية العقد',dt(),1]]]]));
 R(S.md,'job-titles',{t:'المسميات الوظيفية',add:'مسمى وظيفي جديد',cols:[['المعرف',230],['الاسم',220],['الوصف',300]]},
 [['Cashier','أمين صندوق'],['Legal Advisor','مستشار قانوني'],['Customer Service Manager','مدير خدمة العملاء'],['Customer Service Representative','ممثل خدمة العملاء'],['Secretary','سكرتير'],['Sales Representative','مندوب مبيعات'],['Project Manager','مدير مشروع'],['Marketing Manager','مدير التسويق'],['Managing Director','العضو المنتدب']].map(([a,b])=>[a,b,'']));
 P(S.mfg,'item-cost','تكلفة صنف جديد',()=>`<div data-form>${formHead('تكلفة صنف جديد',btn('حفظ وتحديث قائمة المواد','save','p','data-act="save" disabled'))}
@@ -1555,7 +1556,7 @@ else sel.innerHTML = '<option value="">اختر أمر الشراء</option>' + 
 return '<option value="' + esc(x[MAP.orderId]) + '">' + esc((x[MAP.orderNumber] || 'بدون رقم') + ' · ' + (x[MAP.supplier] || 'بدون مورد')) + '</option>';
 }).join('');
 if (whErr) whSel.innerHTML = '<option value="">تعذّر تحميل المستودعات</option>';
-else if (!WH.length) whSel.innerHTML = '<option value="">مفيش مستودعات مسجلة</option>';
+else if (!WH.length) whSel.innerHTML = '<option value="">مفيش مستودعات مسجّلة — أضفها من «المستودعات»</option>';
 else whSel.innerHTML = '<option value="">المستودع الافتراضي</option>' + WH.map(function (x, i) { return '<option value="' + esc(String(x.id || '')) + '" data-i="' + i + '">' + esc(x.name || 'بدون اسم') + '</option>'; }).join('');
 const head = document.getElementById('prHead');
 let msgs = '';
@@ -2631,7 +2632,8 @@ const soon=(k,n)=>P2(k,n,()=>`<div class="card soon"><span class="chip">${icon('
 soon('quality','الجودة');
 ACT.home=()=>document.querySelector('#nav [data-home]').click();
 const logos=[['EasyOrders','#2563eb']];
-P2('stores','تكامل المتاجر الإلكترونية',()=>`<div class="phead"><div class="ptitle"><div><h2 style="font-size:20px">تكامل المتاجر الإلكترونية</h2><small>إدارة مزامنة المنتجات والطلبات مع المتاجر الخارجية.</small></div></div>${btn('ربط متجر جديد','plus','p','data-go="store-link"')}</div><h3 style="border-bottom:1px solid var(--line);padding-bottom:8px">متاجر التجارة الإلكترونية</h3><div class="empty2" style="padding:30px 20px"><span class="chip violet" style="width:52px;height:52px;border-radius:14px">${icon('plug',24)}</span><b style="font-size:13px">لا توجد متاجر مرتبطة</b><p style="max-width:380px;margin:4px auto 0">لم تقم بربط أي متجر إلكتروني بعد. اربط متجرك الآن لتبدأ مزامنة منتجاتك وطلباتك بسلاسة.</p><div class="logos">${logos.map(([n,c])=>`<span style="color:${c}">${n||'■'}</span>`).join('')}</div></div>`,{crumb:crumbs(['لوحة الدمج'])});
+/* v1129: نسخة قديمة من «تكامل المتاجر الإلكترونية» — معطّلة */
+0&&P2('stores','تكامل المتاجر الإلكترونية',()=>`<div class="phead"><div class="ptitle"><div><h2 style="font-size:20px">تكامل المتاجر الإلكترونية</h2><small>إدارة مزامنة المنتجات والطلبات مع المتاجر الخارجية.</small></div></div>${btn('ربط متجر جديد','plus','p','data-go="store-link"')}</div><h3 style="border-bottom:1px solid var(--line);padding-bottom:8px">متاجر التجارة الإلكترونية</h3><div class="empty2" style="padding:30px 20px"><span class="chip violet" style="width:52px;height:52px;border-radius:14px">${icon('plug',24)}</span><b style="font-size:13px">لا توجد متاجر مرتبطة</b><p style="max-width:380px;margin:4px auto 0">لم تقم بربط أي متجر إلكتروني بعد. اربط متجرك الآن لتبدأ مزامنة منتجاتك وطلباتك بسلاسة.</p><div class="logos">${logos.map(([n,c])=>`<span style="color:${c}">${n||'■'}</span>`).join('')}</div></div>`,{crumb:crumbs(['لوحة الدمج'])});
 const plats=[['EasyOrders','EasyOrders API','#2563eb']];
 P2('store-link','ربط متجر',()=>`<div class="card sec" style="width:min(820px,100%);margin:0 auto"><div class="phead"><span></span><h3 style="font-size:16px">ربط متجر إلكتروني</h3><button class="b g" data-go="stores">إلغاء ${icon('arrow-left',12)}</button></div><div class="stepper" style="margin:16px auto;max-width:520px;justify-content:center">${['المنصة','بيانات الاعتماد','الافتراضيات','المزامنة','تأكيد'].map((x,i)=>`<span class="${i?'':'on'}" style="flex:none"><i>${i+1}</i>${x}</span>`).join('')}</div><h4 style="border:0">اختر منصة التجارة الإلكترونية</h4><div class="plat" id="plat">${plats.map(([n,d,c])=>`<button data-plat="${n}"><i>✓</i><span class="lg" style="color:${c}">${n}</span><b>${n}</b><small>${d}</small></button>`).join('')}</div></div>`,{back:'stores',crumb:crumbs(['لوحة الدمج','stores'],'ربط متجر')});
 document.getElementById('screen').addEventListener('click',e=>{const b=e.target.closest('[data-plat]');if(!b)return;$$('[data-plat]').forEach(x=>x.classList.toggle('on',x===b))});
@@ -2880,6 +2882,7 @@ rt(FL,{'السائقين':'drivers','المركبات':'vehicles','رحلات ا
 {const E=LISTS['employees'];if(E){Object.assign(E,{rows:()=>[],stats:[['users','violet','غير متاح','إجمالي الموظفين'],['user-check','green','غير متاح','نشط'],['ban','orange','غير متاح','منتهي الخدمة']]})}}
 const qa=[['خطاب استلام العمل'],['شهادة تعريف بالعمل'],['شهادة تعريف بالراتب'],['شهادة خبرة'],['إضافة حساب مستفيد'],['تعيين كمندوب مبيعات']];
 P3('employee-view','موظف',()=>{const v=(window.__emp||{});return frm(v.name||'موظف جديد',[['المعلومات الأساسية',3,[['الاسم',input('مطلوب',(v.name)==null?'':String(v.name).replace(/"/g,'&quot;'),''),1],['المسمى الوظيفي',input('المسمى الوظيفي',(v.jobTitle)==null?'':String(v.jobTitle).replace(/"/g,'&quot;'),''),1],['القسم',sel('اختر...',[]),1],['الدرجة الوظيفية',sel('اختر...',[]),1],['الراتب الأساسي',input('0.00',(v.baseSalary)==null?'':String(v.baseSalary).replace(/"/g,'&quot;'),'inputmode="decimal"'),1],['الحالة',sel('اختر...',['نشط','منتهي الخدمة'].map(x=>(v.status===x?'*':'')+x)),1],['تاريخ الالتحاق',input('',v.hiredAt?String(v.hiredAt).slice(0,10):'','type="date"'),1],['نوع الإجازة',sel('اختر...',[]),1]]],['البيانات الشخصية',3,[['الرقم القومي',input('الرقم القومي',(v.nationalId)==null?'':String(v.nationalId).replace(/"/g,'&quot;'),''),1],['تاريخ الميلاد',input('',v.birthDate?String(v.birthDate).slice(0,10):'','type="date"'),1],['الحالة الاجتماعية',input('الحالة الاجتماعية',(v.maritalStatus)==null?'':String(v.maritalStatus).replace(/"/g,'&quot;'),''),1],['المؤهل',input('المؤهل',(v.qualification)==null?'':String(v.qualification).replace(/"/g,'&quot;'),''),1],['الهاتف',input('الهاتف',(v.phone)==null?'':String(v.phone).replace(/"/g,'&quot;'),''),1],['البريد الإلكتروني',input('البريد الإلكتروني',(v.email)==null?'':String(v.email).replace(/"/g,'&quot;'),''),1],['العنوان',input('العنوان',(v.address)==null?'':String(v.address).replace(/"/g,'&quot;'),''),1]]],['التأمين والبنك',3,[['رقم التأمين',input('رقم التأمين',(v.insuranceNo)==null?'':String(v.insuranceNo).replace(/"/g,'&quot;'),''),1],['بداية التأمين',input('',v.insuranceStart?String(v.insuranceStart).slice(0,10):'','type="date"'),1],['البنك',input('البنك',(v.bankName)==null?'':String(v.bankName).replace(/"/g,'&quot;'),''),1],['الفرع',input('الفرع',(v.bankBranch)==null?'':String(v.bankBranch).replace(/"/g,'&quot;'),''),1],['رقم الحساب',input('رقم الحساب',(v.bankAccount)==null?'':String(v.bankAccount).replace(/"/g,'&quot;'),''),1]]],['جهة الاتصال في الطوارئ',3,[['اسم جهة الطوارئ',input('اسم جهة الطوارئ',(v.emergencyName)==null?'':String(v.emergencyName).replace(/"/g,'&quot;'),''),1],['هاتف الطوارئ',input('هاتف الطوارئ',(v.emergencyPhone)==null?'':String(v.emergencyPhone).replace(/"/g,'&quot;'),''),1],['صلة القرابة',input('صلة القرابة',(v.emergencyRelation)==null?'':String(v.emergencyRelation).replace(/"/g,'&quot;'),''),1]]]],{del:0,note:''})},{up:'employees',crumb:crumbs(HRs,['الموظفون','employees'],'موظف')});
+/* v1124: job-opening مش نسخة مكررة — المفتاح مستخدم لشاشتين مختلفتين (نموذج «الوظيفة» هنا، و«مسميات وظيفية» عند 10871) */
 P3('job-opening','الوظيفة',()=>frm('الوظيفة',[['',2,[['القسم',sel('اختر...',['*الموارد البشرية'])],['المسمى الوظيفي المعتمد',sel('اختر...',['*مدير الموارد البشرية']),1],['الشركة',sel('اختر...',['*'+__CO()])],['الحالة',input('','Open')],]]],{pre:ok('مفتوح')}),{up:'employees',crumb:crumbs(HRs,'الوظائف المتاحة','لم يُسجَّل')});
 document.addEventListener('click',e=>{const td=e.target.closest('#screen td.k, #screen td:first-child');const a=e.target.closest('[data-go="vehicle-view"]');});
 const lines=n=>Array.from({length:n},()=>`<tr><td>${sel('اسم الحساب')}</td><td>${sel('مركز التكلفة')}</td><td>${sel('حساب الضريبة')}</td><td>${input('','0','disabled')}</td><td>${sel('',['*جنيه مصري'])}</td><td>${input('','0.00','inputmode="decimal"')}</td><td>${input('','0.00','inputmode="decimal"')}</td><td>${input('الوصف...')}</td><td><button class="b sq g" data-rmrow aria-label="حذف">${icon('x',12)}</button></td></tr>`).join('');
@@ -2927,7 +2930,8 @@ P3('acc-settings','إعدادات الحسابات',()=>`<div class="phead" styl
 document.addEventListener('click',e=>{const b=e.target.closest('#accs button');if(b){$$('#accs button').forEach(x=>x.classList.toggle('on',x===b));const box=$('#accsb');window.__accb=window.__accb||box.innerHTML;box.innerHTML=b.textContent==='التقارير'?window.__accb:'<div class="note">التبويب ده لسه مش مبنى.</div>'}});
 rt(ACC,{'شجرة الحسابات':'chart-of-accounts','إعدادات المحاسبة':'acc-settings'});
 P3('payment-new','دفعة جديدة',()=>frm('دفعة جديدة',[['تفاصيل الدفع',3,[['نوع الدفع',sel('اختر...',['*دفع','قبض']),1],['تاريخ القيد',dt('2026-12-09'),1],['نوع الطرف',sel('اختر...',['*مورد','عميل']),1],['مورد',sel('بحث...'),1],['طريقة الدفع',sel('بحث...'),1],['المبلغ المدفوع',`<div class="phone"><span>EGP</span>${input('أدخل المبلغ','','inputmode="decimal"')}</div>`,1]],'حدد اتجاه الدفع والطرف والطريقة والمبلغ وسعر الصرف.']],{pre:'',top:`<div class="note" style="margin-bottom:14px">تدفع إيجارًا أو كهرباء أو مصروفًا آخر بدون فاتورة؟ سجّله كمصروف نقدي: <a data-act="na" style="color:var(--pri);text-decoration:underline;cursor:pointer">مصروفات نقدية</a></div>`}),{up:'bank-accounts',crumb:crumbs(FIN,'سندات القبض والصرف','دفعة جديدة')});
-P3('beneficiary-new','مستفيد جديد',()=>frm('مستفيد جديد',[['معلومات الطرف',2,[['نوع الطرف',sel('اختر...',['*عميل','مورد','موظف']),1],['الطرف',sel('اختر...',[]),1]]],['تفاصيل الحساب',2,[['اسم المستفيد',input('اسم المستفيد'),1],['العملة',sel('اختر...',['*جنيه مصري'])],['رقم الآيبان',input('SA0000000000000000000000'),1]]]],{note:'أضف حساب دفع المستفيد لاستخدامه لاحقاً في الرواتب ومعاملات الدفع البنكية.'}),{up:'beneficiaries',crumb:crumbs(FIN,['المستفيدون','beneficiaries'],'مستفيد جديد')});
+/* v1124: نسخة قديمة من «beneficiary-new» — معطّلة، الشغالة هى الأخيرة */
+0&&P3('beneficiary-new','مستفيد جديد',()=>frm('مستفيد جديد',[['معلومات الطرف',2,[['نوع الطرف',sel('اختر...',['*عميل','مورد','موظف']),1],['الطرف',sel('اختر...',[]),1]]],['تفاصيل الحساب',2,[['اسم المستفيد',input('اسم المستفيد'),1],['العملة',sel('اختر...',['*جنيه مصري'])],['رقم الآيبان',input('SA0000000000000000000000'),1]]]],{note:'أضف حساب دفع المستفيد لاستخدامه لاحقاً في الرواتب ومعاملات الدفع البنكية.'}),{up:'beneficiaries',crumb:crumbs(FIN,['المستفيدون','beneficiaries'],'مستفيد جديد')});
 if(LISTS['beneficiaries'])LISTS['beneficiaries'].addTo='beneficiary-new';
 P3('bank-new','بنك جديد',()=>frm('بنك جديد',[['المعلومات الأساسية',4,[['الاسم بالإنجليزية',input('الاسم بالإنجليزية'),1],['الاسم بالعربية',input('الاسم بالعربية'),1],['رمز سويفت / BIC',input('e.g. RJHISAR')],['الموقع الإلكتروني',input('https://')]]]]),{up:'fin-settings',crumb:crumbs(FIN,'البنوك','بنك جديد')});
 P3('payment-method','طريقة دفع',()=>frm('طريقة دفع',[['المعلومات الأساسية',3,[['الاسم بالإنجليزية',input('اسم طريقة الدفع'),1],['النوع',sel('اختر...',['*نقدي'])]]]],{del:1})+`<div class="card sec"><div class="kv"><h4 style="border:0;margin:0">الحسابات الافتراضية</h4></div><div class="mut" style="text-align:center;padding:14px">إضافة حساب</div></div>`,{up:'fin-settings',crumb:crumbs(FIN,'طرق الدفع','طريقة دفع')});
@@ -3019,7 +3023,8 @@ B.P2('item-new', 'صنف جديد', () => B.frm('صنف جديد', [
 ['المستودع', B.sel('اختر...', [])]
 ]]
 ], { save: 'حفظ الصنف', pre: btn('رصيد افتتاحي للمخزون', 'plus', 'g', 'data-go="opening-inventory"'), note: 'الصنف بيتعمل برصيد صفر. رصيده الافتتاحي بيتسجل من شاشة «رصيد افتتاحي للمخزون» بعد إنشاء الصنف، لأن التسجيل من هنا كان بيرحّل القيد على حساب مصروفات بدل رصيد افتتاحي.', crumb: B.crumbs(inv, ['الأصناف', 'items'], 'صنف جديد') }), { sec: 'المخزون' });
-B.P2('material-request-new', 'طلب مواد جديد', () => B.frm('طلب مواد جديد', [
+/* v1129: نسخة قديمة من «طلب مواد جديد» — معطّلة */
+0&&B.P2('material-request-new', 'طلب مواد جديد', () => B.frm('طلب مواد جديد', [
 ['بيانات الطلب', 3, [
 ['المستودع', B.sel('اختر...', []), 1],
 ['الصنف', B.sel('اختر...', []), 1],
@@ -3245,7 +3250,7 @@ else supSel.innerHTML = '<option value="">اختر المورد</option>' + SUP.
 return '<option value="' + esc(String(x.id || '')) + '" data-i="' + i + '">' + esc(x.name) + '</option>';
 }).join('');
 if (whErr) whSel.innerHTML = '<option value="">تعذّر تحميل المستودعات</option>';
-else if (!WH.length) whSel.innerHTML = '<option value="">مفيش مستودعات مسجلة</option>';
+else if (!WH.length) whSel.innerHTML = '<option value="">مفيش مستودعات مسجّلة — أضفها من «المستودعات»</option>';
 else whSel.innerHTML = '<option value="">المستودع الافتراضي</option>' + WH.map(function (x, i) {
 return '<option value="' + esc(String(x.id || '')) + '" data-i="' + i + '">' + esc(x.name || 'بدون اسم') + '</option>';
 }).join('');
@@ -10865,7 +10870,8 @@ call('rpc_pos_settings_save',{p_settings:out}).then(function(){say('اتحفظت
 }
 
 PAGES['fx-settings']={t:'أسعار الصرف',sec:'المالية',up:'fin-settings',html:function(){setTimeout(fxLoad,40);return fxShell()}};
-PAGES['job-opening']={t:'مسميات وظيفية',sec:'الموارد البشرية',html:function(){setTimeout(jtLoad,40);return jtShell()}};
+/* v1125: نسخة مكررة من شاشة المسميات كانت مسجّلة على مفتاح job-opening — المنيو بيشاور على job-titles */
+0&&(PAGES['job-opening']={t:'مسميات وظيفية',sec:'الموارد البشرية',html:function(){setTimeout(jtLoad,40);return jtShell()}})
 document.addEventListener('click',function(e){
 var t=e.target;if(!t||!t.closest)return;
 if(t.closest('#fxReload')){e.preventDefault();fxLoad();return}
@@ -20349,7 +20355,8 @@ function load(){
   W.rows=rows; W.total=(r&&r.total!=null)?r.total:rows.length; W.err=''; paint();
  }).catch(function(e){W.rows=[];W.err=String((e&&(e.message||e.details))||e).slice(0,140);paint()});
 }
-P2('warehouses','المستودعات',function(){
+/* v1126: نسخة قديمة من «المستودعات» — معطّلة، الشغالة هى whLoad/whPaint */
+0&&P2('warehouses','المستودعات',function(){
  W={rows:null,err:'',total:null};
  setTimeout(load,60);
  return '<div class="phead"><div class="ptitle"><div><h2 style="font-size:20px">المستودعات</h2><small>المخازن والفروع وقيمة المخزون فى كل واحد.</small></div></div>'
@@ -20398,7 +20405,8 @@ function load(){
   J.rows=rows; J.total=(r&&r.total!=null)?r.total:rows.length; J.err=''; paint();
  }).catch(function(e){J.rows=[];J.err=String((e&&(e.message||e.details))||e).slice(0,140);paint()});
 }
-P2('journal-entries','قيود اليومية',function(){
+/* v1127: نسخة قديمة من «قيود اليومية» — معطّلة */
+0&&P2('journal-entries','قيود اليومية',function(){
  J={rows:null,total:null,err:''};
  setTimeout(load,60);
  return '<div class="phead"><div class="ptitle"><div><h2 style="font-size:20px">قيود اليومية</h2><small>إجمالي القيود: <b id="jeCount">'+esc(J.total!=null?String(J.total):'…')+'</b></small></div></div>'
@@ -25072,7 +25080,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   try{
    var sel=getSel('المستودع'); if(!sel||sel.getAttribute('data-v633')==='1')return;
    sel.setAttribute('data-v633','1');
-   if(!WH||!WH.length){ sel.innerHTML='<option value="">مفيش مستودعات مسجلة</option>'; return }
+   if(!WH||!WH.length){ sel.innerHTML='<option value="">مفيش مستودعات مسجّلة — أضفها من «المستودعات»</option>'; return }
    sel.innerHTML='<option value="">اختر المستودع…</option>'+WH.map(function(w){
     return '<option value="'+esc(w.id)+'">'+esc(w.name)+'</option>';
    }).join('');
@@ -30415,7 +30423,8 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    addLine();
   });
  }
- P2('bom-new','قائمة مواد جديدة',function(){
+/* v1127: نسخة قديمة من «قائمة مواد جديدة» — معطّلة */
+0&&P2('bom-new','قائمة مواد جديدة',function(){
   setTimeout(mountBom,90);
   return head('قائمة مواد جديدة','المنتج النهائي ومكوّناته وكمياتها ونسبة الهالك.','bom')+'<div id="bomNewHost"></div>';
  });
@@ -30488,7 +30497,8 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    host.innerHTML='<div class="card sec" style="padding:14px;color:#b91c1c">تعذّر تحميل الأصناف: '+E((e&&(e.message||e.details))||'مرفوض')+'</div>';
   });
  }
- P2('wo-new','أمر تشغيل جديد',function(){
+/* v1127: نسخة قديمة من «أمر تشغيل جديد» — معطّلة */
+0&&P2('wo-new','أمر تشغيل جديد',function(){
   setTimeout(mount,120);
   return '<div class="phead"><div class="ptitle"><div><h2 style="font-size:20px">أمر تشغيل جديد</h2><small>الصنف وقائمة مواده والكمية والمستودع.</small></div></div>'
    +'<div class="acts" style="margin:0"><button class="b g" type="button" data-go="prod-orders">رجوع</button></div></div><div id="woNewHost2"></div>';
@@ -44143,5 +44153,33 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   var k=String(v).trim(); if(!k)return v;
   return window.__AR_STATUS[k] || window.__AR_STATUS[k.toLowerCase()] || v;
  };
+})();
+</script>
+
+<script>
+/* v1128: قايمة مستودعات فاضية = زرار يودّى على شاشة المستودعات */
+(function(){
+ if(window.__whEmpty1128)return; window.__whEmpty1128=1;
+ function fix(){
+  try{
+   var sels=document.querySelectorAll('#screen select');
+   for(var i=0;i<sels.length;i++){
+    var s=sels[i]; var o=s.querySelector('option[value=""]');
+    if(!o||String(o.textContent||'').indexOf('مفيش مستودعات')<0)continue;
+    if(s.getAttribute('data-whfix')==='1')continue;
+    s.setAttribute('data-whfix','1');
+    var b=document.createElement('button');
+    b.type='button'; b.className='b g'; b.setAttribute('data-go','warehouses');
+    b.style.marginTop='6px'; b.textContent='أضف مستودع من شاشة المستودعات';
+    if(s.parentNode)s.parentNode.insertBefore(b,s.nextSibling);
+   }
+  }catch(e){}
+ }
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__wh1128){
+  window.openRoute=function(){ var r=_o.apply(this,arguments); setTimeout(fix,400); setTimeout(fix,1200); return r };
+  try{_o.__wh1128=1}catch(e){}
+ }
+ setTimeout(fix,1500);
 })();
 </script>
