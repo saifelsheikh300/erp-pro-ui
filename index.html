@@ -45166,3 +45166,52 @@ window.__rpcErr=window.__rpcErr||function(where,e){
  setTimeout(tick,900);
 })();
 </script>
+
+<script>
+/* v1190: خانة «جهاز نقطة البيع» كانت بتفضل على «— بيتم تحميل الأجهزة… —» للأبد،
+   و soTerm أصلاً مفيش أى كود بيملاه. لو مفيش جهاز مسجل، لازم تقول كده. */
+(function(){
+ if(window.__v1190)return; window.__v1190=1;
+ var BUSY={};
+ function rowsOf(r){return Array.isArray(r)?r:((r&&(r.rows||r.data||r.items))||[])}
+ function label(x){var c=String(x.code||''),n=String(x.name||'');return c&&n&&c!==n?(c+' — '+n):(c||n||'جهاز')}
+ function fill(sel){
+  if(!sel||BUSY[sel.id])return;
+  BUSY[sel.id]=1;
+  SB.rpc('rpc_pos_terminals_list',{p_search:null,p_active:true,p_page:1,p_size:200}).then(function(res){
+   var rows=rowsOf(res);
+   if(!rows.length){
+    sel.innerHTML='<option value="">مفيش جهاز مسجل — اعمل جهاز من إعدادات نقطة البيع</option>';
+   }else{
+    sel.innerHTML='<option value="">اختر الجهاز</option>'+rows.map(function(x){
+     return '<option value="'+String(x.id||'').replace(/"/g,'&quot;')+'">'+label(x).replace(/</g,'&lt;')+'</option>';
+    }).join('');
+   }
+  }).catch(function(e){
+   sel.innerHTML='<option value="">مش قادر أجيب الأجهزة — '+String((e&&(e.raw||e.message))||e).replace(/</g,'&lt;')+'</option>';
+  });
+ }
+ function tick(){
+  try{
+   if(String(typeof ROUTE!=='undefined'?(ROUTE||''):'')!=='pos-screen')return;
+   ['soTerm','posTerm'].forEach(function(id){
+    var sel=document.getElementById(id);
+    if(!sel)return;
+    if(sel.getAttribute('data-v1190')==='1')return;
+    /* بنستنى حد يملاه الأول (موديول تانى ممكن يكون بيملاه)، وبعدها بنقرر */
+    setTimeout(function(){
+     if(!document.contains(sel))return;
+     if(sel.getAttribute('data-v1190')==='1')return;
+     if(sel.options.length>1)return;
+     sel.setAttribute('data-v1190','1');
+     fill(sel);
+    },900);
+   });
+  }catch(e){}
+ }
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__v1190){ window.openRoute=function(){var r=_o.apply(this,arguments);setTimeout(tick,300);setTimeout(tick,1200);return r}; try{_o.__v1190=1}catch(e){} }
+ try{ new MutationObserver(function(){ setTimeout(tick,100) }).observe(document.body,{childList:true,subtree:true}) }catch(e){}
+ setTimeout(tick,1000);
+})();
+</script>
