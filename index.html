@@ -877,9 +877,7 @@ function bulkVoid(){
  /* v978: تأكيد صريح بعدد الفواتير قبل الإلغاء الجماعى */
  if(typeof window.__v978askVoid==='function'){ window.__v978askVoid(ids,__runVoid); return }
  if(!window.confirm('هيتم إلغاء '+ids.length+' فاتورة. متأكد؟'))return;
- var why=window.prompt('سبب الإلغاء (إلزامي) — '+ids.length+' فاتورة:',"");
- if(why===null)return;
- __runVoid(why);
+ window.__ask({title:'إلغاء جماعي',label:'سبب الإلغاء (إلزامي) — '+ids.length+' فاتورة',required:true},function(why){ if(why==null)return; __runVoid(why) });
 }
 function errOf(e){var p=[e&&e.message,e&&e.details,e&&e.hint].filter(function(x){return x&&String(x).trim()});return p.length?String(p[0]):'مرفوض'}
 function exportCsv(){
@@ -7836,12 +7834,12 @@ try{
  function dispose(rec,w,err){
   if(!rec)return;
   var id=String(pick(rec,['id'])||''); if(!id){err.textContent='مش قادر أحدد الأصل';return}
-  var d=window.prompt('تاريخ الشطب (يوم/شهر/سنة أو YYYY-MM-DD):',new Date().toISOString().slice(0,10));
-  if(d===null)return;
-  var p=window.prompt('المتحصلات من الشطب (رقم، أو سيب فاضي):','0');
-  if(p===null)return;
-  var rs=window.prompt('سبب الشطب:','');
-  if(rs===null)return;
+  var d=window.__askSync('dispose-date','تاريخ الشطب (يوم/شهر/سنة أو YYYY-MM-DD):',new Date().toISOString().slice(0,10),function(){dispose(rec,w,err)});
+  if(d===undefined||d===null)return;
+  var p=window.__askSync('dispose-proceeds','المتحصلات من الشطب (رقم، أو سيب فاضي):','0',function(){dispose(rec,w,err)});
+  if(p===undefined||p===null)return;
+  var rs=window.__askSync('dispose-reason','سبب الشطب:','',function(){dispose(rec,w,err)});
+  if(rs===undefined||rs===null)return;
   var dv=String(d||'').trim();
   var m=dv.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
   if(m)dv=m[3]+'-'+String(m[2]).padStart(2,'0')+'-'+String(m[1]).padStart(2,'0');
@@ -7941,12 +7939,12 @@ try{
  };
  window.__disposeAssetById=function(id){
   if(!id){ say('اختار أصل من الجدول الأول'); return }
-  var d=window.prompt('تاريخ الشطب (YYYY-MM-DD):',new Date().toISOString().slice(0,10));
-  if(d===null)return;
-  var p=window.prompt('المتحصلات من الشطب (رقم أو صفر):','0');
-  if(p===null)return;
-  var rs=window.prompt('سبب الشطب:','');
-  if(rs===null)return;
+  var d=window.__askSync('dispose2-date','تاريخ الشطب (YYYY-MM-DD):',new Date().toISOString().slice(0,10),function(){window.__disposeAssetById(id)});
+  if(d===undefined||d===null)return;
+  var p=window.__askSync('dispose2-proceeds','المتحصلات من الشطب (رقم أو صفر):','0',function(){window.__disposeAssetById(id)});
+  if(p===undefined||p===null)return;
+  var rs=window.__askSync('dispose2-reason','سبب الشطب:','',function(){window.__disposeAssetById(id)});
+  if(rs===undefined||rs===null)return;
   var dv=String(d||'').trim();
   var m=dv.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
   if(m)dv=m[3]+'-'+String(m[2]).padStart(2,'0')+'-'+String(m[1]).padStart(2,'0');
@@ -12935,12 +12933,14 @@ ov.addEventListener('click',function(ev){
 var add=ev.target.closest&&ev.target.closest('#rsAdd');
 if(add){
 ev.preventDefault();ev.stopPropagation();
-var c=window.prompt('كود الصنف');
-if(c===null||!String(c).trim())return;
-var q=window.prompt('الكمية المسددة');
-lines.push({code:String(c).trim(),name:'',rem:null,qty:q==null?'':String(q)});
+window.__ask({title:'إضافة سطر مرتجع',label:'كود الصنف',required:true},function(c){
+ c=String(c||'').trim(); if(!c)return;
+ window.__ask({title:'إضافة سطر مرتجع',label:'الكمية المسددة (سيبها فاضية لو مش محددة)',value:''},function(q){
+ lines.push({code:c,name:'',rem:null,qty:q==null?'':String(q)});
 var tb=document.getElementById('rsLines');if(tb)tb.innerHTML=rowsHtml();
-return;
+ });
+ });
+ return;
 }
 var b=ev.target.closest&&ev.target.closest('[data-ok]');
 if(!b)return;
@@ -14195,7 +14195,7 @@ function install(){
    host.innerHTML=h;
    [].slice.call(host.querySelectorAll('[data-eqcan]')).forEach(function(b){
     b.onclick=function(){
-     var reason=window.prompt('سبب الإلغاء (إلزامي):',''); if(reason==null)return;
+     var reason=window.__askSync('eq-cancel','سبب الإلغاء (إلزامي):','',function(){b.onclick()}); if(reason===undefined||reason==null)return;
      reason=String(reason).trim(); if(!reason){alert('سبب الإلغاء إلزامي');return}
      b.disabled=true;b.textContent='بيتلغي…';
      SB.rpc('rpc_cancel_capital_movement',{p_id:b.getAttribute('data-eqcan'),p_reason:reason}).then(function(){
@@ -14477,8 +14477,8 @@ var st=stageName(kind);
 if(!st){say(kind==='won'?'مفيش مرحلة «كسبانة» معرّفة. عرّفها من إعدادات إدارة العملاء.':'مفيش مرحلة «خسارة» معرّفة. عرّفها من إعدادات إدارة العملاء.');return}
 if(BUSY)return;
 if(kind==='lost'){
-var reason=window.prompt('سبب الخسارة (مطلوب):');
-if(reason===null)return;
+var reason=window.__askSync('opp-lost','سبب الخسارة (مطلوب):','',function(){closeOpp(id,kind)});
+if(reason===undefined||reason===null)return;
 reason=String(reason).trim();
 if(!reason){say('سبب الخسارة مطلوب عشان تقفل الصفقة خسرانة');return}
 BUSY=true;
@@ -14682,8 +14682,8 @@ call('rpc_profit_distribution_cancel',{p_month_label:label,p_reason:reason})
 },true);
 }
 function cancelDist(label){
-var reason=window.prompt('سبب إلغاء توزيع «'+label+'» (مطلوب):');
-if(reason===null)return;
+var reason=window.__askSync('dist-cancel','سبب إلغاء توزيع «'+label+'» (مطلوب):','',function(){cancelDist(label)});
+if(reason===undefined||reason===null)return;
 reason=String(reason).trim();
 if(!reason){say('سبب الإلغاء مطلوب');return}
 call('rpc_profit_distribution_cancel',{p_month_label:label,p_reason:reason})
@@ -25160,8 +25160,8 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   if(CXLBUSY)return; CXLBUSY=1;
   try{
    if(!SESS||!SESS.id){ CXLBUSY=0; say('مفيش جلسة مفتوحة'); return }
-   var why=window.prompt('سبب إلغاء الجلسة (إلزامي):','');
-   if(why===null)return;
+   var why=window.__askSync('st-cancel','سبب إلغاء الجلسة (إلزامي):','',function(){CXLBUSY=0;cancelSession()});
+   if(why===undefined||why===null){ if(why===null)CXLBUSY=0; return }
    why=String(why||'').trim();
    if(!why){ say('السبب إلزامي — الإلغاء مابيتمش من غيره'); return }
    SB.rpc('rpc_stocktake_cancel',{p_session_id:SESS.id,p_reason:why}).then(function(r){
@@ -31692,8 +31692,8 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   });
  }
  function saveTpl(){
-  var nm=window.prompt('اسم القالب؟',S.name||('قالب '+(S.docType==='invoice'?'فاتورة':'كشف')));
-  if(!nm)return;
+  var nm=window.__askSync('tpl-name','اسم القالب؟',S.name||('قالب '+(S.docType==='invoice'?'فاتورة':'كشف')),function(){saveTpl()});
+  if(nm===undefined||!nm)return;
   S.name=nm;
   var bg=(cfgNow().background&&cfgNow().background.url)||null;
   var payload={id:S.tplId,name:nm,docType:S.docType,config:cfgNow(),isDefault:false,backgroundUrl:bg};
@@ -33960,8 +33960,8 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   var id=String(r.id||r.invoice_id||'');
   var no=String(r.invoice_number||'');
   if(!id){say('مش قادر أحدد الفاتورة — اعمل تحديث للشاشة');return}
-  var why=window.prompt('سبب إلغاء الفاتورة '+(no||id.slice(0,8))+' (إلزامي):','');
-  if(why===null)return;
+  var why=window.__askSync('void-invoice','سبب إلغاء الفاتورة '+(no||id.slice(0,8))+' (إلزامي):','',function(){doVoid(r)});
+  if(why===undefined||why===null)return;
   why=String(why||'').trim();
   if(!why){say('السبب إلزامي — مفيش إلغاء من غيره');return}
   var p;
@@ -34066,8 +34066,8 @@ window.__svSAVE['bom-new'].pre=function(L,a){
  }
  function doVoidSale(r,after){
   var no=String(r.saleNumber||'');
-  var why=window.prompt('سبب إلغاء البيعة '+(no||'')+' (إلزامي):','');
-  if(why===null)return;
+  var why=window.__askSync('void-sale','سبب إلغاء البيعة '+(no||'')+' (إلزامي):','',function(){doVoidSale(r,after)});
+  if(why===undefined||why===null)return;
   why=String(why||'').trim();
   if(!why){say('السبب إلزامي — مفيش إلغاء من غيره');return}
   var p;
@@ -36330,9 +36330,9 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   }).catch(function(e){ ST.cities=[]; paintCities(); var m=[e&&e.message,e&&e.details].filter(function(x){return x&&String(x).trim()}); say('مش قادر أجيب المدن: '+(m.length?String(m[0]):'مرفوض')); });
  }
  function addCountry(){
-  var ar=window.prompt('اسم الدولة بالعربي:',''); if(ar===null)return;
+  var ar=window.__askSync('country-ar','اسم الدولة بالعربي:','',function(){addCountry()}); if(ar===undefined||ar===null)return;
   ar=String(ar||'').trim(); if(!ar){say('اسم الدولة إلزامي');return}
-  var code=window.prompt('كود الدولة (اختياري):',''); if(code===null)code='';
+  var code=window.__askSync('country-code','كود الدولة (اختياري):','',function(){addCountry()}); if(code===undefined)return; if(code===null)code='';
   var payload={name_ar:ar}; if(String(code).trim())payload.code=String(code).trim();
   SB.rpc('rpc_country_save',{p_country:payload}).then(function(r){
    var o=Array.isArray(r)?r[0]:(r||{});
@@ -37090,8 +37090,8 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   });
  }
  function del(id){
-  var reason=window.prompt('سبب الحذف (إلزامي):','');
-  if(reason==null)return;
+  var reason=window.__askSync('crm-note-del','سبب الحذف (إلزامي):','',function(){del(id)});
+  if(reason===undefined||reason==null)return;
   reason=String(reason).trim();
   if(!reason){say('سبب الحذف إلزامي');return}
   rpc('rpc_crm_note_delete',{p_id:id,p_reason:reason}).then(function(){
@@ -40537,7 +40537,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
     if(why.length<3){ var d=ov.querySelector('#v978err'); if(d){d.style.display='';d.textContent='السبب مطلوب (٣ حروف على الأقل)'} return }
     close(); cb(why);
    });
-  }catch(e){ try{ if(window.confirm('هيتم إلغاء '+ids.length+' فاتورة. متأكد؟')){ var w=window.prompt('السبب:',''); if(w)cb(w) } }catch(_){} }
+  }catch(e){ try{ if(window.confirm('هيتم إلغاء '+ids.length+' فاتورة. متأكد؟')){ window.__ask({title:'إلغاء جماعي',label:'السبب',required:true},function(w){ if(w)cb(w) }) } }catch(_){} }
  };
 
 
@@ -42681,5 +42681,63 @@ window.__rpcErr=window.__rpcErr||function(where,e){
  }
  hook(); setTimeout(hook,300); setTimeout(hook,1200); setTimeout(hook,3000);
  window.__releaseBtn=function(b){ try{ if(!b)return; b.__locked=false; b.__v684busy=false; b.disabled=false; b.removeAttribute('aria-busy'); b.classList.remove('v684busy') }catch(e){} };
+})();
+</script>
+
+<script>/* v1071: مودال سؤال جوه البرنامج بدل window.prompt (prompt بتسكت وبتختفى على الموبايل، والرجوع منها null بيلخبط كل المسارات) */
+(function(){
+ if(window.__ask1071)return; window.__ask1071=1;
+ window.__askAns=window.__askAns||{};
+ function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+ window.__ask=function(o,cb){
+  o=o||{};
+  var old=document.getElementById('__askBox'); if(old)old.remove();
+  var ov=document.createElement('div'); ov.id='__askBox';
+  ov.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;z-index:10001;padding:16px';
+  ov.innerHTML='<div style="background:#fff;border-radius:14px;max-width:440px;width:100%;box-shadow:0 18px 40px rgba(15,23,42,.25)">'+
+   '<div style="padding:14px 16px;border-bottom:1px solid #eef2f7;font-weight:700;font-size:15px">'+esc(o.title||'مطلوب إدخال')+'</div>'+
+   '<div style="padding:14px 16px">'+
+    '<label style="font-size:12.5px;color:#475569;display:block;margin-bottom:6px">'+esc(o.label||'')+'</label>'+
+    (o.multiline?'<textarea id="__askIn" rows="3" style="width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:9px;font:inherit"></textarea>'
+                :'<input id="__askIn" style="width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:9px;font:inherit">')+
+    '<div id="__askErr" style="color:#b91c1c;font-size:12.5px;min-height:16px;margin-top:6px"></div></div>'+
+   '<div style="display:flex;gap:8px;justify-content:flex-end;padding:12px 16px;border-top:1px solid #eef2f7">'+
+    '<button type="button" id="__askNo" style="padding:9px 16px;border:1px solid #cbd5e1;background:#fff;border-radius:9px;cursor:pointer">إلغاء</button>'+
+    '<button type="button" id="__askOk" style="padding:9px 18px;border:0;background:#1d4ed8;color:#fff;border-radius:9px;cursor:pointer">موافق</button></div></div>';
+  document.body.appendChild(ov);
+  var inp=document.getElementById('__askIn');
+  if(inp){ inp.value=(o.value==null?'':String(o.value)); try{inp.focus();inp.select()}catch(e){} }
+  var done=false;
+  function fin(v){
+   if(done)return; done=true;
+   try{ov.remove()}catch(e){}
+   try{ if(typeof cb==='function')cb(v) }catch(e){ try{console.error('[ask]',e)}catch(_){} }
+  }
+  function ok(){
+   var v=inp?String(inp.value||''):'';
+   if(o.required&&!v.trim()){ var e=document.getElementById('__askErr'); if(e)e.textContent='اكتب '+String(o.label||'القيمة')+' — مطلوب'; try{inp.focus()}catch(_){} return }
+   fin(v);
+  }
+  document.getElementById('__askOk').addEventListener('click',ok);
+  document.getElementById('__askNo').addEventListener('click',function(){ fin(null) });
+  if(inp) inp.addEventListener('keydown',function(e){
+   if(e.key==='Enter'&&!o.multiline){ e.preventDefault(); ok() }
+   else if(e.key==='Escape'){ e.preventDefault(); fin(null) }
+  });
+  ov.addEventListener('click',function(e){ if(e.target===ov) fin(null) });
+ };
+ /* نفس شكل window.prompt بالظبط: بترجع القيمة لو الإجابة اتسجلت، وundefined لو المودال اتفتح للتو.
+    الإجابة بتتسجل وبيتنادى rerun، فالكود الأصلى بيكمّل من غير ما يتغيّر. */
+ window.__askSync=function(key,msg,def,rerun){
+  var A=window.__askAns;
+  if(Object.prototype.hasOwnProperty.call(A,key)){ return A[key] }
+  window.__ask({title:'مطلوب إدخال',label:msg,value:def},function(v){
+   A[key]=v;
+   try{ if(typeof rerun==='function')rerun() }catch(e){ try{console.error('[ask rerun]',e)}catch(_){} }
+   /* v1071: الإجابات بتفضل لحد ما العملية تخلص (مفيش مودال مفتوح بعد الرجوع) — بعدها بتتمسح كلها */
+   try{ if(!document.getElementById('__askBox')){ for(var k in A){ if(Object.prototype.hasOwnProperty.call(A,k))delete A[k] } } }catch(_){}
+  });
+  return undefined;
+ };
 })();
 </script>
