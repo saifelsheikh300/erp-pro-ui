@@ -38416,14 +38416,14 @@ window.__rpcErr=window.__rpcErr||function(where,e){
     vb.type='button'; vb.className='b g'; vb.textContent='إلغاء';
     vb.style.cssText='height:24px;font-size:10.5px;margin-inline-start:8px;padding:0 10px;white-space:nowrap';
     vb.setAttribute('data-v947-void','1');
-    (function(node,dd){ node.addEventListener('click',function(ev){ ev.preventDefault(); ev.stopPropagation(); askVoid(node,dd) }) })(tr,d);
+    (function(btnEl,node,dd){ btnEl.addEventListener('click',function(ev){ ev.preventDefault(); ev.stopPropagation(); askVoid(node,dd) }) })(vb,tr,d);
     cells[cells.length-1].appendChild(vb);
    }
    var b=document.createElement('button');
    b.type='button'; b.className='b d'; b.textContent='حذف';
    b.style.cssText='height:24px;font-size:10.5px;margin-inline-start:8px;padding:0 10px;white-space:nowrap';
    b.setAttribute('data-v947-del','1');
-   (function(node){ node.addEventListener('click',function(ev){ ev.preventDefault(); ev.stopPropagation(); ask(node,d) }) })(tr);
+   (function(btnEl,node){ btnEl.addEventListener('click',function(ev){ ev.preventDefault(); ev.stopPropagation(); ask(node,d) }) })(b,tr);
    cells[cells.length-1].appendChild(b);
   }
  }
@@ -38680,5 +38680,100 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   }
  }
  hook(); setTimeout(hook,0); setTimeout(hook,400); setTimeout(fill,1500);
+})();
+</script>
+<script>
+/* v952: زرار «اعتماد» للميزانيات وخطط الإنتاج والتعيين — الحفظ بياخد الصف كامل + الحالة الجديدة */
+(function(){
+ if(window.__v952apr)return; window.__v952apr=1;
+ var M={
+  'budgets':{lab:'الميزانية',rpc:'rpc_fin_budget_save',list:'rpc_fin_budget_list',to:'معتمد',draft:'مسودة',
+   map:function(r){return {p_id:r.id,p_code:r.code,p_company_id:r.companyId,p_fiscal_year:r.fiscalYear,p_budget_vs:r.budgetVs,
+    p_project_id:r.projectId,p_cost_center_id:r.costCenterId,p_account_id:r.accountId,p_amount:r.amount,
+    p_over_action_yearly:r.overActionYearly,p_over_action_monthly:r.overActionMonthly,p_status:'معتمد',p_notes:r.notes}}},
+  'prod-plans':{lab:'خطة الإنتاج',rpc:'rpc_mfg_prod_plan_save',list:'rpc_mfg_prod_plan_list',to:'معتمدة',draft:'مسودة',
+   map:function(r){return {p_id:r.id,p_code:r.code,p_name:r.name,p_period_start:r.periodStart,p_period_end:r.periodEnd,
+    p_orders_count:r.ordersCount,p_status:'معتمدة',p_notes:r.notes}}},
+  'onboarding':{lab:'سجل التعيين',rpc:'rpc_hr_onboarding_save',list:'rpc_hr_onboarding_list',to:'معتمد',draft:'مسودة',
+   map:function(r){return {p_id:r.id,p_code:r.code,p_employee_id:r.employeeId,p_department_id:r.departmentId,
+    p_job_title_id:r.jobTitleId,p_grade_id:r.gradeId,p_start_date:r.startDate,p_status:'معتمد',p_notes:r.notes}}}
+ };
+ var NEED={'budgets':['id','code','fiscalYear','budgetVs','amount'],'prod-plans':['id','code','name','periodStart','periodEnd'],'onboarding':['id','code','employeeId','startDate']};
+ function E(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+ function say(m){try{ if(typeof window.toast==='function')window.toast(m) }catch(e){}}
+ function route(){try{return String(window.__v902cur||window.ROUTE||'')}catch(e){return ''}}
+ function rowsFor(d){ try{ return ((window.__v947rows||{})[d.list])||[] }catch(e){ return [] } }
+ function idxOf(tr){ var tb=tr.parentNode,n=0; for(var i=0;i<tb.children.length;i++){ if(tb.children[i]===tr)return n; n++ } return -1 }
+ function inject(){
+  var d=M[route()]; if(!d)return;
+  var tbs=[].slice.call(document.querySelectorAll('#screen table tbody')).filter(function(t){return t.querySelectorAll('tr').length>0});
+  tbs.forEach(function(tb){
+   var trs=tb.querySelectorAll('tr');
+   for(var i=0;i<trs.length;i++){
+    var tr=trs[i];
+    if(tr.getAttribute('data-v952'))continue;
+    tr.setAttribute('data-v952','1');
+    var row=rowsFor(d)[idxOf(tr)]||{};
+    var st=String(row.status||'');
+    if(st!==d.draft)continue;
+    var cells=tr.cells; if(!cells||!cells.length)continue;
+    var b=document.createElement('button');
+    b.type='button'; b.className='b p'; b.textContent='اعتماد';
+    b.style.cssText='height:24px;font-size:10.5px;margin-inline-start:8px;padding:0 10px;white-space:nowrap';
+    b.setAttribute('data-v952-ok','1');
+    (function(btnEl,node,dd,rr){ btnEl.addEventListener('click',function(ev){ ev.preventDefault(); ev.stopPropagation(); ask(node,dd,rr) }) })(b,tr,d,row);
+    cells[cells.length-1].appendChild(b);
+   }
+  });
+ }
+ function ask(tr,d,row){
+  var missing=(NEED[route()]||[]).filter(function(k){ return row[k]==null || row[k]==='' });
+  if(missing.length){ say('مش قادر أقرا بيانات الصف كاملة ('+missing.join(' · ')+') — حدّث الشاشة وجرّب تانى'); return }
+  var label=String(row.code||row.name||'');
+  var ov=document.createElement('div'); ov.className='over';
+  ov.innerHTML='<div class="modal"><header><b>اعتماد '+E(d.lab)+(label?(' '+E(label)):'')+'</b></header><div class="mb">'
+   +'<div class="warn">بعد الاعتماد مش هتقدر تعدّل أو تحذف — بس تلغى. متأكد؟</div></div>'
+   +'<div class="mf"><button class="b g" id="v952no" type="button">رجوع</button><button class="b p" id="v952yes" type="button">اعتماد</button></div></div>';
+  document.body.appendChild(ov);
+  function close(){try{ov.remove()}catch(e){}}
+  ov.querySelector('#v952no').addEventListener('click',close);
+  ov.addEventListener('click',function(e){ if(e.target===ov)close() });
+  ov.querySelector('#v952yes').addEventListener('click',function(){
+   close();
+   var args=d.map(row);
+   window.SB.rpc(d.rpc,args).then(function(res){
+    var o=Array.isArray(res)?res[0]:(res||{});
+    if(o&&o.ok===false){ say('القاعدة رفضت: '+String(o.message||o.error||'مرفوض')); return }
+    /* تأكيد بقراءة تانية: الحالة اتغيّرت فعلاً؟ */
+    return window.SB.rpc(d.list,{p_search:(row.code||null),p_page:1,p_size:50}).then(function(r2){
+     var rows=(Array.isArray(r2)?r2:((r2&&(r2.rows||r2.data))||[]));
+     var hit=null;
+     for(var i=0;i<rows.length;i++){ if(String(rows[i].id||'')===String(row.id)){ hit=rows[i]; break } }
+     if(!hit){ say('اتعمل الاعتماد — السجل مش ظاهر فى القراءة التانية، حدّث الشاشة'); return }
+     var now=String(hit.status||'');
+     if(now!==d.to){ say('الحفظ رجع من غير خطأ، بس الحالة لسه «'+now+'» — راجع الشاشة'); }
+     else { say('اتعتمد '+d.lab+' '+String(hit.code||label||'')+' — الحالة: '+now); }
+     try{ window.openRoute(route()) }catch(e){}
+    },function(){ say('اتعمل الاعتماد — مش قادر أتأكد بالقراءة، حدّث الشاشة') });
+   },function(e){
+    var t=(e&&(e.message||e.details||e.hint))||'مرفوض';
+    say('مقدرناش نعتمد: '+String(t));
+   });
+  });
+ }
+ var t=null;
+ try{
+  var mo=new MutationObserver(function(){ if(t)return; t=setTimeout(function(){ t=null; try{inject()}catch(e){} },220) });
+  mo.observe(document.body,{childList:true,subtree:true});
+ }catch(e){}
+ var _o=window.openRoute;
+ function hook(){
+  if(typeof window.openRoute==='function'&&!window.openRoute.__v952){
+   var f=window.openRoute;
+   window.openRoute=function(){ var ret=f.apply(this,arguments); setTimeout(inject,400); setTimeout(inject,1100); return ret };
+   try{window.openRoute.__v952=1}catch(e){}
+  }
+ }
+ hook(); setTimeout(hook,0); setTimeout(hook,400); setTimeout(inject,1800);
 })();
 </script>
