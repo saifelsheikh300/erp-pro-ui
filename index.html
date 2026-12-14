@@ -17009,7 +17009,21 @@ window.addEventListener('load',function(){setTimeout(function(){try{refill()}cat
       modal('إلغاء المسير','<div style="line-height:2">الشهر: <b dir="ltr">'+esc(mLabel)+'</b><br>الصافي: <b dir="ltr">'+money(net)+'</b><div class="field2" style="margin-top:8px"><label>سبب الإلغاء (مطلوب)</label><input class="ctl" id="pv-reason" placeholder="اكتب السبب"></div></div>','إلغاء المسير',function(){
        var rs=String((document.getElementById('pv-reason')||{}).value||'').trim();
        if(!rs){say('اكتب سبب الإلغاء');return;}
-       SB.rpc('rpc_payroll_void',{p_entry_id:id,p_reason:rs}).then(function(){say('اتلغى المسير واتعكست القيود');load()}).catch(function(e3){say(err(e3))});
+       /* v1141: الرسالة بتتفرّع على حالة المسير — مفيش «اتعكست القيود» لمسودة */
+       SB.rpc('rpc_payroll_void',{p_entry_id:id,p_reason:rs}).then(function(res){
+        var o=(Array.isArray(res)?res[0]:res)||{};
+        var st=String(o.status||ent.status||'').toLowerCase();
+        var jv=[].concat(o.reversalEntries||o.entries||o.journalEntries||[]).map(function(x){
+          return typeof x==='string'?x:String((x&&(x.entryNumber||x.number||x.docNo||x.id))||'')
+        }).filter(Boolean);
+        var msg;
+        if(/draft|مسودة/.test(st)){ msg='اتلغى المسير (كان مسودة — مفيش قيود تتعكس)' }
+        else if(/paid|مدفوع|صرف/.test(st)){ msg='اتلغى المسير واتعكست قيود الاستحقاق والصرف، ورجع المبلغ للخزنة' }
+        else if(/posted|مرحّل|مرحل|مسجل|registered/.test(st)){ msg='اتلغى المسير واتعكست قيود الاستحقاق' }
+        else { msg='اتلغى المسير'+(jv.length?' — اتشالت قيوده':'') }
+        if(jv.length) msg+=' ('+jv.join(' · ')+')';
+        say(msg); load();
+       }).catch(function(e3){say(err(e3))});
       });
       a.disabled=false; return;
      }
