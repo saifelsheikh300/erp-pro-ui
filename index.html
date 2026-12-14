@@ -6888,8 +6888,10 @@ window.addEventListener('click',async function(ev){
   if(!isFinite(bal)||bal<0){say2('الرصيد الافتتاحى لازم يكون رقم صحيح أكبر من أو يساوى صفر.',true);if(balEl)balEl.focus();return}
   sb.disabled=true;
   try{
-   var ro=await SB.rpc('rpc_shift_open',{p_treasury_account_id:tre,p_opening_balance:bal,p_notes:'فتح وردية من شاشة نقطة البيع'});
-   var rr=(Array.isArray(ro)?ro[0]:ro)||{};
+   var termEl=document.getElementById('posTerm');
+   var ro=await window.__posOpenSession({tre:tre,bal:bal,notes:'فتح وردية من شاشة نقطة البيع',terminalId:(termEl?String(termEl.value||''):'')});
+   if(!ro||ro.ok===false){ say2((ro&&ro.message)||'مقدرناش نفتح الوردية.',true); sb.disabled=false; return }
+   var rr=ro;
    SHIFT=undefined;
    if(rr.warn){
     window.__shiftWarn={msg:(typeof rr.warn==='string'&&rr.warn?rr.warn:'رصيد الخزينة أقل من الرصيد الافتاحى'),opening:bal,treasury:(rr.treasuryBalance!=null?rr.treasuryBalance:null)};
@@ -12601,6 +12603,7 @@ var go=function(){
 var body='<div class="cols" style="--n:2">'+
 '<div class="field2"><label>الخزينة</label><select class="ctl" id="soTrea">'+(TREAS&&TREAS.length?TREAS.map(function(x){return '<option value="'+esc2(x.id)+'">'+esc2(x.name||x.id)+'</option>'}).join(''):'<option value="">مفيش خزائن</option>')+'</select></div>'+
 '<div class="field2"><label>الرصيد الافتتاحى</label><input class="ctl" id="soBal" inputmode="decimal" placeholder="0.00"></div>'+
+'<div class="field2"><label>جهاز نقطة البيع *</label><select class="ctl" id="soTerm"><option value="">— بيتم تحميل الأجهزة… —</option></select></div>'+
 '</div><div class="field2" style="margin-top:8px"><label>ملاحظات</label><textarea class="ctl" id="soNotes"></textarea></div>'+
 '<div id="soErr" style="color:#dc2626;font-size:12.5px;margin-top:8px"></div>';
 try{modal('فتح وردية',body,'فتح الوردية')}catch(e){say('مقدرناش نفتح النافذة');return}
@@ -12615,7 +12618,7 @@ if(!tre){if(err)err.textContent='مفيش خزائن مسجلة، سجّل خز�
 var bal=raw===''?0:Number(raw.replace(/,/g,''));
 if(!isFinite(bal)||bal<0){if(err)err.textContent='الرصيد الافتتاحى لازم يكون رقم أكبر من أو يساوى صفر';return}
 if(b){b.disabled=true}
-call('rpc_shift_open',{p_treasury_account_id:tre,p_opening_balance:bal,p_notes:g('soNotes')||null})
+window.__posOpenSession({tre:tre,bal:bal,notes:g('soNotes')||null,terminalId:g('soTerm')})
 .then(function(r){
 try{closeModal()}catch(e){try{window.__swallow&&window.__swallow('L11695',e)}catch(_){}}
 var rr=(Array.isArray(r)?r[0]:r)||{};
@@ -18513,6 +18516,40 @@ fillGroups();injectAssets();
    },60);
   }).catch(function(e){ say('مقدرناش نجيب الورديات: '+String((e&&(e.message||e.details))||e||'')) });
  }
+
+/* v1003: فتح الوردية بالدالة الكاملة rpc_pos_session_open (بتسجّل الجهاز)، مش rpc_shift_open.
+   مفيش تخمين جهاز: يا إما المستخدم مختار، يا إما فيه جهاز واحد بس. وبعد الفتح بنقرا ونتأكد. */
+window.__posOpenSession=function(opt){
+ opt=opt||{};
+ function rowsOf2(r){var o=(r&&(r.data||r))||{}; if(Array.isArray(o))return o; return (o.rows||o.data||o.items||[])}
+ function terms(){
+  if(window.__posTerms)return Promise.resolve(window.__posTerms);
+  return SB.rpc('rpc_pos_terminals_list',{p_search:null,p_active:true,p_page:1,p_size:200}).then(function(r){
+   window.__posTerms=rowsOf2(r)||[]; return window.__posTerms;
+  }).catch(function(){ window.__posTerms=[]; return [] });
+ }
+ return terms().then(function(T){
+  var tid=String(opt.terminalId||'').trim();
+  if(!T.length) return {ok:false,message:'مفيش جهاز نقطة بيع مسجّل. سجّل جهاز الأول — الوردية مش هتتفتح من غيره.'};
+  if(!tid){ if(T.length===1){ tid=String(T[0].id||'') } else { return {ok:false,message:'اختار جهاز نقطة البيع الأول — الوردية مش هتتفتح من غير جهاز.'} } }
+  if(!tid){ return {ok:false,message:'مفيش جهاز نقطة بيع مسجّل. سجّل جهاز الأول.'} }
+  var tname=''; T.forEach(function(x){ if(String(x.id||'')===tid) tname=String((x.code?x.code+' — ':'')+(x.name||'')) });
+  if(!tname && T.length){ return {ok:false,message:'الجهاز المختار مش موجود فى قايمة الأجهزة.'} }
+  return SB.rpc('rpc_pos_session_open',{p_terminal_id:tid,p_opening_balance:opt.bal,p_treasury_account_id:opt.tre,p_notes:(opt.notes||null)}).then(function(r){
+   var o=(r&&(r.data||r))||{}; if(Array.isArray(o))o=o[0]||{};
+   if(o&&o.ok===false) return {ok:false,message:'القاعدة رفضت: '+String(o.message||o.error||'مرفوض')};
+   var no=String(o.shiftNo||o.shift_number||o.number||'');
+   return SB.rpc('rpc_pos_sessions_list',{p_status:'مفتوحة',p_terminal_id:null,p_profile_id:null,p_from:null,p_to:null,p_page:1,p_size:50}).then(function(rr){
+    var L=rowsOf2(rr)||[], hit=null;
+    L.forEach(function(x){ if(no&&String(x.shiftNo||'')===no) hit=x });
+    if(!hit&&L.length) hit=L[0];
+    if(!hit) return {ok:false,message:'النداء رجع من غير خطأ — بس مفيش وردية مفتوحة ظاهرة بعد الفتح.'};
+    if(hit.terminalId==null||String(hit.terminalId||'')==='') return {ok:false,message:'اتفتحت وردية '+(hit.shiftNo||'')+' بس من غير جهاز — لازم تتقفل وتتفتح تانى بعد ما تختار الجهاز.'};
+    return {ok:true,shiftNo:String(hit.shiftNo||no||''),terminalName:tname,warn:o.warn||null,treasuryBalance:(o.treasuryBalance!=null?o.treasuryBalance:null)};
+   });
+  }).catch(function(e){ return {ok:false,message:'مقدرناش نفتح الوردية: '+String((e&&(e.message||e.details))||e||'')} });
+ });
+};
  var _o=window.openRoute;
  if(typeof _o==='function'&&!_o.__posClose1001){ window.openRoute=function(){ var r=_o.apply(this,arguments); setTimeout(inject,90); setTimeout(inject,450); return r }; try{_o.__posClose1001=1}catch(e){} }
  inject();
@@ -25261,7 +25298,11 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   if(!tre){ say('اختر الخزينة'); unlockBtn(btn); return }
   if(!isFinite(bal)||bal<0){ say('الرصيد الافتتاحي لازم يكون رقم أكبر من أو يساوي صفر'); unlockBtn(btn); return }
   var args={p_treasury_account_id:tre,p_opening_balance:bal,p_notes:'فتح وردية من شاشة فتح نقطة البيع'};
-  call('rpc_shift_open',args,btn,'اتفتحت الوردية','pos-opening');
+  window.__posOpenSession({tre:args.p_treasury_account_id,bal:args.p_opening_balance,notes:args.p_notes,terminalId:((document.getElementById('posTerm')||{}).value||'')}).then(function(r){
+   if(!r||r.ok===false){ say((r&&r.message)||'مقدرناش نفتح الوردية'); unlockBtn(btn); return }
+   say('اتفتحت الوردية '+(r.shiftNo||'')+' · جهاز: '+(r.terminalName||''));
+   try{openRoute('pos-opening')}catch(e){}
+  });
  }
  /* ============ pos-closing-new ============ */
  function posCloseFix(){
