@@ -3015,7 +3015,9 @@ B.P2('material-request-new', 'طلب مواد جديد', () => B.frm('طلب م�
 ['ملاحظات', inp('f-note', 'اختياري', '')]
 ]]
 ], { pre: btn('حفظ الطلب', 'save', 'p', 'data-act="saveRequest"'), crumb: B.crumbs(inv, ['طلبات المواد', 'material-requests'], 'طلب جديد') }), { sec: 'المخزون' });
-const val = id => { const r=(document.getElementById(id)?.value || '').trim(); return (window.toISODate?window.toISODate(r):r); };
+const val = id => { const el=document.getElementById(id); const r=(el?.value || '').trim(); if(!el)return r;
+  const isDate=String(el.type||'').toLowerCase()==='date'||/^\d{4}-\d{2}-\d{2}$/.test(r);
+  return (isDate&&window.toISODate)?window.toISODate(r):r; };
 const nextCode = (pre, arr) => pre + '-' + String(arr.length + 1).padStart(4, '0');
 const need = (pairs) => {
 const bad = pairs.filter(([, v]) => !String(v || '').trim()).map(([k]) => k);
@@ -3427,7 +3429,7 @@ deductions: [
 ]
 };
 B.L2('payroll', {
-t: 'صرف الرواتب', nocount: 1, add: 'كشف رواتب جديد', addTo: 'payroll-new', date: 1,
+t: 'صرف الرواتب', nocount: 1, add: 'كشف رواتب جديد', addTo: 'salary-slips', date: 1,
 pills: ['مسودة', 'معتمد', 'ملغي'], pillCol: 5, crumb: cr('صرف الرواتب'),
 cols: [['المعرف', 140], ['الشهر', 140], ['عدد الموظفين', 120], ['الإجمالي', 140], ['الحالة', 110]]
 }, []);
@@ -3436,15 +3438,7 @@ t: 'الخصومات والجزاءات', nocount: 1, add: 'خصم جديد', ad
 pills: ['مسودة', 'معتمد', 'ملغي'], pillCol: 5, crumb: cr('الخصومات والجزاءات'),
 cols: [['المعرف', 130], ['الموظف', 180], ['النوع', 140], ['التاريخ', 120], ['المبلغ', 120], ['الحالة', 110]]
 }, []);
-B.P2('payroll-new', 'كشف رواتب جديد', () => B.frm('كشف رواتب جديد', [
-['بيانات الكشف', 3, [
-['الشهر', B.sel('اختر...', ['*ديسمبر 2026', 'نوفمبر 2026', 'أكتوبر 2026']), 1],['بداية فترة المسير', B.dt(), 1],['نهاية فترة المسير', B.dt(), 1],
-
-['عدد الموظفين', `<input class="ctl" id="f-emp" placeholder="0" value="">`, 1],
-['إجمالي الرواتب', `<input class="ctl" id="f-total" placeholder="0.00" value="">`, 1],
-['ملاحظات', `<input class="ctl" id="f-note" placeholder="اختياري" value="">`]
-]]
-], { pre: btn('حفظ الكشف', 'save', 'p', 'data-act="savePayroll"'), crumb: B.crumbs(hr, ['صرف الرواتب', 'payroll'], 'كشف جديد') }), { sec: 'الموارد البشرية' });
+B.P2('payroll-new', 'كشف رواتب جديد', () => '<div class="card blank"><h3>كشف الرواتب بيتعمل من شاشة «مسير الرواتب»</h3><p class="mut">الشاشة القديمة كانت بتاخد بيانات وماكانتش بتحفظها. دلوقتى: الشهر والفترة وحساب الاستحقاق والخزنة وطريقة الدفع — والكشف والصافى من القاعدة.</p><button class="b p" data-go="salary-slips">افتح مسير الرواتب</button></div>', { sec: 'الموارد البشرية' });
 B.P2('deduction-new', 'خصم جديد', () => B.frm('خصم أو جزاء جديد', [
 ['بيانات الخصم', 3, [
 ['الموظف', '<select class="ctl" id="ded-emp"><option value="">بيتم التحميل…</option></select>', 1],
@@ -3455,14 +3449,12 @@ B.P2('deduction-new', 'خصم جديد', () => B.frm('خصم أو جزاء جد�
 ['السبب', `<input class="ctl" id="f-why" placeholder="سبب الخصم" value="">`, 1]
 ]]
 ], { pre: btn('حفظ الخصم', 'save', 'p', 'data-act="saveDed"'), crumb: B.crumbs(hr, ['الخصومات والجزاءات', 'deductions'], 'خصم جديد') }), { sec: 'الموارد البشرية' });
-const val = id => { const r=(document.getElementById(id)?.value || '').trim(); return (window.toISODate?window.toISODate(r):r); };
+const val = id => { const el=document.getElementById(id); const r=(el?.value || '').trim(); if(!el)return r;
+  const isDate=String(el.type||'').toLowerCase()==='date'||/^\d{4}-\d{2}-\d{2}$/.test(r);
+  return (isDate&&window.toISODate)?window.toISODate(r):r; };
 ACT.savePayroll = () => {
-const emp = val('f-emp'), tot = val('f-total');
-if (!emp || !tot) { toast('أكمل الحقول المطلوبة'); return; }
-const sels = [...document.querySelectorAll('#screen select')].map(x => x.value);
-D.payroll.unshift(['PAY-2026-12', sels[0] || 'لم يُسجَّل', sels[1] || 'لم يُسجَّل', emp, num(tot), 'مسودة']);
-toast('الزرار ده لسه مش متاح');
-setTimeout(() => openRoute('payroll'), 350);
+/* v1113: كان بيكتب سطر فى مصفوفة فى الذاكرة ويقول «لسه مش متاح» — بقى يودّى على مسير الرواتب الحقيقى */
+try{ openRoute('salary-slips') }catch(e){ try{ toast('افتح شاشة مسير الرواتب') }catch(_){} }
 };
 window.dedFill=function(){
  try{
@@ -16913,11 +16905,18 @@ window.addEventListener('load',function(){setTimeout(function(){try{refill()}cat
  var MONTHLBL={مسودة:'orange',معتمد:'blue',مدفوع:'green',ملغي:'red',paid:'green',approved:'blue',draft:'orange'};
 
  function monthOf(){var v=val('prMonth');return /^\d{4}-\d{2}$/.test(v)?v:null}
- function bounds(m){var y=Number(m.slice(0,4)),mo=Number(m.slice(5,7));var last=new Date(y,mo,0).getDate();
-  var t=new Date(),ty=t.getFullYear(),tm=t.getMonth()+1,td=t.getDate();
+ function bounds(m){
+  /* v1113: الفترة = الشهر كامل (28/29/30/31) — كان بيقصّها على تاريخ النهاردة فالمسير يتحسب جزئى */
+  var y=Number(m.slice(0,4)),mo=Number(m.slice(5,7));var last=new Date(y,mo,0).getDate();
   var endDay=last;
-  if(y===ty&&mo===tm)endDay=Math.min(td,last);
-  if(y>ty||(y===ty&&mo>tm))endDay=1;
+  try{
+    var cb=document.getElementById('prPartial');
+    var dt=document.getElementById('prPartialDate');
+    if(cb&&cb.checked&&dt&&/^\d{4}-\d{2}-\d{2}$/.test(String(dt.value||''))){
+      var pd=Number(String(dt.value).slice(8,10));
+      if(pd>=1&&pd<=last)endDay=pd;
+    }
+  }catch(e){}
   return [m+'-01',m+'-'+String(endDay).padStart(2,'0')]}
 
  function paint(){
@@ -16926,8 +16925,9 @@ window.addEventListener('load',function(){setTimeout(function(){try{refill()}cat
   var h='<div class="top"><h4>مسير الرواتب</h4><small class="mut">تجهيز ← اعتماد ← صرف (الصرف بيعمل القيد)</small></div>';
   h+='<div class="cols" style="--n:3;margin-top:10px">'+
      '<div class="field2"><label>الشهر (YYYY-MM)</label><input class="ctl" id="prMonth" placeholder="2026-12" value="'+esc(m)+'"></div>'+
-     '<div class="field2"><label>حساب الأجور المستحقة</label><input class="ctl" id="prPayable" value="أجور مستحقة الدفع"></div>'+
-     '<div class="field2"><label>الخزنة (اسم الحساب)</label><input class="ctl" id="prTreas" value="الخزينة"></div></div>'+
+     '<div class="field2"><label>حساب الأجور المستحقة</label><select class="ctl" id="prPayable"><option value="">أجور مستحقة الدفع (الافتراضى)</option></select></div>'+
+     '<div class="field2"><label>الخزنة</label><select class="ctl" id="prTreas"><option value="">اختر الخزنة…</option></select><div id="prTreasNote" class="mut" style="font-size:11.5px;margin-top:4px"></div></div></div>'+
+     '<div class="cols" style="--n:2;margin-top:8px"><div class="field2"><label><input type="checkbox" id="prPartial"> مسير جزئى (لحد تاريخ)</label><input class="ctl" type="date" id="prPartialDate" disabled></div><div class="field2"><label>&nbsp;</label><div class="mut" style="font-size:11.5px">الافتراضى: الشهر كامل لحد آخر يوم فيه.</div></div></div>'+
      '<div class="acts" style="margin-top:10px">'+
      '<div class="mut" style="font-size:12px;margin:0 0 6px">الفترة بتتقفل على تاريخ النهاردة — مسير الشهر بيتسجل فى آخر الشهر، مش قبل كده.</div>'+
      '<button class="b p" type="button" data-pr="prepare">تجهيز المسير</button>'+
@@ -16986,7 +16986,19 @@ window.addEventListener('load',function(){setTimeout(function(){try{refill()}cat
   var m=monthOf(); if(!m){say('اكتب الشهر بالشكل 2026-12');return}
   var b=bounds(m); btn.disabled=true;
   try{
-   var r=await SB.rpc('rpc_payroll_prepare',{p_month_label:m,p_period_start:b[0],p_period_end:b[1],p_payable_account:val('prPayable')||'أجور مستحقة الدفع',p_treasury_account:val('prTreas')||'الخزينة',p_payment_method:'تحويل بنكي'});
+   var _tr=document.getElementById('prTreas'), _pa=document.getElementById('prPayable');
+   var _trId=_tr?String(_tr.value||''):'', _paId=_pa?String(_pa.value||''):'';
+   var _trName=_tr&&_tr.selectedIndex>=0?String((_tr.options[_tr.selectedIndex]||{}).textContent||'').trim():'';
+   var _paName=_pa&&_pa.selectedIndex>=0?String((_pa.options[_pa.selectedIndex]||{}).textContent||'').trim():'';
+   var _uuid=function(v){return /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-/.test(String(v||''))?String(v):null};
+   if(!_uuid(_trId)){ say('اختار الخزنة من القايمة الأول — مفيش خزنة بالاسم الافتراضى'); btn.disabled=false; return }
+   var _args={p_month_label:m,p_period_start:b[0],p_period_end:b[1],
+     p_payable_account:(_paName&&_paName.indexOf('الافتراضى')<0?_paName:'أجور مستحقة الدفع'),
+     p_treasury_account:(_trName||'الخزينة'),
+     p_payment_method:'تحويل بنكي',
+     p_treasury_account_id:_uuid(_trId)};
+   if(_uuid(_paId))_args.p_payable_account_id=_uuid(_paId);
+   var r=await SB.rpc('rpc_payroll_prepare',_args);
    var d=(Array.isArray(r)?r[0]:r)||{};
    say('اتجهّز مسير '+m+' — الصافي '+money(d.net));
    out('<div class="card sec" style="border:1px solid #bbf7d0;margin-top:10px"><b>المسير اتجهّز</b><div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:8px;font-size:13px">'+
@@ -44020,5 +44032,54 @@ window.__rpcErr=window.__rpcErr||function(where,e){
      try{ if(typeof window.toast==='function')window.toast('الزرار «'+lbl+'» فى شاشة «'+R()+'» مابيعملش حاجة — مفيش طلب ومفيش تغيير') }catch(x){}
    },500);
  },true);
+})();
+</script>
+
+<script>/* v1113: قوايم الخزنة/الحساب فى مسير الرواتب + المسير الجزئى */
+(function(){
+ if(window.__v1113)return; window.__v1113=1;
+ function say(m){try{if(typeof window.toast==='function')window.toast(m)}catch(e){}}
+ function rowsOf(r){ if(Array.isArray(r))return r; if(r&&Array.isArray(r.rows))return r.rows; if(r&&Array.isArray(r.data))return r.data; return [] }
+ function fill(){
+   try{
+     var tr=document.getElementById('prTreas');
+     if(tr&&tr.getAttribute('data-f')!=='1'){
+       tr.setAttribute('data-f','1');
+       SB.rpc('rpc_treasury_accounts_list',{p_search:null,p_page:1,p_size:200}).then(function(r){
+         var rows=rowsOf(r).filter(function(x){return x&&(x.id||x.account_id)});
+         if(!rows.length){ tr.innerHTML='<option value="">مفيش خزائن مسجّلة — أضفها من شاشة الخزائن</option>';
+           var n=document.getElementById('prTreasNote'); if(n)n.textContent='مفيش خزائن — أضف خزنة من شاشة الخزائن/البنوك الأول.'; return }
+         tr.innerHTML='<option value="">اختر الخزنة…</option>'+rows.map(function(x){
+           var id=String(x.id||x.account_id||'');
+           var nm=String(x.name||x.account_name||x.label||x.code||id);
+           return '<option value="'+id+'">'+nm.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</option>';
+         }).join('');
+         if(rows.length===1)tr.value=String(rows[0].id||rows[0].account_id||'');
+       }).catch(function(e){ tr.innerHTML='<option value="">مش قادر أجيب الخزائن</option>' });
+     }
+     var pa=document.getElementById('prPayable');
+     if(pa&&pa.getAttribute('data-f')!=='1'){
+       pa.setAttribute('data-f','1');
+       SB.rpc('rpc_accounts_tree',{p_search:null,p_include_zero:true,p_as_of:null}).then(function(r){
+         var rows=rowsOf(r).filter(function(x){return x&&!x.isGroup});
+         if(!rows.length)return;
+         pa.innerHTML='<option value="">أجور مستحقة الدفع (الافتراضى)</option>'+rows.map(function(x){
+           return '<option value="'+String(x.id||'')+'">'+String(x.code||'')+' — '+String(x.name||'')+'</option>';
+         }).join('');
+       }).catch(function(){});
+     }
+     var cb=document.getElementById('prPartial'), dt=document.getElementById('prPartialDate');
+     if(cb&&!cb.getAttribute('data-f')){
+       cb.setAttribute('data-f','1');
+       cb.addEventListener('change',function(){ if(dt){ dt.disabled=!cb.checked; if(cb.checked&&!dt.value)dt.value='' } });
+     }
+   }catch(e){}
+ }
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__v1113){
+   window.openRoute=function(){ var ret=_o.apply(this,arguments); setTimeout(fill,250); setTimeout(fill,900); return ret };
+   try{window.openRoute.__v1113=1}catch(e){}
+ }
+ setTimeout(fill,900);
 })();
 </script>
