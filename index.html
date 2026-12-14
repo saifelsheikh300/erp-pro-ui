@@ -42799,3 +42799,92 @@ window.__rpcErr=window.__rpcErr||function(where,e){
 })();
 </script>
 <style id="v1085nost2">#v676toast{display:none !important}</style>
+
+<script>/* v1088: «تحويل بين الخزائن» — آخر وحدة ناقصة. rpc_transfer_between_treasuries بترجّع jsonb */
+(function(){
+ if(window.__treTrans1088)return; window.__treTrans1088=1;
+ function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+ function say(m){try{ if(typeof window.toast==='function')window.toast(m); else console.info('[tre]',m) }catch(e){}}
+ function rpc(n,a){try{return SB.rpc(n,a)}catch(e){return Promise.reject(e)}}
+ function rowsOf(r){ if(Array.isArray(r))return r; if(!r)return []; var k=['rows','data','items']; for(var i=0;i<k.length;i++){ if(Array.isArray(r[k[i]]))return r[k[i]] } return [] }
+ function msgOf(e){ var p=[e&&e.message,e&&e.details,e&&e.hint].filter(function(x){return x&&String(x).trim()}); return p.length?String(p[0]):'مرفوض' }
+ var IN='width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:9px;margin:4px 0 10px';
+ var LB='font-size:12px;color:#475569';
+
+ window.__openTreasuryTransfer=function(){
+  var old=document.getElementById('treBox'); if(old)old.remove();
+  var ov=document.createElement('div'); ov.id='treBox';
+  ov.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;z-index:10001;padding:16px';
+  ov.innerHTML='<div style="background:#fff;border-radius:14px;max-width:460px;width:100%;max-height:90vh;overflow:auto">'
+   +'<div style="display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid #eef2f7">'
+    +'<b style="font-size:15px">تحويل بين الخزائن</b><button type="button" data-tre-x style="border:0;background:transparent;font-size:22px;cursor:pointer">x</button></div>'
+   +'<div style="padding:14px 16px">'
+    +'<label style="'+LB+'">من خزنة *</label><select id="treFrom" style="'+IN+'"><option value="">بيتم التحميل...</option></select>'
+    +'<label style="'+LB+'">إلى خزنة *</label><select id="treTo" style="'+IN+'"><option value="">بيتم التحميل...</option></select>'
+    +'<label style="'+LB+'">المبلغ *</label><input id="treAmt" inputmode="decimal" placeholder="0.00" style="'+IN+'">'
+    +'<label style="'+LB+'">ملاحظات</label><input id="treNotes" placeholder="اختياري" style="'+IN+'">'
+    +'<div id="treErr" style="color:#b91c1c;font-size:12.5px;min-height:18px;margin-top:6px"></div></div>'
+   +'<div style="display:flex;gap:8px;justify-content:flex-end;padding:12px 16px;border-top:1px solid #eef2f7">'
+    +'<button type="button" data-tre-x style="padding:9px 16px;border:1px solid #cbd5e1;background:#fff;border-radius:9px;cursor:pointer">الغاء</button>'
+    +'<button type="button" id="treOk" style="padding:9px 18px;border:0;background:#1d4ed8;color:#fff;border-radius:9px;cursor:pointer">تحويل</button></div></div>';
+  document.body.appendChild(ov);
+  ov.addEventListener('click',function(e){ if(e.target.closest('[data-tre-x]')||e.target===ov) ov.remove() });
+  rpc('rpc_treasury_accounts_list',{p_include_inactive:false}).then(function(r){
+   var rows=rowsOf(r);
+   var html=rows.length?('<option value="">اختر...</option>'+rows.map(function(x){
+    return '<option value="'+esc(x.id)+'">'+esc(x.name||x.account_number||x.id)+'</option>'}).join('')):'<option value="">مفيش خزنة مسجلة</option>';
+   ['treFrom','treTo'].forEach(function(id){ var el=document.getElementById(id); if(el)el.innerHTML=html });
+  }).catch(function(){ ['treFrom','treTo'].forEach(function(id){ var el=document.getElementById(id); if(el)el.innerHTML='<option value="">مقدرناش نحمّل الخزائن</option>' }) });
+  document.getElementById('treOk').addEventListener('click',function(){
+   var er=document.getElementById('treErr'); er.textContent='';
+   var from=document.getElementById('treFrom').value, to=document.getElementById('treTo').value;
+   var amt=Number(String(document.getElementById('treAmt').value||'').replace(/,/g,''));
+   var notes=String(document.getElementById('treNotes').value||'').trim();
+   if(!from){ er.textContent='اختار الخزنة اللى هتحوّل منها'; return }
+   if(!to){ er.textContent='اختار الخزنة اللى هتحوّل إليها'; return }
+   if(from===to){ er.textContent='لازم خزنتين مختلفتين — مش ممكن تحوّل لنفس الخزنة'; return }
+   if(!isFinite(amt)||amt<=0){ er.textContent='المبلغ لازم أكبر من صفر'; return }
+   var b=this; b.disabled=true;
+   rpc('rpc_transfer_between_treasuries',{p_from_id:from,p_to_id:to,p_amount:amt,p_notes:notes||''}).then(function(res){
+    var o=Array.isArray(res)?res[0]:(res||{});
+    if(o&&o.ok===false){ er.textContent=String(o.message||o.error||'مرفوض'); b.disabled=false; if(b.__release)b.__release(); return }
+    ov.remove();
+    var posted=(o&&o.posted);
+    var num=(o&&(o.number||o.entry_number||o.id))?String(o.number||o.entry_number||o.id):'';
+    var fromNm=(o&&o.from)?String(o.from):'';
+    var toNm=(o&&o.to)?String(o.to):'';
+    var head='اتحوّل '+amt.toLocaleString('en-US')+(fromNm||toNm?(' من '+(fromNm||'—')+' إلى '+(toNm||'—')):'');
+    if(posted===false) say(head+' — من غير قيد: الخزنتين على نفس حساب الأستاذ');
+    else if(num) say(head+' · قيد '+num);
+    else say(head);
+    try{ window.openRoute('bank-accounts') }catch(e){}
+   }).catch(function(e){
+    er.textContent='مقدرناش نحوّل: '+msgOf(e); b.disabled=false; if(b.__release)b.__release();
+   });
+  });
+ };
+
+ function paintBtn(){
+  try{
+   var r=String(typeof ROUTE!=='undefined'?(ROUTE||''):'');
+   if(r!=='bank-accounts')return;
+   var acts=document.querySelector('#screen .phead .acts');
+   if(!acts)return;
+   if(acts.querySelector('#treTransBtn'))return;
+   var b=document.createElement('button');
+   b.type='button'; b.className='b p'; b.id='treTransBtn'; b.textContent='تحويل بين الخزائن';
+   b.addEventListener('click',function(ev){ ev.preventDefault(); ev.stopPropagation(); window.__openTreasuryTransfer() });
+   acts.appendChild(b);
+  }catch(e){}
+ }
+ try{
+  var _o=window.openRoute;
+  if(typeof _o==='function'&&_o.__tre1088===undefined){
+   var w=function(){ var out=_o.apply(this,arguments); try{paintBtn()}catch(e){} setTimeout(paintBtn,120); setTimeout(paintBtn,600); setTimeout(paintBtn,1400); return out };
+   try{w.__tre1088=1}catch(e){}
+   window.openRoute=w;
+  }
+ }catch(e){}
+ setTimeout(paintBtn,300); setTimeout(paintBtn,1200);
+})();
+</script>
