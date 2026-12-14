@@ -2841,6 +2841,11 @@ P3('journal-new','قيد يومية جديد',()=>`<div data-form>${formHead('ق
 ACT.jladd=()=>$('#jl').insertAdjacentHTML('beforeend',lines(1));
 document.addEventListener('click',e=>{const r=e.target.closest('[data-rmrow]');if(r)r.closest('tr').remove()});
 if(LISTS['journal-entries'])LISTS['journal-entries'].addTo='journal-new';
+/* v1049: القوايم اللى ليها شاشة إضافة لازم addTo — assets كانت بتقول «مش متوصل» وعندها asset-new */
+if(LISTS['assets']&&window.PAGES&&PAGES['asset-new'])LISTS['assets'].addTo='asset-new';
+/* v1049: leave-requests و advances مالهمش شاشة إضافة فى الملف (٠ نتائج) — الزرار لازم يختفى مش يقول «مش متوصل» */
+try{['leave-requests','advances'].forEach(function(k){ if(LISTS[k]) LISTS[k].noAdd=true })}catch(e){}
+
 P3('cost-center-new','مركز تكلفة جديد',()=>frm('مركز تكلفة جديد',[['المعلومات الأساسية',3,[['الاسم بالإنجليزية',input('الاسم بالإنجليزية'),1],['رقم مركز التكلفة',input('اختياري')],['مركز التكلفة الرئيسي',sel('اختياري')],['الشركة',sel('اختر...',['*'+__CO()])]]]],{top:''})+toggleRow('يمكن أن تحتوي على مجموعات فرعية','فعّل هذا الخيار إذا كان مركز التكلفة هذا سيحتوي على مراكز فرعية. لا يمكن تخصيص التكاليف مباشرة لمركز تكلفة مجموعة.'),{up:'cost-centers',crumb:crumbs(FIN,['مراكز التكلفة','cost-centers'],'جديد')});
 if(PAGES['cost-centers']){const o=PAGES['cost-centers'].html;PAGES['cost-centers'].html=(...a)=>String(o(...a)).replace(/data-act="na"([^>]*>(?:(?!<\/button>)[\s\S])*?مركز تكلفة جديد)/,'data-go="cost-center-new"$1'.replace('$1','$1'))}
 const coa=[];
