@@ -39374,3 +39374,223 @@ window.__rpcErr=window.__rpcErr||function(where,e){
  }catch(e){}
 })();
 </script>
+<script>
+/* v972: دورة حياة أمر التشغيل — تأكيد / بدء / صرف مواد / إنتاج / تكاليف / إلغاء */
+(function(){
+ if(window.__v972wo)return; window.__v972wo=1;
+ function E(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+ function say(m){try{ if(typeof window.toast==='function')window.toast(m); else console.log('[v972]',m) }catch(e){}}
+ function errText(e){var p=[e&&e.message,e&&e.details,e&&e.hint].filter(function(x){return x&&String(x).trim()});return p.length?String(p[0]):'مرفوض'}
+ function missingFn(e){var t=String((e&&(e.message||e.details||e.hint))||e||'');return /could not find the function|does not exist|schema cache|PGRST202/i.test(t)}
+ function route(){try{return String(window.__v902cur||window.ROUTE||'')}catch(e){return ''}}
+ function rowsOf(r){ if(Array.isArray(r))return r; return (r&&(r.rows||r.data))||[] }
+ function num(v){ var n=Number(v); return isFinite(n)?n:0 }
+ function nm(v){ return v==null||v===''?'لم يُسجَّل':String(v) }
+
+ var WROWS={};
+ (function hookRpc(){
+  function hook(){
+   if(!window.SB||typeof SB.rpc!=='function'||SB.rpc.__v972)return setTimeout(hook,200);
+   var o=SB.rpc;
+   var w=function(n,a){
+    var p=o.apply(this,arguments);
+    if(String(n)==='rpc_work_orders_list'&&p&&p.then){
+     p.then(function(r){ try{ var rows=rowsOf(r); WROWS={}; for(var i=0;i<rows.length;i++)WROWS[String(i)]=rows[i]; }catch(e){} }).catch(function(){});
+    }
+    return p;
+   };
+   w.__v972=1; SB.rpc=w;
+  }
+  hook();
+ })();
+
+ function stOf(row){ return String((row&&row.status)||'') }
+ function actionsFor(st){
+  st=String(st||'');
+  if(/مسودة/.test(st))return [['confirm','تأكيد','p'],['start','بدء','g'],['cancel','إلغاء','d']];
+  if(/مؤكد/.test(st))return [['start','بدء','g'],['cancel','إلغاء','d']];
+  if(/قيد التنفيذ/.test(st))return [['consume','صرف مواد',''],['produce','إنتاج','p'],['costs','تكاليف','g'],['cancel','إلغاء','d']];
+  if(/منتهي|مكتمل/.test(st))return [['costs','تكاليف','g']];
+  return [];
+ }
+
+ function paint(){
+  try{
+   if(route()!=='work-orders')return;
+   var sc=document.getElementById('screen'); if(!sc)return;
+   var tb=sc.querySelector('table tbody'); if(!tb)return;
+   var head=sc.querySelector('table thead tr'); if(!head)return;
+   if(!head.querySelector('[data-woact-th]')){
+    var th=document.createElement('th'); th.setAttribute('data-woact-th','1'); th.textContent='إجراءات';
+    head.appendChild(th);
+   }
+   var trs=tb.querySelectorAll('tr[data-row]');
+   for(var i=0;i<trs.length;i++){
+    var tr=trs[i]; if(tr.querySelector('.woact-td'))continue;
+    var idx=String(tr.getAttribute('data-row'));
+    var row=WROWS[idx]; if(!row)continue;
+    var td=document.createElement('td'); td.className='woact-td'; td.style.whiteSpace='normal'; td.style.minWidth='132px'; td.style.verticalAlign='middle';
+    var acts=actionsFor(stOf(row));
+    if(!acts.length){ td.innerHTML='<span class="mut" style="font-size:11.5px">مقفول</span>'; }
+    else{
+     var h='';
+     for(var j=0;j<acts.length;j++){
+      h+='<button class="b '+acts[j][2]+'" type="button" style="margin:2px 0 2px 4px;padding:3px 7px;font-size:11px;display:inline-block" data-woact="'+acts[j][0]+'" data-woid="'+E(row.id)+'" data-wonum="'+E(nm(row.orderNo))+'">'+acts[j][1]+'</button>';
+     }
+     td.innerHTML=h;
+    }
+    tr.appendChild(td);
+   }
+  }catch(e){}
+ }
+
+ function dlg(title,fieldsHTML,okLabel,okClass,onOk){
+  if(typeof okClass==='function'&&onOk===undefined){ onOk=okClass; okClass='p' }
+  var ov=document.createElement('div'); ov.className='over';
+  ov.innerHTML='<div class="modal"><header><b>'+E(title)+'</b></header><div class="mb">'+fieldsHTML
+   +'<div class="err" id="v972err" style="display:none;color:#b91c1c;font-size:12.5px;margin-top:8px"></div></div>'
+   +'<div class="mf"><button class="b g" type="button" id="v972no">رجوع</button><button class="b '+(okClass||'p')+'" type="button" id="v972yes">'+E(okLabel)+'</button></div></div>';
+  document.body.appendChild(ov);
+  function close(){try{ov.remove()}catch(e){}}
+  ov.querySelector('#v972no').addEventListener('click',close);
+  ov.addEventListener('click',function(e){ if(e.target===ov)close() });
+  function err(m){ var d=ov.querySelector('#v972err'); if(!d)return; if(!m){d.style.display='none';d.textContent='';return} d.style.display=''; d.textContent=m }
+  ov.querySelector('#v972yes').addEventListener('click',function(){
+   var btn=this; btn.disabled=true;
+   onOk(ov,function(m){ err(m); btn.disabled=false },function(){ close() });
+  });
+  return ov;
+ }
+
+ function field(label,inner){ return '<div class="field2" style="margin-bottom:8px"><label>'+E(label)+'</label>'+inner+'</div>' }
+
+ function verify(id,check,thenMsg){
+  window.SB.rpc('rpc_work_order_get',{p_work_order_id:id}).then(function(g){
+   var o=(Array.isArray(g)?g[0]:g)||{};
+   var r=check(o);
+   if(r&&r.ok){ refresh(); setTimeout(function(){ say(thenMsg) },80); }
+   else { say('النداء رجع من غير خطأ، بس '+(r&&r.msg?r.msg:'الحالة ما اتغيرتش')+' — راجع'); }
+  },function(e){ say('اتنفذ، بس مش قادر أقرا الأمر أتأكد: '+errText(e)); });
+ }
+
+ function refresh(){
+  try{
+   var btns=document.querySelectorAll('#screen .acts button');
+   for(var i=0;i<btns.length;i++){ if(/تحديث/.test(btns[i].textContent)){ btns[i].click(); return } }
+   window.openRoute('work-orders');
+  }catch(e){}
+ }
+
+ function run(kind,id,numTxt){
+  var base=window.SB.rpc;
+  if(kind==='confirm'){
+   dlg('تأكيد أمر التشغيل '+numTxt,'<p class="mut">التأكيد بينقل الأمر من «مسودة» لـ«مؤكد» — بعدها تقدر تبدأ التنفيذ.</p>','تأكيد',function(ov,err,close){
+    base('rpc_work_order_confirm',{p_work_order_id:id}).then(function(res){
+     var o=(Array.isArray(res)?res[0]:res)||{};
+     if(o&&o.ok===false){ err(String(o.message||o.reason||'مرفوض')); return }
+     close();
+     verify(id,function(g){ return String(g.status||'')==='مؤكد'?{ok:1}:{ok:0,msg:'الحالة لسه «'+nm(g.status)+'»'} },'اتأكد أمر التشغيل '+numTxt);
+    },function(e){ if(missingFn(e)){ err('دالة التأكيد لسه مش موجودة على السيرفر'); return } err(errText(e)) });
+   });
+   return;
+  }
+  if(kind==='start'){
+   dlg('بدء تنفيذ '+numTxt,'<p class="mut">البدء بينقل الأمر لـ«قيد التنفيذ» وبيفتح أول مرحلة.</p>','ابدأ',function(ov,err,close){
+    base('rpc_work_order_start',{p_work_order_id:id}).then(function(res){
+     var o=(Array.isArray(res)?res[0]:res)||{};
+     if(o&&o.ok===false){ err(String(o.message||o.reason||'مرفوض')); return }
+     close();
+     verify(id,function(g){ return String(g.status||'')==='قيد التنفيذ'?{ok:1}:{ok:0,msg:'الحالة لسه «'+nm(g.status)+'»'} },'بدأ تنفيذ '+numTxt);
+    },function(e){ if(missingFn(e)){ err('دالة البدء لسه مش موجودة على السيرفر'); return } err(errText(e)) });
+   });
+   return;
+  }
+  if(kind==='consume'){
+   dlg('صرف مواد '+numTxt,'<p class="mut">الصرف بيخصم المواد الخام من المخزن حسب قائمة المواد. الكميات الافتراضية من السيرفر.</p>','اصرف',function(ov,err,close){
+    base('rpc_work_order_consume',{p_work_order_id:id,p_lines:null,p_date:null,p_notes:null}).then(function(res){
+     var o=(Array.isArray(res)?res[0]:res)||{};
+     if(o&&o.ok===false){ err(String(o.message||o.reason||'مرفوض')); return }
+     close();
+     var n=(o&&(o.lines||o.issued))||null;
+     refresh(); setTimeout(function(){ say('اتصرفت مواد '+numTxt+(n&&n.length?(' · '+n.length+' سطر'):'')) },80);
+    },function(e){ if(missingFn(e)){ err('دالة الصرف لسه مش موجودة على السيرفر'); return } err(errText(e)) });
+   });
+   return;
+  }
+  if(kind==='produce'){
+   var row=null; for(var k in WROWS){ if(String(WROWS[k].id)===String(id)){ row=WROWS[k]; break } }
+   var rem=Math.max(0,num(row&&row.qtyPlanned)-num(row&&row.qtyProduced));
+   dlg('تسجيل إنتاج '+numTxt,field('الكمية المنتجة *','<input class="ctl" id="v972qty" inputmode="decimal" value="'+(rem>0?rem:0)+'">')
+    +'<div class="note">المخطط: '+E(nm(row&&row.qtyPlanned))+' · المنتج قبل كده: '+E(nm(row&&row.qtyProduced))+'</div>','سجّل الإنتاج',function(ov,err,close){
+    var q=Number((ov.querySelector('#v972qty')||{}).value||0);
+    if(!(q>0)){ err('الكمية لازم تكون أكبر من صفر'); return }
+    var before=num(row&&row.qtyProduced);
+    base('rpc_work_order_produce',{p_work_order_id:id,p_qty:q,p_date:null,p_notes:null}).then(function(res){
+     var o=(Array.isArray(res)?res[0]:res)||{};
+     if(o&&o.ok===false){ err(String(o.message||o.reason||'مرفوض')); return }
+     close();
+     verify(id,function(g){ return num(g.qtyProduced)>before?{ok:1}:{ok:0,msg:'الكمية المنتجة لسه '+nm(g.qtyProduced)} },'اتسجل إنتاج '+q+' على '+numTxt);
+    },function(e){ if(missingFn(e)){ err('دالة الإنتاج لسه مش موجودة على السيرفر'); return } err(errText(e)) });
+   });
+   return;
+  }
+  if(kind==='costs'){
+   var r2=null; for(var k2 in WROWS){ if(String(WROWS[k2].id)===String(id)){ r2=WROWS[k2]; break } }
+   dlg('تكاليف '+numTxt,field('عمالة','<input class="ctl" id="v972Lab" inputmode="decimal" value="'+(num(r2&&r2.laborCost)||0)+'">')
+    +field('مصاريف غير مباشرة','<input class="ctl" id="v972Ovh" inputmode="decimal" value="'+(num(r2&&r2.overheadCost)||0)+'">')
+    +'<div class="note">تكلفة المواد بتتحسب من الصرف — مش بتتكتب هنا.</div>','حفظ التكاليف',function(ov,err,close){
+    var lab=Number((ov.querySelector('#v972Lab')||{}).value||0), ovh=Number((ov.querySelector('#v972Ovh')||{}).value||0);
+    if(!(lab>=0)||!(ovh>=0)){ err('الأرقام لازم تكون صفر أو أكبر'); return }
+    base('rpc_work_order_set_costs',{p_work_order_id:id,p_labor:lab,p_overhead:ovh}).then(function(res){
+     var o=(Array.isArray(res)?res[0]:res)||{};
+     if(o&&o.ok===false){ err(String(o.message||o.reason||'مرفوض')); return }
+     close();
+     verify(id,function(g){ return (Math.abs(num(g.laborCost)-lab)<0.01&&Math.abs(num(g.overheadCost)-ovh)<0.01)?{ok:1}:{ok:0,msg:'التكاليف لسه عمالة '+nm(g.laborCost)+' / مصاريف '+nm(g.overheadCost)} },'اتحفظت تكاليف '+numTxt);
+    },function(e){ if(missingFn(e)){ err('دالة التكاليف لسه مش موجودة على السيرفر'); return } err(errText(e)) });
+   });
+   return;
+  }
+  if(kind==='cancel'){
+   dlg('إلغاء '+numTxt,field('سبب الإلغاء *','<textarea class="ctl" id="v972why" rows="2"></textarea>')
+    +'<div class="note">الإلغاء بيرجّع المواد المصروفة للمخزن وبيقفل الأمر.</div>','تأكيد الإلغاء','d',function(ov,err,close){
+    var why=String((ov.querySelector('#v972why')||{}).value||'').trim();
+    if(why.length<3){ err('السبب مطلوب (٣ حروف على الأقل)'); return }
+    base('rpc_work_order_cancel',{p_work_order_id:id,p_reason:why}).then(function(res){
+     var o=(Array.isArray(res)?res[0]:res)||{};
+     if(o&&o.ok===false){ err(String(o.message||o.reason||'مرفوض')); return }
+     close();
+     verify(id,function(g){ return String(g.status||'')==='ملغي'?{ok:1}:{ok:0,msg:'الحالة لسه «'+nm(g.status)+'»'} },'اتلغى أمر التشغيل '+numTxt);
+    },function(e){ if(missingFn(e)){ err('دالة الإلغاء لسه مش موجودة على السيرفر'); return } err(errText(e)) });
+   });
+   return;
+  }
+ }
+
+ document.addEventListener('click',function(e){
+  try{
+   var b=e.target&&e.target.closest?e.target.closest('[data-woact]'):null;
+   if(!b)return;
+   e.preventDefault(); e.stopPropagation();
+   run(b.getAttribute('data-woact'), b.getAttribute('data-woid'), b.getAttribute('data-wonum')||'');
+  }catch(_){}
+ },true);
+
+ var _o=window.openRoute;
+ function hook(){
+  if(typeof window.openRoute==='function'&&!window.openRoute.__v972){
+   var f=window.openRoute;
+   window.openRoute=function(){ var ret=f.apply(this,arguments); setTimeout(paint,500); setTimeout(paint,1200); return ret };
+   try{window.openRoute.__v972=1}catch(e){}
+  }
+ }
+ hook(); setTimeout(hook,0); setTimeout(hook,500); setTimeout(paint,1800);
+ try{
+  var mo=new MutationObserver(function(){
+   if(window.__v972raf)return;
+   window.__v972raf=1;
+   requestAnimationFrame(function(){ window.__v972raf=0; try{paint()}catch(e){} });
+  });
+  mo.observe(document.documentElement,{childList:true,subtree:true});
+ }catch(e){}
+})();
+</script>
