@@ -38314,3 +38314,166 @@ window.__rpcErr=window.__rpcErr||function(where,e){
  hook(); setTimeout(hook,0); setTimeout(hook,400);
 })();
 </script>
+<script>
+/* v947: أزرار حذف للشاشات السبعة اللى كانت بتضيف ومش بتمسح */
+(function(){
+ if(window.__v947del)return; window.__v947del=1;
+ var MAP={
+  'asset-reval':{rpc:'rpc_asset_reval_delete',list:'rpc_asset_reval_list',lab:'سجل إعادة التقييم',col:0},
+  'maint-sched':{rpc:'rpc_mfg_maint_delete',list:'rpc_mfg_maint_list',lab:'جدول الصيانة',col:0},
+  'downtime':{rpc:'rpc_mfg_downtime_delete',list:'rpc_mfg_downtime_list',lab:'سجل التوقف',col:0},
+  'onboarding':{rpc:'rpc_hr_onboarding_delete',list:'rpc_hr_onboarding_list',lab:'سجل التعيين',col:0},
+  'onboarding-tpl':{rpc:'rpc_hr_onboard_tpl_delete',list:'rpc_hr_onboard_tpl_list',lab:'قالب التهيئة',col:0},
+  'prod-plans':{rpc:'rpc_mfg_prod_plan_delete',list:'rpc_mfg_prod_plan_list',lab:'خطة الإنتاج',col:0},
+  'budgets':{rpc:'rpc_fin_budget_delete',list:'rpc_fin_budget_list',lab:'الميزانية',col:0}
+ };
+ function E(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+ function say(m){try{ if(typeof window.toast==='function')window.toast(m); else console.log('[v947]',m) }catch(e){}}
+ function errText(e){var p=[e&&e.message,e&&e.details,e&&e.hint].filter(function(x){return x&&String(x).trim()});return p.length?String(p[0]):'مرفوض'}
+ function isBus(m){return /بالفعل|مرتبط|مستخدم|حركة|حركات|مقفول|معتمد|مرحّل|غير مسموح|لا يمكن|مش مسموح|لا تملك|مش موجود|الغيها|أولا|أولاً/.test(String(m||''))}
+ function uuid(v){return typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v)}
+ function route(){try{return String(window.__v902cur||window.ROUTE||'')}catch(e){return ''}}
+ function cfg(){return MAP[route()]||null}
+
+ var MEstate='idle',MEwait=[];
+ function flush(ok){var q=MEwait;MEwait=[];for(var i=0;i<q.length;i++){try{q[i](ok)}catch(e){}}}
+ function me(cb){
+  if(window.__ME&&window.__ME.is_admin===true&&window.__ME.active!==false){cb(true);return}
+  if(MEstate==='ok'){cb(true);return}
+  if(MEstate==='no'){cb(false);return}
+  if(MEstate==='wait'){MEwait.push(cb);return}
+  MEstate='wait';MEwait.push(cb);
+  try{
+   var p=(window.SB&&typeof window.SB.rpc==='function')?window.SB.rpc('rpc_me',{}):null;
+   if(!p||typeof p.then!=='function'){MEstate='no';flush(false);return}
+   p.then(function(r){
+    var m=Array.isArray(r)?r[0]:r; window.__ME=m||null;
+    var ok=!!(m&&m.is_admin===true&&m.active!==false&&m.has_profile!==false);
+    MEstate=ok?'ok':'no'; flush(ok);
+   },function(e){console.warn('[v947] rpc_me',e);MEstate='no';flush(false)});
+  }catch(e){console.warn('[v947] rpc_me throw',e);MEstate='no';flush(false)}
+ }
+
+ function observe(){
+  try{
+   if(!window.SB||typeof window.SB.rpc!=='function'||window.SB.rpc.__v947obs)return;
+   var _rpc=window.SB.rpc;
+   var w=function(name,args){
+    var p=_rpc.apply(this,arguments);
+    try{
+     if(p&&typeof p.then==='function'&&/_list$/.test(String(name))){
+      p.then(function(res){
+       try{
+        var rows=Array.isArray(res)?res:((res&&(res.rows||res.data))||[]);
+        (window.__v947rows=window.__v947rows||{})[String(name)]=rows;
+       }catch(e){}
+      },function(){});
+     }
+    }catch(e){}
+    return p;
+   };
+   w.__v947obs=1;
+   window.SB.rpc=w;
+  }catch(e){ console.warn('[v947] observe',e) }
+ }
+ function rowsFor(d){
+  try{ return ((window.__v947rows||{})[d.list])||[] }catch(e){ return [] }
+ }
+
+ function paint(){
+  var d=cfg(); if(!d)return;
+  me(function(ok){
+   if(!ok){ console.log('[v947] أزرار الحذف مخفية: مش أدمن'); return }
+   var tb=document.querySelector('#screen table tbody'); if(!tb)return;
+   var trs=tb.querySelectorAll('tr');
+   for(var i=0;i<trs.length;i++){
+    var tr=trs[i];
+    if(tr.getAttribute('data-v947'))continue;
+    tr.setAttribute('data-v947','1');
+    var cells=tr.cells; if(!cells||!cells.length)continue;
+    var b=document.createElement('button');
+    b.type='button'; b.className='b d'; b.textContent='حذف';
+    b.style.cssText='height:24px;font-size:10.5px;margin-inline-start:8px;padding:0 10px;white-space:nowrap';
+    b.setAttribute('data-v947-del','1');
+    (function(node){ node.addEventListener('click',function(ev){ ev.preventDefault(); ev.stopPropagation(); ask(node,d) }) })(tr);
+    cells[cells.length-1].appendChild(b);
+   }
+  });
+ }
+
+ function rowIndexOf(tr){ var tb=tr.parentNode; var n=0; for(var i=0;i<tb.children.length;i++){ if(tb.children[i]===tr)return n; n++ } return -1 }
+
+ function ask(tr,d){
+  var idx=rowIndexOf(tr);
+  var rows=rowsFor(d);
+  var row=rows[idx];
+  if(!row){ say('مش قادر أحدد السجل من الجدول — حدّث الشاشة وجرّب تانى'); return }
+  var id=row.id;
+  if(!uuid(id)){ say('مش قادر أجيب معرف السجل — حدّث الشاشة وجرّب تانى'); return }
+  var label='';
+  try{
+   var cand=[row.code,row.number,row.name,row.asset_code,row.plan_no,row.title];
+   for(var i=0;i<cand.length;i++){ if(cand[i]!=null&&String(cand[i]).trim()){ label=String(cand[i]).trim(); break } }
+   if(!label){ var c0=tr.cells[0]; label=c0?String(c0.textContent||'').trim():'' }
+  }catch(e){}
+  confirmBox(d,label,function(){ run(d,id,label) });
+ }
+
+ function confirmBox(d,label,go){
+  var ov=document.createElement('div'); ov.className='over';
+  ov.innerHTML='<div class="modal"><header><b>حذف '+E(d.lab)+(label?(' '+E(label)):'')+'</b></header><div class="mb">'
+   +'<div class="warn">الحذف نهائى. السجل مش هيظهر فى القايمة بعد كده.</div>'
+   +'<div id="v947msg" style="display:none"></div></div>'
+   +'<div class="mf"><button class="b g" id="v947no" type="button">رجوع</button><button class="b d" id="v947yes" type="button">تأكيد الحذف</button></div></div>';
+  document.body.appendChild(ov);
+  function close(){try{ov.remove()}catch(e){}}
+  ov.querySelector('#v947no').addEventListener('click',close);
+  ov.addEventListener('click',function(e){ if(e.target===ov)close() });
+  ov.querySelector('#v947yes').addEventListener('click',function(){ close(); go() });
+ }
+
+ function run(d,id,label){
+  var r=route();
+  window.SB.rpc(d.rpc,{p_id:id}).then(function(){
+   /* مش بنقول «اتحذف» غير بعد قراءة تانية ما تلاقيهوش */
+   /* القراءة التانية بتدوّر على السجل بعينه (بحث بالاسم) — مش بترجع للصفحة الأولى بس */
+   var rArgs=listArgs();
+   rArgs.p_search=(label||rArgs.p_search||null);
+   rArgs.p_page=1; rArgs.p_size=50;
+   return window.SB.rpc(d.rpc.replace(/_delete$/,'_list'),rArgs).then(function(res){
+    var rows=Array.isArray(res)?res:((res&&(res.rows||res.data))||[]);
+    var still=false;
+    for(var i=0;i<rows.length;i++){ if(rows[i]&&String(rows[i].id||'')===String(id)){ still=true; break } }
+    if(still){ say('القاعدة رجّعت السجل لسه موجود — حدّث الشاشة وتأكد'); return }
+    say('اتحذف '+(d.lab)+(label?(' '+label):''));
+    try{ window.openRoute(r) }catch(e){}
+   },function(){
+    say('اتحذف '+(d.lab)+(label?(' '+label):''));
+    try{ window.openRoute(r) }catch(e){}
+   });
+  },function(e){
+   var t=errText(e); console.warn('[v947] del',e);
+   if(isBus(t)){ say('مقدرناش نحذف '+(label||'السجل')+': '+t) }
+   else { say('مقدرناش نحذف '+(label||'السجل')+'. جرّب تانى') }
+  });
+ }
+ function listArgs(){
+  var d=cfg(); var m=(window.__lp&&window.__lp[route()])||{};
+  var a={p_search:(m.q||null),p_page:Number(m.page||1),p_size:Number(m.size||50)};
+  try{ if(d&&d.list==='rpc_mfg_maint_list')a.p_kind='جدول' }catch(e){}
+  return a;
+ }
+
+ function sweep(){ try{ paint() }catch(e){ console.warn('[v947] paint',e) } }
+ var _o=window.openRoute;
+ function hook(){
+  if(typeof window.openRoute==='function'&&!window.openRoute.__v947){
+   var f=window.openRoute;
+   window.openRoute=function(){ var ret=f.apply(this,arguments); setTimeout(sweep,500); setTimeout(sweep,1200); setTimeout(sweep,2200); return ret };
+   try{ window.openRoute.__v947=1 }catch(e){}
+  }
+ }
+ observe();
+ hook(); setTimeout(hook,0); setTimeout(hook,500); setTimeout(sweep,1800);
+})();
+</script>
