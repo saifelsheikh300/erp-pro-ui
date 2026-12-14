@@ -3216,7 +3216,7 @@ B.P2('custody-cash-new', 'تسليم عهدة', () => B.frm('تسليم عهدة
 ['ملاحظات', '<input class="ctl" id="cc-notes" placeholder="اختياري" value="">', 1]
 ]]
 ], { pre: '<div class="note" style="border:1px solid #f0b429;background:#fffbea;color:#5b4300;padding:10px;border-radius:10px;margin-bottom:10px">التسليم بالكمية مش بالمبلغ. الفرق الناقص مش بيتحمّل على الموظف تلقائيًا — مش مسجّل محاسبيًا.</div><div id="ccOut"></div><button class="b p" type="button" data-act="ccSettle">تسجيل التسليم</button>', crumb: B.crumbs(fin, ['تسليم نقدية المناديب', 'custody-cash'], 'تسليم جديد') }), { sec: 'المالية' });
-window.__closedScreens={'trip-settle':1,'custody-settle':1,'driver-load':1,'item-costs':1,'asset-capitalization':1,'asset-cap':1};
+window.__closedScreens={'trip-settle':1,'custody-settle':1,'item-costs':1,'asset-capitalization':1,'asset-cap':1};
 window.__loadingWatch=function(){
  try{
   var r=(typeof ROUTE!=='undefined')?String(ROUTE||''):'';
@@ -12391,7 +12391,7 @@ h+='<tr><td><select class="ctl" data-dlitem="'+i+'">'+itemOpts(l.variant_code)+'
 box.innerHTML=h+'</tbody></table></div>';
 }
 function loadRefs(){
-call('rpc_vehicle_drivers_list',{}).then(function(r){
+call('rpc_sales_reps_list',{p_search:null,p_team_id:null,p_include_inactive:false,p_page:1,p_size:200}).then(function(r){
 REPS=rowsOf(r);
 var s=document.getElementById('dlRep');
 if(s)s.innerHTML='<option value="">اختر مندوب...</option>'+REPS.map(function(x){return '<option value="'+esc2(x.id)+'">'+esc2(x.name||x.id)+'</option>'}).join('');
@@ -36860,7 +36860,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
 /* v770: الشاشات الخمس المقفولة — حالة بس، من غير تحميل قرار على حد */
 (function(){
  if(window.__closedScreens)return; window.__closedScreens=1;
- var CLOSED={'asset-cap':1,'item-costs':1,'trip-settle':1,'driver-load':1,'custody-settle':1};
+ var CLOSED={'asset-cap':1,'item-costs':1,'trip-settle':1,'custody-settle':1};
  var MSG='الشاشة دي مش متاحة دلوقتي. مش محتاج صلاحية، ومش عطل في حسابك — هنسأل ونقولك.';
  function fix(){
   try{
