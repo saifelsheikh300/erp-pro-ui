@@ -59,6 +59,12 @@
  if(window.__inBadge)return;
   try{ var t=window.__errText?window.__errText(e):''; var hasSess=false; try{hasSess=!!(window.SB&&SB.session&&SB.session())}catch(_){try{window.__swallow&&window.__swallow('L56',_)}catch(_){}}
    if(!hasSess&&/تسجيل دخول/.test(t))return; }catch(_){try{window.__swallow&&window.__swallow('L57',_)}catch(_){}}
+  /* v958: رفض تجارى (نص عربى من القاعدة) مش خطأ تحميل — بنسجله لوحده ومش بنلوّن بيه الأخطاء */
+  try{
+   var _raw=String((e&&(e.message||e.details||e.hint))||e||'');
+   var _biz=/[\u0600-\u06FF]/.test(_raw) && !/Failed to fetch|NetworkError|Load failed|PGRST|does not exist|timeout|ERR_/i.test(_raw);
+   if(_biz){ (window.__rpcBiz=window.__rpcBiz||[]).push({where:String(where||''),msg:_raw.slice(0,200),at:Date.now()}); return }
+  }catch(_){}
   try{ (window.__rpcErrs=window.__rpcErrs||[]).push({where:String(where||''),text:String(window.__errText?window.__errText(e):'خطأ'),msg:String((e&&(e.message||e.details||e.hint))||e||'').slice(0,200),r:String(location.hash||''),at:Date.now()}); }catch(_){try{window.__swallow&&window.__swallow('L58',_)}catch(_){}}
   try{ console.warn('[rpc-fail]',where,e); }catch(_){try{window.__swallow&&window.__swallow('L59',_)}catch(_){}}
   /* v875: اتشالت شارة الأخطاء من الشاشة — التفاصيل فى الكونسول بس */
@@ -24977,7 +24983,10 @@ window.__svSAVE['bom-new'].pre=function(L,a){
      /* v957: وقت الحوار المفتوح مش وقت الحفظ — لو فيه مودال، نأجّل الفحص بدل ما نطمّن المستخدم كذباً */
      var _dlg=false;
      try{ _dlg=!!document.querySelector('.over') }catch(_){}
-     if(_dlg&&b&&b.__locked){ arm(); return }
+     /* v958: نداء شغّال فعلاً = استنى، ومتقولش «جرّب تانى» على عملية ناجحة */
+     var _busy=false;
+     try{ _busy=Number(window.__v958inflight||0)>0 }catch(_){}
+     if((_dlg||_busy)&&b&&b.__locked){ arm(); return }
      if(b&&b.__locked){
       var _jsErr=false;
       try{ var _ar=window.__rpcErrs||[],_nw=Date.now();
@@ -38464,20 +38473,29 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    for(var i=0;i<cand.length;i++){ if(cand[i]!=null&&String(cand[i]).trim()){ label=String(cand[i]).trim(); break } }
    if(!label){ var c0=tr.cells[0]; label=c0?String(c0.textContent||'').trim():'' }
   }catch(e){}
-  confirmBox(d,label,function(){ run(d,id,label) });
+  var st=String(row.status||'');
+  confirmBox(d,label,function(){ run(d,id,label) }, (d.voidRpc&&LOCKED.test(st))?tr:null);
  }
 
- function confirmBox(d,label,go){
+ function confirmBox(d,label,go,voidRow){
+  var locked=!!voidRow;
   var ov=document.createElement('div'); ov.className='over';
   ov.innerHTML='<div class="modal"><header><b>حذف '+E(d.lab)+(label?(' '+E(label)):'')+'</b></header><div class="mb">'
-   +'<div class="warn">الحذف نهائى. السجل مش هيظهر فى القايمة بعد كده.</div>'
+   +(locked
+     ?'<div class="warn"><b>السجل معتمد — مش هيتمسح.</b> لازم تلغيه الأول، وبعدها تقدر تحذفه.</div>'
+     :'<div class="warn">الحذف نهائى. السجل مش هيظهر فى القايمة بعد كده.</div>')
    +'<div id="v947msg" style="display:none"></div></div>'
-   +'<div class="mf"><button class="b g" id="v947no" type="button">رجوع</button><button class="b d" id="v947yes" type="button">تأكيد الحذف</button></div></div>';
+   +'<div class="mf"><button class="b g" id="v947no" type="button">رجوع</button>'
+   +(locked?'<button class="b p" id="v947tovoid" type="button">إلغاء السجل</button>':'<button class="b d" id="v947yes" type="button">تأكيد الحذف</button>')
+   +'</div></div>';
   document.body.appendChild(ov);
   function close(){try{ov.remove()}catch(e){}}
   ov.querySelector('#v947no').addEventListener('click',close);
   ov.addEventListener('click',function(e){ if(e.target===ov)close() });
-  ov.querySelector('#v947yes').addEventListener('click',function(){ close(); go() });
+  var yes=ov.querySelector('#v947yes');
+  if(yes)yes.addEventListener('click',function(){ close(); go() });
+  var vv=ov.querySelector('#v947tovoid');
+  if(vv)vv.addEventListener('click',function(){ close(); askVoid(voidRow,d) });
  }
 
  function askVoid(tr,d){
@@ -38557,6 +38575,22 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   }
  }
  observe();
+ /* v958: عدّاد النداءات الشغالة — مراقب الحفظ بيعتمد عليه */
+ try{
+  if(window.SB&&typeof window.SB.rpc==='function'&&!window.SB.rpc.__v958){
+   var _r0=window.SB.rpc;
+   var _w=function(){
+    window.__v958inflight=Number(window.__v958inflight||0)+1;
+    var p;
+    try{ p=_r0.apply(this,arguments) }catch(e){ window.__v958inflight--; throw e }
+    var dec=function(){ window.__v958inflight=Math.max(0,Number(window.__v958inflight||1)-1) };
+    try{ if(p&&typeof p.then==='function'){ p.then(dec,dec) } else { dec() } }catch(e){ dec() }
+    return p;
+   };
+   _w.__v958=1;
+   window.SB.rpc=_w;
+  }
+ }catch(e){ console.warn('[v958] inflight',e) }
  /* v951: أى إعادة رسم للجدول تعيد حقن الأزرار — مراقب DOM مش مؤقّت */
  (function(){
   var t=null;
