@@ -1,4 +1,40 @@
-<!doctype html><html lang="ar" dir="rtl"><head><script>/* v769: شارة الأخطاء على مستوى الصفحة — أي فشل يبان حتى لو محدش مسك الـpromise */
+<!doctype html><html lang="ar" dir="rtl"><head><script>/* v1026: ممنوع أى مؤقّت يعيد رسم شاشة والمستخدم بيكتب جواها. الحارس على setInterval نفسه. */
+(function(){
+ if(window.__typeGuard1027)return; window.__typeGuard1027=1;
+ var __lastType=0, __typedIn=null;
+ function __mark(ev){
+  try{
+   var t=ev&&ev.target;
+   if(!t||!/^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName||''))return;
+   var sc=document.getElementById('screen');
+   if(sc&&!sc.contains(t))return;
+   __lastType=Date.now(); __typedIn=t;
+  }catch(e){}
+ }
+ ['keydown','input','focusin','change'].forEach(function(k){document.addEventListener(k,__mark,true)});
+ window.__isTyping=function(){
+  try{
+   var a=document.activeElement;
+   if(a&&a!==document.body&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)){var sc=document.getElementById('screen');if(!sc||sc.contains(a))return true}
+   if(__lastType && (Date.now()-__lastType)<5000 && __typedIn && document.contains(__typedIn))return true;
+  }catch(e){}
+  return false;
+ };
+
+ var _si=window.setInterval;
+ window.setInterval=function(fn,ms){
+  if(typeof fn!=='function') return _si.apply(window,arguments);
+  var wrapped=function(){
+   try{
+    if(window.__isTyping&&window.__isTyping()) return;
+   }catch(e){}
+   try{ return fn.apply(this,arguments) }catch(e){ try{window.__swallow&&window.__swallow('L1026',e)}catch(_){} }
+  };
+  return _si.call(window,wrapped,ms);
+ };
+})();
+</script>
+<script>/* v769: شارة الأخطاء على مستوى الصفحة — أي فشل يبان حتى لو محدش مسك الـpromise */
 (function(){
  if(window.__rpcBadgeHooked)return; window.__rpcBadgeHooked=1;
  /* v777: مصنّف فشل واحد + قارئ صفوف صارم. الفشل مايتحولش لـ[] تانى. */
@@ -24799,10 +24835,12 @@ window.__svSAVE['bom-new'].pre=function(L,a){
  function tick(){ try{ pmFix(); injectTreasury(); paint(); invSync(); }catch(e){try{window.__swallow&&window.__swallow('L22835',e)}catch(_){}} }
  var _o=window.openRoute;
  if(typeof _o==='function'&&!_o.__v632){
-  window.openRoute=function(){var r=_o.apply(this,arguments);setTimeout(tick,220);setTimeout(tick,800);return r};
+  window.openRoute=function(){var r=_o.apply(this,arguments);setTimeout(safeTick,220);setTimeout(safeTick,800);return r};
   try{_o.__v632=1}catch(e){try{window.__swallow&&window.__swallow('L22839',e)}catch(_){}}
  }
- setInterval(tick,900); tick();
+  /* v1028: اتشال الـsetInterval — كان بيعيد رسم الشاشة كل 900ms ويضيّع الفوكس وهو المستخدم بيكتب. */
+  function safeTick(){ if(window.__isTyping&&window.__isTyping())return; tick() }
+  safeTick();
 })();
 </script>
 
@@ -24922,6 +24960,10 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    var varq=pick(x,['variance_qty']);
    var pend=pick(x,['pending_adjustment']);
    var counted=pick(x,['counted_qty','countedQty','counted']);
+   /* v1028: الدالة مش بترجّع الفرق؟ بنحسبه من الدفترية والرصيد الموجودين. مفيش «غير متاح» لرقم نقدر نحسبه. */
+   var _nb=num(book), _nc=num(cur), _nk=num(counted);
+   if(num(varq)==null && _nb!=null && _nc!=null) varq=(_nk!=null? _nk-_nb : _nc-_nb);
+   if(num(pend)==null && _nb!=null && (_nk!=null||_nc!=null)) pend=(_nk!=null? _nk-_nb : _nc-_nb);
    var moved=(pick(x,['hasMovementsSinceStart'])===true);
    h+='<tr data-vc="'+esc(vc)+'"><td>'+esc(nm||vc||'غير متاح')+(nm&&vc?'<small class="mut">'+esc(vc)+'</small>':'')+(moved?' <span class="tag2" style="background:#fff7ed;color:#7c2d12">حركة بعد البدء</span>':'')+'</td>';
    h+='<td><bdi dir="ltr">'+esc(q(book))+'</bdi></td>';
@@ -25101,10 +25143,12 @@ window.__svSAVE['bom-new'].pre=function(L,a){
  }
  var _o=window.openRoute;
  if(typeof _o==='function'&&!_o.__v633){
-  window.openRoute=function(){var r=_o.apply(this,arguments);setTimeout(tick,220);setTimeout(tick,900);return r};
+  window.openRoute=function(){var r=_o.apply(this,arguments);setTimeout(safeTick,220);setTimeout(safeTick,900);return r};
   try{_o.__v633=1}catch(e){try{window.__swallow&&window.__swallow('L23140',e)}catch(_){}}
  }
- setInterval(tick,900); tick();
+  /* v1028: اتشال الـsetInterval — كان بيعيد رسم الشاشة كل 900ms ويضيّع الفوكس وهو المستخدم بيكتب. */
+  function safeTick(){ if(window.__isTyping&&window.__isTyping())return; tick() }
+  safeTick();
 })();
 </script>
 
@@ -25316,10 +25360,12 @@ window.__svSAVE['bom-new'].pre=function(L,a){
  function tick(){ try{ renderTax(); }catch(e){try{window.__swallow&&window.__swallow('L23351',e)}catch(_){}} }
  var _o=window.openRoute;
  if(typeof _o==='function'&&!_o.__v634){
-  window.openRoute=function(){var r=_o.apply(this,arguments);setTimeout(tick,220);setTimeout(tick,900);return r};
+  window.openRoute=function(){var r=_o.apply(this,arguments);setTimeout(safeTick,220);setTimeout(safeTick,900);return r};
   try{_o.__v634=1}catch(e){try{window.__swallow&&window.__swallow('L23355',e)}catch(_){}}
  }
- setInterval(tick,900); tick();
+  /* v1028: اتشال الـsetInterval — كان بيعيد رسم الشاشة كل 900ms ويضيّع الفوكس وهو المستخدم بيكتب. */
+  function safeTick(){ if(window.__isTyping&&window.__isTyping())return; tick() }
+  safeTick();
 })();
 </script>
 
@@ -25472,10 +25518,12 @@ window.__svSAVE['bom-new'].pre=function(L,a){
  function tick(){ try{ loadLists(); ccFix(); }catch(e){try{window.__swallow&&window.__swallow('L23507',e)}catch(_){}} }
  var _o=window.openRoute;
  if(typeof _o==='function'&&!_o.__v635){
-  window.openRoute=function(){var r=_o.apply(this,arguments);setTimeout(tick,240);setTimeout(tick,900);return r};
+  window.openRoute=function(){var r=_o.apply(this,arguments);setTimeout(safeTick,240);setTimeout(safeTick,900);return r};
   try{_o.__v635=1}catch(e){try{window.__swallow&&window.__swallow('L23511',e)}catch(_){}}
  }
- setInterval(tick,900); tick();
+  /* v1028: اتشال الـsetInterval — كان بيعيد رسم الشاشة كل 900ms ويضيّع الفوكس وهو المستخدم بيكتب. */
+  function safeTick(){ if(window.__isTyping&&window.__isTyping())return; tick() }
+  safeTick();
 })();
 </script>
 
@@ -25755,10 +25803,12 @@ window.__svSAVE['bom-new'].pre=function(L,a){
  function tick(){ try{ projectFix(); posOpenFix(); posCloseFix(); noSaveFix(); }catch(e){try{window.__swallow&&window.__swallow('L23767',e)}catch(_){}} }
  var _o=window.openRoute;
  if(typeof _o==='function'&&!_o.__v637){
-  window.openRoute=function(){var r=_o.apply(this,arguments);setTimeout(tick,240);setTimeout(tick,900);return r};
+  window.openRoute=function(){var r=_o.apply(this,arguments);setTimeout(safeTick,240);setTimeout(safeTick,900);return r};
   try{_o.__v637=1}catch(e){try{window.__swallow&&window.__swallow('L23771',e)}catch(_){}}
  }
- setInterval(tick,900); tick();
+  /* v1028: اتشال الـsetInterval — كان بيعيد رسم الشاشة كل 900ms ويضيّع الفوكس وهو المستخدم بيكتب. */
+  function safeTick(){ if(window.__isTyping&&window.__isTyping())return; tick() }
+  safeTick();
 })();
 </script>
 
@@ -25884,10 +25934,12 @@ window.__svSAVE['bom-new'].pre=function(L,a){
  function tick(){ try{ repsFix(); panel(); fill(); }catch(e){try{window.__swallow&&window.__swallow('L23895',e)}catch(_){}} }
  var _o=window.openRoute;
  if(typeof _o==='function'&&!_o.__v639){
-  window.openRoute=function(){var r=_o.apply(this,arguments);setTimeout(tick,240);setTimeout(tick,900);return r};
+  window.openRoute=function(){var r=_o.apply(this,arguments);setTimeout(safeTick,240);setTimeout(safeTick,900);return r};
   try{_o.__v639=1}catch(e){try{window.__swallow&&window.__swallow('L23899',e)}catch(_){}}
  }
- setInterval(tick,900); tick();
+  /* v1028: اتشال الـsetInterval — كان بيعيد رسم الشاشة كل 900ms ويضيّع الفوكس وهو المستخدم بيكتب. */
+  function safeTick(){ if(window.__isTyping&&window.__isTyping())return; tick() }
+  safeTick();
 })();
 </script>
 
@@ -25962,10 +26014,12 @@ window.__svSAVE['bom-new'].pre=function(L,a){
  function tick(){ try{ addSubject(); fillResp(); fixReason(); }catch(e){try{window.__swallow&&window.__swallow('L23973',e)}catch(_){}} }
  var _o=window.openRoute;
  if(typeof _o==='function'&&!_o.__v640){
-  window.openRoute=function(){var r=_o.apply(this,arguments);setTimeout(tick,240);setTimeout(tick,900);return r};
+  window.openRoute=function(){var r=_o.apply(this,arguments);setTimeout(safeTick,240);setTimeout(safeTick,900);return r};
   try{_o.__v640=1}catch(e){try{window.__swallow&&window.__swallow('L23977',e)}catch(_){}}
  }
- setInterval(tick,900); tick();
+  /* v1028: اتشال الـsetInterval — كان بيعيد رسم الشاشة كل 900ms ويضيّع الفوكس وهو المستخدم بيكتب. */
+  function safeTick(){ if(window.__isTyping&&window.__isTyping())return; tick() }
+  safeTick();
 })();
 </script>
 
@@ -26280,10 +26334,12 @@ window.__svSAVE['bom-new'].pre=function(L,a){
  function tick(){ try{ if(route()==='payment-method') leaves() }catch(e){try{window.__swallow&&window.__swallow('L24291',e)}catch(_){}} }
  var _o=window.openRoute;
  if(typeof _o==='function'&&!_o.__v643){
-  window.openRoute=function(){var r=_o.apply(this,arguments);setTimeout(tick,260);setTimeout(tick,900);return r};
+  window.openRoute=function(){var r=_o.apply(this,arguments);setTimeout(safeTick,260);setTimeout(safeTick,900);return r};
   try{_o.__v643=1}catch(e){try{window.__swallow&&window.__swallow('L24295',e)}catch(_){}}
  }
- setInterval(tick,900); tick();
+  /* v1028: اتشال الـsetInterval — كان بيعيد رسم الشاشة كل 900ms ويضيّع الفوكس وهو المستخدم بيكتب. */
+  function safeTick(){ if(window.__isTyping&&window.__isTyping())return; tick() }
+  safeTick();
 })();
 </script>
 
@@ -26359,10 +26415,12 @@ window.__svSAVE['bom-new'].pre=function(L,a){
  function tick(){ try{ dropDirection(); watchAcct(); filterAcct(); }catch(e){try{window.__swallow&&window.__swallow('L24370',e)}catch(_){}} }
  var _o=window.openRoute;
  if(typeof _o==='function'&&!_o.__v644){
-  window.openRoute=function(){var r=_o.apply(this,arguments);setTimeout(tick,260);setTimeout(tick,900);setTimeout(tick,1500);return r};
+  window.openRoute=function(){var r=_o.apply(this,arguments);setTimeout(safeTick,260);setTimeout(safeTick,900);setTimeout(safeTick,1500);return r};
   try{_o.__v644=1}catch(e){try{window.__swallow&&window.__swallow('L24374',e)}catch(_){}}
  }
- setInterval(tick,900); tick();
+  /* v1028: اتشال الـsetInterval — كان بيعيد رسم الشاشة كل 900ms ويضيّع الفوكس وهو المستخدم بيكتب. */
+  function safeTick(){ if(window.__isTyping&&window.__isTyping())return; tick() }
+  safeTick();
 })();
 </script>
 
@@ -26477,10 +26535,12 @@ window.__svSAVE['bom-new'].pre=function(L,a){
  function tick(){ try{ taxTab(); maskSecrets(); if(route()==='settings-company'||route()==='settings') backupEntry(); }catch(e){try{window.__swallow&&window.__swallow('L24488',e)}catch(_){}} }
  var _o=window.openRoute;
  if(typeof _o==='function'&&!_o.__v648){
-  window.openRoute=function(){var r=_o.apply(this,arguments);setTimeout(tick,260);setTimeout(tick,900);setTimeout(tick,1600);return r};
+  window.openRoute=function(){var r=_o.apply(this,arguments);setTimeout(safeTick,260);setTimeout(safeTick,900);setTimeout(safeTick,1600);return r};
   try{_o.__v648=1}catch(e){try{window.__swallow&&window.__swallow('L24492',e)}catch(_){}}
  }
- setInterval(tick,900); tick();
+  /* v1028: اتشال الـsetInterval — كان بيعيد رسم الشاشة كل 900ms ويضيّع الفوكس وهو المستخدم بيكتب. */
+  function safeTick(){ if(window.__isTyping&&window.__isTyping())return; tick() }
+  safeTick();
  window.__v648stats=function(){return {hasCompany:!!CO}};
 })();
 </script>
