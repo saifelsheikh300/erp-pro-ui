@@ -692,6 +692,23 @@ if(GHOSTROUTE[r]){try{console.warn('[v650] مسار شبح: '+r+' → '+GHOSTROU
 closePop();closeModal();ROUTE=r;
 if(r==='dashboard'||r==='home'||r==='overview'){ try{ var _h=document.getElementById('home'),_s=document.getElementById('screen'); if(_h)_h.hidden=false; if(_s)_s.hidden=true; var _t=document.querySelector('header h1'); if(_t)_t.textContent='لوحة التحكم'; ROUTE=''; try{ if(window.__dashLoad) window.__dashLoad() }catch(e){try{window.__swallow&&window.__swallow('L636',e)}catch(_){}} }catch(e){try{window.__swallow&&window.__swallow('L636',e)}catch(_){}} return; }
 if(!LISTS[r]&&!PAGES[r]){
+/* v955: المسارات بتتسجل على مراحل وقت التحميل — مبنحكمش «مش موجودة» من أول لحظة */
+try{
+ window.__v955t=window.__v955t||{};
+ var _n=Number(window.__v955t[r]||0);
+ if(_n<4){
+  window.__v955t[r]=_n+1;
+  $('#home').hidden=true;$('#screen').hidden=false;
+  $('#screen').innerHTML='<div class="card blank"><h3>الشاشة بتجهّز…</h3><p class="mut">لحظة واحدة وبتفتح.</p></div>';
+  setTimeout(function(){
+   try{
+    if(LISTS[r]||PAGES[r]){ try{ openRoute(r) }catch(e){} return }
+    try{ if(typeof window.__ls595hook==='function'){ window.__ls595hook() } }catch(e){}
+   }catch(e){}
+  },900);
+  return;
+ }
+}catch(e){}
 $('header h1').textContent='شاشة غير مبنية';
 $('#home').hidden=true;$('#screen').hidden=false;
 $('#screen').innerHTML='<div class="card blank"><h3>الشاشة دي لسه ما اتبنتش</h3><p>مفتاح الشاشة: <bdi dir="ltr">'+r+'</bdi></p><button class="b g" data-crumb="dashboard">العودة إلى لوحة التحكم</button></div>';
@@ -3619,7 +3636,6 @@ F('maint-log-new', 'سجل صيانة', B.crumbs(mf, ['سجلات الصيانة
 ['التكلفة', numIn('0')]
 ], 'maintLogs');
 F('rework-new', 'أمر إعادة تصنيع', B.crumbs(mf, ['أوامر إعادة التصنيع', 'rework'], 'أمر جديد'), [
-['الكود', B.inp(''), 1],
 ['أمر التشغيل الأصلي', B.sel('اختر...', []), 1],
 ['الصنف', B.sel('اختر...', []), 1],
 ['الكمية', numIn('0'), 1]
@@ -24955,8 +24971,13 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   try{
    var b=btnOf(e);
    if(!isSaveBtn(b))return;
-   setTimeout(function(){
+   (function arm(){
+    setTimeout(function(){
     try{
+     /* v957: وقت الحوار المفتوح مش وقت الحفظ — لو فيه مودال، نأجّل الفحص بدل ما نطمّن المستخدم كذباً */
+     var _dlg=false;
+     try{ _dlg=!!document.querySelector('.over') }catch(_){}
+     if(_dlg&&b&&b.__locked){ arm(); return }
      if(b&&b.__locked){
       var _jsErr=false;
       try{ var _ar=window.__rpcErrs||[],_nw=Date.now();
@@ -24968,7 +24989,8 @@ window.__svSAVE['bom-new'].pre=function(L,a){
       say(_jsErr?'الحفظ ما اتمش — فيه خطأ برمجى، بلّغنى':'الحفظ واخد وقت أطول من المعتاد — جرّب تانى');
      }
     }catch(x){try{window.__swallow&&window.__swallow('L23557',x)}catch(_){}}
-   },10000);
+    },10000);
+   })();
   }catch(x){try{window.__swallow&&window.__swallow('L23559',x)}catch(_){}}
  },true);
 })();
@@ -38775,5 +38797,72 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   }
  }
  hook(); setTimeout(hook,0); setTimeout(hook,400); setTimeout(inject,1800);
+})();
+</script>
+<script>
+/* v954: فحص ذاتى — أى B.xxx( لازم تكون موجودة فى window.__b2، وإلا بنقولها فى الكونسول فوراً */
+(function(){
+ if(window.__v954audit)return; window.__v954audit=1;
+ function run(){
+  try{
+   var B=window.__b2;
+   if(!B||typeof B!=='object'){ setTimeout(run,800); return }
+   var have={}; Object.keys(B).forEach(function(k){have[k]=1});
+   var src='';
+   var sc=document.getElementsByTagName('script');
+   for(var i=0;i<sc.length;i++){ if(!sc[i].src) src+=sc[i].textContent||'' }
+   var re=/\bB\.([A-Za-z_][A-Za-z0-9_]*)\s*\(/g,m,missing={};
+   while((m=re.exec(src))){
+    var n=m[1];
+    var pre=src.slice(Math.max(0,m.index-90),m.index);
+    if(/\/\/|\/\*/.test(pre)&&pre.lastIndexOf('*/')<pre.lastIndexOf('//')){ continue }  /* جوّه تعليق */
+    if(pre.indexOf('/*')>pre.lastIndexOf('*/')){ continue }
+    if(!have[n])missing[n]=1
+   }
+   var list=Object.keys(missing);
+   window.__b2Missing=list;
+   if(list.length){ console.warn('[v954] B.* مش مصدَّرة فى __b2: '+list.join(', ')) }
+   else { console.log('[v954] فحص B.*: كله موجود') }
+  }catch(e){ console.warn('[v954] audit',e) }
+ }
+ run();
+})();
+</script>
+<script>
+/* v948: زرار «جديد» للناقلين والمواقع — شاشتهم بتحرس من محرك القوايم المباشرة، فمفيش add فى الهيدر */
+(function(){
+ if(window.__v948add)return; window.__v948add=1;
+ var W={'carriers':{lab:'ناقل جديد',to:'carrier-new'},'locations':{lab:'موقع جديد',to:'location-new'}};
+ function route(){try{return String(window.__v902cur||window.ROUTE||'')}catch(e){return ''}}
+ function add(){
+  try{
+   var r=route(); var w=W[r]; if(!w)return;
+   var head=document.querySelector('#screen .phead'); if(!head)return;
+   var acts=head.querySelector('.acts');
+   if(!acts){acts=document.createElement('div');acts.className='acts';head.appendChild(acts)}
+   var id='v948add_'+r;
+   if(document.getElementById(id))return;
+   var b=document.createElement('button');
+   b.type='button'; b.className='b p'; b.id=id; b.textContent=w.lab;
+   b.style.cssText='margin-inline-start:6px';
+   b.addEventListener('click',function(ev){ ev.preventDefault(); ev.stopPropagation(); try{window.openRoute(w.to)}catch(e){console.warn('[v948] nav',e)} });
+   acts.appendChild(b);
+  }catch(e){console.warn('[v948] add',e)}
+ }
+ var _o=window.openRoute;
+ function hook(){
+  if(typeof window.openRoute==='function'&&!window.openRoute.__v948){
+   var f=window.openRoute;
+   window.openRoute=function(){ var ret=f.apply(this,arguments); setTimeout(add,300); setTimeout(add,900); return ret };
+   try{window.openRoute.__v948=1}catch(e){}
+  }
+ }
+ hook(); setTimeout(hook,0); setTimeout(hook,400); setTimeout(add,1500);
+ /* v956: الزرار بيتحط بعد ما الشاشة ترسم — مراقب DOM بدل مؤقّت واحد */
+ try{
+  var _t9=null;
+  var mo9=new MutationObserver(function(){ if(_t9)return; _t9=setTimeout(function(){ _t9=null; try{add()}catch(e){} },200) });
+  mo9.observe(document.body,{childList:true,subtree:true});
+ }catch(e){}
 })();
 </script>
