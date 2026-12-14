@@ -23685,7 +23685,17 @@ window.__svSAVE['bom-new'].pre=function(L,a){
        el2.innerHTML='';
        if(!rows.length){var o=document.createElement('option');o.value='';o.textContent=c.empty;el2.appendChild(o);return;}
        var p=document.createElement('option');p.value='';p.textContent='اختر...';el2.appendChild(p);
-       rows.forEach(function(r){var o=document.createElement('option');o.value=r.id||'';o.textContent=((r.code?r.code+' — ':'')+(r.name||r.full_name||r.description||r.id||''));el2.appendChild(o)});
+       var okN=0;
+       rows.forEach(function(r){
+        /* v1164: قيمة ونص صالحين بس — ممنوع خيار فاضى */
+        var v=r.variant_id||r.variantId||r.id||'';
+        var cd=r.product_code||r.productCode||r.code||'';
+        var nm=r.product_name||r.productName||r.name||r.full_name||r.fullName||r.description||'';
+        var tx=cd?(cd+(nm?' — '+nm:'')):nm;
+        if(!v||String(v).trim()===''||!tx||String(tx).trim()==='')return;
+        var o=document.createElement('option');o.value=String(v);o.textContent=String(tx);el2.appendChild(o);okN++;
+       });
+       if(!okN){ el2.innerHTML=''; var e2=document.createElement('option'); e2.value=''; e2.textContent=c.empty; el2.appendChild(e2); el2.setAttribute('data-ent','empty'); return; }
       }).catch(function(){});
      })(el,cfg);
     }
@@ -44724,5 +44734,35 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   window.openRoute=function(){ var r=_o.apply(this,arguments); setTimeout(maybe,120); setTimeout(maybe,600); return r };
   try{_o.__te1153=1}catch(e){}
  }
+})();
+</script>
+
+<script>
+/* v1164: رصد أى خيار قيمته فاضية ونصه فاضى — يتسجل فى window.__emptyOptions */
+(function(){
+ if(window.__optAudit)return; window.__optAudit=1;
+ window.__emptyOptions=[];
+ function audit(){
+  try{
+   var sels=document.querySelectorAll('#screen select');
+   for(var i=0;i<sels.length;i++){
+    var s=sels[i];
+    for(var j=0;j<s.options.length;j++){
+     var o=s.options[j];
+     var v=String(o.value||''), t=String(o.textContent||'').trim();
+     if(v===''&&t===''){
+      var key=(s.id||s.getAttribute('data-autofill')||s.name||'select')+'#'+j;
+      if(window.__emptyOptions.indexOf(key)<0&&window.__emptyOptions.length<200)window.__emptyOptions.push(key);
+     }
+    }
+   }
+  }catch(e){}
+ }
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__oa1164){
+  window.openRoute=function(){ var r=_o.apply(this,arguments); setTimeout(audit,500); setTimeout(audit,1500); setTimeout(audit,3000); return r };
+  try{_o.__oa1164=1}catch(e){}
+ }
+ setTimeout(audit,2000);
 })();
 </script>
