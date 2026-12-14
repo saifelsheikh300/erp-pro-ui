@@ -43597,7 +43597,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
        if(window.__deadAdds.indexOf(key)<0)window.__deadAdds.push(key);
        say('الزرار «'+label+'» فى شاشة «'+r+'» مش موصّل بفورم — اتسجل كعيب');
      }
-   },450);
+   },1200);
  },true);
 })();
 </script>
@@ -44531,9 +44531,12 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   var label=String(b.textContent||'').trim();
   if(!/^تعديل/.test(label))return;
   var hash0=location.hash; var act0=lastAct; var over0=!!document.querySelector('.over');
+  var calls0=(window.__calls?window.__calls.length:0); var body0=String((document.getElementById('screen')||{}).innerText||'').length;
   setTimeout(function(){
    try{
-    var changed=(location.hash!==hash0)||(!!document.querySelector('.over')&&!over0)||(lastAct>act0);
+    var calls1=(window.__calls?window.__calls.length:0);
+    var body1=String((document.getElementById('screen')||{}).innerText||'').length;
+    var changed=(location.hash!==hash0)||(!!document.querySelector('.over')&&!over0)||(lastAct>act0)||(calls1>calls0)||(body1!==body0);
     if(changed)return;
     /* v1152: بدل الرسالة — نودّى على شاشة التعديل الحقيقية لو موجودة */
     var route=''; try{ route=String(typeof ROUTE!=='undefined'?ROUTE:'') }catch(_){}
@@ -44555,5 +44558,126 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    }catch(_){}
   },450);
  },true);
+})();
+</script>
+
+<script>
+/* v1153: زرار «تعديل» لكل صف فى الموردين والأصناف والخزائن + شاشة تعديل الخزنة */
+(function(){
+ if(window.__editWire1153)return; window.__editWire1153=1;
+ var MAP={suppliers:{route:'suppliers/edit',key:'id'},items:{route:'items/edit',key:'code'},treasuries:{route:'treasuries/edit',key:'id'}};
+ function curRoute(){
+  try{ if(window.__v980route)return String(window.__v980route) }catch(e){}
+  try{ if(typeof ROUTE!=='undefined'&&ROUTE)return String(ROUTE) }catch(e){}
+  try{ return String(location.hash||'').replace(/^#\/?/,'') }catch(e){ return '' }
+ }
+ function addButtons(){
+  try{
+   var r=curRoute().split('?')[0].split('/')[0];
+   var cfg=MAP[r]; if(!cfg)return;
+   var sc=document.getElementById('screen'); if(!sc)return;
+   var rows=sc.querySelectorAll('table tbody tr');
+   for(var i=0;i<rows.length;i++){
+    var tr=rows[i];
+    if(tr.getAttribute('data-editw')==='1')continue;
+    tr.setAttribute('data-editw','1');
+    var key='';
+    try{
+      key=String(tr.getAttribute('data-id')||tr.getAttribute('data-code')||'').trim();
+      if(!key){ var c0=tr.children[0]; key=String((c0&&c0.textContent)||'').trim().split(/\s+/)[0] }
+    }catch(_){}
+    if(!key)continue;
+    /* v1155: مفتاح صالح بس — ممنوع زرار يودّى على رابط من غير معرّف */
+    if(cfg.key==='id'&&!/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-/.test(key))continue;
+    if(cfg.key==='code'&&(/\s/.test(key)||key.length<2))continue;
+    var cell=tr.children[tr.children.length-1]; if(!cell)continue;
+    var b=document.createElement('button');
+    b.type='button'; b.className='b g'; b.style.marginInlineStart='6px'; b.textContent='تعديل';
+    b.setAttribute('data-edit-go',cfg.route+'?'+cfg.key+'='+encodeURIComponent(key));
+    cell.appendChild(b);
+   }
+  }catch(e){}
+ }
+ document.addEventListener('click',function(e){
+  var b=e.target&&e.target.closest?e.target.closest('[data-edit-go]'):null;
+  if(!b)return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  try{ window.openRoute(b.getAttribute('data-edit-go')) }catch(_){}
+ },true);
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__ew1153){
+  window.openRoute=function(){ var r=_o.apply(this,arguments); setTimeout(addButtons,200); setTimeout(addButtons,900); return r };
+  try{_o.__ew1153=1}catch(e){}
+ }
+ setTimeout(function(){
+  try{
+   if(!window.__obsBody1153){ window.__obsBody1153=1; new MutationObserver(function(){ setTimeout(addButtons,120) }).observe(document.body,{childList:true,subtree:true}) }
+   addButtons();
+  }catch(e){}
+ },1500);
+})();
+</script>
+
+<script>
+/* v1153: شاشة تعديل الخزنة على rpc_update_treasury_account */
+(function(){
+ if(window.__treasEdit1153)return; window.__treasEdit1153=1;
+ function rowsOf(r){ if(Array.isArray(r))return r; if(r&&Array.isArray(r.rows))return r.rows; return [] }
+ function esc(v){ return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;') }
+ function qid(){ var m=/[?&]id=([^&]+)/.exec(String(location.hash||'')); if(m)return decodeURIComponent(m[1]); m=/[?&]id=([^&]+)/.exec(String(window.__v980route||'')); return m?decodeURIComponent(m[1]):'' }
+ function say(m){ try{ window.toast(m) }catch(e){} }
+ var ROW=null;
+ function render(){
+  var sc=document.getElementById('screen'); if(!sc)return;
+  var id=qid();
+  var h='<div class="phead"><div class="ptitle"><h2>تعديل خزنة</h2><small>'+(id?('المعرف: <bdi dir="ltr">'+esc(id)+'</bdi>'):'')+'</small></div></div>';
+  if(!id){ h+='<div class="note">الرابط مش فيه معرّف — افتح الشاشة من زرار «تعديل» فى قايمة الخزائن.</div>'; sc.innerHTML=h; return }
+  h+='<div data-form><div class="cols" style="--n:2">'
+   +'<div class="field2"><label>الاسم</label><input class="ctl" id="teName" value="'+esc(ROW?ROW.name:'')+'"></div>'
+   +'<div class="field2"><label>النوع</label><input class="ctl" id="teType" value="'+esc(ROW?ROW.type:'')+'"></div>'
+   +'<div class="field2"><label>البنك</label><input class="ctl" id="teBank" value="'+esc(ROW?ROW.bank_name||ROW.bankName:'')+'"></div>'
+   +'<div class="field2"><label>رقم الحساب</label><input class="ctl" id="teAcc" dir="ltr" value="'+esc(ROW?ROW.account_number||ROW.accountNumber:'')+'"></div>'
+   +'</div><div class="acts" style="margin-top:12px"><button class="b p" type="button" id="teSave">حفظ</button><button class="b g" type="button" id="teBack">رجوع</button></div></div>';
+  sc.innerHTML=h;
+  var sv=document.getElementById('teSave'); if(sv)sv.addEventListener('click',save);
+  var bk=document.getElementById('teBack'); if(bk)bk.addEventListener('click',function(){ try{ window.openRoute('treasuries') }catch(e){} });
+ }
+ function load(){
+  var id=qid(); if(!id)return;
+  try{
+   SB.rpc('rpc_treasury_accounts_list',{p_search:null,p_page:1,p_size:200}).then(function(r){
+    var rows=rowsOf(r); ROW=rows.filter(function(x){return String(x.id||'')===String(id)})[0]||null;
+    render();
+   }).catch(function(){ render() });
+  }catch(e){ render() }
+ }
+ function save(){
+  var id=qid(); if(!id){ say('مفيش معرّف — مفيش حفظ'); return }
+  var g=function(k){ var el=document.getElementById(k); return el?String(el.value||'').trim():'' };
+  var args={p_id:id};
+  if(g('teName'))args.p_name=g('teName');
+  if(g('teType'))args.p_type=g('teType');
+  if(g('teBank'))args.p_bank_name=g('teBank');
+  if(g('teAcc'))args.p_account_number=g('teAcc');
+  try{
+   SB.rpc('rpc_update_treasury_account',args).then(function(res){
+    var o=(Array.isArray(res)?res[0]:res)||{};
+    if(o&&o.ok===false){ say('القاعدة رفضت: '+String(o.message||'مرفوض')); return }
+    say('اتحفظت الخزنة'); try{ window.openRoute('treasuries') }catch(e){}
+   }).catch(function(e){ say('مقدرناش نحفظ: '+String((e&&(e.message||e.details))||e)) });
+  }catch(e){ say('مقدرناش نحفظ: '+String(e&&e.message||e)) }
+ }
+ function maybe(){
+  try{
+   var r=String(typeof ROUTE!=='undefined'?ROUTE:'');
+   if(r.split('?')[0]!=='treasuries/edit')return;
+   render(); load();
+  }catch(e){}
+ }
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__te1153){
+  window.openRoute=function(){ var r=_o.apply(this,arguments); setTimeout(maybe,120); setTimeout(maybe,600); return r };
+  try{_o.__te1153=1}catch(e){}
+ }
 })();
 </script>
