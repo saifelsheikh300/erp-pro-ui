@@ -606,7 +606,7 @@ const from=L.page*20,r=all.slice(from,from+20),cols=d.cols.map((c,i)=>i).filter(
 const w=widths[L.key]||(widths[L.key]=d.cols.map(c=>c[1]));
 const total=cols.reduce((s,i)=>s+w[i],42);
 const head=`<th class="ck"><input type="checkbox" data-all aria-label="تحديد الكل" ${r.length&&r.every(x=>L.sel.has(x.id))?'checked':''}></th>`+cols.map(i=>`<th data-col="${i}" style="width:${w[i]}px">${d.cols[i][0]} ${L.sort===i?(L.dir>0?'↑':'↓'):''}<span class="rz" data-rz="${i}"></span></th>`).join('');
-const body=r.map(x=>`<tr class="${L.sel.has(x.id)?'sel':''}" data-row="${x.id}"><td class="ck"><input type="checkbox" data-ck="${x.id}" ${L.sel.has(x.id)?'checked':''} aria-label="تحديد"></td>${cols.map(i=>`<td class="${i===0?'k':''}">${x.cells[i]}</td>`).join('')}</tr>`).join('');
+const body=r.map(x=>`<tr class="${L.sel.has(x.id)?'sel':''}" data-row="${x.id}" data-id="${x.id||x.product_code||x.productCode||x.code||''}"><td class="ck"><input type="checkbox" data-ck="${x.id}" ${L.sel.has(x.id)?'checked':''} aria-label="تحديد"></td>${cols.map(i=>`<td class="${i===0?'k':''}">${x.cells[i]}</td>`).join('')}</tr>`).join('');
 $('#tbl').innerHTML=`<div class="tw ${L.paper?'paper':''}"><table style="min-width:${total}px"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>${r.length?'':(d.emptyHTML?d.emptyHTML():(empty()+(d.add?`<div style="text-align:center;margin-top:-4px;padding-bottom:8px"><button class="b p" data-act="add">${d.add}</button></div>`:'')))}</div>
 ${L.sel.size?`<div class="bulk" style="margin-top:10px"><span class="grow">${L.sel.size} عناصر محددة ${'<button data-act="unsel" aria-label="إلغاء التحديد">✕</button>'}</span>${btn('إرسال','send','','data-act="bulkSend" disabled title="الإرسال الجماعي مش مدعوم من الـAPI"')}${btn('إلغاء','ban','','data-act="bulkCancel" disabled title="إلغاء المستندات جماعيًا مش مدعوم من الـAPI — افتح المستند واعمله إلغاء"')}${btn('حذف','trash-2','','data-act="bulkDel"')}</div>`:''}
 <div class="pager" style="margin-top:10px"><span>عرض ${r.length?`<bdi dir="ltr">${_base+from+1}–${_base+from+r.length}</bdi> من ${_srv?(_st.total==null?'لم يُسجَّل':_st.total):all.length}`:'0'}</span><span class="acts">${btn('السابق','chevron-right','',`data-act="prev" ${(L.page||(_srv&&_st.spage))?'':'disabled'}`)}${btn('التالي','chevron-left','',`data-act="next" ${(L.page<pages-1||(_srv&&_st.total!=null&&_base+all.length<_st.total))?'':'disabled'}`)}</span></div>`;
@@ -6786,9 +6786,27 @@ for(var i=0;i<map.length;i++){
  try{list=await rows(key)}catch(e){console.warn('[fill]',key,e);continue}
  if(!list.length)continue;
  var cur=sel.value;
- sel.innerHTML='<option value="">اختر...</option>'+list.map(function(o){
-   var v=SRC[key].v(o);return '<option value="'+esc(v)+'">'+esc(SRC[key].t(o))+'</option>';
- }).join('');
+ /* v1161: ممنوع خيارات فاضية — لو الحقول مختلفة بنجرب أسماء بديلة، والخالى بيتشال */
+ var opts=[];
+ for(var li=0;li<list.length;li++){
+  var o=list[li]||{};
+  var v=SRC[key].v(o);
+  if(!v||String(v).trim()===''){
+   v=o.id||o.product_code||o.productCode||o.code||o.value||o.uuid||o.employee_id||o.customer_id||o.supplier_id||o.account_id||'';
+  }
+  var tx=SRC[key].t(o);
+  if(!tx||String(tx).trim()===''){
+   tx=o.product_name||o.productName||o.name||o.employeeName||o.customer_name||o.supplier_name||o.label||'';
+  }
+  if(!v||String(v).trim()===''||!tx)continue;
+  opts.push('<option value="'+esc(v)+'">'+esc(tx)+'</option>');
+ }
+ if(!opts.length){
+  sel.innerHTML='<option value="">مفيش '+esc(String(SRC[key]&&SRC[key].l?SRC[key].l:'بيانات'))+' مسجّلة — أضفها الأول</option>';
+  sel.setAttribute('data-fill','empty');
+  continue;
+ }
+ sel.innerHTML='<option value="">اختر...</option>'+opts.join('');
  if(cur)sel.value=cur;
  sel.setAttribute('data-fill','done');
 }
@@ -44565,8 +44583,8 @@ window.__rpcErr=window.__rpcErr||function(where,e){
 /* v1153: زرار «تعديل» لكل صف فى الموردين والأصناف والخزائن + شاشة تعديل الخزنة */
 (function(){
  if(window.__editWire1153)return; window.__editWire1153=1;
- /* v1158: الحقن بالـDOM اتقفل — صفوف الموردين بتحمل رقم صف مش المعرّف، فمكنش بيدّى معرّف صحيح.
-    الزرار لازم يتضاف جوه دالة رسم الجدول نفسها وهى اللى عندها x.id. */
+ /* v1159: الزرار العام — بيعتمد على data-id اللى المحرّك المشترك بقى بيحطه على كل صف */
+ /* v1160: الحقن مقتفل لحد ما كل محرّكات الجدول تحمل data-id — مفيش زرار يودّى على رابط من غير معرّف */
  var MAP={};
  function curRoute(){
   try{ if(window.__v980route)return String(window.__v980route) }catch(e){}
@@ -44585,12 +44603,8 @@ window.__rpcErr=window.__rpcErr||function(where,e){
     tr.setAttribute('data-editw','1');
     var key='';
     try{
-      if(cfg.from==='cell'){
-        var c1=tr.children[0]; key=String((c1&&c1.textContent)||'').trim().split(/\s+/)[0];
-      } else {
-        key=String(tr.getAttribute('data-row')||tr.getAttribute('data-id')||'').trim();
-        if(!key){ var c0=tr.children[0]; key=String((c0&&c0.textContent)||'').trim().split(/\s+/)[0] }
-      }
+      key=String(tr.getAttribute('data-id')||'').trim();
+      if(!key){ tr.setAttribute('data-editw','2'); continue }
     }catch(_){}
     if(!key)continue;
     /* v1155: مفتاح صالح بس — ممنوع زرار يودّى على رابط من غير معرّف */
