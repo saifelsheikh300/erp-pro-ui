@@ -2193,7 +2193,7 @@ if (out) out.innerHTML = '<div class="card sec" style="border:1px solid #bbf7d0;
 '<span>قيمة القيد العكسى: <b>' + money(d.totalBase) + '</b></span>' +
 '<span>قيود اتعكست: <b>' + cnt(d.entriesReversed) + '</b></span>' +
 '</div><div class="mut" style="font-size:11.5px;margin-top:8px">الفاتورة هتفضل ظاهرة فى القائمة بحالة «ملغى».</div></div>';
-try { toast('اتلغت الفاتورة ' + (d.invoiceNumber || inv.invoice_number || '')); } catch(e){try{window.__swallow&&window.__swallow('L2053',e)}catch(_){}}
+try { (window.__notify||toast)('اتلغت الفاتورة ' + (d.invoiceNumber || inv.invoice_number || '') + ' — ورجع المخزون واتعكس القيد'); } catch(e){try{window.__swallow&&window.__swallow('L2053',e)}catch(_){}}
 DOC = Object.assign({}, inv, { doc_status: 'cancelled' });
 render(DOC, window.__itemsOf(DOC,'__items','بنود الفاتورة'));
 try { if (window.__LST && window.__LST['purchase-invoices']) window.__LST['purchase-invoices'].done = false; } catch(e){try{window.__swallow&&window.__swallow('L2056',e)}catch(_){}}
@@ -40601,6 +40601,138 @@ window.__rpcErr=window.__rpcErr||function(where,e){
  hook(); setTimeout(hook,0); setTimeout(hook,700);
  try{
   var mo=new MutationObserver(function(){ if(window.__v986raf)return; window.__v986raf=1; requestAnimationFrame(function(){ window.__v986raf=0; try{paint()}catch(e){} }) });
+  mo.observe(document.documentElement,{childList:true,subtree:true});
+ }catch(e){}
+})();
+</script>
+<script>
+/* v987: إشعار واحد مركزى — بدل ما كل شاشة تسكت بعد الحفظ.
+   المشكلة الحقيقية: دالة toast الأصلية معرّفة جوه IIFE، فمش على window،
+   وكل بلوك بيكتب window.toast كان بيقع فى السكوت. */
+(function(){
+ if(window.__v987notify)return; window.__v987notify=1;
+ var host=null;
+ function ensure(){
+  if(host&&document.body.contains(host))return host;
+  host=document.createElement('div');
+  host.id='v987toasts';
+  host.style.cssText='position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:99999;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none';
+  document.body.appendChild(host);
+  return host;
+ }
+ function notify(msg,kind){
+  var m=String(msg==null?'':msg).trim(); if(!m)return;
+  var h=ensure();
+  var ok=(kind!=='error');
+  var el=document.createElement('div');
+  el.setAttribute('role','status');
+  el.style.cssText='pointer-events:auto;max-width:min(560px,92vw);padding:9px 14px;border-radius:10px;font-size:13px;line-height:1.5;'
+   +'box-shadow:0 4px 14px rgba(0,0,0,.12);border:1px solid '+(ok?'#86efac':'#fca5a5')+';background:'+(ok?'#f0fdf4':'#fef2f2')+';color:'+(ok?'#166534':'#b91c1c');
+  el.textContent=m;
+  h.appendChild(el);
+  setTimeout(function(){ try{ el.style.transition='opacity .25s'; el.style.opacity='0'; setTimeout(function(){ try{el.remove()}catch(e){} },300) }catch(e){} }, ok?4200:6500);
+ }
+ window.__notify=notify;
+ window.__notifySuccess=function(m){ notify(m,'success') };
+ window.__notifyError=function(m){ notify(m,'error') };
+ /* الجسر: كل say() فى التطبيق بينادى window.toast. الأصلى بيحاول يكتب فى #toast
+    وبيسكت (العنصر مش بيتحدّث)، فبنلفّه: بننادى الأصلى زى ما هو وبنعرض إحنا كمان. */
+ try{
+  var orig=(typeof window.toast==='function')?window.toast:null;
+  window.toast=function(m){ try{ if(orig)orig(m) }catch(e){} notify(m,'info') };
+ }catch(e){}
+})();
+</script>
+<script>
+/* v989: تفكيك الإيراد فى «سجل المبيعات» — السيرفر بيحسب، الشاشة بترسم وتتحقق */
+(function(){
+ if(window.__v989rev)return; window.__v989rev=1;
+ function E(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+ function route(){try{var a=String(window.__v980route||'');if(a)return a}catch(e){}try{return String(window.__v902cur||window.ROUTE||'')}catch(e){return ''}}
+ function mny(v){ var n=Number(v); return isFinite(n)?n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):'—' }
+ var LAST='';
+
+ function build(rb){
+  if(!rb||typeof rb!=='object')return '';
+  var lines=Array.isArray(rb.lines)?rb.lines:null;
+  if(!lines||!lines.length)return '';
+  var total=Number(rb.total);
+  var sum=0, rows='';
+  for(var i=0;i<lines.length;i++){
+   var L=lines[i]||{};
+   var amt=Math.abs(Number(L.amount)||0);
+   var sub=(String(L.kind||'').toLowerCase()==='subtract');
+   sum += sub? -amt : amt;
+   var sign=sub?'−':'+';
+   var col=sub?'#b91c1c':'#166534';
+   rows+='<tr>'
+    +'<td style="padding:7px 9px;border-bottom:1px solid #f3f4f6">'+E(L.label||'')+'</td>'
+    +'<td style="padding:7px 9px;border-bottom:1px solid #f3f4f6;color:'+col+';white-space:nowrap"><bdi dir="ltr">'+sign+' '+mny(amt)+'</bdi></td>'
+    +'</tr>';
+  }
+  var mismatch=(isFinite(total)&&Math.abs(sum-total)>0.01);
+  var ex=Array.isArray(rb.excluded)?rb.excluded:[];
+  var exHtml='';
+  if(ex.length){
+   var parts=[];
+   for(var j=0;j<ex.length;j++){
+    var x=ex[j]||{};
+    parts.push(E(x.label||'')+(x.amount!=null?(' '+mny(x.amount)):'')+(x.note?(' — '+E(x.note)):''));
+   }
+   exHtml='<div class="mut" style="margin-top:8px;font-size:11.5px;line-height:1.9">مستثنى: '+parts.join(' · ')+'</div>';
+  }
+  var h='<div class="card sec" style="margin-bottom:12px">'
+   +'<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap">'
+   +'<b style="font-size:14px">تفكيك الإيراد</b>'
+   +'<span class="mut" style="font-size:11.5px">كل رقم أساسه من السيرفر — الشاشة بترسم بس</span></div>';
+  if(mismatch){
+   h+='<div style="border:1px solid #fca5a5;background:#fef2f2;color:#991b1b;border-radius:10px;padding:10px 12px;margin:10px 0"><b>التفكيك مش بيقفل — راجع</b>'
+    +'<div style="font-size:12.5px;margin-top:4px">مجموع السطور <bdi dir="ltr">'+mny(sum)+'</bdi> ≠ الإجمالى اللى رجع من السيرفر <bdi dir="ltr">'+mny(total)+'</bdi></div></div>';
+  }
+  h+='<div style="overflow:auto;border:1px solid #e5e7eb;border-radius:8px;margin-top:8px"><table style="width:100%;border-collapse:collapse;font-size:12.5px">'
+   +'<thead><tr><th style="text-align:right;padding:7px 9px;background:#f9fafb;border-bottom:1px solid #e5e7eb">البند</th><th style="text-align:right;padding:7px 9px;background:#f9fafb;border-bottom:1px solid #e5e7eb">المبلغ</th></tr></thead>'
+   +'<tbody>'+rows+'</tbody>'
+   +'<tfoot><tr><td style="padding:8px 9px;border-top:1px solid #e5e7eb"><b>الصافى</b></td><td style="padding:8px 9px;border-top:1px solid #e5e7eb"><b><bdi dir="ltr">'+mny(isFinite(total)?total:sum)+'</bdi></b></td></tr></tfoot>'
+   +'</table></div>'+exHtml+'</div>';
+  return h;
+ }
+
+ function paint(){
+  try{
+   if(route()!=='report-sales')return;
+   var sc=document.getElementById('screen'); if(!sc)return;
+   var from=sc.querySelector('#rsFrom'), to=sc.querySelector('#rsTo'), gb=sc.querySelector('#rsGb');
+   if(!from)return;
+   var key=[from.value||'',to.value||'',(gb&&gb.value)||'day'].join('|');
+   var host=document.getElementById('v989rev'); if(!host){
+    host=document.createElement('div'); host.id='v989rev';
+    var anchor=sc.querySelector('.card.sec')||sc.firstChild;
+    if(anchor&&anchor.parentNode)anchor.parentNode.insertBefore(host,anchor); else sc.appendChild(host);
+   }
+   if(host.getAttribute('data-k')===key)return;
+   host.setAttribute('data-k',key);
+   host.innerHTML='';
+   window.SB.rpc('rpc_sales_report',{p_from:from.value||null,p_to:to.value||null,p_group_by:(gb&&gb.value)||'day'}).then(function(r){
+    var rb=(r&&r.revenue_breakdown)||null;
+    var html=build(rb);
+    host.innerHTML=html||'';
+   },function(){ host.innerHTML='' });
+  }catch(e){}
+ }
+ var _o=window.openRoute;
+ function hook(){
+  if(typeof window.openRoute==='function'&&!window.openRoute.__v989rev){
+   var f=window.openRoute;
+   window.openRoute=function(){ var ret=f.apply(this,arguments); setTimeout(paint,900); setTimeout(paint,2000); return ret };
+   try{window.openRoute.__v989rev=1}catch(e){}
+  }
+ }
+ hook(); setTimeout(hook,0); setTimeout(hook,700);
+ document.addEventListener('change',function(e){
+  try{ var t=e.target; if(!t||!t.id)return; if(t.id==='rsFrom'||t.id==='rsTo'||t.id==='rsGb'){ var h=document.getElementById('v989rev'); if(h)h.setAttribute('data-k',''); setTimeout(paint,600) } }catch(_){}
+ },true);
+ try{
+  var mo=new MutationObserver(function(){ if(window.__v989raf)return; window.__v989raf=1; requestAnimationFrame(function(){ window.__v989raf=0; try{paint()}catch(e){} }) });
   mo.observe(document.documentElement,{childList:true,subtree:true});
  }catch(e){}
 })();
