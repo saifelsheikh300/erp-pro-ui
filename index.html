@@ -18413,11 +18413,13 @@ document.addEventListener('click',function(e){
  if(!b)return;
  var t=(b.textContent||'').trim();
  if(!RX.test(t))return;
- if(b.__locked){ if((window.__saveInFlight||0)>0){ e.preventDefault(); e.stopImmediatePropagation(); return; } /* v1070: مفيش نداء شغال — القفل علق من محاولة فاشلة. بنفكّه ونكمّل بدل ما الزرار يموت */ try{ b.__locked=false; b.disabled=false; b.removeAttribute('aria-busy'); }catch(x){} }
- b.__locked=true;
+ if(b.__locked){ if(b.__lockSeq!=null&&(window.__rpcSeq||0)>b.__lockSeq){ e.preventDefault(); e.stopImmediatePropagation(); return; } /* v1070: مفيش نداء شغال — القفل علق من محاولة فاشلة. بنفكّه ونكمّل بدل ما الزرار يموت */ try{ b.__locked=false; b.disabled=false; b.removeAttribute('aria-busy'); }catch(x){} }
+ b.__locked=true; b.__lockSeq=(window.__rpcSeq||0);
  try{ b.disabled=true; b.setAttribute('aria-busy','true'); }catch(x){try{window.__swallow&&window.__swallow('L17063',x)}catch(_){}}
  /* v853: الزرار بيرجع شغال أول ما العملية تخلص (نجحت أو فشلت) — مش بعد 12 ثانية */
  b.__release=function(){ try{ b.__locked=false; b.disabled=false; b.removeAttribute('aria-busy'); }catch(x){try{window.__swallow&&window.__swallow('L17064',x)}catch(_){}} };
+ /* v1074: لو الضغطة مابعتتتش ولا نداء، القفل بيطلع بعد ٦٠٠ مللى بدل ما الزرار يفضل ميت */
+ setTimeout(function(){ try{ if((window.__rpcSeq||0)===(b.__lockSeq||0)&&b.__release)b.__release() }catch(e){} },0);
  setTimeout(function(){ if(b.__release)b.__release() },12000);
 },true);
 window.__btnUnlock=function(){
@@ -29848,9 +29850,10 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   var el=(e.target&&e.target.closest)?e.target.closest('button,[role="button"],input[type="submit"],input[type="button"],a.btn'):null;
   if(!el||!isSave(el))return;
   var lb=((el.innerText||el.value||'')+'').trim().slice(0,30);
-  if(el.__v684busy){ if(pend>0){e.preventDefault();e.stopImmediatePropagation();log('اتمنع ضغط مكرر على:',lb);return} /* v1070: مفيش نداء شغال — القفل علق من محاولة فاشلة */ try{el.__v684busy=false;el.disabled=false;el.classList.remove('v684busy')}catch(_){} }
-  el.__v684busy=true;busy.push(el);
+  if(el.__v684busy){ if(el.__lockSeq!=null&&(window.__rpcSeq||0)>el.__lockSeq){e.preventDefault();e.stopImmediatePropagation();log('اتمنع ضغط مكرر على:',lb);return} /* v1070: مفيش نداء شغال — القفل علق من محاولة فاشلة */ try{el.__v684busy=false;el.disabled=false;el.classList.remove('v684busy')}catch(_){} }
+  el.__v684busy=true;el.__lockSeq=(window.__rpcSeq||0);busy.push(el);
   setTimeout(function(){try{if(el.__v684busy){el.disabled=true;el.classList.add('v684busy')}}catch(_){try{window.__swallow&&window.__swallow('L27629',_)}catch(_){}}},0);
+  setTimeout(function(){ try{ if((window.__rpcSeq||0)===(el.__lockSeq||0)){ el.__v684busy=false; el.disabled=false; el.removeAttribute('aria-busy'); el.classList.remove('v684busy') } }catch(_){} },0);
   setTimeout(function(){if(pend<=0)rel()},1800);
   window.__btnUnlock2=function(){ try{ rel() }catch(e){} };
  },true);
@@ -39804,7 +39807,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    }
    /* v968: زرار الإلغاء القديم (v703) بيتخبى — بقى فيه زرار واحد بيقرا الحالة تانى بعد الإلغاء */
    try{ var old=document.getElementById('v703voidBtn'); if(old){ old.style.display='none' } }catch(e){}
-   if(st==='draft') mk('v968post','ترحيل','p',function(){ post(id) });
+   if(st==='draft'){ mk('v968post','ترحيل','p',function(){ post(id) }); mk('v968void','إلغاء المسودة','d',function(){ voidIt(id,true) }); }
    if(st==='approved') mk('v968void','إلغاء الفاتورة','d',function(){ voidIt(id) });
    if(st==='voided') mk('v968amend','تعديل نسخة','g',function(){ amend(id) });
   }catch(e){}
@@ -39866,10 +39869,10 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    });
   });
  }
- function voidIt(id){
+ function voidIt(id,isDraft){
   var ov=document.createElement('div'); ov.className='over';
   ov.innerHTML='<div class="modal"><header><b>إلغاء الفاتورة</b></header><div class="mb">'
-   +'<div class="warn">الإلغاء بيرجّع القيود والمخزون، والفاتورة بتفضل فى السجل بحالة «ملغية».</div>'
+   +'<div class="warn">'+(isDraft?'المسودة لسه ماترحلتش — مفيش قيود ولا مخزون اتحرك. الإلغاء بيقفلها فى السجل بحالة «ملغية» بدل ما تترحل.':'الإلغاء بيرجّع القيود والمخزون، والفاتورة بتفضل فى السجل بحالة «ملغية».')+'</div>'
    +'<div class="field2"><label>سبب الإلغاء *</label><textarea class="ctl" id="v968reason" rows="2"></textarea><div class="err">السبب مطلوب</div></div></div>'
    +'<div class="mf"><button class="b g" type="button" id="v968vno">رجوع</button><button class="b d" type="button" id="v968vyes">تأكيد الإلغاء</button></div></div>';
   document.body.appendChild(ov);
@@ -39883,12 +39886,12 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    close();
    window.SB.rpc('rpc_void_invoice',{p_invoice_id:id,p_reason:reason}).then(function(res){
     var o=Array.isArray(res)?res[0]:(res||{});
-    if(o&&o.ok===false){ say('مقدرناش نلغى: '+String(o.message||o.reason||'مرفوض')); return }
+    if(o&&o.ok===false){ say((isDraft?'مقدرناش نلغى المسودة: ':'مقدرناش نلغى: ')+String(o.message||o.reason||'مرفوض')); return }
     return details(id).then(function(d){
      var inv=d.invoice||d||{}; var st=statusOf(inv);
      if(st!=='voided'){ say('النداء رجع من غير خطأ، بس الحالة لسه «'+label(st)+'» — راجع الشاشة'); return }
      var rv=Number((o&&(o.reversal_entries))||0), sr=Number((o&&(o.stock_reversed))||0);
-     say('اتلغت الفاتورة'+(rv?(' — قيود معكوسة: '+rv):'')+(sr?(' · حركات مخزون: '+sr):''));
+     say((isDraft?'اتلغت المسودة':'اتلغت الفاتورة')+(rv?(' — قيود معكوسة: '+rv):'')+(sr?(' · حركات مخزون: '+sr):''));
      try{ window.openRoute('invoice-view') }catch(e){}
     });
    },function(e){
@@ -42673,6 +42676,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   var o=SB.rpc.bind(SB);
   var w=function(n,a){
    window.__saveInFlight=(window.__saveInFlight||0)+1;
+   window.__rpcSeq=(window.__rpcSeq||0)+1;
    var p;
    try{ p=o(n,a) }catch(e){ window.__saveInFlight--; throw e }
    if(p&&typeof p.then==='function'){ var d=function(){ window.__saveInFlight=Math.max(0,(window.__saveInFlight||1)-1) }; p.then(d,d) }
