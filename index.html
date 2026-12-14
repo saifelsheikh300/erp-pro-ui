@@ -623,11 +623,11 @@ map:function(r){return [r.name||'لم يُسجَّل',r.phone?'<bdi dir="ltr">'+
 stats:function(t){return {'إجمالي العملاء':NUM(t.count)}}},
 suppliers:{rpc:'rpc_suppliers_list',args:function(q,pg){return {p_search:q||null,p_page:pg||1,p_size:20}},
 cols:[['اسم المورد',220],['الموبايل',140],['البريد',180],['المجموعة',120],['الرصيد',120],['أوامر مفتوحة',110],['إجمالي المشتريات',150]],
-map:function(r){return [r.name||'لم يُسجَّل',r.mobile_no?'<bdi dir="ltr">'+r.mobile_no+'</bdi>':'لم يُسجَّل',r.email||'لم يُسجَّل',r.supplier_group||'لم يُسجَّل',MNY(r.balance),NUM(r.open_orders),MNY(r.total_purchases)]},
+map:function(r){var _a=[r.name||'لم يُسجَّل',r.mobile_no?'<bdi dir="ltr">'+r.mobile_no+'</bdi>':'لم يُسجَّل',r.email||'لم يُسجَّل',r.supplier_group||'لم يُسجَّل',MNY(r.balance),NUM(r.open_orders),MNY(r.total_purchases)];var _ed='<button class="b g" style="margin-inline-start:6px" data-edit-go="suppliers/edit?{'+(k)+'='+encodeURIComponent(String(id||''))+'}">تعديل</button>';_a[_a.length-1]=String(_a[_a.length-1])+_ed;return _a},
 stats:function(t){return {'إجمالي الموردين':NUM(t.count)}}},
 items:{rpc:'rpc_items_list',args:function(q,pg){return {p_search:q||null,p_category_code:null,p_warehouse_id:null,p_status:'active',p_low_stock:false,p_sort:'code',p_dir:'asc',p_page:pg||1,p_size:20}},
 cols:[['الكود',120],['اسم الصنف',220],['المجموعة',140],['الوحدة',90],['الرصيد',100],['سعر البيع',110],['التكلفة',110],['قيمة المخزون',130]],
-map:function(r){var _g=(r.category_name&&r.sub_category_name&&r.category_name!==r.sub_category_name)?(r.category_name+' › '+r.sub_category_name):(r.category_name||r.sub_category_name||'لم يُسجَّل');var _c=(r.variant_code&&r.variant_code!==r.product_code)?((r.product_code||'')+' · '+r.variant_code):(r.product_code||r.variant_code||'لم يُسجَّل');var _u=String(r.uom||'لم يُسجَّل');var _au=r.alt_uom||r.alt_unit||'';var _af=(r.alt_factor!=null?r.alt_factor:null);if(_au){_u+=' <small style="opacity:.7">· '+String(_au)+((_af!=null&&_af!=='')?(' = '+_af):'')+'</small>'};return [_c,r.product_name||'لم يُسجَّل',_g,_u,NUM(r.quantity),MNY(r.price),MNY(r.cost),MNY(r.stock_value)]},
+map:function(r){var _g=(r.category_name&&r.sub_category_name&&r.category_name!==r.sub_category_name)?(r.category_name+' › '+r.sub_category_name):(r.category_name||r.sub_category_name||'لم يُسجَّل');var _c=(r.variant_code&&r.variant_code!==r.product_code)?((r.product_code||'')+' · '+r.variant_code):(r.product_code||r.variant_code||'لم يُسجَّل');var _u=String(r.uom||'لم يُسجَّل');var _au=r.alt_uom||r.alt_unit||'';var _af=(r.alt_factor!=null?r.alt_factor:null);if(_au){_u+=' <small style="opacity:.7">· '+String(_au)+((_af!=null&&_af!=='')?(' = '+_af):'')+'</small>'};return [_c,r.product_name||'لم يُسجَّل',_g,_u,NUM(r.quantity),MNY(r.price),MNY(r.cost),MNY(r.stock_value)];var _ed='<button class="b g" style="margin-inline-start:6px" data-edit-go="items/edit?{'+(k)+'='+encodeURIComponent(String(product_code||r.productCode||r.code||''))+'}">تعديل</button>';_a[_a.length-1]=String(_a[_a.length-1])+_ed;return _a},
 stats:null},
 invoices:{rpc:'rpc_invoices_list',args:function(q,pg){return {p_search:q||null,p_page:pg||1,p_size:20}},
 cols:[['رقم الفاتورة',170],['العميل',160],['الحالة',110],['القناة',100],['التاريخ',120],['الاستحقاق',120],['المبلغ',120],['المتبقي',120]],
@@ -44565,7 +44565,9 @@ window.__rpcErr=window.__rpcErr||function(where,e){
 /* v1153: زرار «تعديل» لكل صف فى الموردين والأصناف والخزائن + شاشة تعديل الخزنة */
 (function(){
  if(window.__editWire1153)return; window.__editWire1153=1;
- var MAP={suppliers:{route:'suppliers/edit',key:'id'},items:{route:'items/edit',key:'code'},treasuries:{route:'treasuries/edit',key:'id'}};
+ /* v1158: الحقن بالـDOM اتقفل — صفوف الموردين بتحمل رقم صف مش المعرّف، فمكنش بيدّى معرّف صحيح.
+    الزرار لازم يتضاف جوه دالة رسم الجدول نفسها وهى اللى عندها x.id. */
+ var MAP={};
  function curRoute(){
   try{ if(window.__v980route)return String(window.__v980route) }catch(e){}
   try{ if(typeof ROUTE!=='undefined'&&ROUTE)return String(ROUTE) }catch(e){}
@@ -44583,8 +44585,12 @@ window.__rpcErr=window.__rpcErr||function(where,e){
     tr.setAttribute('data-editw','1');
     var key='';
     try{
-      key=String(tr.getAttribute('data-id')||tr.getAttribute('data-code')||'').trim();
-      if(!key){ var c0=tr.children[0]; key=String((c0&&c0.textContent)||'').trim().split(/\s+/)[0] }
+      if(cfg.from==='cell'){
+        var c1=tr.children[0]; key=String((c1&&c1.textContent)||'').trim().split(/\s+/)[0];
+      } else {
+        key=String(tr.getAttribute('data-row')||tr.getAttribute('data-id')||'').trim();
+        if(!key){ var c0=tr.children[0]; key=String((c0&&c0.textContent)||'').trim().split(/\s+/)[0] }
+      }
     }catch(_){}
     if(!key)continue;
     /* v1155: مفتاح صالح بس — ممنوع زرار يودّى على رابط من غير معرّف */
