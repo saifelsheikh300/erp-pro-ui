@@ -19076,7 +19076,17 @@ document.addEventListener('click',function(e){
  .then(function(res){
   var row=Array.isArray(res)?res[0]:((res&&(res.rows&&res.rows[0]))||res||{});
   var cd=(row&&(row.code||row.p_code))||'';
-  say('اتضاف الصنف '+name+(cd?(' · كود '+cd):''));
+  /* v1098: كود المنتج مش كود المتغير — بنقرا المتغير ونقول الاتنين */
+  if(cd){
+   SB.rpc('rpc_items_list',{p_search:null,p_code:cd,p_page:1,p_size:1}).then(function(r){
+    var arr=(Array.isArray(r)?r:((r&&(r.rows||r.data||r.items))||[]))||[];
+    var it=arr[0]||{};
+    var vc=String(it.variant_code||it.variantCode||'').trim();
+    say('اتضاف الصنف '+name+' · كود المنتج '+cd+(vc?(' · كود المتغير '+vc):''));
+   }).catch(function(){ say('اتضاف الصنف '+name+' · كود المنتج '+cd) });
+  } else {
+   say('اتضاف الصنف '+name);
+  }
   try{window.openRoute('items')}catch(e){try{window.__swallow&&window.__swallow('L17276',e)}catch(_){}}
  }).catch(function(er){
   b.__busy=false; b.disabled=false;
