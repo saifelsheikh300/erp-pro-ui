@@ -3364,7 +3364,7 @@ cols: [['المعرف', 130], ['الموظف', 180], ['النوع', 140], ['ال
 B.P2('payroll-new', 'كشف رواتب جديد', () => B.frm('كشف رواتب جديد', [
 ['بيانات الكشف', 3, [
 ['الشهر', B.sel('اختر...', ['*ديسمبر 2026', 'نوفمبر 2026', 'أكتوبر 2026']), 1],['بداية فترة المسير', B.dt(), 1],['نهاية فترة المسير', B.dt(), 1],
-['الفرع', B.sel('اختر...', []), 1],
+
 ['عدد الموظفين', `<input class="ctl" id="f-emp" placeholder="0" value="">`, 1],
 ['إجمالي الرواتب', `<input class="ctl" id="f-total" placeholder="0.00" value="">`, 1],
 ['ملاحظات', `<input class="ctl" id="f-note" placeholder="اختياري" value="">`]
@@ -18644,6 +18644,7 @@ window.__posOpenSession=function(opt){
 /* v1012: شاشة «سجلات التدقيق» (audit) — قراءة من audit_log بترتيب at desc, id desc. */
 (function(){
  if(window.__audit1012)return; window.__audit1012=1;
+ try{ if(window.PAGES&&!PAGES['audit']) PAGES['audit']={t:'سجلات التدقيق',html:function(){return '<div id="auditWrap" class="card sec"><div class="mut">بيتم التحميل…</div></div>'}}; }catch(e){}
  var ST={page:0,size:50,from:'',to:'',tbl:'',act:'',usr:'',rows:[],total:null,err:''};
  var ACT={INSERT:'إنشاء',UPDATE:'تعديل',DELETE:'حذف',insert:'إنشاء',update:'تعديل',delete:'حذف'};
  var TBL={payroll_entries:'مسير رواتب',purchase_receipts:'إذون استلام',purchase_orders:'أوامر شراء',sales:'مبيعات',invoices:'فواتير',
@@ -18658,7 +18659,7 @@ window.__posOpenSession=function(opt){
    return p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+d.getFullYear()+' '+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds());
  }catch(e){ return String(v).slice(0,19) } }
  function tblName(t){ return TBL[String(t||'')]||String(t||'—') }
- function actorCell(a){ if(!a)return 'النظام (تلقائي)'; var s=String(a); if(s.indexOf('@')>0)return esc(s); return '<bdi dir="ltr">'+esc(s.slice(0,8))+'</bdi>' }
+ function actorCell(a,em){ if(em&&String(em).trim())return esc(String(em).trim()); if(!a)return 'النظام (تلقائي)'; var s=String(a); if(s.indexOf('@')>0)return esc(s); return '<bdi dir="ltr">'+esc(s.slice(0,8))+'</bdi>' }
  function buildQuery(){
   var parts=['select=*','order=at.desc,id.desc','limit='+ST.size,'offset='+(ST.page*ST.size)];
   if(ST.from)parts.push('at=gte.'+q(ST.from));
@@ -18708,7 +18709,7 @@ function paint(){
   var w=document.getElementById('auditWrap'); if(!w)return;
   if(ST.err){ w.innerHTML='<div class="mut" style="padding:14px;color:#b91c1c">تعذّر تحميل السجلات: '+esc(ST.err)+'</div>'; return }
   var rows=ST.rows.map(function(r,i){
-   return '<tr><td dir="ltr" style="white-space:nowrap">'+esc(dt(r.at))+'</td><td>'+actorCell(r.actor)+'</td>'
+   return '<tr><td dir="ltr" style="white-space:nowrap">'+esc(dt(r.at))+'</td><td>'+actorCell(r.actor,r.actor_email)+'</td>'
     +'<td>'+esc(ACT[r.action]||r.action||'—')+'</td><td>'+esc(tblName(r.table_name))+'</td>'
     +'<td dir="ltr">'+esc(r.row_id||'—')+'</td>'
     +'<td><button type="button" class="b g" data-audit-row="'+i+'">عرض</button></td></tr>';
@@ -18720,7 +18721,7 @@ function paint(){
    +'<div class="field2"><label>الجدول</label><input class="ctl" id="auTbl" dir="ltr" placeholder="payroll_entries" value="'+esc(ST.tbl)+'"></div>'
    +'<div class="field2"><label>العملية</label><select class="ctl" id="auAct"><option value="">الكل</option>'
      +['INSERT','UPDATE','DELETE'].map(function(a){return '<option value="'+a+'"'+(ST.act===a?' selected':'')+'>'+(ACT[a])+'</option>'}).join('')+'</select></div>'
-   +'<div class="field2"><label>المستخدم (uuid)</label><input class="ctl" id="auUsr" dir="ltr" value="'+esc(ST.usr)+'"></div>'
+   +'<div class="field2"><label>المستخدم</label><input class="ctl" id="auUsr" dir="ltr" value="'+esc(ST.usr)+'"></div>'
    +'</div>'
    +'<div class="acts" style="margin-bottom:8px"><button class="b p" type="button" id="auGo">تطبيق</button><button class="b g" type="button" id="auReset">تصفير الفلاتر</button></div>'
    +(rows?('<div class="tw"><table style="min-width:900px"><thead><tr><th>الوقت</th><th>المستخدم</th><th>العملية</th><th>الجدول</th><th>رقم السجل</th><th>التفاصيل</th></tr></thead><tbody>'+rows+'</tbody></table></div>')
