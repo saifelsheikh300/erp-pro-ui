@@ -684,7 +684,7 @@ let TPL='قوالب أوامر البيع';
 const MASTERS=[['users','مجموعات العملاء','عرض وإدارة مجموعات العملاء.','customer-groups'],['map-pin','مناطق المبيعات','عرض وإدارة مناطق المبيعات.','territories'],['radio','قنوات البيع','عرض وإدارة قنوات البيع.'],['percent','التوزيع الشهري','عرض وإدارة التوزيع الشهري.'],['target','الفرص','عرض وإدارة الفرص.'],['circle-dollar-sign','قوائم الأسعار','عرض وإدارة قوائم الأسعار.'],['calendar','شروط الدفع','عرض وإدارة شروط الدفع.'],['calendar','قواعد شروط الدفع','عرض وإدارة قواعد شروط الدفع.','payment-term-rules'],['circle-dollar-sign','برامج الولاء','عرض وإدارة برامج الولاء.','loyalty-programs'],['shield-check','استثناءات الحد الائتماني','عرض وإدارة استثناءات الحد الائتماني.'],['file-text','الشروط والأحكام','عرض وإدارة الشروط والأحكام.'],['file-text','قوالب عروض الأسعار','عرض وإدارة قوالب عروض الأسعار.','templates'],['file-text','قوالب أوامر البيع','عرض وإدارة قوالب أوامر البيع.','templates'],['file-text','قوالب فواتير البيع','عرض وإدارة قوالب فواتير البيع.','templates']];
 function mcard([i,t,d,to,kind='بيانات أساسية']){return `<div class="card mcard"><div class="row1"><span class="chip violet">${icon(i,13)}</span><span>${kind}</span></div><h5>${t}</h5><p>${d}</p><div class="go"><button ${to?`data-go="${to}" data-title="${t}"`:'data-act="na"'}>فتح ←</button></div></div>`}
 let ROUTE='';
-var GHOSTROUTE={'store-connections':'m-store-connections','store_connections':'m-store-connections','approvals':'approval-workflows','ai':'ai-analytics','ai-insights':'ai-analytics','products':'items','report':'report-sales','preview':'dashboard','busy':'dashboard','data':'dashboard','fileName':'dashboard','filters':'dashboard','head':'dashboard','map':'dashboard','page':'dashboard','rows':'dashboard','size':'dashboard','tok':'dashboard','total':'dashboard'};
+var GHOSTROUTE={'ledger':'account-ledger','store-connections':'m-store-connections','store_connections':'m-store-connections','approvals':'approval-workflows','ai':'ai-analytics','ai-insights':'ai-analytics','products':'items','report':'report-sales','preview':'dashboard','busy':'dashboard','data':'dashboard','fileName':'dashboard','filters':'dashboard','head':'dashboard','map':'dashboard','page':'dashboard','rows':'dashboard','size':'dashboard','tok':'dashboard','total':'dashboard'};
 function openRoute(r,title){
 /* v875: مفيش مسار يشتغل من غير جلسة — الرفض هنا جوه الدالة نفسها */
 try{
@@ -12367,13 +12367,20 @@ return '<div class="phead"><div class="ptitle"><h2>تحميل مندوب</h2><sm
 '<div id="dlLines" style="margin-top:10px"></div><div id="dlErr" style="color:#dc2626;font-size:12.5px;margin-top:8px"></div></div>';
 }
 function itemOpts(sel){
-/* v961: الكود من variant_code، والاسم من product_name — القايمة كانت بتعرض «كود،» من غير اسم */
-var h='<option value="">اختر صنف...</option>';
+/* v962: صنف واحد لكل كود (الدالة بترجّع نفس الصنف لكل مخزن)، ومفيش خيار من غير نص */
+var seen={},h='<option value="">اختر صنف...</option>';
 ITEMS.forEach(function(x){
 var code=String(x.variant_code||x.code||'');
+if(!code||seen[code])return;
 var nm=String(x.product_name||x.name||x.productName||x.variant_label||'').trim();
-var lab=(code&&nm)?(code+'، '+nm):(nm||code);
-var on=(sel!=null&&String(sel)!==''&&(String(sel)===code||String(sel)===String(x.code||'')))?' selected':'';
+if(!nm){ /* لو أول ظهور بلا اسم، ممكن ظهور تالى بنفس الكود معاه اسم — نستنى */
+ var alt=null;
+ for(var j=0;j<ITEMS.length;j++){ var y=ITEMS[j]||{}; if(String(y.variant_code||y.code||'')===code){ var n2=String(y.product_name||y.name||y.productName||y.variant_label||'').trim(); if(n2){ alt=n2; break } } }
+ nm=alt||'';
+}
+seen[code]=1;
+var lab=nm?(code+'، '+nm):code;
+var on=(sel!=null&&String(sel)!==''&&String(sel)===code)?' selected':'';
 h+='<option value="'+esc2(code)+'"'+on+'>'+esc2(lab)+'</option>';
 });
 return h;
