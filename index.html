@@ -43127,3 +43127,37 @@ window.__rpcErr=window.__rpcErr||function(where,e){
  setTimeout(function(){ loadState().then(function(){ setTimeout(paint,300) }) },1500);
 })();
 </script>
+
+<script>/* v1097: تشخيص سعر الفاتورة — بيسجّل البايلود + حالة الخانات فى نفس اللحظة.
+   عشان نعرف: الخانة فيها 150 والكود قرا 1؟ ولا الخانة نفسها كانت 1؟ */
+(function(){
+ if(window.__invProbe1097)return; window.__invProbe1097=1;
+ window.__invCalls=[];
+ function snap(){
+  try{
+   var rows=[].slice.call(document.querySelectorAll('[data-f-qty], [data-f-price], [data-f-disc]'));
+   var byRow=[];
+   [].slice.call(document.querySelectorAll('tr')).forEach(function(tr){
+    var q=tr.querySelector('[data-f-qty]'), p=tr.querySelector('[data-f-price]'), d=tr.querySelector('[data-f-disc]');
+    if(!q&&!p)return;
+    byRow.push({qty:q?q.value:null, price:p?p.value:null, disc:d?d.value:null,
+      qAttrs:q?q.getAttributeNames().join(','):'', pAttrs:p?p.getAttributeNames().join(','):''});
+   });
+   return byRow;
+  }catch(e){ return null }
+ }
+ function hook(){
+  if(!window.SB||typeof SB.rpc!=='function')return;
+  if(SB.rpc.__invProbe)return;
+  var o=SB.rpc.bind(SB);
+  var w=function(n,a){
+   if(String(n)==='rpc_create_invoice'){
+    try{ window.__invCalls.push({at:Date.now(),args:a,dom:snap()}); if(window.__invCalls.length>20)window.__invCalls.shift() }catch(_){}
+   }
+   return o(n,a);
+  };
+  w.__invProbe=1; SB.rpc=w;
+ }
+ hook(); setTimeout(hook,300); setTimeout(hook,1200); setTimeout(hook,3000);
+})();
+</script>
