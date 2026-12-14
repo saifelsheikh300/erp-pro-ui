@@ -18568,6 +18568,115 @@ window.__posOpenSession=function(opt){
  if(typeof _o==='function'&&!_o.__posClose1001){ window.openRoute=function(){ var r=_o.apply(this,arguments); setTimeout(inject,90); setTimeout(inject,450); return r }; try{_o.__posClose1001=1}catch(e){} }
  inject();
 })();
+/* v1006: «سجل دمج الفواتير» بقت شاشة دمج فعلية — اختيار + شروط + أثر مكتوب + تحقق بالقراءة. */
+(function(){
+ if(window.__posMerge1006)return; window.__posMerge1006=1;
+ function rowsOf3(r){var o=(r&&(r.data||r))||{}; if(Array.isArray(o))return o; return (o.rows||o.data||o.items||[])}
+ function pv(o,ks){ for(var i=0;i<ks.length;i++){ var v=o?o[ks[i]]:null; if(v!==null&&v!==undefined&&v!=='')return v } return null }
+ function mny(v){ if(v==null||v==='')return '—'; var n=Number(v); if(!isFinite(n))return '—'; return n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}) }
+ function sel(){ return [].slice.call(document.querySelectorAll('#pmWrap input[data-pm]:checked')).map(function(x){return String(x.getAttribute('data-pm'))}) }
+ var CACHE=[];
+ function blocked(list){
+  if(list.length<2) return 'اختار فاتورتين على الأقل.';
+  var keys=[['paymentMethod','payment_method'],['warehouseId','warehouse_id'],['warehouseName','warehouse_name'],['currency','currency']];
+  var names={paymentMethod:'طريقة الدفع',warehouseId:'المخزن',warehouseName:'المخزن',currency:'العملة'};
+  for(var k=0;k<keys.length;k++){
+   var vals=list.map(function(x){return pv(x,keys[k])});
+   if(vals.some(function(v){return v==null})) continue;
+   var u={}; vals.forEach(function(v){u[String(v)]=1});
+   if(Object.keys(u).length>1) return 'الفواتير المختارة مختلفة فى «'+names[keys[k][0]]+'» — لازم يكونوا نفس الشىء.';
+  }
+  var merged=list.filter(function(x){return pv(x,['mergeId','merge_id'])!=null});
+  if(merged.length) return 'فيه '+merged.length+' فاتورة مختارة متدمجة قبل كده.';
+  return null;
+ }
+ function draw(){
+  var w=document.getElementById('pmWrap'); if(!w)return;
+  var picked=sel(); var rows=CACHE.filter(function(x){return picked.indexOf(String(x.id))>=0});
+  var why=blocked(rows);
+  var b=document.getElementById('pmGo');
+  if(b){ b.disabled=!!why; b.style.opacity=why?.5:1; }
+  var n=document.getElementById('pmWhy');
+  if(n){ n.textContent=why?('مش هينفع تدمج دلوقتى: '+why):('جاهز لدمج '+rows.length+' فواتير.'); n.style.color=why?'#b45309':'#166534'; }
+  var s=document.getElementById('pmSum');
+  if(s){ var t=0,ok=true; rows.forEach(function(x){var v=Number(pv(x,['netTotal','net_total','total','grandTotal'])); if(isFinite(v))t+=v; else ok=false});
+   s.textContent=rows.length?(mny(ok?t:null)):'—'; }
+ }
+ function table(){
+  var w=document.getElementById('pmWrap'); if(!w)return;
+  var body=CACHE.map(function(x){
+   var id=String(x.id||'');
+   var mg=pv(x,['mergeNumber','merge_number']);
+   var merged=pv(x,['mergeId','merge_id'])!=null;
+   return '<tr><td><input type="checkbox" data-pm="'+esc(id)+'"'+(merged?' disabled title="متدمجة قبل كده"':'')+'></td>'
+    +'<td dir="ltr">'+esc(String(pv(x,['saleNumber','sale_number'])||'—'))+'</td>'
+    +'<td dir="ltr">'+esc(String(pv(x,['saleDate','sale_date'])||'').slice(0,10)||'—')+'</td>'
+    +'<td>'+esc(String(pv(x,['customerName','customer_name'])||'—'))+'</td>'
+    +'<td dir="ltr">'+mny(pv(x,['netTotal','net_total','total','grandTotal']))+'</td>'
+    +'<td dir="ltr">'+(mg!=null?esc(String(mg)):'—')+'</td>'
+    +'<td>'+esc(String(pv(x,['docStatus','doc_status','status'])||'—'))+'</td></tr>';
+  }).join('');
+  w.innerHTML='<div class="ptitle" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">'
+   +'<div><h4 style="margin:0">دمج فواتير نقاط البيع</h4><small class="mut">اختار فاتورتين أو أكثر بنفس طريقة الدفع والمخزن والعملة.</small></div>'
+   +'<div style="display:flex;gap:8px;align-items:center"><span class="mut">إجمالى المختار: <b id="pmSum" dir="ltr">—</b></span>'
+   +'<button class="b p" type="button" id="pmGo" disabled style="opacity:.5">دمج المختار</button></div></div>'
+   +'<div id="pmWhy" class="mut" style="margin:8px 0;font-size:12.5px"></div>'
+   +'<div class="tw"><table style="min-width:820px"><thead><tr><th></th><th>رقم الفاتورة</th><th>التاريخ</th><th>العميل</th><th>الإجمالى</th><th>رقم الدمج</th><th>الحالة</th></tr></thead><tbody>'
+   +(body||'<tr><td colspan="7" class="mut">مفيش فواتير ظاهرة.</td></tr>')+'</tbody></table></div>';
+  [].slice.call(w.querySelectorAll('input[data-pm]')).forEach(function(cb){ cb.addEventListener('change',draw) });
+  var go=document.getElementById('pmGo'); if(go) go.addEventListener('click',confirmMerge,true);
+  draw();
+ }
+ function confirmMerge(){
+  var ids=sel(); var rows=CACHE.filter(function(x){return ids.indexOf(String(x.id))>=0});
+  var why=blocked(rows); if(why){ say(why); return }
+  var t=0; rows.forEach(function(x){var v=Number(pv(x,['netTotal','net_total','total','grandTotal'])); if(isFinite(v))t+=v});
+  var body='<div style="line-height:2">هتتدمج <b>'+rows.length+'</b> فاتورة بقيمة <b dir="ltr">'+mny(t)+'</b>.'
+   +'<br>هتتعمل فاتورة جديدة، والقديمة هتتلغى، <b>ومش هينفع تفكها.</b>'
+   +'<div class="field2" style="margin-top:10px"><label>ملاحظات (اختيارى)</label><textarea class="ctl" id="pmNotes"></textarea></div></div>';
+  var st={notes:''};
+  modal('تأكيد دمج الفواتير', body, 'تأكيد الدمج', function(){
+   var el=document.getElementById('pmNotes'); var notes=String((el&&el.value)||st.notes||'').trim();
+   var args={p_sale_ids:ids, p_customer_name:null, p_customer_phone:null, p_customer_id:null, p_payment_method:(pv(rows[0],['paymentMethod','payment_method'])||null), p_notes:(notes||null)};
+   SB.rpc('rpc_pos_invoices_merge',args).then(function(r){
+    var o=(r&&(r.data||r))||{}; if(Array.isArray(o))o=o[0]||{};
+    if(o&&o.ok===false){ say('القاعدة رفضت: '+String(o.message||o.error||'مرفوض')); return }
+    return load(true,ids);
+   }).catch(function(e){ say('مقدرناش ندمج: '+String((e&&(e.message||e.details))||e||'')) });
+  });
+  setTimeout(function(){ var el=document.getElementById('pmNotes'); if(el) el.addEventListener('input',function(){st.notes=el.value}) },60);
+ }
+ function load(afterMerge,ids){
+  return SB.rpc('rpc_pos_invoices_list',{p_terminal_id:null,p_shift_id:null,p_from:null,p_to:null,p_payment_method:null,p_page:1,p_size:200}).then(function(r){
+   CACHE=rowsOf3(r)||[];
+   table();
+   if(!afterMerge)return;
+   var missing=ids.filter(function(id){ var hit=null; CACHE.forEach(function(x){ if(String(x.id||'')===String(id))hit=x }); return !hit || pv(hit,['mergeId','merge_id'])==null });
+   if(missing.length) say('النداء رجع من غير خطأ — بس '+missing.length+' فاتورة من المختارين لسه من غير رقم دمج فى القايمة.');
+   else say('اتدمجت '+ids.length+' فواتير — متأكد من القايمة (رقم الدمج ظهر).');
+  }).catch(function(e){ var w=document.getElementById('pmWrap'); if(w) w.innerHTML='<div class="mut" style="padding:12px;color:#b91c1c">مقدرناش نجيب الفواتير: '+esc(String((e&&(e.message||e.details))||e||''))+'</div>' });
+ }
+ function render(){
+  try{
+   if(typeof route!=='function'||route()!=='pos-merge')return;
+   var scr=document.getElementById('screen'); if(!scr)return;
+   if(document.getElementById('pmWrap'))return;
+   var w=document.createElement('div'); w.id='pmWrap'; w.className='card sec';
+   w.innerHTML='<div class="mut">بيتم التحميل…</div>';
+   scr.insertBefore(w,scr.firstChild);
+   [].slice.call(scr.children).forEach(function(ch){
+    if(ch===w)return;
+    try{ var t=ch.textContent||'';
+     var oldList=(ch.querySelector('table')||t.indexOf('سجل دمج الفواتير')>=0||t.indexOf('تصفية')>=0||!!ch.querySelector('input[placeholder*="بحث"]'));
+     if(oldList){ ch.style.display='none'; ch.setAttribute('data-pm-hidden','1'); } }catch(e){}
+   });
+   load();
+  }catch(e){}
+ }
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__posMerge1006){ window.openRoute=function(){ var r=_o.apply(this,arguments); setTimeout(render,120); setTimeout(render,600); return r }; try{_o.__posMerge1006=1}catch(e){} }
+ render();
+})();
 })();
 </script>
 <script>
