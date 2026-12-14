@@ -415,7 +415,13 @@ $('#nav').innerHTML=`<button class="item on" data-home>${icon('layout-dashboard'
 $$('[data-icon]').forEach(e=>e.innerHTML=icon(e.dataset.icon,15));
 $('#tabs').innerHTML=Object.entries(PANES).map(([k,[n,i]])=>`<button class="tab" role="tab" data-tab="${k}"><span class="chip" style="width:21px;height:21px">${icon(i,13)}</span>${n}</button>`).join('');
 let toastTimer;
-function toast(msg){const t=$('#toast');t.textContent=msg;t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.hidden=true,2000)}
+var __tLastMsg='',__tLastAt=0;function __tStem(m){try{return String(m).split(/[:·—(\[]/)[0].replace(/\s+/g,' ').trim()}catch(e){return String(m)}}
+function toast(msg){const t=$('#toast');const m=String(msg==null?'':msg);const now=Date.now();
+ if(m&&(now-__tLastAt)<500){const a=__tStem(m),b=__tStem(__tLastMsg);
+  if(m===__tLastMsg||a===b||m.indexOf(__tLastMsg)===0||__tLastMsg.indexOf(m)===0)return;
+  if(m.indexOf('خطأ')===0&&__tLastMsg.indexOf('خطأ')===0)return;}
+ __tLastMsg=m;__tLastAt=now;
+ t.textContent=msg;t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.hidden=true,2000)}
 const app=$('#app'), narrow=matchMedia('(max-width:760px)');
 document.addEventListener('click',e=>{
 const tip=e.target.closest('[data-tip]'); if(!tip)$('#tip').hidden=true;
@@ -18407,7 +18413,7 @@ document.addEventListener('click',function(e){
  if(!b)return;
  var t=(b.textContent||'').trim();
  if(!RX.test(t))return;
- if(b.__locked){ e.preventDefault(); e.stopImmediatePropagation(); return; }
+ if(b.__locked){ if((window.__saveInFlight||0)>0){ e.preventDefault(); e.stopImmediatePropagation(); return; } /* v1070: مفيش نداء شغال — القفل علق من محاولة فاشلة. بنفكّه ونكمّل بدل ما الزرار يموت */ try{ b.__locked=false; b.disabled=false; b.removeAttribute('aria-busy'); }catch(x){} }
  b.__locked=true;
  try{ b.disabled=true; b.setAttribute('aria-busy','true'); }catch(x){try{window.__swallow&&window.__swallow('L17063',x)}catch(_){}}
  /* v853: الزرار بيرجع شغال أول ما العملية تخلص (نجحت أو فشلت) — مش بعد 12 ثانية */
@@ -29828,7 +29834,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   var _rpc=SB.rpc.bind(SB);
   SB.rpc=function(){pend++;var p=_rpc.apply(null,arguments);function dn(){pend--;if(pend<=0)rel()}try{p.then(dn,dn)}catch(e){dn()}return p};
  }catch(e){log('rpc wrap فشل:',e&&e.message)}
- function rel(){while(busy.length){var el=busy.pop();try{el.__v684busy=false;el.disabled=false;el.classList.remove('v684busy')}catch(e){try{window.__swallow&&window.__swallow('L27615',e)}catch(_){}}}}
+ function rel(){while(busy.length){var el=busy.pop();try{el.__v684busy=false;el.__locked=false;el.disabled=false;el.removeAttribute('aria-busy');el.classList.remove('v684busy')}catch(e){try{window.__swallow&&window.__swallow('L27615',e)}catch(_){}}}}
  function isSave(el){
   if(!el||!el.tagName)return false;
   var t=((el.innerText||el.value||'')+'').trim();
@@ -29840,9 +29846,9 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   var el=(e.target&&e.target.closest)?e.target.closest('button,[role="button"],input[type="submit"],input[type="button"],a.btn'):null;
   if(!el||!isSave(el))return;
   var lb=((el.innerText||el.value||'')+'').trim().slice(0,30);
-  if(el.__v684busy){e.preventDefault();e.stopImmediatePropagation();log('اتمنع ضغط مكرر على:',lb);return}
+  if(el.__v684busy){ if(pend>0){e.preventDefault();e.stopImmediatePropagation();log('اتمنع ضغط مكرر على:',lb);return} /* v1070: مفيش نداء شغال — القفل علق من محاولة فاشلة */ try{el.__v684busy=false;el.disabled=false;el.classList.remove('v684busy')}catch(_){} }
   el.__v684busy=true;busy.push(el);
-  setTimeout(function(){try{el.disabled=true;el.classList.add('v684busy')}catch(_){try{window.__swallow&&window.__swallow('L27629',_)}catch(_){}}},0);
+  setTimeout(function(){try{if(el.__v684busy){el.disabled=true;el.classList.add('v684busy')}}catch(_){try{window.__swallow&&window.__swallow('L27629',_)}catch(_){}}},0);
   setTimeout(function(){if(pend<=0)rel()},1800);
   window.__btnUnlock2=function(){ try{ rel() }catch(e){} };
  },true);
@@ -42403,10 +42409,10 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    rpc('rpc_hr_leave_save',{p_id:null,p_employee_id:emp,p_leave_type_id:ty,p_from_date:from,p_to_date:to,p_reason:rs||null,p_notes:nt||null})
    .then(function(res){
     var o=Array.isArray(res)?res[0]:(res||{});
-    if(o&&o.ok===false){er.textContent=String(o.message||o.error||'مرفوض');b.disabled=false;return}
+    if(o&&o.ok===false){er.textContent=String(o.message||o.error||'مرفوض');b.disabled=false;try{if(window.__releaseBtn)window.__releaseBtn(b);else if(b.__release)b.__release()}catch(_){}return}
     document.getElementById('hrBox').remove(); say('اتسجل طلب الإجازة');
     try{openRoute('leave-requests')}catch(e){}
-   }).catch(function(e){er.textContent=String((e&&(e.message||e.details||e.hint))||e);b.disabled=false});
+   }).catch(function(e){er.textContent=String((e&&(e.message||e.details||e.hint))||e);b.disabled=false;try{if(window.__releaseBtn)window.__releaseBtn(b);else if(b.__release)b.__release()}catch(_){}});
   });
  }
  function openAdvance(){
@@ -42415,7 +42421,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    '<label style="'+LB+'">المبلغ *</label><input id="avAmt" inputmode="decimal" placeholder="0.00" style="'+IN+'">'+
    '<label style="'+LB+'">الخزنة *</label><select id="avTre" style="'+IN+'"><option value="">بيتم التحميل...</option></select>'+
    '<label style="'+LB+'">تاريخ القيد</label><input id="avDate" type="date" value="'+(new Date()).toISOString().slice(0,10)+'" style="'+IN+'">'+
-   '<label style="'+LB+'">قيمة القسط</label><input id="avInst" inputmode="decimal" placeholder="اختياري" style="'+IN+'">'+
+   '<label style="'+LB+'">قيمة القسط *</label><input id="avInst" inputmode="decimal" placeholder="مطلوب — المبلغ اللي بيتخصم من الراتب" style="'+IN+'">'+
    '<label style="'+LB+'">بداية الأقساط</label><input id="avStart" type="date" style="'+IN+'">');
   fillSel('avEmp','rpc_employees_list',{p_search:null,p_page:1,p_size:500},'name','id');
   rpc('rpc_treasury_accounts_list',{}).then(function(r){
@@ -42438,17 +42444,19 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    if(!empName){er.textContent='اختار الموظف';return}
    if(!isFinite(amt)||amt<=0){er.textContent='المبلغ لازم أكبر من صفر';return}
    if(!tre){er.textContent='اختار الخزنة';return}
+   if(!(Number(inst)>0)){er.textContent='القسط الشهري مطلوب — حدد المبلغ اللي هيتخصم من الراتب';return}
+   if(Number(inst)>amt){er.textContent='القسط الشهري أكبر من مبلغ السلفة';return}
    var b=this; b.disabled=true;
    rpc('rpc_add_employee_advance',{p_employee_name:empName,p_amount:amt,p_treasury_account_id:tre,p_entry_date:dt||null,
      p_installment_amount:inst?Number(inst):null,p_installment_start:sd})
    .then(function(res){
     var o=Array.isArray(res)?res[0]:(res||{});
-    if(o&&o.ok===false){er.textContent=String(o.message||o.error||'مرفوض');b.disabled=false;return}
+    if(o&&o.ok===false){er.textContent=String(o.message||o.error||'مرفوض');b.disabled=false;try{if(window.__releaseBtn)window.__releaseBtn(b);else if(b.__release)b.__release()}catch(_){}return}
     document.getElementById('hrBox').remove();
     var _no=(o&&(o.number||o.id))?String(o.number||o.id):'';
     say('اتسجلت السلفة: '+empName+(_no?(' · '+_no):''));
     try{openRoute('advances')}catch(e){}
-   }).catch(function(e){er.textContent=String((e&&(e.message||e.details||e.hint))||e);b.disabled=false});
+   }).catch(function(e){er.textContent=String((e&&(e.message||e.details||e.hint))||e);b.disabled=false;try{if(window.__releaseBtn)window.__releaseBtn(b);else if(b.__release)b.__release()}catch(_){}});
   });
  }
  window.__openLeave=openLeave; window.__openAdvance=openAdvance;
@@ -42650,5 +42658,28 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   }catch(e){}
  }
  bind(); setTimeout(bind,400); setTimeout(bind,1200); setTimeout(bind,3000);
+})();
+</script>
+
+<script>/* v1070: عدّاد النداءات الشغالة — بيمنع حارس الحفظ (v388) إنه يقفل الزرار للأبد بعد محاولة فاشلة */
+(function(){
+ if(window.__inflight1070)return; window.__inflight1070=1;
+ window.__saveInFlight=0;
+ function hook(){
+  if(!window.SB||typeof SB.rpc!=='function')return;
+  if(SB.rpc.__sif)return;
+  var o=SB.rpc.bind(SB);
+  var w=function(n,a){
+   window.__saveInFlight=(window.__saveInFlight||0)+1;
+   var p;
+   try{ p=o(n,a) }catch(e){ window.__saveInFlight--; throw e }
+   if(p&&typeof p.then==='function'){ var d=function(){ window.__saveInFlight=Math.max(0,(window.__saveInFlight||1)-1) }; p.then(d,d) }
+   else { window.__saveInFlight=Math.max(0,(window.__saveInFlight||1)-1) }
+   return p;
+  };
+  w.__sif=1; SB.rpc=w;
+ }
+ hook(); setTimeout(hook,300); setTimeout(hook,1200); setTimeout(hook,3000);
+ window.__releaseBtn=function(b){ try{ if(!b)return; b.__locked=false; b.__v684busy=false; b.disabled=false; b.removeAttribute('aria-busy'); b.classList.remove('v684busy') }catch(e){} };
 })();
 </script>
