@@ -42269,7 +42269,10 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    var html='<option value="">بدون</option>'+rows.map(function(x){
     var cd=String(x.code||x.account_code||x.accountCode||''); var nm=String(x.name||x.account_name||x.accountName||'');
     /* v1081: الدالة بتطابق btrim(name) — القيمة المبعوتة لازم تكون الاسم مش الكود */
-    if(!nm)return ''; return '<option value="'+nm.replace(/"/g,'&quot;')+'">'+(((cd?cd+' — ':'')+nm).replace(/</g,'&lt;'))+'</option>';
+    /* v1083: الدالة بقت تقبل id أو اسم — بنبعت الـid (الاسم للعرض بس) عشان تغيير الاسم مايكسرش الفئات */
+    var acId=String(x.id||x.account_id||x.accountId||'');
+    var val=acId||nm; if(!val)return '';
+    return '<option value="'+val.replace(/"/g,'&quot;')+'" data-nm="'+nm.replace(/"/g,'&quot;')+'">'+(((cd?cd+' — ':'')+nm).replace(/</g,'&lt;'))+'</option>';
    }).join('');
    ['acAssetAcc','acAccumAcc','acExpAcc'].forEach(function(id){ var el=document.getElementById(id); if(el)el.innerHTML=html });
   }).catch(function(){ /* الحسابات اختيارية — لو القايمة فشلت الحفظ بيكمل من غيرها */ });
