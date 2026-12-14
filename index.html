@@ -18487,7 +18487,13 @@ function inject(){
    var rows=Array.isArray(r)?r:((r&&(r.rows||r.data))||[]);
    var n=rows.length, sum=0;
    rows.forEach(function(x){var v=Number(x.amount!=null?x.amount:(x.depreciation!=null?x.depreciation:0)); if(isFinite(v))sum+=v});
-   say(n?('اترحّل إهلاك '+n+' أصل بإجمالي '+sum.toFixed(2)):'مفيش أصول مستحقة للترحيل');
+   /* v1064: الرد {ok:true,total:0} كان بيسكت — بنقول السبب صريح */
+   var _tot=(r&&r.total!=null)?Number(r.total):null;
+   if(!n){
+    say(_tot===0?'مفيش أصول مستحقة للترحيل عن الشهر ده — أول شهر من عمر الأصل عادة مش مستحق، والطريقة يدوي مش بتولّد أقساط.':'مفيش أصول مستحقة للترحيل');
+   } else {
+    say('اترحّل إهلاك '+n+' أصل بإجمالي '+sum.toFixed(2));
+   }
    try{window.openRoute('assets')}catch(e){try{window.__swallow&&window.__swallow('L17130',e)}catch(_){}}
   }).catch(function(e){ b.disabled=false; say('مقدرناش نرحّل الإهلاك: '+((e&&(e.message||e.details))||'خطأ')) });
   };
