@@ -11111,14 +11111,27 @@ lines.push(_ln);
 });
 return {date:date,lines:lines,sumD:sumD,sumC:sumC,bad:bad};
 }
+/* v1188: كل رسائل التحقق كانت بتتكتب فى #jvErr، ولو الصندوق ده مش موجود
+   (injectHeader مالقاش مكانه) الرسالة كانت بتضيع والزرار يبقى ميت فى صمت.
+   بقى بنعمله لو مش موجود، والرفض بيتقال كمان فى توست. */
+function jvErrBox(){
+ var e=document.getElementById('jvErr');
+ if(e)return e;
+ var sc=document.getElementById('screen'); if(!sc)return null;
+ e=document.createElement('div'); e.id='jvErr';
+ e.style.cssText='color:#dc2626;font-size:12.5px;margin:10px 0;font-weight:600';
+ var h=sc.querySelector('.phead');
+ try{ if(h&&h.parentNode)h.parentNode.insertBefore(e,h.nextSibling); else sc.insertBefore(e,sc.firstChild) }catch(_){ sc.appendChild(e) }
+ return e;
+}
 async function save(){
-var err=document.getElementById('jvErr');if(err)err.textContent='';
+var err=jvErrBox();if(err)err.textContent='';
 var desc=((document.getElementById('jvDesc')||{}).value||'').trim();
 if(!desc){if(err)err.textContent='وصف القيد مطلوب';return}
 var c=collect();
 if(c.bad){if(err)err.textContent=c.bad;return}
 if(c.lines.length<2){if(err)err.textContent='القيد محتاج سطرين على الأقل';return}
-if(Math.abs(c.sumD-c.sumC)>0.01){if(err)err.textContent='مدين ≠ دائن · الفرق '+ (c.sumD-c.sumC).toFixed(2);return}
+if(Math.abs(c.sumD-c.sumC)>0.01){var _dm='القيد مش متوازن: مدين '+c.sumD.toFixed(2)+' ودائن '+c.sumC.toFixed(2)+' · الفرق '+Math.abs(c.sumD-c.sumC).toFixed(2)+' — لازم يتقفل قبل الحفظ.';if(err)err.textContent=_dm;say(_dm);return}
 if(c.sumD<=0){if(err)err.textContent='المبلغ لازم يكون أكبر من صفر';return}
 if(!c.date){if(err)err.textContent='تاريخ القيد مطلوب';return}
 var status=((document.getElementById('jvStatus')||{}).value)||'draft';
@@ -24882,8 +24895,11 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    if(!el||el.getAttribute('data-v631')==='1')return;
    el.setAttribute('data-v631','1');
    var cur=String(el.getAttribute('data-iso')||'').trim();
-   if(!cur||cur===today){
-    var iso=today();
+   var todayStr=today();
+   /* v1188: كانت بتقارن بالدالة today نفسها (مش بناتها)، فالشرط مايتحققش أبدًا
+      والتاريخ بيفضل 2026-12-09. */
+   if(!cur||cur!==todayStr){
+    var iso=todayStr;
     if(window.__DT&&window.__DT.toText)el.value=window.__DT.toText(iso); else el.value=iso;
     try{el.dispatchEvent(new Event('input',{bubbles:true}))}catch(e){try{window.__swallow&&window.__swallow('L22515',e)}catch(_){}}
     try{el.dispatchEvent(new Event('change',{bubbles:true}))}catch(e){try{window.__swallow&&window.__swallow('L22516',e)}catch(_){}}
@@ -24909,6 +24925,10 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   try{_o.__v631=1}catch(e){try{window.__swallow&&window.__swallow('L22536',e)}catch(_){}}
  }
  setInterval(tick,800); tick();
+ /* v1188: fixDate كان بيشتغل على window.openRoute بس، والتنقّل الداخلى بيعدّى عليه،
+    فالتاريخ بيفضل 2026-12-09. المراقب بينادى fixDate لوحدها (خفيفة ومحمية بـdata-v631
+    فبتشتغل مرة واحدة للعنصر) — مش بيلمس الفوكس ومش بيعيد رسم. */
+ try{ new MutationObserver(function(){ setTimeout(function(){ try{fixDate()}catch(e){} },60) }).observe(document.body,{childList:true,subtree:true}) }catch(e){try{window.__swallow&&window.__swallow('L1188fd',e)}catch(_){}}
 })();
 </script>
 
