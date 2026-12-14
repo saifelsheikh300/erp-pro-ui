@@ -1,4 +1,22 @@
-<!doctype html><html lang="ar" dir="rtl"><head><script>/* v1026: ممنوع أى مؤقّت يعيد رسم شاشة والمستخدم بيكتب جواها. الحارس على setInterval نفسه. */
+<!doctype html><html lang="ar" dir="rtl"><head><script>/* v1053: عدّاد نداءات حقيقى للحارس */
+(function(){
+ if(window.__rpcCount1053)return; window.__rpcCount1053=1;
+ window.__rpcStarted=0; window.__rpcDone=0;
+ var f=window.fetch;
+ if(typeof f!=='function'||f.__c1053)return;
+ var w=function(u){
+  var str=String((u&&u.url)||u||'');
+  var isRpc=/\/rest\/v1\/|\/rpc\//.test(str);
+  if(isRpc)window.__rpcStarted++;
+  var pr;
+  try{ pr=f.apply(this,arguments) }catch(e){ if(isRpc)window.__rpcDone++; throw e }
+  if(isRpc&&pr&&typeof pr.then==='function'){ pr.then(function(){window.__rpcDone++},function(){window.__rpcDone++}) }
+  return pr;
+ };
+ w.__c1053=1; window.fetch=w;
+})();
+</script>
+<script>/* v1026: ممنوع أى مؤقّت يعيد رسم شاشة والمستخدم بيكتب جواها. الحارس على setInterval نفسه. */
 (function(){
  if(window.__typeGuard1027)return; window.__typeGuard1027=1;
  var __lastType=0, __typedIn=null;
@@ -7886,6 +7904,18 @@ try{
    var s=document.getElementById('screen');
    if(!s||s.hidden)return;
    var txt=String(s.textContent||'').replace(/\s+/g,' ').trim();
+   /* v1053: الحارس بيقيس — مش بيخمّن. completed>0 => ميتكلمش. started==0 => ما بدأتش. */
+   var _st1053=Number(window.__rpcStarted||0), _dn1053=Number(window.__rpcDone||0);
+   if(_dn1053>0)return;
+   if(_st1053===0){
+    [].slice.call(s.querySelectorAll('*')).forEach(function(n){
+     if(n.children.length)return;
+     if(String(n.textContent||'').indexOf('بيتم التحميل')<0)return;
+     n.style.color='#991b1b';
+     n.textContent='الشاشة ما بدأتش التحميل — مفيش أى نداء اتبعت. اضغط «تحديث»، ولو ما اتغيّرش ده خلل فى الشاشة نفسها.';
+    });
+    return;
+   }
    if(/بيتم التحميل/.test(txt)){
     [].slice.call(s.querySelectorAll('*')).forEach(function(n){
      if(n.children.length)return;
@@ -38239,7 +38269,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
  function hook(){
   if(typeof window.openRoute==='function'&&!window.openRoute.__v898){
    var f=window.openRoute;
-   window.openRoute=function(){var r=f.apply(this,arguments); if(String(arguments[0])==='approval-requests')setTimeout(boot,60); return r};
+   window.openRoute=function(){var r=f.apply(this,arguments); if(String(arguments[0])==='approval-requests'||String(arguments[0])==='approvals'){setTimeout(boot,60);setTimeout(boot,400)}; return r};
    try{window.openRoute.__v898=1}catch(e){}
   }
   try{ if(window.GHOSTROUTE&&window.GHOSTROUTE.approvals==='approval-workflows')window.GHOSTROUTE.approvals='approval-requests' }catch(e){}
@@ -42154,5 +42184,75 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   }catch(e){ window.__resolvingDoc=0 }
   return true;
  };
+})();
+</script>
+
+<script>/* v1052: مودال فئة أصل جديدة على asset-cats -> rpc_asset_category_save */
+(function(){
+ if(window.__ac1052)return; window.__ac1052=1;
+ function say(m){try{ if(window.toast)toast(m); else console.info('[ac]',m) }catch(e){}}
+ function rpc(n,a){try{return SB.rpc(n,a)}catch(e){return Promise.reject(e)}}
+ function routeNow(){try{return String(typeof ROUTE!=='undefined'?(ROUTE||''):'')}catch(e){return ''}}
+ function open(){
+  var old=document.getElementById('acBox'); if(old)old.remove();
+  var ov=document.createElement('div'); ov.id='acBox'; ov.className='xpay-over';
+  ov.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px';
+  ov.innerHTML='<div style="background:#fff;border-radius:14px;max-width:460px;width:100%;max-height:90vh;overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.25)">'+
+   '<div style="display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid #eef2f7">'+
+    '<b style="font-size:15px">فئة أصل جديدة</b><button type="button" data-ac-x aria-label="اغلاق" style="border:0;background:transparent;font-size:22px;cursor:pointer">×</button></div>'+
+   '<div style="padding:14px 16px">'+
+    '<label style="font-size:12px;color:#475569">الكود</label><input id="acCode" dir="ltr" placeholder="AC-001" style="width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:9px;margin:4px 0 10px">'+
+    '<label style="font-size:12px;color:#475569">اسم الفئة *</label><input id="acName" placeholder="مثال: اجهزة حاسب" style="width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:9px;margin:4px 0 10px">'+
+    '<label style="font-size:12px;color:#475569">العمر الافتراضى (شهور)</label><input id="acLife" inputmode="numeric" value="36" style="width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:9px;margin:4px 0 10px">'+
+    '<label style="font-size:12px;color:#475569">طريقة الاهلاك</label><select id="acMethod" style="width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:9px;margin:4px 0 10px"><option>متناقص</option><option>مضاعف</option><option>يدوي</option></select>'+
+    '<label style="font-size:12px;color:#475569">ملاحظات</label><input id="acNotes" placeholder="اختياري" style="width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:9px;margin:4px 0 4px">'+
+    '<div id="acErr" style="color:#b91c1c;font-size:12.5px;min-height:18px;margin-top:6px"></div>'+
+    '<div style="font-size:11.5px;color:#64748b;margin-top:2px">حسابات الأصل/مجمع الاهلاك/مصروف الاهلاك مش من معاملات rpc_asset_category_save.</div></div>'+
+   '<div style="display:flex;gap:8px;justify-content:flex-end;padding:12px 16px;border-top:1px solid #eef2f7">'+
+    '<button type="button" data-ac-x style="padding:9px 16px;border:1px solid #cbd5e1;background:#fff;border-radius:9px;cursor:pointer">الغاء</button>'+
+    '<button type="button" id="acOk" style="padding:9px 18px;border:0;background:#1d4ed8;color:#fff;border-radius:9px;cursor:pointer">حفظ</button></div></div>';
+  document.body.appendChild(ov);
+  ov.addEventListener('click',function(e){ if(e.target.closest('[data-ac-x]')||e.target===ov) ov.remove() });
+  document.getElementById('acOk').addEventListener('click',function(){
+   var er=document.getElementById('acErr'); er.textContent='';
+   var code=String(document.getElementById('acCode').value||'').trim();
+   var name=String(document.getElementById('acName').value||'').trim();
+   var life=Number(String(document.getElementById('acLife').value||'').trim());
+   var method=document.getElementById('acMethod').value;
+   var notes=String(document.getElementById('acNotes').value||'').trim();
+   if(!name){ er.textContent='اسم الفئة مطلوب'; return }
+   if(!isFinite(life)||life<=0){ er.textContent='العمر الافتراضى لازم يكون رقم أكبر من صفر'; return }
+   var btn=this; btn.disabled=true;
+   rpc('rpc_asset_category_save',{p_id:null,p_code:code||null,p_name:name,p_useful_life_months:life,p_depreciation_method:method,p_notes:notes||null})
+   .then(function(res){
+    var o=Array.isArray(res)?res[0]:(res||{});
+    if(o&&o.ok===false){ er.textContent=String(o.message||o.error||'مرفوض'); btn.disabled=false; return }
+    ov.remove(); say('اتحفظت فئة الأصل: '+name);
+    try{ openRoute('asset-cats') }catch(e){}
+   }).catch(function(e){ er.textContent=String((e&&(e.message||e.details||e.hint))||e); btn.disabled=false });
+  });
+ }
+ function inject(){
+  if(routeNow()!=='asset-cats')return;
+  if(document.getElementById('acAdd'))return;
+  var host=document.querySelector('#screen .phead .acts')||document.querySelector('#screen .acts');
+  if(!host)return;
+  var b=document.createElement('button'); b.type='button'; b.id='acAdd'; b.className='b p'; b.textContent='فئة أصل جديدة';
+  b.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();open()});
+  host.insertBefore(b,host.firstChild);
+ }
+ document.addEventListener('click',function(e){
+  var t=e.target&&e.target.closest?e.target.closest('#screen [data-act="add"]'):null;
+  if(!t)return;
+  if(routeNow()!=='asset-cats')return;
+  e.preventDefault(); e.stopPropagation(); open();
+ },true);
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__ac1052){
+  window.openRoute=function(){ var r=_o.apply(this,arguments); setTimeout(inject,200); return r };
+  try{_o.__ac1052=1}catch(e){}
+ }
+ var t=null; new MutationObserver(function(){ clearTimeout(t); t=setTimeout(inject,120) }).observe(document.body,{childList:true,subtree:true});
+ setTimeout(inject,400);
 })();
 </script>
