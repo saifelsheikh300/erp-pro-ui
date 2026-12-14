@@ -24930,6 +24930,9 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   }).catch(function(e){ ROWS=[]; MSG='مقدرناش نجيب الجلسة: '+errText(e); paintPanel() });
  }
  function paintPanel(){
+  /* v1031: مفيش إعادة رسم والعميل بيكتب جوه الشاشة — الحارس على الدالة نفسها، مش على اللى بيناديها */
+  if(window.__isTyping&&window.__isTyping())return;
+  try{ if(!window.__stPaintStack){ window.__stPaintStack=(new Error()).stack } }catch(_){}
   var r=root(); if(!r)return;
   if(!SESS){ r.innerHTML=''; return }
   var h='';
@@ -28400,7 +28403,14 @@ window.__svSAVE['bom-new'].pre=function(L,a){
         upgradeOverlay();
         if(!document.getElementById('posReceiptOverlay')&&!document.getElementById('v675rcpt'))showPreview(LAST);
        },250);
-      }).catch(function(e){ console.warn('[v675] receipt build',e); say('البيعة تمت — بس الإيصال مش اتجهّز: '+((e&&e.message)||errText(e))) });
+      }).catch(function(e){
+        /* v1030: نسجّل الـstack كامل + السطر اللى وقع، عشان المشكلة تتحل من مكانها */
+        var st=String((e&&e.stack)||''); var frame='';
+        try{ var ls=st.split('\n'); for(var i=0;i<ls.length;i++){ if(/:\d+:\d+/.test(ls[i])&&ls[i].indexOf('buildModel')>=0){ frame=ls[i].trim(); break } } if(!frame){ for(var j=0;j<ls.length;j++){ if(/:\d+:\d+/.test(ls[j])){ frame=ls[j].trim(); break } } } }catch(_){}
+        try{ window.__receiptErr={msg:String((e&&e.message)||e),stack:st,frame:frame,at:new Date().toISOString()} }catch(_){}
+        try{ console.error('[v1030] receipt build STACK', st||String(e)) }catch(_){}
+        say('البيعة تمت — بس الإيصال مش اتجهّز: '+((e&&e.message)||errText(e))+(frame?(' · السطر: '+frame):''));
+      });
      }).catch(function(e){console.warn('[v675] json',e)});
     }
     return res;
