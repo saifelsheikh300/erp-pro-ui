@@ -743,7 +743,7 @@ const formHead=(title,actions,sub='')=>`<div class="phead"><div class="ptitle"><
 const fold=(title,hint,body)=>`<div class="card sec fold"><button data-act="fold" aria-expanded="false"><span><b style="font-size:13px">${title}</b><small class="mut">${hint}</small></span>${icon('chevron-down')}</button><div class="body"><div><div style="padding-top:16px">${body}</div></div></div></div>`;
 const PAGES={
 'customers/new':{t:'عميل جديد',up:'customers',html:()=>`${formHead('عميل جديد',btn('تعديل الحقول','sliders-horizontal','','data-act="fields"')+btn('حفظ','save','p','data-act="save"'))}
-<div class="card sec"><div class="top"><h4>المعلومات الأساسية</h4><div class="pills"><button class="on" data-kind="company">شركة</button><button data-kind="person">فرد</button></div></div><div class="cols" style="--n:3"><div data-company>${field('اسم الشركة',input('اسم الشركة'),1)}</div>${field('مجموعة العملاء',select2(['*تجاري','فردي','غير ربحي','حكومي']))}${field('منطقة المبيعات',select2(['مصر','السعودية']))}</div></div><div class="card sec"><h4>تفاصيل الاتصال</h4><div class="cols">${field('الاسم الأول',input('الاسم الأول'),1)}${field('اسم العائلة',input('اسم العائلة'),1)}${field('البريد الإلكتروني',input('email@example.com','','type="email"'))}${field('رقم الموبايل',phone(),1)}${field('الهاتف',phone())}</div></div>
+<div class="card sec"><div class="top"><h4>المعلومات الأساسية</h4><div class="pills"><button class="on" data-kind="company">شركة</button><button data-kind="person">فرد</button></div></div><div class="cols" style="--n:3"><div data-company>${field('اسم الشركة',input('اسم الشركة'),1)}</div>${field('مجموعة العملاء','<select class="ctl" id="custGroup"><option value="">مفيش مجموعات مسجّلة</option></select>')}${field('منطقة المبيعات','<select class="ctl" id="custTerr"><option value="">جاري التحميل…</option></select>')}</div></div><div class="card sec"><h4>تفاصيل الاتصال</h4><div class="cols">${field('البريد الإلكتروني',input('email@example.com','','type="email"'))}${field('رقم الموبايل',phone(),1)}${field('الهاتف',phone())}</div></div>
 ${fold('العنوان','اختياري',`<div class="cols">${field('العنوان',input('الشارع والمبنى'))}${field('المدينة',input('المدينة'))}</div>`)}
 <div class="card sec"><h4>الضريبة والدفع</h4><div class="cols" style="--n:3">${field('الرقم الضريبي',input('رقم التعريف الضريبي'))}${field('برنامج الولاء',select2([]))}</div></div>`},
 'delivery-notes/view':{t:'مذكرة تسليم',up:'delivery-notes',html:()=>{
@@ -777,7 +777,7 @@ let TPL='قوالب أوامر البيع';
 const MASTERS=[['users','مجموعات العملاء','عرض وإدارة مجموعات العملاء.','customer-groups'],['map-pin','مناطق المبيعات','عرض وإدارة مناطق المبيعات.','territories'],['radio','قنوات البيع','عرض وإدارة قنوات البيع.'],['percent','التوزيع الشهري','عرض وإدارة التوزيع الشهري.'],['target','الفرص','عرض وإدارة الفرص.'],['circle-dollar-sign','قوائم الأسعار','عرض وإدارة قوائم الأسعار.'],['calendar','شروط الدفع','عرض وإدارة شروط الدفع.'],['calendar','قواعد شروط الدفع','عرض وإدارة قواعد شروط الدفع.','payment-term-rules'],['circle-dollar-sign','برامج الولاء','عرض وإدارة برامج الولاء.','loyalty-programs'],['shield-check','استثناءات الحد الائتماني','عرض وإدارة استثناءات الحد الائتماني.'],['file-text','الشروط والأحكام','عرض وإدارة الشروط والأحكام.'],['file-text','قوالب عروض الأسعار','عرض وإدارة قوالب عروض الأسعار.','templates'],['file-text','قوالب أوامر البيع','عرض وإدارة قوالب أوامر البيع.','templates'],['file-text','قوالب فواتير البيع','عرض وإدارة قوالب فواتير البيع.','templates']];
 function mcard([i,t,d,to,kind='بيانات أساسية']){return `<div class="card mcard"><div class="row1"><span class="chip violet">${icon(i,13)}</span><span>${kind}</span></div><h5>${t}</h5><p>${d}</p><div class="go"><button ${to?`data-go="${to}" data-title="${t}"`:'data-act="na"'}>فتح ←</button></div></div>`}
 let ROUTE='';
-var GHOSTROUTE={'customer-new':'customers/new','customers-new':'customers/new','supplier-new':'suppliers/new','suppliers-new':'suppliers/new','start-production':'wo-new','ledger':'account-ledger','driver-load-new':'driver-load','driver-loads':'driver-load','store-connections':'m-store-connections','store_connections':'m-store-connections','approvals':'approval-workflows','ai':'ai-analytics','ai-insights':'ai-analytics','products':'items','report':'report-sales','preview':'dashboard','busy':'dashboard','data':'dashboard','fileName':'dashboard','filters':'dashboard','head':'dashboard','map':'dashboard','page':'dashboard','rows':'dashboard','size':'dashboard','tok':'dashboard','total':'dashboard'};
+var GHOSTROUTE={'customer-new':'customers/new','pos':'pos-screen','journal':'journal-entries','purchases':'purchase-orders','stock_moves':'stock-entries','returns':'credit-notes','customers-new':'customers/new','supplier-new':'suppliers/new','suppliers-new':'suppliers/new','start-production':'wo-new','ledger':'account-ledger','driver-load-new':'driver-load','driver-loads':'driver-load','store-connections':'m-store-connections','store_connections':'m-store-connections','approvals':'approval-workflows','ai':'ai-analytics','ai-insights':'ai-analytics','products':'items','report':'report-sales','preview':'dashboard','busy':'dashboard','data':'dashboard','fileName':'dashboard','filters':'dashboard','head':'dashboard','map':'dashboard','page':'dashboard','rows':'dashboard','size':'dashboard','tok':'dashboard','total':'dashboard'};
 function openRoute(r,title){
 /* v875: مفيش مسار يشتغل من غير جلسة — الرفض هنا جوه الدالة نفسها */
 try{
@@ -2992,7 +2992,7 @@ t: 'السيريالات', nocount: 1, crumb: cr('السيريالات'),
 cols: [['السيريال', 150], ['الصنف', 200], ['المستودع', 200], ['الحالة', 110]]
 }, []);
 B.L2('lots', {
-t: 'التشغيلات', nocount: 1, date: 1, add: 'تشغيلة جديدة', addTo: 'lot-new',
+t: 'التشغيلات', nocount: 1, date: 1,
 pills: ['نشط', 'قرب الانتهاء', 'منتهي'], pillCol: 5, crumb: cr('التشغيلات'),
 cols: [['رقم التشغيلة', 150], ['الصنف', 180], ['تاريخ الإنتاج', 130], ['تاريخ الانتهاء', 130], ['الكمية', 100], ['الحالة', 120]]
 }, []);
@@ -8445,19 +8445,27 @@ function stale(k){try{if(window.__LST&&window.__LST[k])window.__LST[k].done=fals
 var CBUSY=false;
 function saveCustomer(b){
 if(CBUSY)return;
-var company=valOf(/^اسم الشركة/),first=valOf(/^الاسم الأول/),last=valOf(/^اسم العائلة/);
-var name=(company||((first+' '+last).replace(/\s+/g,' ').trim())||'').trim();
+var company=valOf(/^اسم الشركة/);
+/* v1186: الاسم الأول والعائلة اتشالوا من الفورم — customers ملهاش أعمدة ليهم،
+   والقاعدة بتاخد p_name واحد. الاسم بقى من «اسم الشركة» بس. */
+var name=(company||'').trim();
+var emailEl=document.querySelector('#screen input[type="email"]');
+var email=emailEl?String(emailEl.value||'').trim():'';
+var gEl=document.getElementById('custGroup'), tEl=document.getElementById('custTerr');
+var gid=gEl?String(gEl.value||''):'', tid=tEl?String(tEl.value||''):'';
 var phone=valOf(/^رقم الموبايل/);
 if(!name){toastMsg('اسم العميل مطلوب');return;}
 if(!phone){toastMsg('رقم الموبايل مطلوب');return;}
 var addr=[valOf(/^العنوان/),valOf(/^المدينة/)].filter(Boolean).join('، ');
 CBUSY=true;if(b)b.disabled=true;
-SB.rpc('rpc_add_customer',{p_name:name,p_phone:phone,p_address:addr||null,p_credit_limit:null,p_price_list_id:null})
+SB.rpc('rpc_add_customer',{p_name:name,p_phone:phone,p_address:addr||null,p_credit_limit:null,p_price_list_id:null,
+ p_email:email||null,p_group_id:gid||null,p_territory_id:tid||null})
 .then(function(r){
 CBUSY=false;if(b)b.disabled=false;
 toastMsg('تمت إضافة العميل: '+name);
 stale('customers');
-try{openRoute('customers');}catch(e){try{window.__swallow&&window.__swallow('L7424',e)}catch(_){}}
+/* v1186: النقل للقايمة كان بيمسح التوست قبل ما حد يشوفه */
+setTimeout(function(){try{openRoute('customers');}catch(e){try{window.__swallow&&window.__swallow('L7424',e)}catch(_){}}},1300);
 }).catch(function(e){
 CBUSY=false;if(b)b.disabled=false;
 var m=(e&&e.message)?String(e.message):'خطأ غير معروف';
@@ -8465,6 +8473,48 @@ bannerMsg('الحي رفض العميل: '+m,'err');toastMsg('مش قادر أح
 console.error('[v193] add_customer',e);
 });
 }
+
+/* v1186: مجموعات العملاء ومناطق المبيعات من القاعدة مش من قايمة مكتوبة بالإيد */
+function _fillSel(sel,rpc,txtEmpty){
+  /* v1186: مابنستعملش data-filled — فيه ملىء عام بيعلم كل الـselects بيه،
+     فكان بيرجع من غير ما يملأ. علامة خاصة بينا. */
+  if(!sel||sel.getAttribute('data-custfill'))return;
+  SB.rpc(rpc,{p_search:null,p_page:1,p_size:200}).then(function(res){
+    var rows=Array.isArray(res)?res:((res&&(res.rows||res.data))||[]);
+    sel.setAttribute('data-custfill','1');
+    if(!rows.length){ sel.innerHTML='<option value="">'+txtEmpty+'</option>'; return }
+    sel.innerHTML='<option value="">اختر</option>'+rows.map(function(x){
+      var nm=String(x.name||x.name_ar||x.code||'');
+      return '<option value="'+String(x.id||'').replace(/"/g,'&quot;')+'">'+nm.replace(/</g,'&lt;').replace(/>/g,'&gt;')+'</option>';
+    }).join('');
+  }).catch(function(){ sel.innerHTML='<option value="">مش قادر أجيب القايمة</option>' });
+}
+window.__fillCust=function(){try{fillCustomerLists();window.__fillCustErr=null}catch(e){window.__fillCustErr=String((e&&e.message)||e)}};
+function fillCustomerLists(){
+  var r=''; try{ r=String(ROUTE) }catch(e){}
+  if(r!=='customers/new')return;
+  _fillSel(document.getElementById('custGroup'),'rpc_customer_groups_list','مفيش مجموعات عملاء مسجّلة — اعملها من «مجموعات العملاء»');
+  _fillSel(document.getElementById('custTerr'),'rpc_territories_list','مفيش مناطق مبيعات مسجّلة — اعملها من «مناطق المبيعات»');
+}
+(function(){
+  var _o=window.openRoute;
+  if(typeof _o==='function'&&!_o.__cust1186){
+    window.openRoute=function(){var ret=_o.apply(this,arguments);setTimeout(fillCustomerLists,120);setTimeout(fillCustomerLists,700);return ret};
+    try{_o.__cust1186=1}catch(e){}
+  }
+  setTimeout(fillCustomerLists,900);
+  /* v1186: openRoute الداخلى مش بيعدى على window.openRoute، فبنملأ كمان
+     أول ما المستخدم يلمس الفورم، وأول ما الفورم يترسم */
+  document.addEventListener('focusin',function(){try{fillCustomerLists()}catch(e){}},true);
+  document.addEventListener('click',function(){try{fillCustomerLists()}catch(e){}},true);
+  var _t=null;
+  try{
+   new MutationObserver(function(){
+    if(_t)return;
+    _t=setTimeout(function(){_t=null;try{fillCustomerLists()}catch(e){}},120);
+   }).observe(document.body,{childList:true,subtree:true});
+  }catch(e){try{window.__swallow&&window.__swallow('L1186mo',e)}catch(_){}}
+})();
 
 /* ---------- ٢) مجموعة أصناف جديدة ---------- */
 function groupSelect(){var b=boxOf(/^مجموعة الأصناف/);return b?b.querySelector('select'):null;}
@@ -16101,7 +16151,8 @@ var SAVERS={
    btn.disabled=true;
    SB.rpc('rpc_add_supplier',args).then(function(){
      btn.disabled=false;say('اتضاف المورد: '+name);
-     try{window.openRoute('suppliers')}catch(e){try{window.__swallow&&window.__swallow('L14902',e)}catch(_){}}
+     /* v1186: سايبين التوست يبان قبل النقل للقايمة */
+     setTimeout(function(){try{window.openRoute('suppliers')}catch(e){try{window.__swallow&&window.__swallow('L14902',e)}catch(_){}}},1300);
    }).catch(function(e){btn.disabled=false;say(msg(e))});
  },
  'employee-new':function(btn){
@@ -18563,7 +18614,10 @@ window.__dbMsg=function(s){
    '<div style="margin-top:12px"><button class="b p" type="button" id="ceSave">تسجيل المصروف</button></div>'+
    '<div id="ceOut"></div></div>';
   scr.appendChild(root);
-  [].slice.call(scr.children).forEach(function(ch){ if(ch!==root && !(ch.classList&&ch.classList.contains('phead'))) ch.style.display='none' });
+  /* v1187: الفورم القديم كان بيفضل فى الـDOM مخفى، فبقى فى الصفحة نسختين كاملتين
+     وزرارين «تسجيل المصروف» — واحد ميت. بنشيله بدل ما نخفيه، فتفضل نسخة واحدة.
+     (النسخة اللى بتشتغل هى ceRoot، وده اللى المستخدم بيسجّل منه.) */
+  [].slice.call(scr.children).forEach(function(ch){ if(ch!==root && !(ch.classList&&ch.classList.contains('phead'))){ try{ ch.remove() }catch(e){ ch.style.display='none' } } });
   document.getElementById('cePay').addEventListener('change',payToggle);
   document.getElementById('ceFixed').addEventListener('change',fixedToggle);
   document.getElementById('ceSave').addEventListener('click',saveExpense);
@@ -18585,7 +18639,10 @@ window.__dbMsg=function(s){
    '<div style="margin-top:12px"><button class="b p" type="button" id="ccSave">حفظ</button></div>'+
    '<div id="ccOut"></div></div>';
   scr.appendChild(root);
-  [].slice.call(scr.children).forEach(function(ch){ if(ch!==root && !(ch.classList&&ch.classList.contains('phead'))) ch.style.display='none' });
+  /* v1187: الفورم القديم كان بيفضل فى الـDOM مخفى، فبقى فى الصفحة نسختين كاملتين
+     وزرارين «تسجيل المصروف» — واحد ميت. بنشيله بدل ما نخفيه، فتفضل نسخة واحدة.
+     (النسخة اللى بتشتغل هى ceRoot، وده اللى المستخدم بيسجّل منه.) */
+  [].slice.call(scr.children).forEach(function(ch){ if(ch!==root && !(ch.classList&&ch.classList.contains('phead'))){ try{ ch.remove() }catch(e){ ch.style.display='none' } } });
   if(window.SB&&typeof SB.rpc==='function'){
    SB.rpc('rpc_cost_centers_list',{}).then(function(r){
     var rows=rowsOf(r), sel=document.getElementById('ccParent');
@@ -24904,10 +24961,28 @@ window.__svSAVE['bom-new'].pre=function(L,a){
  /* ============ ٢) دفعة جديدة ============ */
  function loadLists(){
   if(!window.SB||typeof SB.rpc!=='function')return;
-  if(!TRE){ SB.rpc('rpc_treasury_accounts_list',{p_include_inactive:false}).then(function(r){TRE=rowsOf(r)}).catch(function(){TRE=[]}) }
-  if(!PM){ SB.rpc('rpc_payment_methods_list',{p_include_inactive:false}).then(function(r){PM=rowsOf(r)}).catch(function(){PM=[]}) }
+  var _after=function(){try{fillPay()}catch(e){try{window.__swallow&&window.__swallow('L1186af',e)}catch(_){}}};
+  if(!TRE){ SB.rpc('rpc_treasury_accounts_list',{p_include_inactive:false}).then(function(r){TRE=rowsOf(r);_after()}).catch(function(){TRE=[];_after()}) }
+  if(!PM){ SB.rpc('rpc_payment_methods_list',{p_include_inactive:false}).then(function(r){PM=rowsOf(r);_after()}).catch(function(){PM=[];_after()}) }
   if(!SUP){ SB.rpc('rpc_suppliers_list',{p_search:null,p_page:1,p_size:300}).then(function(r){SUP=rowsOf(r)}).catch(function(){SUP=[]}) }
   if(!CUS){ SB.rpc('rpc_customers_list',{p_search:null,p_page:1,p_size:300}).then(function(r){CUS=rowsOf(r)}).catch(function(){CUS=[]}) }
+ }
+ /* v1186: الخزنة وطريقة الدفع كانوا بيتعبّوا قبل ما القوايم توصل، ومحدش كان بيعيد
+    التعبئة بعدها — فالخانتين الإجباريين كانوا بيفضلوا فاضيين والزرار بيبلوك فى صمت. */
+ function fillPay(){
+  try{
+   if(route()!=='payment-new')return;
+   var pmSel=selOf('طريقة الدفع');
+   if(pmSel){
+    if(PM&&PM.length) fillSelect(pmSel,PM,function(r){return String(r.name||r.kind||'')},function(r){return String(r.name||r.kind||'')},'اختر طريقة الدفع…');
+    else if(PM) pmSel.innerHTML='<option value="">مفيش طرق دفع مسجّلة — أضفها من «إعدادات المالية ← طرق الدفع»</option>';
+   }
+   var treSel=document.getElementById('v632tre');
+   if(treSel){
+    if(TRE&&TRE.length) fillSelect(treSel,TRE,function(r){return String(r.name||'')},function(r){return String(r.id||'')},'اختر الخزنة…');
+    else if(TRE) treSel.innerHTML='<option value="">مفيش خزائن مسجّلة — أضف خزنة من «الحسابات البنكية والخزائن»</option>';
+   }
+  }catch(e){try{window.__swallow&&window.__swallow('L1186fp',e)}catch(_){}}
  }
  function fillSelect(sel,rows,labelFn,valFn,ph){
   if(!sel)return;
@@ -24949,8 +25024,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
     pt.setAttribute('data-v632','1');
     pt.addEventListener('change',syncParty);
    }
-   if(PM) fillSelect(selOf('طريقة الدفع'),PM,function(r){return String(r.name||r.kind||'')},function(r){return String(r.name||r.kind||'')},'اختر طريقة الدفع…');
-   if(TRE) fillSelect(document.getElementById('v632tre'),TRE,function(r){return String(r.name||'')},function(r){return String(r.id||'')},'اختر الخزنة…');
+   fillPay();
    syncParty();
    var d=scr()?(scr().querySelector('input[data-dt="1"]')||scr().querySelector('input[type="date"]')):null;
    if(d&&d.getAttribute('data-v632')!=='1'){
