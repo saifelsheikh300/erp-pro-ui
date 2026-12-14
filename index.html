@@ -9383,10 +9383,18 @@ const tot = document.getElementById('posTotals');
 if (tb) {
 if (!CART.length) tb.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:18px">السلة فاضية. اضغط على صنف عشان تضيفه.</td></tr>';
 else tb.innerHTML = CART.map(function (r, i) {
-return '<tr><td>' + esc(r.name) + '</td>' +
-'<td><input class="ctl" type="text" inputmode="decimal" data-pos-qty="' + i + '" value="' + fmtQ(r.qty) + '" style="max-width:80px"></td>' +
-'<td>' + money(r.price) + '</td><td><b>' + money(n0(r.qty) * n0(r.price)) + '</b></td>' +
-'<td><button class="b sq g" data-pos-del="' + i + '" type="button" aria-label="إزالة">×</button></td></tr>';
+/* v1191: سطر السلة بقى مقروء من مسافة دراع على كاونتر —
+   الاسم فى سطر واحد بيتقصّ بـ«…» ويفتح باللمس، الكود جنبه بخط أصغر،
+   والكمية والسعر والإجمالى فى أعمدة ثابتة عشان العين تمشى لتحت. */
+return '<tr class="pos-row">' +
+'<td class="pos-c-nm"><div class="pos-nm" data-pos-exp="' + i + '" title="' + esc(String(r.name || '')) + '">' +
+'<span class="pos-nm-t">' + esc(r.name) + '</span>' +
+(r.code ? '<span class="pos-code">' + esc(r.code) + '</span>' : '') +
+'</div></td>' +
+'<td class="pos-c-qty"><input class="ctl pos-qty" type="text" inputmode="decimal" data-pos-qty="' + i + '" value="' + fmtQ(r.qty) + '" aria-label="الكمية"></td>' +
+'<td class="pos-c-price">' + money(r.price) + '</td>' +
+'<td class="pos-c-total"><b>' + money(n0(r.qty) * n0(r.price)) + '</b></td>' +
+'<td class="pos-c-del"><button class="b sq g pos-del" data-pos-del="' + i + '" type="button" aria-label="إزالة" title="إزالة">×</button></td></tr>';
 }).join('');
 }
 if (tot) {
@@ -9644,7 +9652,7 @@ html: () => '<div data-form><div class="phead"><div class="ptitle"><div><h2>شا
 '<div class="card sec" style="margin-bottom:12px"><div class="top"><h4>الأصناف</h4><small class="mut">الرقم على الكارت هو المتاح للبيع</small></div>' +
 '<div id="posGrid" class="pgrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;padding:8px 0"></div></div>' +
 '<div class="card sec"><div class="top"><h4>السلة</h4><small class="mut" id="posCartHint"></small></div>' +
-'<div class="tw"><table style="width:100%;min-width:560px"><thead><tr><th>الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th><th></th></tr></thead>' +
+'<div class="tw"><table id="posCartTbl" style="width:100%"><thead><tr><th>الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th><th></th></tr></thead>' +
 '<tbody id="posCart"><tr><td colspan="5" style="text-align:center;padding:18px">السلة فاضية. اضغط على صنف عشان تضيفه.</td></tr></tbody></table></div>' +
 '<div id="posTotals" style="margin-top:10px"></div>' +
 '<div class="mut" id="posErr" style="color:var(--red);min-height:18px;margin-top:6px"></div>' +
@@ -14057,9 +14065,11 @@ if(window.__posWh){if(warn&&warn.parentNode)warn.parentNode.removeChild(warn);re
 if(warn)return;
 var d=document.createElement('div');
 d.id='posWhWarn';
-d.style.cssText='margin:10px 0;padding:10px 12px;border:1px solid #f59e0b;border-inline-start:4px solid #f59e0b;background:#fffbeb;color:#92400e;border-radius:8px;font-size:13px';
+d.style.cssText='margin:8px 0 0;padding:9px 11px;border:1px solid #f59e0b;border-inline-start:4px solid #f59e0b;background:#fffbeb;color:#92400e;border-radius:8px;font-size:12.5px;line-height:1.8;display:block;box-sizing:border-box;width:100%;max-width:none;flex:0 0 auto';
 d.innerHTML='<b>مفيش مستودع افتراضي مضبوط لنقطة البيع.</b> اضبطه من «إعدادات نقاط البيع» ← «المستودع الافتراضي لنقطة البيع» قبل ما تبيع.';
-bar.parentNode.insertBefore(d,bar.nextSibling);
+/* v1195: كان بيتحط كعنصر جريد جنب عمود 330px فينهار لعمود كلمة فى سطر.
+   بقى آخر عنصر جوه #posShiftBar نفسه، فبياخد عرضه الكامل زى بانر الوردية. */
+bar.appendChild(d);
 }
 async function loadWh(){
 if(!(window.SB&&typeof SB.table==='function'))return;
@@ -14080,6 +14090,7 @@ whBar();
 var _o=window.openRoute;
 if(typeof _o==='function'&&!_o.__pw253){
 window.openRoute=function(r){var ret=_o.apply(this,arguments);if(r==='pos-screen'){[200,800,1600].forEach(function(t){setTimeout(function(){try{loadWh()}catch(e){try{window.__swallow&&window.__swallow('L12768',e)}catch(_){}}},t)})}return ret};
+setInterval(function(){try{whBar()}catch(e){}},1500);
 window.openRoute.__pw253=1;
 }
 setInterval(function(){try{whBar()}catch(e){try{window.__swallow&&window.__swallow('L12771',e)}catch(_){}}},1200);
@@ -15042,7 +15053,7 @@ if(old){old.innerHTML=html;return}
 var d=document.createElement('div');
 d.id='shiftWarnBox';
 d.setAttribute('role','status');
-d.style.cssText='margin:10px 0;padding:10px 12px;border:1px solid #f59e0b;border-inline-start:4px solid #f59e0b;background:#fffbeb;color:#92400e;border-radius:8px;font-size:13px';
+d.style.cssText='margin:8px 0 0;padding:9px 11px;border:1px solid #f59e0b;border-inline-start:4px solid #f59e0b;background:#fffbeb;color:#92400e;border-radius:8px;font-size:12.5px;line-height:1.8;display:block;box-sizing:border-box;width:100%;max-width:none;flex:0 0 auto';
 d.innerHTML=html;
 bar.parentNode.insertBefore(d,bar.nextSibling);
 };
@@ -20884,10 +20895,14 @@ function css(){
  if(document.getElementById('pos489css'))return;
  var st=document.createElement('style'); st.id='pos489css';
  st.textContent=[
-  '#screen div[data-form]{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:10px;align-items:start}',
+  /* v1195: العمود التانى (330px) كان بيفضل موجود على أى عرض، وكارت السلة كان بيفرضه
+     (grid-column:2) فيتعمل عمود ضمنى ويبقى العمود الأول صفر — كل عنصر ينزل لكلمة فى سطر. */
+  '#screen div[data-form]{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-items:start}',
+  '@media (min-width:1100px){#screen div[data-form]{grid-template-columns:minmax(0,1fr) minmax(500px,0.95fr)}}',
   '#screen div[data-form]>.phead,#posShiftBar,.bar2,#posOut{grid-column:1/-1}',
   '.posgridcard{grid-column:1;min-width:0}',
-  '.poscartcard{grid-column:2;position:sticky;top:8px;align-self:start}',
+  '.poscartcard{grid-column:1;min-width:0}',
+  '@media (min-width:1100px){.poscartcard{grid-column:2;position:sticky;top:8px;align-self:start}}',
   '#posGrid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important;padding:8px 0!important}',
   '#posGrid .pcard{min-height:168px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;padding:8px 6px!important;border:1px solid var(--line);border-radius:var(--r);background:var(--card);position:relative;cursor:pointer}',
   '#posGrid .pcard:hover{border-color:var(--pri);box-shadow:0 2px 10px rgba(15,23,42,.08)}',
@@ -38670,7 +38685,9 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   {title:/صيانة الأصول|سجلات الصيانة/,lab:'سجل الصيانة',list:'rpc_asset_maint_list',args:function(no){return {p_search:no,p_page:1,p_size:20,p_asset_id:null,p_status:null}},del:'rpc_asset_maint_delete',param:'p_id'},
   {title:/شروط الدفع/,lab:'شرط الدفع',list:'rpc_payment_terms_list',args:function(no){return {p_search:no}},del:'rpc_payment_term_delete',param:'p_id'},
   {title:/مجموعات العملاء/,lab:'مجموعة العملاء',list:'rpc_customer_groups_list',args:function(no){return {p_search:no}},del:'rpc_customer_group_delete',param:'p_id'},
-  {title:/قيود اليومية/,lab:'القيد',list:'rpc_journals_list',args:function(no){return {p_search:no,p_page:1,p_size:20}},del:'rpc_delete_journal_entry',param:'p_id',danger:true}
+  /* v1195: زرار الحذف على القيود اتشال. rpc_delete_journal_entry اتقفل للمستخدم المسجّل (908)،
+     والقيد المحاسبى بيتعكس مش بيتمسح. مفيش بديل هنا — الفاضى قرار لسيف. */
+  {title:/قيود اليومية/,lab:'القيد',list:'rpc_journals_list',args:function(no){return {p_search:no,p_page:1,p_size:20}}}
  ];
  function title(){var e=document.querySelector('#screen .ptitle h2');return e?String(e.textContent||'').trim():''}
  function cfgFor(){var t=title();for(var i=0;i<D.length;i++){if(D[i].title.test(t))return D[i]}return null}
@@ -41600,7 +41617,10 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   var ml=Array.isArray(o.missing_labels)?o.missing_labels:[];
   if(ml.length){ h+='<div style="margin-top:8px;font-size:12.5px;color:#b91c1c">التوليفة ناقصة — السيرفر هيرفض لحد ما تضيف: '+ml.map(E).join(' · ')+'</div>' }
   if(sel.indexOf('journals')<0){ h+='<div style="margin-top:8px;font-size:12.5px;color:#92400e">«قيود اليومية والحركة المالية» مش مختارة — <b>الأرصدة مش هتتصفّر</b>، الشجرة بس اللى هتتأثر.</div>' }
-  if(sel.indexOf('logs')>=0){ h+='<div style="margin-top:8px;font-size:12.5px;color:#b91c1c">هيتمسح سجل التدقيق (1445 سطر) وسجل العمليات (460)</div>' }
+  /* v1195: كان هنا تحذير مكتوب بالحرف «هيتمسح سجل التدقيق (1445 سطر) وسجل العمليات (460)» —
+     أرقام صحيحة فى وقت قديم، والجدول فوقه بقى بيقول صفر. التحذير الكاذب بيتشال خالص؛
+     العدد الحقيقى لكل مجموعة موجود فى جدول المعاينة نفسه. */
+
   if(o.ok===false){ h+='<div style="margin-top:8px;font-size:12.5px;color:#b91c1c">المعاينة نفسها بتقول إن التوليفة مش متوافقة — التنفيذ هيرفض.</div>' }
   h+='</div>';
   var need=Number(o.total_rows||0);
@@ -45421,5 +45441,185 @@ window.__rpcErr=window.__rpcErr||function(where,e){
  if(typeof _o==='function'&&!_o.__v1190){ window.openRoute=function(){var r=_o.apply(this,arguments);setTimeout(tick,300);setTimeout(tick,1200);return r}; try{_o.__v1190=1}catch(e){} }
  try{ new MutationObserver(function(){ setTimeout(tick,100) }).observe(document.body,{childList:true,subtree:true}) }catch(e){}
  setTimeout(tick,1000);
+})();
+</script>
+
+<style>
+/* v1191: تنسيق سلة نقطة البيع — للقراءة من مسافة دراع */
+#posCart{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0}
+/* v1195: سيف: «الصنف واخد حجم كبير والاسم مش باين». السطر بقى ٤٢px والاسم أول خانة وواضح. */
+#posCart .pos-row td{padding:4px 6px;height:42px;vertical-align:middle;border-bottom:1px solid var(--line,#e5e7eb)}
+#posCart .pos-c-nm{width:auto;min-width:0;overflow:hidden}
+#posCart .pos-c-qty{width:64px}
+#posCart .pos-c-price{width:84px;text-align:left;white-space:nowrap;font-size:12.5px;color:var(--mut,#6b7280)}
+#posCart .pos-c-total{width:92px;text-align:left;white-space:nowrap}
+#posCart .pos-c-del{width:44px;text-align:center}
+#posCart .pos-nm{display:flex;align-items:baseline;gap:8px;min-width:0;cursor:pointer}
+#posCart .pos-nm-t{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;font-size:12.5px;line-height:1.5}
+#posCart .pos-code{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:58px;font-size:10px;color:var(--mut,#6b7280);font-variant-numeric:tabular-nums}
+#posCart .pos-row.pos-open .pos-nm{align-items:flex-start;flex-wrap:wrap}
+#posCart .pos-row.pos-open .pos-nm-t{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.5}
+#posCart .pos-qty{width:100%;min-width:0;height:30px;text-align:center;font-size:14px;font-variant-numeric:tabular-nums;padding:0 4px}
+#posCart .pos-del{width:30px;height:30px;min-width:30px;border-radius:9px;color:#b91c1c;border-color:#fca5a5;font-size:16px;line-height:1}
+#posCart .pos-del:hover{background:#fef2f2}
+#posTotals{position:sticky;bottom:0;z-index:6;background:var(--card,#fff);border-top:1px solid var(--line,#e5e7eb);box-shadow:0 -6px 14px rgba(15,23,42,.06);padding-top:6px}
+#posCartTbl{min-width:0}
+/* v1195: table-layout:fixed بياخد العروض من صف الهيدر — فكانت الخمس أعمدة كلها 97px */
+#posCartTbl thead th:nth-child(2){width:56px}
+#posCartTbl thead th:nth-child(3){width:76px}
+#posCartTbl thead th:nth-child(4){width:84px}
+#posCartTbl thead th:nth-child(5){width:40px}
+/* v1191: عرض كاونتر — الكارت بيضيق، فبنشيل عمود سعر الوحدة (الإجمالى كفاية)
+   وبنكبّر خانة الكمية للمس. الاسم بياخد الباقى. */
+@media (max-width:640px){
+ #posCartTbl{min-width:0!important}
+ #posCart .pos-c-price{display:none}
+ #posCart .pos-c-qty{width:74px}
+ #posCart .pos-c-total{width:96px}
+ #posCart .pos-c-del{width:44px}
+ #posCart .pos-row td{padding:4px 4px;height:44px}
+ #posCart .pos-code{display:none}
+ #posGrid{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))!important}
+}
+</style>
+<script>
+(function(){
+ if(window.__v1191)return; window.__v1191=1;
+ /* فتح الاسم الطويل باللمس بدل ما ياخد سطرين دايمًا */
+ document.addEventListener('click',function(e){
+  var t=e.target&&e.target.closest?e.target.closest('[data-pos-exp]'):null;
+  if(!t)return;
+  var tr=t.closest('tr');
+  if(tr)tr.classList.toggle('pos-open');
+ },true);
+})();
+</script>
+
+<style>
+/* v1192: نقطة البيع سطح كامل العرض — الشل بيتخفى تمامًا على المسار ده،
+   والتخطيط بيتغيّر بالعرض: كاونتر عريض / تابلت / موبايل. */
+body.pos-full #app>aside{display:none!important}
+body.pos-full #app>main>header{display:none!important}
+body.pos-full #shade{display:none!important}
+body.pos-full #app,body.pos-full #app>main,body.pos-full #app>main>div{width:100%!important;max-width:none!important;min-width:0!important;padding:0!important;margin:0!important;overflow-x:visible!important}
+body.pos-full #app{display:block!important}
+body.pos-full #screen{min-width:0!important}
+body.pos-full #screen{width:100%!important;max-width:none!important;box-sizing:border-box;padding:12px 14px 96px;display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+body.pos-full #screen>*{min-width:0}
+/* v1195: .page كان لسه شايل padding 30px بتاع الشل → المحتوى كان مبدوء من 30px جوه.
+   والفورم نفسه كان جريد بعمودين (1fr + 330px) → عمود فاضى بياكل نص الشاشة. */
+body.pos-full .page{padding:0!important;margin:0!important;max-width:none!important;width:100%!important}
+body.pos-full #screen>div{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:12px;width:100%!important;max-width:none!important}
+body.pos-full #screen>div>.phead,body.pos-full #posShiftBar,body.pos-full .bar2,body.pos-full #posOut{grid-column:1/-1!important}
+body.pos-full #posWhWarn{grid-column:1/-1!important;width:100%!important;max-width:none!important;box-sizing:border-box}
+
+/* تحذير التهيئة: بانر بعرض الشاشة، مش عمود كلمة فى سطر */
+body.pos-full #posShiftBar>div,body.pos-full #posShiftBar .card{display:block!important;flex-wrap:nowrap!important;line-height:1.9;width:100%!important;max-width:none!important;min-width:0!important}
+body.pos-full #posShiftBar{width:100%!important;min-width:0!important;display:block!important}
+body.pos-full #posShiftBar #posWhWarn{box-sizing:border-box}
+body.pos-full #posShiftBar b,body.pos-full #posShiftBar span{display:inline!important}
+body.pos-full #posShiftBar button{margin-top:6px}
+
+body.pos-full .pos-cart{display:flex;flex-direction:column;min-height:0}
+body.pos-full .pos-cart .tw{overflow:auto;min-height:0}
+body.pos-full .pos-cart #posTotals{flex:0 0 auto}
+
+/* كاونتر عريض: أصناف يمين، سلة شمال، السلة بتسكرول جوّاها والإجمالى ثابت */
+@media (min-width:1100px){
+ body.pos-full #screen>div{grid-template-columns:minmax(0,1.15fr) minmax(390px,0.85fr)!important;align-items:start}
+ body.pos-full .pos-products{grid-column:1;grid-row:2 / span 3}
+ body.pos-full .pos-cart{grid-column:2;grid-row:2 / span 3;position:sticky;top:10px;max-height:calc(100vh - 28px)}
+ body.pos-full .pos-cart .tw{max-height:calc(100vh - 300px)}
+}
+
+/* تابلت: الأصناف فوق، والسلة لوحة سفلية ثابتة بتسكرول داخلى */
+@media (min-width:700px) and (max-width:1099px){
+ body.pos-full #screen{padding-bottom:52vh}
+ body.pos-full .pos-cart{position:fixed;left:0;right:0;bottom:0;z-index:40;margin:0;border-radius:16px 16px 0 0;
+   box-shadow:0 -10px 28px rgba(15,23,42,.16);max-height:48vh}
+ body.pos-full .pos-cart .tw{max-height:calc(48vh - 150px)}
+}
+
+/* موبايل: شريط ثابت تحت فيه العدد والإجمالى، وبيفتح شيت بكامل الطول */
+@media (max-width:699px){
+ body.pos-full #screen{padding-bottom:86px}
+ body.pos-full .pos-cart{position:fixed;left:0;right:0;bottom:0;z-index:40;margin:0;border-radius:16px 16px 0 0;
+   box-shadow:0 -10px 28px rgba(15,23,42,.16);max-height:none;transform:translateY(calc(100% - 62px));transition:transform .18s ease}
+ body.pos-full .pos-cart.open{transform:none;height:82vh}
+ body.pos-full .pos-cart .tw{max-height:calc(82vh - 170px)}
+ /* v1195: الشيت مقفول = الشريط هو التوتال الوحيد على الشاشة، مفيش توتال مكرر */
+ body.pos-full .pos-cart:not(.open) #posTotals{display:none}
+ body.pos-sheet-open #posBar{display:none}
+ #posSheetClose{display:none;position:absolute;top:8px;inset-inline-start:10px;z-index:3;border:1px solid var(--line,#e5e7eb);
+  background:#fff;border-radius:999px;padding:4px 12px;font-size:12.5px;cursor:pointer}
+ body.pos-full .pos-cart.open #posSheetClose{display:inline-flex;align-items:center}
+}
+#posBar{display:none}
+@media (max-width:699px){
+ #posBar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:41;height:62px;align-items:center;justify-content:space-between;
+  gap:10px;padding:0 16px;background:#111827;color:#fff;font-size:15px;font-weight:700;cursor:pointer;border:0;width:100%;text-align:start}
+ #posBar .pos-bar-l{display:flex;align-items:center;gap:8px}
+ #posBar .pos-bar-n{background:#fff;color:#111827;border-radius:999px;padding:1px 9px;font-size:13px}
+}
+</style>
+<script>
+(function(){
+ if(window.__v1192)return; window.__v1192=1;
+ function r(){ try{ return String(typeof ROUTE!=='undefined'?(ROUTE||''):'') }catch(e){ return '' } }
+ function tagCards(){
+  try{
+   var g=document.getElementById('posGrid');
+   var c=document.getElementById('posCart');
+   if(g){ var gp=g.closest('.card'); if(gp&&!gp.classList.contains('pos-products'))gp.classList.add('pos-products') }
+   if(c){ var cp=c.closest('.card'); if(cp&&!cp.classList.contains('pos-cart'))cp.classList.add('pos-cart') }
+  }catch(e){}
+ }
+ function bar(){
+  var b=document.getElementById('posBar');
+  if(!b){
+   b=document.createElement('button'); b.id='posBar'; b.type='button';
+   b.innerHTML='<span class="pos-bar-l">🛒 السلة <span class="pos-bar-n" id="posBarN">0</span></span><span id="posBarT">0.00</span>';
+   b.addEventListener('click',function(e){ e.preventDefault(); e.stopPropagation();
+    var cp=document.querySelector('.pos-cart'); if(cp)cp.classList.toggle('open');
+   });
+   document.body.appendChild(b);
+  }
+  var n=document.querySelectorAll('#posCart tr.pos-row').length;
+  var t=document.getElementById('posTotals');
+  var tot='0.00';
+  /* v1195: textContent مش innerText — التوتال بيتخفى والشيت مقفول، وinnerText بيرجع فاضى للمخفى */
+  try{ var m=String(t?t.textContent:'').match(/[0-9][0-9,]*\.?[0-9]*/); if(m)tot=m[0] }catch(e){}
+  var en=document.getElementById('posBarN'); if(en)en.textContent=String(n);
+  var et=document.getElementById('posBarT'); if(et)et.textContent=tot;
+  var cp=document.querySelector('.pos-cart');
+  try{ document.body.classList.toggle('pos-sheet-open',!!(cp&&cp.classList.contains('open'))) }catch(e){}
+  if(cp&&!document.getElementById('posSheetClose')){
+   var x=document.createElement('button'); x.id='posSheetClose'; x.type='button'; x.textContent='إغلاق السلة';
+   x.addEventListener('click',function(ev){ ev.preventDefault(); ev.stopPropagation(); cp.classList.remove('open'); bar(); });
+   cp.insertBefore(x,cp.firstChild);
+  }
+ }
+ function apply(){
+  var on=(r()==='pos-screen');
+  document.body.classList.toggle('pos-full',on);
+  if(!on)return;
+  tagCards(); bar();
+  /* v1195: قواعد الـCSS على الفورم كانت بتتغلب، فبنحط الأعمدة inline!important */
+  try{
+   var f=document.querySelector('#screen>div');
+   if(f){
+    var wide=(window.innerWidth||1400)>=1100;
+    f.style.setProperty('display','grid','important');
+    f.style.setProperty('grid-template-columns',wide?'minmax(0,1.15fr) minmax(390px,0.85fr)':'minmax(0,1fr)','important');
+    f.style.setProperty('gap','12px','important');
+    f.style.setProperty('width','100%','important');
+    f.style.setProperty('max-width','none','important');
+   }
+  }catch(e){}
+ }
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__v1192){ window.openRoute=function(){var x=_o.apply(this,arguments);setTimeout(apply,120);setTimeout(apply,600);return x}; try{_o.__v1192=1}catch(e){} }
+ try{ new MutationObserver(function(){ setTimeout(apply,60) }).observe(document.body,{childList:true,subtree:true}) }catch(e){}
+ setTimeout(apply,900);
 })();
 </script>
