@@ -4772,6 +4772,7 @@ window.__sbReady = true;
  if(sess()){ begin(); } else { lock(true); }
 })();
 </script>
+<script>
 (() => {
 const money = x => {
 if (x === null || x === undefined || x === '') return 'لم يُسجَّل';
@@ -12366,9 +12367,14 @@ return '<div class="phead"><div class="ptitle"><h2>تحميل مندوب</h2><sm
 '<div id="dlLines" style="margin-top:10px"></div><div id="dlErr" style="color:#dc2626;font-size:12.5px;margin-top:8px"></div></div>';
 }
 function itemOpts(sel){
+/* v961: الكود من variant_code، والاسم من product_name — القايمة كانت بتعرض «كود،» من غير اسم */
 var h='<option value="">اختر صنف...</option>';
 ITEMS.forEach(function(x){
-h+='<option value="'+esc2(x.code||x.variant_code||'')+'"'+(sel&&String(sel)===String(x.code)?' selected':'')+'>'+esc2((x.code?x.code+'، ':'')+(x.name||''))+'</option>';
+var code=String(x.variant_code||x.code||'');
+var nm=String(x.product_name||x.name||x.productName||x.variant_label||'').trim();
+var lab=(code&&nm)?(code+'، '+nm):(nm||code);
+var on=(sel!=null&&String(sel)!==''&&(String(sel)===code||String(sel)===String(x.code||'')))?' selected':'';
+h+='<option value="'+esc2(code)+'"'+on+'>'+esc2(lab)+'</option>';
 });
 return h;
 }
