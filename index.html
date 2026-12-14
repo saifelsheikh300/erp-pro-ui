@@ -25054,7 +25054,10 @@ window.__svSAVE['bom-new'].pre=function(L,a){
  }
  var WHNAME='';
  function openSession(id){
-  SESS={id:String(id)}; ROWS=null; MSG=''; paintPanel();
+  SESS={id:String(id)}; ROWS=null; MSG='';
+  /* v1105: الجلسة المفتوحة لازم تتفتح وتتعرض — التركيز على خانة قديمة كان بيمنع الرسم */
+  try{ var a=document.activeElement; if(a&&a.blur)a.blur() }catch(e){}
+  window.__stForcePaint=1; paintPanel();
   loadGet();
  }
  function loadGet(){
@@ -25072,7 +25075,9 @@ window.__svSAVE['bom-new'].pre=function(L,a){
  }
  function paintPanel(){
   /* v1031: مفيش إعادة رسم والعميل بيكتب جوه الشاشة — الحارس على الدالة نفسها، مش على اللى بيناديها */
-  if(window.__isTyping&&window.__isTyping())return;
+  /* v1105: الحفظ/فتح الجلسة بيطلبوا رسم مفروض — وإلا الخانة اللى لسه متركّز عليها بتقفل الرسم ويفضل الصف بأرقامه القديمة */
+  if(!window.__stForcePaint&&window.__isTyping&&window.__isTyping())return;
+  window.__stForcePaint=0;
   try{ if(!window.__stPaintStack){ window.__stPaintStack=(new Error()).stack } }catch(_){}
   var r=root(); if(!r)return;
   if(!SESS){ r.innerHTML=''; return }
@@ -25213,6 +25218,24 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   }catch(e){ BUSY=false }
  }
  function unlockBtn(b){ if(!b)return; try{b.disabled=false;b.__locked=false;b.removeAttribute('aria-busy')}catch(e){try{window.__swallow&&window.__swallow('L23065',e)}catch(_){}} }
+ function paintRowNow(i,row,counted){
+  try{
+    var vc=String(pick(row,['variant_code','variantCode','code','variant'])||'');
+    var tr=vc?document.querySelector('#stRoot tr[data-vc="'+vc+'"]'):null;
+    if(tr){
+      var tds=tr.querySelectorAll('td');
+      if(tds.length>=5){
+        tds[1].innerHTML='<bdi dir="ltr">'+esc(q(pick(row,['system_qty'])))+'</bdi>';
+        tds[2].innerHTML='<bdi dir="ltr">'+esc(q(pick(row,['current_qty'])))+'</bdi>';
+        tds[3].innerHTML='<bdi dir="ltr">'+esc(q(pick(row,['variance_qty'])))+'</bdi>';
+        tds[4].innerHTML='<bdi dir="ltr">'+esc(q(pick(row,['pending_adjustment'])))+'</bdi>';
+      }
+      tr.setAttribute('data-st-saved','1');
+    }
+    var inp=document.querySelector('[data-st-count="'+i+'"]');
+    if(inp&&counted!=null&&String(inp.value||'')!==String(counted))inp.value=String(counted);
+  }catch(e){}
+ }
  function saveCount(i){
   try{
    if(!SESS||!SESS.id)return;
@@ -25224,10 +25247,41 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    var n=num(v);
    if(v===''||n==null){ say('اكتب كمية معدودة صحيحة'); return }
    var btn=document.querySelector('[data-st-save="'+i+'"]');
-   SB.rpc('rpc_stocktake_count',{p_session_id:SESS.id,p_variant_code:vc,p_counted_qty:n}).then(function(){
+   SB.rpc('rpc_stocktake_count',{p_session_id:SESS.id,p_variant_code:vc,p_counted_qty:n}).then(function(res){
     unlockBtn(btn);
-    say('اتسجل عد '+vc);
-    loadGet();
+    var o=Array.isArray(res)?res[0]:(res||{});
+    var row=(ROWS||[])[i];
+    var nmRow=row?String(pick(row,['product_name','productName','name','item_name'])||vc):vc;
+    if(row){
+      /* v1105: كل رقم فى الصف بيتحسب من اللى رجعت من القاعدة بعد الحفظ — مش من نسخة قديمة فى الذاكرة */
+      var counted=pick(o,['counted_qty','countedQty','counted']); if(counted==null)counted=n;
+      var book=pick(o,['system_qty']); if(book==null)book=pick(row,['system_qty']);
+      var cur=pick(o,['current_qty']); if(cur==null)cur=pick(row,['current_qty']);
+      var vq=pick(o,['variance_qty']);
+      var pend=pick(o,['pending_adjustment']);
+      var nb=num(book), nk=num(counted);
+      if(num(vq)==null&&nb!=null&&nk!=null)vq=nk-nb;
+      if(num(pend)==null)pend=vq;
+      if(pick(o,['system_qty'])!=null)row.system_qty=o.system_qty;
+      if(pick(o,['current_qty'])!=null)row.current_qty=o.current_qty;
+      row.counted_qty=counted; row.variance_qty=vq; row.pending_adjustment=pend;
+      paintRowNow(i,row,counted);
+      var conf={vc:vc,counted:counted,varq:vq,pend:pend,book:book,cur:cur};
+      [250,700,1500].forEach(function(ms){
+        setTimeout(function(){
+          try{
+            var r2=(ROWS||[]).filter(function(x){return String(pick(x,['variant_code','variantCode','code','variant']))===vc})[0];
+            if(!r2)return;
+            r2.counted_qty=conf.counted; r2.variance_qty=conf.varq; r2.pending_adjustment=conf.pend;
+            if(conf.book!=null)r2.system_qty=conf.book;
+            if(conf.cur!=null)r2.current_qty=conf.cur;
+            paintRowNow(i,r2,conf.counted);
+          }catch(e){}
+        },ms);
+      });
+    }
+    say('اتسجل عد '+nmRow+' = '+n);
+    window.__stForcePaint=1; loadGet();
    }).catch(function(e){ unlockBtn(btn); say('مقدرناش نسجل العد: '+errText(e)) });
   }catch(e){try{window.__swallow&&window.__swallow('L23082',e)}catch(_){}}
  }
@@ -25254,7 +25308,22 @@ window.__svSAVE['bom-new'].pre=function(L,a){
  function post(){
   try{
    if(!SESS||!SESS.id)return;
-   window.__cfm('ترحيل الجرد بيرحّل فروقات المخزون على الحساب. متأكد؟',function(){
+   /* v1105: لو مفيش فروق، بنقول قبل النداء بدل ما القاعدة ترد برسالة مش مفهومة */
+   var anyDiff=false, totDiff=0, uncounted=0;
+   (ROWS||[]).forEach(function(x){
+     var c=pick(x,['counted_qty','countedQty','counted']);
+     var p=pick(x,['pending_adjustment']);
+     if(c==null&&num(p)==null){ uncounted++; return }
+     var pp=num(p);
+     if(pp==null){ var b=num(pick(x,['system_qty'])), k=num(c); if(b!=null&&k!=null)pp=k-b }
+     if(pp!=null&&Math.abs(pp)>0.0000001){ anyDiff=true; totDiff+=pp }
+   });
+   if(!anyDiff){
+     say(uncounted?('مفيش فروق تترحّل — لسه فيه '+uncounted+' صنف ما اتعدّش. سجّل العد الأول.')
+                  :'مفيش فروق تترحّل — العد مطابق للدفترية بالكامل.');
+     return;
+   }
+   window.__cfm('ترحيل الجرد بيرحّل فروقات المخزون على الحساب (إجمالى الفرق '+totDiff+'). متأكد؟',function(){
    SB.rpc('rpc_stocktake_post',{p_session_id:SESS.id}).then(function(r){
     var o=Array.isArray(r)?r[0]:(r||{});
     if(o&&o.ok===false){ say('القاعدة رفضت الترحيل: '+String(o.message||o.error||'مرفوض')); return }
