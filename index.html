@@ -41845,3 +41845,195 @@ window.__rpcErr=window.__rpcErr||function(where,e){
  setTimeout(function(){try{sweep();injectCat()}catch(e){}},300);
 })();
 </script>
+
+<script>/* v1035: عهد الموظفين — أعمدة عربية · اجمالى القيمة المتبقية · اضافة/حذف على rpc_employee_custody_* */
+(function(){
+ if(window.__ec1035)return; window.__ec1035=1;
+ function pick(o,ks){for(var i=0;i<ks.length;i++){var k=ks[i];if(o&&o[k]!=null&&String(o[k]).trim()!=='')return o[k]}return null}
+ function num(v){if(v==null||String(v).trim()==='')return null;var n=Number(String(v).replace(/,/g,''));return isFinite(n)?n:null}
+ function fmt(v){var n=num(v);return n==null?'—':n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
+ function fmtq(v){var n=num(v);return n==null?'—':n.toLocaleString('en-US',{maximumFractionDigits:3})}
+ function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+ function rpc(n,a){try{return SB.rpc(n,a)}catch(e){return Promise.reject(e)}}
+ function say(m){try{ if(window.toast)toast(m); else console.info('[ec]',m) }catch(e){}}
+ var EC={rows:null,err:''};
+ function routeNow(){try{return (typeof ROUTE!=='undefined'&&ROUTE)?String(ROUTE):''}catch(e){return ''}}
+ function norm(x){
+  return {
+   id:String(pick(x,['id','custody_id','custodyId'])||''),
+   emp:String(pick(x,['employee_name','employeeName','emp_name','employee'])||''),
+   item:String(pick(x,['item_name','itemName','name','product_name'])||''),
+   qty:num(pick(x,['qty','quantity'])),
+   cost:num(pick(x,['unit_cost','unitCost','cost'])),
+   settled:num(pick(x,['qty_settled','qtySettled','settled_qty','settledQty'])),
+   total:num(pick(x,['total','total_cost','totalCost','value','amount'])),
+   date:String(pick(x,['custody_date','custodyDate','date','created_at'])||''),
+   status:String(pick(x,['status','p_status'])||''),
+   notes:String(pick(x,['notes','note'])||'')
+  };
+ }
+ function rowsOf(r){ if(Array.isArray(r))return r; if(!r)return []; return r.rows||r.data||r.items||[] }
+ function remaining(r){
+  /* القيمة المتبقية = (الكمية - المسوى) × تكلفة الوحدة */
+  if(r.qty!=null&&r.cost!=null){ var st=(r.settled!=null?r.settled:0); return Math.max(0,r.qty-st)*r.cost }
+  return r.total;
+ }
+ function load(){
+  EC.rows=null;EC.err='';paint();
+  rpc('rpc_employee_custody_list',{p_employee_id:null,p_search:null,p_page:1,p_size:200}).then(function(r){
+   EC.rows=rowsOf(r).map(norm); EC.err=''; paint();
+  }).catch(function(e){ EC.rows=[]; EC.err=String((e&&(e.message||e.details||e.hint))||e); paint() });
+ }
+ function body(){
+  if(EC.err)return '<div class="note" style="color:#b91c1c">مقدرناش نجيب العهد: '+esc(EC.err)+'</div>';
+  if(EC.rows===null)return '<div class="mut" style="padding:14px">بيتم التحميل…</div>';
+  if(!EC.rows.length)return '<div style="display:flex;gap:8px;margin-bottom:10px"><button class="b p" type="button" id="ecAdd">إضافة عهدة</button></div><div class="note">مفيش عهد مسجلة. اضغط «إضافة عهدة» لتسجيل أول عهدة.</div>';
+  var tot=0, any=false;
+  EC.rows.forEach(function(r){ var v=remaining(r); if(v!=null){tot+=v;any=true} });
+  var h='<div style="display:flex;gap:8px;margin-bottom:10px"><button class="b p" type="button" id="ecAdd">إضافة عهدة</button><button class="b g" type="button" id="ecReload2">تحديث</button></div>';
+  h+='<div class="card sec" style="margin-bottom:12px"><div class="kv"><span>إجمالى القيمة المتبقية</span><b dir="ltr">'+(any?fmt(tot):'—')+'</b></div>'+
+        '<div class="kv"><span>عدد العهد</span><b>'+EC.rows.length+'</b></div></div>';
+  h+='<div class="tw"><table style="width:100%;min-width:900px"><thead><tr><th>الموظف</th><th>الصنف</th><th>الكمية</th><th>تكلفة الوحدة</th><th>القيمة</th><th>المسوّى</th><th>المتبقى</th><th>التاريخ</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody>';
+  EC.rows.forEach(function(r,i){
+   var rem=(r.qty!=null&&r.settled!=null)?(r.qty-r.settled):null;
+   var canDel=!(r.settled!=null&&r.settled>0);
+   var why=canDel?'':'مش هينحذف: فيه '+fmtq(r.settled)+' مسوّى — اعمل تسوية عكسية الأول';
+   h+='<tr data-ec-row="'+i+'"><td>'+esc(r.emp||'—')+'</td><td>'+esc(r.item||'—')+'</td><td><bdi dir="ltr">'+fmtq(r.qty)+'</bdi></td>'+
+      '<td><bdi dir="ltr">'+fmt(r.cost)+'</bdi></td><td><bdi dir="ltr">'+fmt(remaining(r))+'</bdi></td>'+
+      '<td><bdi dir="ltr">'+fmtq(r.settled)+'</bdi></td><td><bdi dir="ltr">'+fmtq(rem)+'</bdi></td>'+
+      '<td><bdi dir="ltr">'+esc(r.date?String(r.date).slice(0,10):'—')+'</bdi></td><td>'+esc(r.status||'—')+'</td>'+
+      '<td>'+(rem!=null&&rem>0?'<button class="b p" type="button" data-ec-set="'+i+'" style="margin-inline-end:6px">تسوية</button>':'')+
+      '<button class="b g" type="button" data-ec-del="'+i+'"'+(canDel?'':' disabled title="'+esc(why)+'"')+'>حذف</button>'+
+      (canDel?'':'<div class="mut" style="font-size:11px;margin-top:4px">'+esc(why)+'</div>')+'</td></tr>';
+  });
+  h+='</tbody></table></div>';
+  return h;
+ }
+ function paint(){
+  var host=document.getElementById('ecBody'); if(!host)return;
+  host.innerHTML=body();
+ }
+ function box(){
+  var old=document.getElementById('ecBox'); if(old)old.remove();
+  var ov=document.createElement('div'); ov.id='ecBox'; ov.className='over';
+  ov.innerHTML='<div class="modal"><header><h4>إضافة عهدة</h4><button type="button" data-ec-x aria-label="إغلاق">×</button></header><div class="mb">'+
+   '<div class="field2" style="margin-bottom:10px"><label>الموظف</label><select class="ctl" id="ecEmp"><option value="">بيتم التحميل…</option></select></div>'+
+   '<div class="field2" style="margin-bottom:10px"><label>الصنف</label><input class="ctl" id="ecItem" placeholder="اسم الصنف"></div>'+
+   '<div class="field2" style="margin-bottom:10px"><label>الكمية</label><input class="ctl" id="ecQty" inputmode="decimal" placeholder="0"></div>'+
+   '<div class="field2" style="margin-bottom:10px"><label>تكلفة الوحدة</label><input class="ctl" id="ecCost" inputmode="decimal" placeholder="0.00"></div>'+
+   '<div class="field2" style="margin-bottom:10px"><label>تاريخ العهدة</label><input class="ctl" type="date" id="ecDate" value="'+(new Date()).toISOString().slice(0,10)+'"></div>'+
+   '<div class="field2" style="margin-bottom:10px"><label>الحالة</label><select class="ctl" id="ecStatus"><option>مسلم</option><option>مردود</option><option>ملغي</option></select></div>'+
+   '<div class="field2" style="margin-bottom:6px"><label>ملاحظات</label><input class="ctl" id="ecNotes" placeholder="اختياري"></div>'+
+   '<div id="ecErr" style="color:#b91c1c;font-size:12.5px;min-height:16px"></div></div>'+
+   '<footer><button class="b g" type="button" data-ec-x>إلغاء</button><button class="b p" type="button" id="ecSave">حفظ</button></footer></div>';
+  document.body.appendChild(ov);
+  ov.addEventListener('click',function(e){ if(e.target.closest('[data-ec-x]')) ov.remove() });
+  rpc('rpc_employees_list',{p_search:null,p_page:1,p_size:500}).then(function(r){
+   var sel=document.getElementById('ecEmp'); if(!sel)return;
+   var rows=rowsOf(r);
+   if(!rows.length){ sel.innerHTML='<option value="">مفيش موظفين مسجلين</option>'; return }
+   sel.innerHTML='<option value="">اختر الموظف…</option>'+rows.map(function(x){
+    var id=String(pick(x,['id','employee_id'])||''); var nm=String(pick(x,['name','full_name','employee_name'])||id);
+    return '<option value="'+esc(id)+'">'+esc(nm)+'</option>';
+   }).join('');
+  }).catch(function(e){ var sel=document.getElementById('ecEmp'); if(sel)sel.innerHTML='<option value="">مقدرناش نجيب الموظفين</option>' });
+  var ok=document.getElementById('ecSave');
+  ok.addEventListener('click',function(){
+   var er=document.getElementById('ecErr'); er.textContent='';
+   var emp=document.getElementById('ecEmp').value;
+   var item=String(document.getElementById('ecItem').value||'').trim();
+   var q=num(document.getElementById('ecQty').value);
+   var c=num(document.getElementById('ecCost').value);
+   var _de=document.getElementById('ecDate');
+   var dt=(window.__DT&&window.__DT.iso)?window.__DT.iso(_de):(_de?_de.value:'');
+   var st=document.getElementById('ecStatus').value;
+   var nt=String(document.getElementById('ecNotes').value||'').trim();
+   if(!emp){er.textContent='اختار الموظف';return}
+   if(!item){er.textContent='اكتب اسم الصنف';return}
+   if(q==null||!(q>0)){er.textContent='الكمية لازم أكبر من صفر';return}
+   if(c==null||c<0){er.textContent='تكلفة الوحدة لازم تكون رقم';return}
+   ok.disabled=true;
+   rpc('rpc_employee_custody_save',{p_id:null,p_employee_id:emp,p_item_name:item,p_qty:q,p_unit_cost:c,p_custody_date:dt||null,p_notes:nt||null,p_status:st}).then(function(res){
+    var o=Array.isArray(res)?res[0]:(res||{});
+    if(o&&o.ok===false){ er.textContent=String(o.message||o.error||'مرفوض'); ok.disabled=false; return }
+    ov.remove(); say('اتسجلت العهدة'); load();
+   }).catch(function(e){ er.textContent=String((e&&(e.message||e.details||e.hint))||e); ok.disabled=false });
+  });
+ }
+ function settleBox(r){
+  var old=document.getElementById('ecSetBox'); if(old)old.remove();
+  var left=(r.qty!=null&&r.settled!=null)?Math.max(0,r.qty-r.settled):null;
+  var ov=document.createElement('div'); ov.id='ecSetBox'; ov.className='over';
+  ov.innerHTML='<div class="modal"><header><h4>تسوية عهدة — '+esc(r.item||'')+'</h4><button type="button" data-ec-sx aria-label="إغلاق">×</button></header><div class="mb">'+
+   '<div class="mut" style="font-size:12.5px;margin-bottom:10px">الموظف: '+esc(r.emp||'—')+' · الكمية: '+fmtq(r.qty)+' · المسوّى: '+fmtq(r.settled)+' · المتبقى: '+fmtq(left)+'</div>'+
+   '<div class="field2" style="margin-bottom:10px"><label>الكمية المسوّاة</label><input class="ctl" id="ecSetQty" inputmode="decimal" value="'+(left!=null?String(left):'')+'"></div>'+
+   '<div class="field2" style="margin-bottom:10px"><label>تاريخ التسوية</label><input class="ctl" type="date" id="ecSetDate" value="'+(new Date()).toISOString().slice(0,10)+'"></div>'+
+   '<div class="field2" style="margin-bottom:6px"><label>ملاحظات</label><input class="ctl" id="ecSetNotes" placeholder="اختياري"></div>'+
+   '<div id="ecSetErr" style="color:#b91c1c;font-size:12.5px;min-height:16px"></div></div>'+
+   '<footer><button class="b g" type="button" data-ec-sx>إلغاء</button><button class="b p" type="button" id="ecSetOk">تسوية</button></footer></div>';
+  document.body.appendChild(ov);
+  ov.addEventListener('click',function(e){ if(e.target.closest('[data-ec-sx]')) ov.remove() });
+  var ok=document.getElementById('ecSetOk');
+  ok.addEventListener('click',function(){
+   var er=document.getElementById('ecSetErr'); er.textContent='';
+   var q=num(document.getElementById('ecSetQty').value);
+   var _de=document.getElementById('ecSetDate');
+   var dt=(window.__DT&&window.__DT.iso)?window.__DT.iso(_de):(_de?_de.value:'');
+   var nt=String(document.getElementById('ecSetNotes').value||'').trim();
+   if(q==null||!(q>0)){er.textContent='الكمية لازم أكبر من صفر';return}
+   if(left!=null&&q>left+0.0001){er.textContent='الكمية أكبر من المتبقى ('+fmtq(left)+')';return}
+   ok.disabled=true;
+   rpc('rpc_employee_custody_settle',{p_custody_id:r.id,p_qty:q,p_settle_date:dt||null,p_notes:nt||null}).then(function(res){
+    var o=Array.isArray(res)?res[0]:(res||{});
+    if(o&&o.ok===false){ er.textContent=String(o.message||o.error||'مرفوض'); ok.disabled=false; return }
+    ov.remove(); say('اتسجلت التسوية'); load();
+   }).catch(function(e){ er.textContent=String((e&&(e.message||e.details||e.hint))||e); ok.disabled=false });
+  });
+ }
+ document.addEventListener('click',function(e){
+  var t=e.target; if(!t||!t.closest)return;
+  var sb=t.closest('[data-ec-set]');
+  if(sb){
+   e.preventDefault(); e.stopPropagation();
+   var si=Number(sb.getAttribute('data-ec-set')); var sr=EC.rows&&EC.rows[si]; if(!sr||!sr.id)return;
+   settleBox(sr); return;
+  }
+  if(t.closest('#ecAdd')){ e.preventDefault(); e.stopPropagation(); box(); return }
+  if(t.closest('#ecReload')||t.closest('#ecReload2')){ e.preventDefault(); e.stopPropagation(); load(); return }
+  var d=t.closest('[data-ec-del]');
+  if(d){
+   e.preventDefault(); e.stopPropagation();
+   if(d.disabled)return;
+   var i=Number(d.getAttribute('data-ec-del')); var r=EC.rows&&EC.rows[i]; if(!r||!r.id)return;
+   if(!window.confirm||!window.confirm('حذف العهدة «'+r.item+'» للموظف «'+r.emp+'»؟'))return;
+   d.disabled=true;
+   rpc('rpc_employee_custody_delete',{p_id:r.id}).then(function(res){
+    var o=Array.isArray(res)?res[0]:(res||{});
+    if(o&&o.ok===false){ say('القاعدة رفضت الحذف: '+String(o.message||o.error||'مرفوض')); d.disabled=false; return }
+    say('اتحذفت العهدة'); load();
+   }).catch(function(e){ say('مش قادر أحذف: '+String((e&&(e.message||e.details))||e)); d.disabled=false });
+   return;
+  }
+ },true);
+ /* تسجيل الشاشة */
+ function page(){
+  return '<div data-form><div class="phead"><div class="ptitle"><div><h2>عهد الموظفين</h2><small>العهد والمسوّاة والقيمة المتبقية.</small></div></div>'+
+   '<div class="acts"><button class="b p" type="button" id="ecAdd">إضافة عهدة</button><button class="b g" type="button" id="ecReload">تحديث</button></div></div>'+
+   '<div id="ecBody"><div class="mut" style="padding:14px">بيتم التحميل…</div></div></div>';
+ }
+ function reg(){
+  try{
+   if(!window.PAGES)return;
+   var old=window.PAGES['employee-custody']||{};
+   window.PAGES['employee-custody']=Object.assign({},old,{t:'عهد الموظفين',sec:old.sec||'المالية',html:page,after:function(){ load() }});
+   window.__ec1035reg=1;
+  }catch(e){}
+ }
+ reg(); setTimeout(reg,800); setTimeout(reg,2000);
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__ec1035){
+  window.openRoute=function(r){ var ret=_o.apply(this,arguments); if(String(r)==='employee-custody'){ setTimeout(function(){try{load()}catch(e){}},120) } return ret };
+  try{_o.__ec1035=1}catch(e){}
+ }
+})();
+</script>
