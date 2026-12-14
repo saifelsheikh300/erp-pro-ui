@@ -18491,7 +18491,10 @@ function inject(){
    try{window.openRoute('assets')}catch(e){try{window.__swallow&&window.__swallow('L17130',e)}catch(_){}}
   }).catch(function(e){ b.disabled=false; say('مقدرناش نرحّل الإهلاك: '+((e&&(e.message||e.details))||'خطأ')) });
   };
-  window.__cfm('ترحيل إهلاك الشهر حتى '+iso+' لكل الأصول المستحقة؟',__depGo);
+  /* v1062: لو أداة التأكيد ما حمّلتش، الزرار كان بيسكت تماما */
+  if(typeof window.__cfm!=='function'){ say('أداة التأكيد لسه ما حمّلتش — جرّب تانى بعد لحظة'); return }
+  try{ window.__cfm('ترحيل إهلاك الشهر حتى '+iso+' لكل الأصول المستحقة؟',__depGo); }
+  catch(e){ say('مقدرناش نفتح تأكيد الترحيل: '+((e&&e.message)||e)) }
   };
  acts.appendChild(b);
 }
@@ -42578,5 +42581,44 @@ window.__rpcErr=window.__rpcErr||function(where,e){
  }
  var t=null; new MutationObserver(function(){ clearTimeout(t); t=setTimeout(function(){load();apply()},200) }).observe(document.body,{childList:true,subtree:true});
  load(); setTimeout(load,800); setTimeout(load,2500);
+})();
+</script>
+
+<script>/* v1063: شبكة أمان للأخطاء غير الملتقطة — أى هاندلر بيرمى، المستخدم يشوف السبب */
+(function(){
+ if(window.__errNet1063)return; window.__errNet1063=1;
+ window.__jsErrs=window.__jsErrs||[];
+ var last='', lastAt=0;
+ function show(m){
+  var s=String(m||'').slice(0,220);
+  var now=Date.now();
+  if(s===last&&now-lastAt<2500)return;
+  last=s; lastAt=now;
+  try{ if(window.toast)toast('خطأ غير متوقع: '+s); else console.error('[js]',s) }catch(e){}
+ }
+ function where(st){
+  try{
+   var ls=String(st||'').split('\n');
+   for(var i=0;i<ls.length;i++){ if(/:\d+:\d+/.test(ls[i]))return ls[i].trim() }
+  }catch(e){}
+  return '';
+ }
+ window.addEventListener('error',function(ev){
+  try{
+   var m=(ev&&ev.message)||'خطأ';
+   var f=where(ev&&ev.error&&ev.error.stack);
+   window.__jsErrs.push({msg:String(m),frame:f,at:new Date().toISOString()});
+   show(m+(f?(' · '+f):''));
+  }catch(e){}
+ },true);
+ window.addEventListener('unhandledrejection',function(ev){
+  try{
+   var r=ev&&ev.reason;
+   var m=(r&&(r.message||r.details||r.hint))||r||'وعد مرفوض';
+   var f=where(r&&r.stack);
+   window.__jsErrs.push({msg:String(m),frame:f,at:new Date().toISOString()});
+   show(m+(f?(' · '+f):''));
+  }catch(e){}
+ },true);
 })();
 </script>
