@@ -16714,6 +16714,7 @@ window.addEventListener('load',function(){setTimeout(function(){try{refill()}cat
      '<button class="b g" type="button" data-pr="bank">كشف البنك</button>'+
      '<button class="b g" type="button" data-pr="reload">تحديث القايمة</button></div>'+
      '<div id="prOut">'+LASTOUT+'</div>';
+  h+=staleBanner();
   h+='<h4 style="margin-top:16px">المسيرات</h4>';
   if(!ENT.length){h+='<div class="mut" style="padding:14px 0">مفيش مسيرات بعد. اختار الشهر واضغط «تجهيز المسير».</div>';}
   else{
@@ -16738,9 +16739,27 @@ window.addEventListener('load',function(){setTimeout(function(){try{refill()}cat
   }
   host.innerHTML=h;
  }
+ /* v1016: مهلة على التحميل + بانر «أرقام قديمة» */
+ var LASTOK=null, STALE='';
  async function load(){
-  try{var r=await SB.rpc('rpc_payroll_entries_list',{p_page:1,p_size:25,p_search:null,p_status:null});ENT=rowsOf(r)}catch(e){ENT=[]}
+  var _to=false;
+  try{
+   var r=await Promise.race([
+    SB.rpc('rpc_payroll_entries_list',{p_page:1,p_size:25,p_search:null,p_status:null}),
+    new Promise(function(_,rej){ setTimeout(function(){ _to=true; rej(new Error('timeout')) },15000) })
+   ]);
+   ENT=rowsOf(r); LASTOK=new Date(); STALE='';
+  }catch(e){
+   if(_to){ STALE='timeout'; } else { ENT=[]; STALE=''; }
+  }
   paint();
+ }
+ function staleBanner(){
+  if(STALE!=='timeout')return '';
+  var t=LASTOK?(('0'+LASTOK.getHours()).slice(-2)+':'+('0'+LASTOK.getMinutes()).slice(-2)):null;
+  return '<div class="card sec" style="border:1px solid #f0b429;background:#fffbea;color:#5a4300;padding:10px 12px;margin-bottom:10px;font-size:12.5px">'
+   +'<b>التحديث ما رجعش.</b> الأرقام المعروضة من آخر تحميل ناجح'+(t?(' — آخر تحديث <bdi dir="ltr">'+t+'</bdi>'):'')+'. متصرفش على الأرقام دى قبل ما تحدّث.'
+   +'</div>';
  }
  function out(html){LASTOUT=html||'';var el=document.getElementById('prOut');if(el)el.innerHTML=LASTOUT}
  async function prepare(btn){
