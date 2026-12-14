@@ -6415,10 +6415,30 @@ async function saveEmp(b){
       try{
         var rb=await SB.rpc('rpc_employee_get',{p_id:(r&&r.id)||cur.id});
         var o2=Array.isArray(rb)?rb[0]:(rb||{});
-        var pf=function(){for(var i=0;i<arguments.length;i++){var v=o2[arguments[i]];if(v!=null&&v!=='')return String(v)}return ''};
-        var dp=pf('department_name','department'), gr=pf('grade_name','grade'), lv=pf('leave_type_name','leave_type');
-        var miss=[]; if(!dp)miss.push('القسم'); if(!gr)miss.push('الدرجة'); if(!lv)miss.push('نوع الإجازة');
-        msg('اتحفظ. اللى فى القاعدة: قسم '+(dp||'—')+' · درجة '+(gr||'—')+' · إجازة '+(lv||'—')
+        /* v1112: الحكم على وجود المعرّف نفسه (id) مش على اسم مخمّن، والاسم بيتعرض لو رجع بأى شكل */
+        function nmOf(idKey,nestKeys){
+          for(var i=0;i<nestKeys.length;i++){
+            var v=o2[nestKeys[i]];
+            if(v&&typeof v==='object'){ var n=v.name||v.title||v.label||v.text; if(n)return String(n) }
+            else if(typeof v==='string'&&v&&!/^[0-9a-fA-F]{8}-/.test(v))return v;
+          }
+          var n2=o2[idKey+'_name']||o2[idKey+'Name'];
+          if(n2)return String(n2);
+          return '';
+        }
+        function hasId(){
+          for(var i=0;i<arguments.length;i++){ var v=o2[arguments[i]]; if(v!=null&&v!=='')return true }
+          return false;
+        }
+        var depOK=hasId('department_id','dept_id','departmentId');
+        var grOK=hasId('grade_id','gradeId');
+        var lvOK=hasId('leave_type_id','leaveTypeId');
+        var depN=nmOf('department',['department','dept','department_obj']);
+        var grN=nmOf('grade',['grade','grade_obj']);
+        var lvN=nmOf('leave_type',['leave_type','leaveType','leave_type_obj']);
+        var miss=[]; if(!depOK)miss.push('القسم'); if(!grOK)miss.push('الدرجة'); if(!lvOK)miss.push('نوع الإجازة');
+        function cell(n,ok){ return ok?(n||'مسجّل'):'—' }
+        msg('اتحفظ. اللى فى القاعدة: قسم '+cell(depN,depOK)+' · درجة '+cell(grN,grOK)+' · إجازة '+cell(lvN,lvOK)
             +(miss.length?(' ⚠ رجع فاضى: '+miss.join(' · ')):' ✓ مطابق'), miss.length?0:1);
       }catch(e){ setTimeout(function(){msg('اتحفظ الموظف — بس مش قادر أقرا السجل أتأكد',0)},120) }
     })();
@@ -25147,7 +25167,11 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    if(num(varq)==null && _nb!=null && _nc!=null) varq=(_nk!=null? _nk-_nb : _nc-_nb);
    if(num(pend)==null && _nb!=null && (_nk!=null||_nc!=null)) pend=(_nk!=null? _nk-_nb : _nc-_nb);
    var moved=(pick(x,['hasMovementsSinceStart'])===true);
-   h+='<tr data-vc="'+esc(vc)+'"><td>'+esc(nm||vc||'غير متاح')+(nm&&vc?'<small class="mut">'+esc(vc)+'</small>':'')+(moved?' <span class="tag2" style="background:#fff7ed;color:#7c2d12">حركة بعد البدء</span>':'')+'</td>';
+   var _pc=String(pick(x,['product_code','productCode'])||'');
+   var _codeShown=_pc||vc;
+   var _sub=(_pc&&vc&&vc!==_pc)?vc:'';
+   var _subTxt=nm?(_codeShown+(_sub?(' · '+_sub):'')):(_sub?_sub:'');
+   h+='<tr data-vc="'+esc(vc)+'"><td>'+esc(nm||_codeShown||'غير متاح')+(_subTxt?'<small class="mut" style="display:block" dir="ltr">'+esc(_subTxt)+'</small>':'')+(moved?' <span class="tag2" style="background:#fff7ed;color:#7c2d12">حركة بعد البدء</span>':'')+'</td>';
    h+='<td><bdi dir="ltr">'+esc(qs(book))+'</bdi></td>';
    h+='<td><bdi dir="ltr">'+esc(qs(cur))+'</bdi></td>';
    h+='<td><bdi dir="ltr">'+esc(qs(varq))+'</bdi></td>';
@@ -25290,7 +25314,8 @@ window.__svSAVE['bom-new'].pre=function(L,a){
     unlockBtn(btn);
     var o=Array.isArray(res)?res[0]:(res||{});
     var row=(ROWS||[])[i];
-    var nmRow=row?String(pick(row,['product_name','productName','name','item_name'])||vc):vc;
+    var pcRow=String(pick(o,['product_code'])||(row?pick(row,['product_code','productCode']):'')||'');
+    var nmRow=row?String(pick(row,['product_name','productName','name','item_name'])||pcRow||vc):(pcRow||vc);
     if(row){
       /* v1105: كل رقم فى الصف بيتحسب من اللى رجعت من القاعدة بعد الحفظ — مش من نسخة قديمة فى الذاكرة */
       var counted=pick(o,['counted_qty','countedQty','counted']); if(counted==null)counted=n;
@@ -43728,23 +43753,8 @@ window.__rpcErr=window.__rpcErr||function(where,e){
      try{window.fetch.__v1104b=1}catch(e){}
    } else setTimeout(hookFetch,200);
  })();
- var WRITE=/حفظ|ترحيل|اعتماد|صرف|تحويل|إلغاء|تأكيد|حذف|سداد|دفع/;
- document.addEventListener('click',function(e){
-   var b=e.target&&e.target.closest?e.target.closest('button,[data-act],[data-go],[data-woact]'):null;
-   if(!b)return;
-   var lbl=String(b.textContent||'').trim().slice(0,30);
-   if(!lbl||!WRITE.test(lbl))return;
-   if(b.closest('#nav'))return;
-   var t0=Date.now();
-   setTimeout(function(){
-     if(lastReq>=t0)return;
-     window.__deadWrites=window.__deadWrites||[];
-     var key=R()+'|'+lbl;
-     if(window.__deadWrites.indexOf(key)>=0)return;
-     window.__deadWrites.push(key);
-     try{ if(typeof window.toast==='function')window.toast('الزرار «'+lbl+'» فى شاشة «'+R()+'» مش موصول — مابيبعتش أى طلب') }catch(x){}
-   },450);
- },true);
+/* v1112: شبكة الزرار الميت القديمة اتشالت — كانت بترصد أى نداء، فبتطلع إيجابيات كاذبة */
+
 })();
 
 </script>
@@ -43960,4 +43970,55 @@ window.__rpcErr=window.__rpcErr||function(where,e){
  [0,200,600,1200,2500,5000,9000].forEach(function(ms){ setTimeout(install,ms) });
 })();
 
+</script>
+
+<script>/* v1112: تشخيص موحّد + شبكة أزرار كتابة دقيقة (طلب أو تغيير فى الصفحة) */
+(function(){
+ if(window.__v1112)return; window.__v1112=1;
+ window.__missingRoutes=window.__missingRoutes||[];
+ window.__badArgs=window.__badArgs||[];
+ window.__deadAdds=window.__deadAdds||[];
+ window.__deadWrites=window.__deadWrites||[];
+ window.__silentWrites=window.__silentWrites||[];
+ window.__sanitized=window.__sanitized||[];
+ window.__selectDupes=window.__selectDupes||[];
+ window.__nonUuidArgs=window.__nonUuidArgs||[];
+ window.__diag=function(){
+   return {missingRoutes:window.__missingRoutes,badArgs:window.__badArgs,deadAdds:window.__deadAdds,
+           deadWrites:window.__deadWrites,silentWrites:window.__silentWrites,sanitized:window.__sanitized,
+           selectDupes:window.__selectDupes,nonUuidArgs:window.__nonUuidArgs};
+ };
+ function R(){try{return String(typeof ROUTE!=='undefined'?ROUTE:'')}catch(e){return ''}}
+ var lastReq=0, lastMut=0;
+ (function hookFetch(){
+   if(typeof window.fetch==='function'&&!window.fetch.__v1112){
+     var f=window.fetch;
+     window.fetch=function(){ lastReq=Date.now(); return f.apply(window,arguments) };
+     try{window.fetch.__v1112=1}catch(e){}
+   } else setTimeout(hookFetch,200);
+ })();
+ (function hookMut(){
+   try{
+     if(window.MutationObserver){
+       new MutationObserver(function(){ lastMut=Date.now() }).observe(document.body,{childList:true,subtree:true,characterData:true});
+     }
+   }catch(e){}
+ })();
+ var WRITE=/حفظ|ترحيل|اعتماد|صرف|تحويل|إلغاء|تأكيد|حذف|سداد|دفع|بدء|ابدأ|تشغيل|إنتاج|استلام|تسجيل/;
+ document.addEventListener('click',function(e){
+   var b=e.target&&e.target.closest?e.target.closest('button,[data-act],[data-woact]'):null;
+   if(!b)return;
+   if(b.closest('#nav'))return;
+   var lbl=String(b.textContent||'').trim().slice(0,30);
+   if(!lbl||!WRITE.test(lbl))return;
+   var t0=Date.now();
+   setTimeout(function(){
+     if(lastReq>=t0||lastMut>=t0)return;
+     var key=R()+'|'+lbl;
+     if(window.__deadWrites.indexOf(key)>=0)return;
+     window.__deadWrites.push(key);
+     try{ if(typeof window.toast==='function')window.toast('الزرار «'+lbl+'» فى شاشة «'+R()+'» مابيعملش حاجة — مفيش طلب ومفيش تغيير') }catch(x){}
+   },500);
+ },true);
+})();
 </script>
