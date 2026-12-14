@@ -777,7 +777,7 @@ let TPL='قوالب أوامر البيع';
 const MASTERS=[['users','مجموعات العملاء','عرض وإدارة مجموعات العملاء.','customer-groups'],['map-pin','مناطق المبيعات','عرض وإدارة مناطق المبيعات.','territories'],['radio','قنوات البيع','عرض وإدارة قنوات البيع.'],['percent','التوزيع الشهري','عرض وإدارة التوزيع الشهري.'],['target','الفرص','عرض وإدارة الفرص.'],['circle-dollar-sign','قوائم الأسعار','عرض وإدارة قوائم الأسعار.'],['calendar','شروط الدفع','عرض وإدارة شروط الدفع.'],['calendar','قواعد شروط الدفع','عرض وإدارة قواعد شروط الدفع.','payment-term-rules'],['circle-dollar-sign','برامج الولاء','عرض وإدارة برامج الولاء.','loyalty-programs'],['shield-check','استثناءات الحد الائتماني','عرض وإدارة استثناءات الحد الائتماني.'],['file-text','الشروط والأحكام','عرض وإدارة الشروط والأحكام.'],['file-text','قوالب عروض الأسعار','عرض وإدارة قوالب عروض الأسعار.','templates'],['file-text','قوالب أوامر البيع','عرض وإدارة قوالب أوامر البيع.','templates'],['file-text','قوالب فواتير البيع','عرض وإدارة قوالب فواتير البيع.','templates']];
 function mcard([i,t,d,to,kind='بيانات أساسية']){return `<div class="card mcard"><div class="row1"><span class="chip violet">${icon(i,13)}</span><span>${kind}</span></div><h5>${t}</h5><p>${d}</p><div class="go"><button ${to?`data-go="${to}" data-title="${t}"`:'data-act="na"'}>فتح ←</button></div></div>`}
 let ROUTE='';
-var GHOSTROUTE={'start-production':'wo-new','ledger':'account-ledger','driver-load-new':'driver-load','driver-loads':'driver-load','store-connections':'m-store-connections','store_connections':'m-store-connections','approvals':'approval-workflows','ai':'ai-analytics','ai-insights':'ai-analytics','products':'items','report':'report-sales','preview':'dashboard','busy':'dashboard','data':'dashboard','fileName':'dashboard','filters':'dashboard','head':'dashboard','map':'dashboard','page':'dashboard','rows':'dashboard','size':'dashboard','tok':'dashboard','total':'dashboard'};
+var GHOSTROUTE={'customer-new':'customers/new','customers-new':'customers/new','supplier-new':'suppliers/new','suppliers-new':'suppliers/new','start-production':'wo-new','ledger':'account-ledger','driver-load-new':'driver-load','driver-loads':'driver-load','store-connections':'m-store-connections','store_connections':'m-store-connections','approvals':'approval-workflows','ai':'ai-analytics','ai-insights':'ai-analytics','products':'items','report':'report-sales','preview':'dashboard','busy':'dashboard','data':'dashboard','fileName':'dashboard','filters':'dashboard','head':'dashboard','map':'dashboard','page':'dashboard','rows':'dashboard','size':'dashboard','tok':'dashboard','total':'dashboard'};
 function openRoute(r,title){
 /* v875: مفيش مسار يشتغل من غير جلسة — الرفض هنا جوه الدالة نفسها */
 try{
@@ -4552,7 +4552,7 @@ if ((r.status === 401 || r.status === 403) && !opt.__retried) {
   const o2 = Object.assign({}, opt, { __retried: 1 });
   return call(path, o2);
 }
-if (!r.ok) { var _er = new Error(humanErr(j, r.status, path) || arErr(j, r.status) || ('خطأ ' + r.status)); try{ _er.raw = String((j && (j.message || j.msg || j.error_description)) || ''); _er.status = r.status; _er.code = String((j && j.code) || ''); _er.__printed = true; if (r.status >= 400 && r.status < 500) _er.__noRetry = true; }catch(_x){} try{ console.warn('[rpc-error]', path, r.status, _er.code, _er.raw) }catch(_y){} throw _er }
+if (!r.ok) { var _er = new Error(humanErr(j, r.status, path) || arErr(j, r.status) || ('خطأ ' + r.status)); try{ _er.raw = String((j && (j.message || j.msg || j.error_description)) || ''); _er.status = r.status; _er.code = String((j && j.code) || ''); _er.body = j; _er.__printed = true; if (r.status >= 400 && r.status < 500) _er.__noRetry = true; }catch(_x){} try{ console.warn('[rpc-error]', path, r.status, _er.code, _er.raw) }catch(_y){} throw _er }
 try{ window.__rpcSettled&&window.__rpcSettled(true) }catch(_){}
 return j;
 }
@@ -4655,8 +4655,9 @@ window.SB = { cfg: CFG, login: login, logout: () => { writeSess(null); showLogin
    return p;
   };
  };
- /* v862: لو PostgREST رفض أسماء البارامترات، بنسجّل النداء وبارامتراته بالحرف
-    وبعيد المحاولة بدون بارامترات لدوال القوايم (كلها لها قيم افتراضية) */
+ /* v862: لو PostgREST رفض أسماء البارامترات، بنسجّل النداء وبارامتراته بالحرف.
+   v1185: مفيش إعادة محاولة بدون بارامترات — النداء الغلط لازم يفشل بصوت عالى،
+   لأن المحاولة التانية كانت بتخبى عدم تطابق التوقيع وتخليه يبان شغال. */
  var wrapRpc=function(fn){
   return function(name,args){
    var nm=String(name);
@@ -4668,7 +4669,6 @@ window.SB = { cfg: CFG, login: login, logout: () => { writeSess(null); showLogin
      try{ console.error('[v862] بارامترات مرفوضة:',nm,JSON.stringify(args||{})) }catch(_){}
      if(/_list$/i.test(nm)){
       try{ window.__badArgs=window.__badArgs||{}; window.__badArgs[nm]=args||{} }catch(_){}
-      return fn(nm,{});
      }
     }
     throw e;
@@ -6552,7 +6552,7 @@ function panel(){
    '<div class="acts">'+btn('إلغاء','','g','data-bk="rcancel"')+btn('استرجاع','upload','p','data-bk="rconfirm"'+(ST.busy?' disabled':''))+(ST.busy&&ST.what==='restore'?' <span class="mut" data-bk-busy style="margin-inline-start:10px">جاري الاسترجاع…</span>':'')+'</div>'+
    (ST.fpErr?'<div style="margin-top:10px;border-top:1px dashed var(--line);padding-top:10px"><p style="color:#b91c1c;font-size:12.5px">لو البصمة مختلفة وأنت متأكد من الملف، تقدر تسترجع رغم الاختلاف — ده خطر.</p>'+btn('استرجاع رغم اختلاف البصمة','alert-triangle','','data-bk="rforce" style="color:#b91c1c;border-color:#fecaca"')+'</div>':'')+
    '</div>'}
-  else c2+=btn('استرجاع من ملف','upload','g','data-bk="pick"');
+  else c2+='<div class="mut" style="font-size:12.5px;padding:8px 0">الاسترجاع بقى فى مكان واحد: <b>الإعدادات ← النسخ الاحتياطي</b> (شاشة مواعيد النسخ). الاسترجاع هنا اتقفل عشان ميبقاش فيه زرارين بوظيفتين مختلفتين.</div>';
   c2+='<input type="file" accept=".json,application/json" data-bk-file hidden></div>';
   var c3='<div class="card sec" style="border-color:var(--red)"><h4 style="color:var(--red)">تصفير البيانات</h4><p class="mut" style="margin-bottom:12px">يمسح كل بيانات الشركة. اكتب FORMAT في الخانة لتفعيل الزر.</p>';
   if(ST.fconf){c3+='<div style="border:1px solid var(--red);border-radius:10px;padding:14px;margin-bottom:12px"><p style="margin-bottom:10px">النسخة الاحتياطية بتتنزّل على جهازك الأول، وبعد كده البيانات بتتمسح. متأكد؟</p><div class="mut" style="font-size:12.5px;line-height:1.9;margin-bottom:12px"><div><b>هيتشال:</b> العملاء · الموردين · الأصناف · الفواتير · المبيعات · القيود · المخازن · الخزائن · نقط البيع</div><div><b>هيفضل:</b> المستخدمين · الصلاحيات · شجرة الحسابات · العملات · الوحدات · الضريبة · إعدادات الشركة</div><div style="margin-top:6px">بعد التصفير لازم تختار المخزن والخزنة تانى من الإعدادات.</div></div><div class="acts">'+btn('إلغاء','','g','data-bk="fcancel"')+btn('تأكيد التصفير','trash-2','','data-bk="fconfirm" style="color:var(--red);border-color:var(--red)"'+(ST.busy?' disabled':''))+'</div></div>'}
@@ -6600,10 +6600,11 @@ async function doRestore(force){
     ST.pend=null;
     setTimeout(function(){try{location.reload()}catch(e){console.warn('[bk] reload',e)}},1200);
   }catch(e){
-    var raw=String((e&&e.message)||e||'');
-    var db=String((e&&(e.db_fingerprint||e.dbFingerprint))||'');
-    var fl=String((e&&(e.file_fingerprint||e.fileFingerprint))||'');
-    var m=/fingerprint|بصمة/i.test(raw)?'بصمة الملف مختلفة عن بصمة القاعدة.':raw;
+    var _b=(e&&(e.body||e.data))||{};
+    var raw=String((e&&(e.raw||e.message))||e||'');
+    var db=String((e&&(e.db_fingerprint||e.dbFingerprint))||_b.db_fingerprint||_b.dbFingerprint||'');
+    var fl=String((e&&(e.file_fingerprint||e.fileFingerprint))||_b.file_fingerprint||_b.fileFingerprint||'');
+    var m=/fingerprint|بصمة|mismatch/i.test(raw)?'بصمة الملف مختلفة عن بصمة القاعدة.':raw;
     ST.fpErr={m:m,db:db,file:fl};
     ST.res='<b style="color:#b91c1c">الاسترجاع اترفض:</b> '+E(m)+
      ((db||fl)?('<div class="mut" style="font-size:12.5px;margin-top:6px">بصمة القاعدة: <bdi dir="ltr">'+E(db||'—')+'</bdi> · بصمة الملف: <bdi dir="ltr">'+E(fl||'—')+'</bdi></div>'):'');
@@ -10513,7 +10514,7 @@ function addRow(){
  d.querySelector('[data-del]').onclick=function(){d.remove()};
  host.appendChild(d);
 }
-call('rpc_qm_parameters_list',{p_search:null,p_page:1,p_size:200}).then(function(r){
+call('rpc_qm_parameters_list',{p_search:null}).then(function(r){
  PARAMS=rowsOf(r)||[];
  note(PARAMS.length?('اختار من '+PARAMS.length+' معامل مسجّل — كل معامل محتاج حد أدنى وأقصى.'):'مفيش معاملات مسجّلة — اعملها الأول من شاشة «معايير الجودة» وبعدها ارجع هنا.');
  if(PARAMS.length)addRow();
@@ -31327,43 +31328,49 @@ window.__svSAVE['bom-new'].pre=function(L,a){
  function doRestore(payload,force){
   if(ST.busy)return; ST.busy=1; lock(1); err('');
   msg('<b>بيسترجع… متقفلش الصفحة.</b> الاسترجاع نداء واحد وممكن ياخد وقت.');
-  SB.rpc('rpc_backup_restore',{p_payload:payload,p_force:!!force}).then(function(res){
+  /* v1185: الاسترجاع بقى على rpc_backup_restore_safe — بيعمل نسخة أمان الأول
+     وبعدين بينادى rpc_backup_restore. كل رفض بيرفع خطأ، فالرد 200 معناه اتنفّذ.
+     مفيش مفتاح ok فى الرد، و fingerprint_matched=false مع forced=true نجاح مش رفض. */
+  SB.rpc('rpc_backup_restore_safe',{p_payload:payload,p_force:!!force}).then(function(res){
    var o=(res&&(res.data||res))||{};
    ST.busy=0; lock(0); ST.forcePayload=null;
-   if(o&&o.ok===false){ msg(''); err('القاعدة رفضت: '+String(o.message||o.error||'مرفوض')); return }
-   var fp=o.fingerprint_matched;
-   var head=(fp===false)?'مفيش استرجاع — البصمة مختلفة':(o.changed===false?'الملف مطابق للوضع الحالي — مفيش تغيير':'اتسترجع الملف');
-   var h='<div style="border:1px solid '+(fp===false?'#f0b429':'#86efac')+';background:'+(fp===false?'#fffbeb':'#f0fdf4')+';border-radius:10px;padding:10px 12px">';
-   h+='<b>'+E(head)+'</b>';
-   if(o.total_rows!=null) h+=' · صفوف: <b dir="ltr">'+E(o.total_rows)+'</b>';
-   if(o.total_rows_before!=null) h+=' · قبل: <b dir="ltr">'+E(o.total_rows_before)+'</b>';
-   if(o.forced===true) h+=' · <b>اتنفذ بالقوة</b>';
-   if(o.message) h+='<div style="margin-top:6px">'+E(o.message)+'</div>';
-   if(fp===false){
-    h+='<div style="margin-top:6px">البصمة مختلفة عن النسخة الحالية — الرسالة فوق بالتفصيل زي ما القاعدة بعتها.</div>';
-    h+='<div style="margin-top:8px"><button class="b g" type="button" id="bkForce" style="border-color:#dc2626;color:#b91c1c">استرجاع بالقوة (force)</button>'
-     +'<span class="mut" style="font-size:11.5px;margin-inline-start:8px">مش زرار عابر — بيسترجع نسخة مش مطابقة للوضع الحالي.</span></div>';
-   }
+   var _num=function(v){try{return Number(v).toLocaleString('en-US')}catch(_e){return String(v)}};
+   var t=(o.tables_count!=null)?_num(o.tables_count):'لم يُسجّل';
+   var n=(o.total_rows!=null)?_num(o.total_rows):'لم يُسجّل';
+   var sb=(o.safetyBackup||o.safety_backup)||null;
+   var sbName=sb?(typeof sb==='string'?sb:String(sb.name||sb.filename||'')):'';
+   var h='<div style="border:1px solid #86efac;background:#f0fdf4;border-radius:10px;padding:10px 12px">';
+   h+='<b>تم الاسترجاع</b> · جداول: <b dir="ltr">'+E(t)+'</b> · صفوف: <b dir="ltr">'+E(n)+'</b>';
+   if(o.total_rows_before!=null)h+=' · قبل: <b dir="ltr">'+E(String(o.total_rows_before))+'</b>';
+   if(sbName)h+='<div style="margin-top:6px">اتعملت نسخة أمان اسمها <bdi dir="ltr">'+E(sbName)+'</bdi> قبل الاسترجاع.</div>';
+   if(o.changed===false)h+='<div style="margin-top:6px">الملف مطابق للوضع الحالى — مفيش تغيير.</div>';
+   if(o.forced===true)h+='<div style="margin-top:6px">اتنفذ بالقوة: البصمة كانت مختلفة، والنسخة اللى فوق هى الوضع الحالى.</div>';
+   if(o.warning)h+='<div style="margin-top:6px">'+E(String(o.warning))+'</div>';
+   if(o.message)h+='<div style="margin-top:6px">'+E(String(o.message))+'</div>';
    h+='</div>';
-   if(Array.isArray(o.warnings)&&o.warnings.length){
-    h+='<div style="margin-top:8px;font-size:12px">تحذيرات:<ul style="margin:4px 18px 0 0">'+o.warnings.map(function(w){return '<li>'+E(w)+'</li>'}).join('')+'</ul></div>';
-   }
-   h+='<div style="margin-top:8px;font-size:12px">لو الاسترجاع اترفض، مفيش صف اتكتب — ده أمان مش خطأ.</div>';
    msg(h);
-   if(fp===false){
-    ST.forcePayload=payload;
-    var fb=document.getElementById('bkForce');
-    if(fb&&!fb.__w){ fb.__w=1; fb.addEventListener('click',function(ev){
-     ev.preventDefault(); ev.stopPropagation();
-     window.__cfm('الاسترجاع بالقوة بيسترجع نسخة مش مطابقة للوضع الحالي. تأكد إنك عارف الفرق المكتوب فوق.',function(){
-     doRestore(ST.forcePayload,true);
-     });
-    })}
-   }
+   setTimeout(function(){try{location.reload()}catch(e){try{window.__swallow&&window.__swallow('L31330r',e)}catch(_){}}},1800);
   }).catch(function(e){
    ST.busy=0; lock(0);
-   msg('<b>النداء اتقطع أو فشل.</b> النتيجة مش معروفة — <b>متعدش الاسترجاع</b>. نزّل نسخة جديدة وقارن عدد الصفوف قبل أي محاولة تانية.');
-   err(errText(e));
+   var _b=(e&&(e.body||e.data))||{};
+   var raw=String((e&&(e.raw||e.message))||e||'مرفوض');
+   var db=String(_b.db_fingerprint||_b.dbFingerprint||'');
+   var fl=String(_b.file_fingerprint||_b.fileFingerprint||'');
+   var fpBad=/fingerprint|بصمة|mismatch/i.test(raw);
+   if(fpBad&&!force){
+    ST.forcePayload=payload;
+    msg('<div style="border:1px solid #f0b429;background:#fffbeb;border-radius:10px;padding:10px 12px"><b>مفيش استرجاع — بصمة الملف مختلفة عن بصمة القاعدة.</b>'
+     +'<div style="margin-top:6px">'+E(raw)+'</div>'
+     +((db||fl)?('<div class="mut" style="font-size:12.5px;margin-top:6px">بصمة القاعدة: <bdi dir="ltr">'+E(db||'—')+'</bdi> · بصمة الملف: <bdi dir="ltr">'+E(fl||'—')+'</bdi></div>'):'')
+     +'<div style="margin-top:8px"><button class="b g" type="button" id="bkForce" style="border-color:#dc2626;color:#b91c1c">استرجاع بالقوة (force)</button>'
+     +'<span class="mut" style="font-size:11.5px;margin-inline-start:8px">مش زرار عابر — بيسترجع نسخة مش مطابقة للوضع الحالى.</span></div></div>');
+    var fb=document.getElementById('bkForce');
+    if(fb&&!fb.__w){fb.__w=1;fb.addEventListener('click',function(ev){ev.preventDefault();ev.stopPropagation();
+      window.__cfm('الاسترجاع بالقوة بيسترجع نسخة مش مطابقة للوضع الحالى. تأكد إنك عارف الفرق المكتوب فوق.',function(){doRestore(ST.forcePayload,true)});
+    })}
+    return;
+   }
+   msg('<div style="border:1px solid #fca5a5;background:#fef2f2;border-radius:10px;padding:10px 12px"><b style="color:#b91c1c">الاسترجاع اترفض.</b> مفيش صف اتغيّر — ده أمان مش خطأ.<div style="margin-top:6px">'+E(raw)+'</div></div>');
   });
  }
  /* ---------- تصفير ---------- */
@@ -41649,8 +41656,17 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   try{
    var _now=Date.now(), _last=window.__notifyLast||null;
    var _af=_last?String(_last.full||''):'', _bf=String(m);
+   /* v1185: نفس الجملة كانت بتظهر ٣ مرات لأن أكتر من طبقة بتعرض نفس الخطأ.
+      بنقارن الجوهر من غير بادئة «خطأ:»/«مرفوض:» كمان. */
+   function _core(x){
+    var t=String(x||'');
+    t=t.replace(/^\s*(?:خطأ|مرفوض|فشل|تعذّر|تعذر|مش قادر أحفظ|مش قادر)\s*[:：]\s*/,'');
+    t=t.replace(/\s*(?:خطأ|مرفوض)\s*[:：]\s*/g,' ');
+    return t.replace(/\s+/g,' ').trim();
+   }
    if(_last&&(_now-_last.at)<3000){
     if(_af===_bf||_bf.indexOf(_af)===0||_af.indexOf(_bf)===0||_stem(_af)===_stem(_bf))return;
+    if(_core(_af)&&_core(_af)===_core(_bf))return;
    }
    window.__notifyLast={full:_bf,at:_now};
   }catch(_){}
@@ -41673,12 +41689,41 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   var orig=(typeof window.toast==='function')?window.toast:null;
   var OKRE=/اتحفظ|اتضاف|اتضافت|اتحذف|اتلغ|اتنفذ|اتأكد|تم الحفظ|تمت الإضافة|تم الحذف|تم الإلغاء/;
   var ERRE=/تعذّر|تعذر|مش قادر|مرفوض|خطأ|فشل|ممنوع|لازم|مطلوب|غير متاح|مش موجود|مفيش/;
+  /* v1185: رسالة واحدة للخطأ الواحد. شبكة الأمان المركزية (v1056) بتقول «خطأ: X»
+     والشاشة نفسها بتقول «مرفوض: X»، والاتنين كانوا بيتكتبوا فى نفس التوست،
+     فالمستخدم كان بيقرا الجملة مرتين. بنقارن الجوهر من غير البادئة. */
+  function _coreOf(x){
+   var t=String(x||'');
+   t=t.replace(/^\s*(?:خطأ|مرفوض|فشل|تعذّر|تعذر|مش قادر أحفظ|مش قادر)\s*[:：]\s*/,'');
+   t=t.replace(/\s*(?:خطأ|مرفوض)\s*[:：]\s*/g,' ');
+   return t.replace(/\s+/g,' ').trim();
+  }
   window.toast=function(m){
-   try{ if(orig)orig(m) }catch(e){}
    var t=String(m==null?'':m);
+   try{
+    var _c=_coreOf(t), _n=Date.now(), _l=window.__toastCore||null;
+    if(_l&&_l.c&&_l.c===_c&&(_n-_l.at)<3000)return;
+    window.__toastCore={c:_c,at:_n};
+   }catch(_){}
+   try{ if(orig)orig(m) }catch(e){}
    var k=ERRE.test(t)?'error':(OKRE.test(t)?'success':'info');
    notify(t,k);
+   /* v1185: الرسالة الواحدة كانت بتتعرض ٣ مرات لأن ٣ طبقات عرض كل واحدة
+      بترسم فقاعتها. بنشيل الفقاعات المتطابقة ونسيب واحدة. */
+   _collapse();
+   setTimeout(_collapse,0); setTimeout(_collapse,80); setTimeout(_collapse,220);
+   setTimeout(_collapse,450); setTimeout(_collapse,900);
   };
+  function _collapse(){
+   try{
+    var all=[].slice.call(document.querySelectorAll('[role="status"]')), seen={};
+    for(var i=0;i<all.length;i++){
+     var kk=_coreOf(all[i].textContent||'');
+     if(!kk)continue;
+     if(seen[kk]){ try{ all[i].remove() }catch(e){} } else { seen[kk]=1 }
+    }
+   }catch(e){}
+  }
  }catch(e){}
 })();
 </script>
@@ -44259,7 +44304,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
      if(TRROWS&&tr&&tr.options.length<2)paintTreas(tr,TRROWS);
      if(tr&&tr.getAttribute('data-f')!=='1'){
        if(TRROWS){ paintTreas(tr,TRROWS) }
-       else SB.rpc('rpc_treasury_accounts_list',{p_search:null,p_page:1,p_size:200}).then(function(r){
+       else SB.rpc('rpc_treasury_accounts_list',{p_include_inactive:false}).then(function(r){
          TRROWS=rowsOf(r).filter(function(x){return x&&(x.id||x.account_id)});
          paintTreas(document.getElementById('prTreas'),TRROWS);
        }).catch(function(e){ if(tr)tr.innerHTML='<option value="">مش قادر أجيب الخزائن</option>' });
@@ -44532,7 +44577,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
     return;
    }
    if(typeof SB==='undefined')return;
-   SB.rpc('rpc_treasury_accounts_list',{p_search:null,p_page:1,p_size:200}).then(function(r){
+   SB.rpc('rpc_treasury_accounts_list',{p_include_inactive:false}).then(function(r){
     TR=rowsOf(r).filter(function(x){return x&&(x.id||x.account_id)});
     paint();
    }).catch(function(){});
@@ -44798,7 +44843,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
  function load(){
   var id=qid(); if(!id)return;
   try{
-   SB.rpc('rpc_treasury_accounts_list',{p_search:null,p_page:1,p_size:200}).then(function(r){
+   SB.rpc('rpc_treasury_accounts_list',{p_include_inactive:false}).then(function(r){
     var rows=rowsOf(r); ROW=rows.filter(function(x){return String(x.id||'')===String(id)})[0]||null;
     render();
    }).catch(function(){ render() });
