@@ -21864,6 +21864,8 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    var hideSib=function(){
     Array.prototype.slice.call(scr.children).forEach(function(ch){
      if(ch.id==='ls595')return;
+     /* v1072: v980 هو اللى بيرسم الشاشات دى (وبيقفل ls595 بنفسه) — كان بيخفى جسمه فيفضل الشاشة فاضية */
+     if(ch.id==='v980body')return;
      if(ch.classList&&ch.classList.contains('phead'))return;
      if(ch.style.display!=='none')ch.style.display='none';
     });
@@ -40669,8 +40671,8 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   'assets':{
    t:'الأصول', rpc:'rpc_assets_list',
    args:{p_search:null,p_category_id:null,p_status:null,p_page:1,p_size:200},
-   cols:['الكود','الاسم','التصنيف','التكلفة','مجمع الإهلاك','القيمة الدفترية','تاريخ الاقتناء','العمر (شهر)','الحالة'],
-   row:function(r){return [esc(nm(r.code)),esc(nm(r.name)),esc(nm(r.categoryName,'بدون تصنيف')),mny(r.cost),mny(r.accumulated),mny(r.netBookValue),dt(r.acquiredAt),num(r.usefulLifeMonths),esc(stA(r.status))]}
+   cols:['الكود','الاسم','التصنيف','التكلفة','مجمع الإهلاك','القيمة الدفترية','تاريخ الاقتناء','العمر (شهر)','أول قسط','أقساط متبقية','إهلاك شهرى','الحالة'],
+   row:function(r){return [esc(nm(r.code)),esc(nm(r.name)),esc(nm(r.categoryName,'بدون تصنيف')),mny(r.cost),mny(r.accumulated),mny(r.netBookValue),dt(r.acquiredAt),num(r.usefulLifeMonths),dt(r.firstInstallmentDate),num(r.installmentsRemaining),mny(r.monthlyDepreciation),esc(stA(r.status))]}
   },
   'workstations':{
    t:'مراكز العمل', rpc:'rpc_workstations_list',
