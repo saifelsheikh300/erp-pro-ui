@@ -39748,7 +39748,8 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   'offers':{list:'rpc_hr_offers_list',del:'rpc_hr_offer_delete',arg:'p_id',lab:'العرض الوظيفى'},
   'delivery-notes':{list:'rpc_delivery_notes_list',del:'rpc_delivery_note_cancel',arg:'p_note_id',lab:'إذن التسليم',reason:true},
   'orders':{list:'rpc_sales_orders_list',del:'rpc_sales_order_cancel',arg:'p_order_id',lab:'أمر البيع',reason:true},
-  'att-requests':{list:'rpc_hr_requests_list',del:'rpc_hr_request_cancel',arg:'p_request_id',lab:'الطلب',reason:true,reasonArg:'p_notes'}
+  'att-requests':{list:'rpc_hr_requests_list',del:'rpc_hr_request_cancel',arg:'p_request_id',lab:'الطلب',reason:true,reasonArg:'p_notes'},
+  'bank-accounts':{list:'rpc_banks_list',del:'rpc_bank_delete',arg:'p_id',lab:'الحساب البنكى',sel:'#v912banks'}
  };
  var ROWS={};
  function E(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
@@ -39787,7 +39788,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   try{
    var d=cfg(); if(!d)return;
    var sc=document.getElementById('screen'); if(!sc)return;
-   var tbs=sc.querySelectorAll('table tbody');
+   var tbs=sc.querySelectorAll((d.sel?d.sel+' ':'')+'table tbody');
    var rows=ROWS[d.list]||[];
    for(var t=0;t<tbs.length;t++){
     var tb=tbs[t], trs=tb.querySelectorAll('tr');
@@ -39889,6 +39890,12 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   }catch(e){ try{ if(window.confirm('هيتم إلغاء '+ids.length+' فاتورة. متأكد؟')){ var w=window.prompt('السبب:',''); if(w)cb(w) } }catch(_){} }
  };
 
+
+ /* v979: فتح شاشة «تسوية عهدة المندوبين» — كانت مقفولة فكانت بتقول «مش متاحة» */
+ function openCS(){
+  try{ if(window.__closedScreens&&window.__closedScreens['custody-settle'])delete window.__closedScreens['custody-settle'] }catch(e){}
+ }
+
  /* الشاشات اللى بتتعرض كجدول مباشر: الرسالة تقول السبب الحقيقى مش «ما اتبنتش» */
  var RAWSET={'carriers':1,'locations':1,'asset-reval':1,'maint-sched':1,'downtime':1,'onboarding':1,'onboarding-tpl':1,'prod-plans':1,'budgets':1,'asset-repairs':1,'overtime':1,'benefits':1,'rework':1,'tasks':1,'dunning':1,'maint-logs':1,'att-requests':1,'asset-maint':1,'asset-locs':1,'carrier-settle':1,'timesheets':1};
  function fixRawMsg(){
@@ -39922,11 +39929,11 @@ window.__rpcErr=window.__rpcErr||function(where,e){
  function hook2(){
   if(typeof window.openRoute==='function'&&!window.openRoute.__v975){
    var f=window.openRoute;
-   window.openRoute=function(){ var ret=f.apply(this,arguments); setTimeout(paint,700); setTimeout(paint,1500); setTimeout(fixRawMsg,600); setTimeout(fixRawMsg,1400); setTimeout(sweep,800); setTimeout(sweep,1600); return ret };
+   window.openRoute=function(){ var ret=f.apply(this,arguments); setTimeout(openCS,0); setTimeout(paint,700); setTimeout(paint,1500); setTimeout(fixRawMsg,600); setTimeout(fixRawMsg,1400); setTimeout(sweep,800); setTimeout(sweep,1600); return ret };
    try{window.openRoute.__v975=1}catch(e){}
   }
  }
- hook2(); setTimeout(hook2,0); setTimeout(hook2,500); setTimeout(paint,2000); setTimeout(fixRawMsg,2200);
+ hook2(); openCS(); setTimeout(hook2,0); setTimeout(hook2,500); setTimeout(paint,2000); setTimeout(fixRawMsg,2200);
  try{
   var mo=new MutationObserver(function(){
    if(window.__v975raf)return;
