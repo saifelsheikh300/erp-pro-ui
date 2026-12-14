@@ -883,8 +883,10 @@ function bulkVoid(){
  }
  /* v978: تأكيد صريح بعدد الفواتير قبل الإلغاء الجماعى */
  if(typeof window.__v978askVoid==='function'){ window.__v978askVoid(ids,__runVoid); return }
- if(!window.confirm('هيتم إلغاء '+ids.length+' فاتورة. متأكد؟'))return;
- window.__ask({title:'إلغاء جماعي',label:'سبب الإلغاء (إلزامي) — '+ids.length+' فاتورة',required:true},function(why){ if(why==null)return; __runVoid(why) });
+ window.__cfm('هيتم إلغاء '+ids.length+' فاتورة. متأكد؟',function(){
+  window.__ask({title:'إلغاء جماعي',label:'سبب الإلغاء (إلزامي) — '+ids.length+' فاتورة',required:true},function(why){ if(why==null)return; __runVoid(why) });
+ });
+ return;
 }
 function errOf(e){var p=[e&&e.message,e&&e.details,e&&e.hint].filter(function(x){return x&&String(x).trim()});return p.length?String(p[0]):'مرفوض'}
 function exportCsv(){
@@ -40560,7 +40562,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
     if(why.length<3){ var d=ov.querySelector('#v978err'); if(d){d.style.display='';d.textContent='السبب مطلوب (٣ حروف على الأقل)'} return }
     close(); cb(why);
    });
-  }catch(e){ try{ if(window.confirm('هيتم إلغاء '+ids.length+' فاتورة. متأكد؟')){ window.__ask({title:'إلغاء جماعي',label:'السبب',required:true},function(w){ if(w)cb(w) }) } }catch(_){} }
+  }catch(e){ try{ window.__cfm('هيتم إلغاء '+ids.length+' فاتورة. متأكد؟',function(){ window.__ask({title:'إلغاء جماعي',label:'السبب',required:true},function(w){ if(w)cb(w) }) }) }catch(_){} }
  };
 
 
@@ -42122,13 +42124,14 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    e.preventDefault(); e.stopPropagation();
    if(d.disabled)return;
    var i=Number(d.getAttribute('data-ec-del')); var r=EC.rows&&EC.rows[i]; if(!r||!r.id)return;
-   if(!window.confirm||!window.confirm('حذف العهدة «'+r.item+'» للموظف «'+r.emp+'»؟'))return;
+   window.__cfm('حذف العهدة «'+r.item+'» للموظف «'+r.emp+'»؟',function(){
    d.disabled=true;
    rpc('rpc_employee_custody_delete',{p_id:r.id}).then(function(res){
     var o=Array.isArray(res)?res[0]:(res||{});
     if(o&&o.ok===false){ say('القاعدة رفضت الحذف: '+String(o.message||o.error||'مرفوض')); d.disabled=false; return }
     say('اتحذفت العهدة'); load();
    }).catch(function(e){ say('مش قادر أحذف: '+String((e&&(e.message||e.details))||e)); d.disabled=false });
+   });
    return;
   }
  },true);
