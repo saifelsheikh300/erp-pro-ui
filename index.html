@@ -14125,6 +14125,7 @@ function install(){
    SB.rpc('rpc_equity_statement',{p_from:from,p_to:to}),
    SB.rpc('rpc_capital_movements_list',{p_partner_id:null,p_type:null,p_from:null,p_to:null,p_search:null,p_page:1,p_size:50})
   ]).then(function(res){
+   if(!res)return; /* v1040 */
    var eq=res[0]||{}, mv=rowsOf(res[1]), t=eq.totals||{};
    var cap=t.capitalIn!=null?t.capitalIn:null, ret=t.retainedEarnings!=null?t.retainedEarnings:0, un=eq.undistributedProfit;
    var total=eq.equityTotal, line='';
@@ -15253,6 +15254,7 @@ function load(){
     SB.rpc('rpc_item_groups_list',{p_search:null,p_type:'رئيسية',p_page:1,p_size:500}).catch(function(){return []}),
     SB.rpc('rpc_item_groups_list',{p_search:null,p_type:'فرعية',p_page:1,p_size:1000}).catch(function(){return []})
   ]).then(function(res){
+    if(!res)return; /* v1040 */
     ROOTS=rowsOf(res[0]);SUBS=rowsOf(res[1]);
     render();
   }).catch(function(e){
@@ -18102,6 +18104,7 @@ window.__dbMsg=function(s){
    SB.rpc('rpc_bank_recon_list',a).catch(function(){return null}),
    SB.rpc('rpc_treasury_accounts_list',{}).catch(function(){return null})
   ]).then(function(res){
+   if(!res)return; /* v1040 */
    var st=res[0]||{}, tt=res[1];
    var tot=st.totals||{};
    var sd=(tot.debit!=null)?Number(tot.debit):null, sc=(tot.credit!=null)?Number(tot.credit):null;
@@ -18173,6 +18176,7 @@ window.__dbMsg=function(s){
    SB.rpc('rpc_expense_categories',{}).catch(function(){return null}),
    SB.rpc('rpc_treasury_accounts_list',{}).catch(function(){return null})
   ]).then(function(r){
+   if(!r)return; /* v1040 */
    CATS=rowsOf(r[0]); TREAS=rowsOf(r[1]);
    var c=document.getElementById('ceCat');
    if(c) c.innerHTML='<option value="">اختر التصنيف…</option>'+CATS.map(function(x){return '<option value="'+esc(x.id)+'" data-name="'+esc(x.name||'')+'">'+esc(x.name||x.code||'')+'</option>'}).join('');
@@ -29189,6 +29193,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   var c=SB.rpc('rpc_company_get',{}).catch(function(e){console.warn('[v679] company_get',errText(e));return null});
   var b=SB.rpc('rpc_branches_list',{p_search:null,p_include_inactive:false,p_page:1,p_size:50}).catch(function(e){console.warn('[v679] branches',errText(e));return null});
   return Promise.all([c,b]).then(function(a){
+   if(!a)return; /* v1040 */
    var co=a[0]||{}, br=rowsOf(a[1]);
    var cid=co.company||co.companyId||co.id||(co.company&&co.company.id)||null;
    var bid=co.branch||co.branchId||(br[0]&&br[0].id)||null;
@@ -32979,6 +32984,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   var p2=SB.rpc('rpc_payment_vouchers_list',{p_type:(ST.type==='customer'?'receipt':'payment'),p_from:null,p_to:null,p_search:(pname||null),p_page:1,p_size:200})
           .catch(function(e){ FAIL.vouchers=(window.__normErr?window.__normErr(e):errText(e)); try{window.__errClaim&&window.__errClaim('rpc_payment_vouchers_list',e)}catch(_){} console.warn('[v734] vouchers_list',FAIL.vouchers); return null; });
   Promise.all([p1,p2]).then(function(res){
+   if(!res){ ST.busy=0; return } /* v1040 */
    ST.busy=0;
    var cred=rowsOf(res[0])||[];
    var allV=res[1]?((res[1].vouchers||res[1].rows||res[1].data)||[]):null;
@@ -35227,7 +35233,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
            {k:'name',l:'اسم التصنيف',t:'text',req:1,col:1},
            {k:'account_id',l:'حساب المصروف',t:'fk',col:1,
             fk:{rpc:'rpc_accounts_picker',args:function(){return {p_search:null,p_type:null}},
-                filter:function(o){ /* v1037: الفلتر القديم كان على account_type==='مصروفات' بالحرف فبيسقط حسابات كتير */ if(!o||o.is_group===true)return false; var ty=String(o.account_type||''); if(ty.indexOf('مصروف')>-1)return true; var cd=String(o.code||''); return cd.indexOf('5.')===0 || cd==='5'; }}},
+                filter:function(o){ /* v1037: الفلتر القديم كان على account_type==='مصروفات' بالحرف فبيسقط حسابات كتير */ if(!o||o.is_group===true)return false; var ty=String(o.account_type||''); var _isExp=(ty.indexOf('مصروف')>-1)||(String(o.code||'').indexOf('5.')===0)||(String(o.code||'')==='5'); if(_isExp && o.is_active===false){ try{ o.name=(o.name||o.code||'')+' (معطل)' }catch(_){} } return _isExp; }}},
            {k:'is_active',l:'مفعّل',t:'bool',def:1,from:'active'}]},
   {r:'m-leave-types',t:'أنواع الإجازات',base:'hr_leave_type',
    list:{rpc:'rpc_hr_leave_types_list',args:function(q){return {p_search:q||null,p_page:1,p_size:200}}},
