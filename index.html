@@ -16671,7 +16671,11 @@ window.addEventListener('load',function(){setTimeout(function(){try{refill()}cat
  if(window.__payroll334)return; window.__payroll334=1;
  var ENT=[],LASTOUT='';
  function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
- function money(v){return Number(v||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
+ function money(v){ if(v==null||v===''||!isFinite(Number(v))) return '—';
+   return Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}) }
+  /* v1004: أول قيمة موجودة فعلاً — snake_case أو camelCase. مفيش || 0: «مش موجود» مش «صفر». */
+  function pv(o,ks){ for(var k=0;k<ks.length;k++){ var v=o?o[ks[k]]:null; if(v!==null&&v!==undefined&&v!=='')return v } return null }
+  var PV_E=['earnings_total','totalEarnings','earnings'], PV_D=['deductions_total','totalDeductions','deductions'], PV_N=['net_total','netTotal','net'];
  function say(m){try{toast(m)}catch(e){try{window.__swallow&&window.__swallow('L15738',e)}catch(_){}}}
  function rowsOf(r){return Array.isArray(r)?r:((r&&(r.rows||r.data))||[])}
  function route(){try{return String(ROUTE||'')}catch(e){return ''}}
@@ -16709,7 +16713,7 @@ window.addEventListener('load',function(){setTimeout(function(){try{refill()}cat
     var st=String(x.status||'');
     h+='<tr><td dir="ltr">'+esc(x.monthLabel)+'</td><td dir="ltr">'+esc(String(x.periodStart||'').slice(0,10))+'</td><td dir="ltr">'+esc(String(x.periodEnd||'').slice(0,10))+'</td>'+
        '<td><span class="tag2 '+(MONTHLBL[st]||'')+'">'+esc(st)+'</span></td>'+
-       '<td dir="ltr">'+money(x.earnings_total)+'</td><td dir="ltr">'+money(x.deductions_total)+'</td><td dir="ltr" style="font-weight:600">'+money(x.net_total)+'</td>'+
+       '<td dir="ltr">'+money(pv(x,PV_E))+'</td><td dir="ltr">'+money(pv(x,PV_D))+'</td><td dir="ltr" style="font-weight:600">'+money(pv(x,PV_N))+'</td>'+
        '<td dir="ltr">'+esc(x.slipsCount==null?'—':x.slipsCount)+'</td><td dir="ltr">'+esc(x.paidJournalNumber||x.journalNumber||'—')+'</td>'+
        '<td><button class="b g" type="button" data-pr-act="submit" data-id="'+esc(x.id)+'">اعتماد</button> '+
        '<button class="b p" type="button" data-pr-act="pay" data-id="'+esc(x.id)+'">صرف</button> '+
@@ -16717,6 +16721,9 @@ window.addEventListener('load',function(){setTimeout(function(){try{refill()}cat
        '<button class="b g" type="button" data-pr-act="recalc" data-id="'+esc(x.id)+'">إعادة حساب</button></td></tr>';
    });
    h+='</tbody></table></div>';
+   var _any=false;
+   ENT.forEach(function(x){ if(pv(x,PV_E)!=null||pv(x,PV_D)!=null||pv(x,PV_N)!=null)_any=true });
+   if(!_any) h='<div class="card sec" style="border:1px solid #fecaca;background:#fef2f2;color:#991b1b;padding:12px;margin-bottom:10px;font-size:13px"><b>أرقام المسير مش راجعة من السيرفر.</b> الاستحقاقات والخصومات والصافى مش موجودة فى رد <code dir="ltr">rpc_payroll_entries_list</code> — مش أصفار. متصرفش على الأرقام دى.</div>'+h;
   }
   host.innerHTML=h;
  }
@@ -16778,7 +16785,7 @@ window.addEventListener('load',function(){setTimeout(function(){try{refill()}cat
     try{
      var ent=(ENT||[]).filter(function(x){return String(x.id)===String(id)})[0]||{};
      var mLabel=String(ent.monthLabel||'');
-     var net=ent.net_total;
+     var net=pv(ent,PV_N);
      if(act==='void'){
       modal('إلغاء المسير','<div style="line-height:2">الشهر: <b dir="ltr">'+esc(mLabel)+'</b><br>الصافى: <b dir="ltr">'+money(net)+'</b><div class="field2" style="margin-top:8px"><label>سبب الإلغاء (مطلوب)</label><input class="ctl" id="pv-reason" placeholder="اكتب السبب"></div></div>','إلغاء المسير',function(){
        var rs=String((document.getElementById('pv-reason')||{}).value||'').trim();
