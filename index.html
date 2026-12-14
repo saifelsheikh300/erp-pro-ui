@@ -42906,14 +42906,31 @@ window.__rpcErr=window.__rpcErr||function(where,e){
  var LB='font-size:12px;color:#475569';
  var ST={tre:null,wh:null,cus:null,loaded:false};
 
+ /* v1092: العد من القاعدة نفسها — ومفيش «تم» من غير صف حقيقى بـid.
+    الردود اللى مش مفهومة بترجع null (مش صفر ومش رقم مخترع). */
+ function countOf(r){
+  try{
+   if(Array.isArray(r)){ return r.filter(function(x){return x&&typeof x==='object'&&(x.id||x.code)}).length }
+   if(r&&typeof r==='object'){
+    if(r.total!=null&&isFinite(Number(r.total)))return Number(r.total);
+    var arr=null;
+    ['rows','data','items','warehouses','customers','products'].forEach(function(k){ if(!arr&&Array.isArray(r[k]))arr=r[k] });
+    if(!arr&&r.data&&typeof r.data==='object'){ ['rows','data','items'].forEach(function(k){ if(!arr&&Array.isArray(r.data[k]))arr=r.data[k] }) }
+    if(arr)return arr.filter(function(x){return x&&typeof x==='object'&&(x.id||x.code)}).length;
+    return null;
+   }
+  }catch(e){}
+  return null;
+ }
  function loadState(){
   return Promise.all([
-   rpc('rpc_treasury_accounts_list',{p_include_inactive:false}).then(rowsOf).catch(function(){return null}),
-   rpc('rpc_warehouses_list',{p_search:null,p_page:1,p_size:5}).then(rowsOf).catch(function(){return null}),
-   rpc('rpc_customers_list',{p_search:null,p_page:1,p_size:5}).then(rowsOf).catch(function(){return null})
+   rpc('rpc_treasury_accounts_list',{p_include_inactive:false}).then(countOf).catch(function(){return null}),
+   rpc('rpc_warehouses_list',{p_search:null,p_page:1,p_size:5}).then(countOf).catch(function(){return null}),
+   rpc('rpc_items_list',{p_search:null,p_page:1,p_size:5}).then(countOf).catch(function(){return null}),
+   rpc('rpc_customers_list',{p_search:null,p_page:1,p_size:5}).then(countOf).catch(function(){return null})
   ]).then(function(a){
-   ST.tre=a[0]?a[0].length:null; ST.wh=a[1]?a[1].length:null; ST.cus=a[2]?a[2].length:null; ST.loaded=true;
-   window.__needSetup=(ST.tre===0||ST.wh===0);
+   ST.tre=a[0]; ST.wh=a[1]; ST.prod=a[2]; ST.cus=a[3]; ST.loaded=true;
+   window.__needSetup=(ST.tre===0||ST.wh===0||ST.prod===0);
    try{ paintBanner() }catch(e){}
    return ST;
   });
@@ -42936,6 +42953,8 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   }catch(e){}
  }
 
+ function lbl(v){ if(v===null||v===undefined)return 'مقدرناش نقراه'; return String(v) }
+ function done(v){ return v!=null&&v>0 }
  function view(){
   var sc=document.getElementById('screen'); if(!sc)return;
   function step(n,t,done,body){
@@ -42947,20 +42966,26 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   }
   var h='<div class="phead"><div class="ptitle"><h2>التهيئة الأولى</h2><small>خزنة · مخزن · عميل نقدى — بعدك تبدأ تشتغل</small></div>'
    +'<div class="acts"><button class="b" type="button" id="setupReload">تحديث الحالة</button></div></div>'
-   +'<div class="mut" style="font-size:12.5px;margin-bottom:10px">الحالة: خزنة '+(ST.tre==null?'?':ST.tre)+' · مخزن '+(ST.wh==null?'?':ST.wh)+' · عميل '+(ST.cus==null?'?':ST.cus)+'</div>';
+   +'<div class="mut" style="font-size:12.5px;margin-bottom:10px">الحالة من القاعدة: خزنة '+lbl(ST.tre)+' · مخزن '+lbl(ST.wh)+' · صنف '+lbl(ST.prod)+' · عميل '+lbl(ST.cus)+'</div>';
 
-  h+=step(1,'خزنة',ST.tre>0,
+  h+=step(1,'خزنة',done(ST.tre),
    '<label style="'+LB+'">اسم الخزنة *</label><input id="setTreName" placeholder="مثال: الخزنة الرئيسية" style="'+IN+'">'
    +'<label style="'+LB+'">النوع *</label><select id="setTreType" style="'+IN+'"><option value="cash">خزينة نقدية</option><option value="bank">حساب بنكي</option></select>'
    +'<label style="'+LB+'">رصيد افتتاحي</label><input id="setTreBal" inputmode="decimal" placeholder="0.00" style="'+IN+'">'
    +'<button class="b p" type="button" id="setTreGo">أضف الخزنة</button><div id="setTreErr" style="color:#b91c1c;font-size:12.5px;min-height:16px;margin-top:6px"></div>');
 
-  h+=step(2,'مخزن',ST.wh>0,
+  h+=step(2,'مخزن',done(ST.wh),
    '<label style="'+LB+'">اسم المخزن *</label><input id="setWhName" placeholder="مثال: المخزن الرئيسي" style="'+IN+'">'
    +'<label style="'+LB+'">الموقع</label><input id="setWhLoc" placeholder="اختياري" style="'+IN+'">'
    +'<button class="b p" type="button" id="setWhGo">أضف المخزن</button><div id="setWhErr" style="color:#b91c1c;font-size:12.5px;min-height:16px;margin-top:6px"></div>');
 
-  h+=step(3,'عميل نقدى',ST.cus>0,
+  h+=step(3,'\u0635\u0646\u0641',done(ST.prod),
+   '<label style="'+LB+'">\u0627\u0644\u0645\u062c\u0645\u0648\u0639\u0629 *</label><input id="setPrCat" value="\u0639\u0627\u0645" style="'+IN+'">'
+   +'<label style="'+LB+'">\u0627\u0633\u0645 \u0627\u0644\u0635\u0646\u0641 *</label><input id="setPrName" placeholder="\u0645\u062b\u0627\u0644: \u0635\u0646\u0641 \u062a\u062c\u0631\u064a\u0628\u064a" style="'+IN+'">'
+   +'<label style="'+LB+'">\u0633\u0639\u0631 \u0627\u0644\u0628\u064a\u0639 *</label><input id="setPrPrice" inputmode="decimal" placeholder="0.00" style="'+IN+'">'
+   +'<button class="b p" type="button" id="setPrGo">\u0623\u0636\u0641 \u0627\u0644\u0635\u0646\u0641</button><div id="setPrErr" style="color:#b91c1c;font-size:12.5px;min-height:16px;margin-top:6px"></div>');
+
+  h+=step(4,'\u0639\u0645\u064a\u0644 \u0646\u0642\u062f\u0649',done(ST.cus),
    '<label style="'+LB+'">اسم العميل *</label><input id="setCusName" value="عميل نقدى" style="'+IN+'">'
    +'<label style="'+LB+'">الموبايل *</label><input id="setCusPhone" dir="ltr" placeholder="01xxxxxxxxx" style="'+IN+'">'
    +'<button class="b p" type="button" id="setCusGo">أضف العميل</button><div id="setCusErr" style="color:#b91c1c;font-size:12.5px;min-height:16px;margin-top:6px"></div>');
@@ -42996,6 +43021,27 @@ window.__rpcErr=window.__rpcErr||function(where,e){
     .then(function(){ say('اتضاف المخزن: '+nm); return loadState() })
     .then(function(){ view() })
     .catch(function(e){ er.textContent='مقدرناش نضيف المخزن: '+msgOf(e); b.disabled=false; if(b.__release)b.__release() });
+  });
+
+  var gp=document.getElementById('setPrGo');
+  if(gp)gp.addEventListener('click',function(){
+   var er=document.getElementById('setPrErr'); er.textContent='';
+   var cat=String(document.getElementById('setPrCat').value||'').trim();
+   var nm=String(document.getElementById('setPrName').value||'').trim();
+   var pr=Number(String(document.getElementById('setPrPrice').value||'').replace(/,/g,''));
+   if(!cat){ er.textContent='\u0627\u0633\u0645 \u0627\u0644\u0645\u062c\u0645\u0648\u0639\u0629 \u0645\u0637\u0644\u0648\u0628'; return }
+   if(!nm){ er.textContent='\u0627\u0633\u0645 \u0627\u0644\u0635\u0646\u0641 \u0645\u0637\u0644\u0648\u0628'; return }
+   if(!isFinite(pr)||pr<0){ er.textContent='\u0633\u0639\u0631 \u0627\u0644\u0628\u064a\u0639 \u0644\u0627\u0632\u0645 \u0631\u0642\u0645'; return }
+   var b=this; b.disabled=true;
+   /* \u0627\u0644\u0645\u062c\u0645\u0648\u0639\u0629 \u0623\u0648\u0644\u064b\u0627 (\u0628\u062a\u0631\u062c\u0639 code) \u2014 \u0644\u0648 \u0645\u0648\u062c\u0648\u062f\u0629 \u0628\u0646\u0643\u0645\u0644 \u0628\u0627\u0644\u0643\u0648\u062f */
+   rpc('rpc_create_category',{p_name:cat,p_type:'\u0635\u0646\u0641',p_parent_code:null}).then(function(cr){
+    var crow=(Array.isArray(cr)?cr[0]:(cr&&(cr.rows&&cr.rows[0]||cr.data&&cr.data[0])))||{};
+    var code=String(crow.code||crow.category_code||'').trim();
+    if(!code){ er.textContent='\u0627\u0644\u0645\u062c\u0645\u0648\u0639\u0629 \u0627\u062a\u0639\u0645\u0644\u062a \u0628\u0633 \u0645\u0641\u064a\u0634 \u0643\u0648\u062f \u0631\u0627\u062c\u0639 \u2014 \u0627\u062e\u062a\u0627\u0631 \u0645\u062c\u0645\u0648\u0639\u0629 \u062a\u0627\u0646\u064a\u0629'; b.disabled=false; if(b.__release)b.__release(); return }
+    return rpc('rpc_add_product',{p_name:nm,p_sub_category_code:code,p_base_price:pr,p_image:'',p_description:'',p_manual_code:null,p_unit:null,p_alt_unit:null,p_alt_factor:null}).then(function(){
+     say('\u0627\u062a\u0636\u0627\u0641 \u0627\u0644\u0635\u0646\u0641: '+nm); return loadState().then(function(){ view() });
+    });
+   }).catch(function(e){ er.textContent='\u0645\u0642\u062f\u0631\u0646\u0627\u0634 \u0646\u0636\u064a\u0641 \u0627\u0644\u0635\u0646\u0641: '+msgOf(e); b.disabled=false; if(b.__release)b.__release() });
   });
 
   var g3=document.getElementById('setCusGo');
