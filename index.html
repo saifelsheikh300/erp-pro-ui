@@ -30065,6 +30065,9 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   return '<option value="">اختر الصنف</option>'+list.map(function(x){
    var code=String(x.variant_code||x.code||'');
    var uid=String(x.variant_id||x.id||'');
+   /* v1051: صنف من غير variant_id كان بيطلع value فاضى -> الفاليديشن يرفض بصمت */
+   if(!uid) uid=code;
+   if(!uid) return '';
    var nm=(x.product_name||x.name||'')+(x.variant_name?(' · '+x.variant_name):'');
    return '<option value="'+E(uid)+'" data-code="'+E(code)+'">'+E((code?code+' · ':'')+nm)+'</option>';
   }).join('');
