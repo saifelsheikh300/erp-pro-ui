@@ -158,7 +158,7 @@ html.dark .setnav .setgrp{color:#94a1b8}
 .setnav .setgrp{font-size:10.5px;color:var(--mut);margin:10px 6px 4px;font-weight:700}
 </style><script>try{if(localStorage.getItem("erp_theme")==="dark")document.documentElement.classList.add("dark")}catch(e){try{window.__swallow&&window.__swallow('L120',e)}catch(_){}}</script></head><body><div class="app" id="app"><aside><div class="logo"></div><div class="org"><i></i><b data-var="user.company"></b></div><nav id="nav"></nav><div class="foot"><div><span data-icon="settings"></span><span>الإعدادات</span></div><div><span data-icon="languages"></span><span>English</span><button id="toggle" aria-label="طي القائمة" data-icon="panel-right-close"></button></div></div></aside><div id="shade"></div><main><header><button class="ico" id="menuBtn" aria-label="القائمة" data-icon="menu"></button><h1>لوحة التحكم</h1><div class="field search"><span data-icon="search"></span><span>بحث (⌘K)...</span><kbd>⌘K</kbd></div><button class="field ai"><span data-icon="sparkles"></span><span>منجز، مساعدك الذكي</span></button><button class="ico" aria-label="الوضع الليلي" data-icon="moon"></button><button class="ico" aria-label="الحساب" data-icon="user" style="border:1px solid var(--line)"></button></header><div id="scroll"><div class="page"><div id="home"><div class="hello"><div><p class="kicker">مركز إدارة الأعمال</p><h2 id="greetH">صباح الخير</h2><p class="mut"><span data-var="user.company" id="coName"></span><span id="coSep" style="display:none"> · </span><span>ملخص مالي وتشغيلي مباشر</span></p></div><div class="tools"><div class="seg" id="seg"><button class="on">هذا الشهر</button><button>هذا الربع</button><button>هذا العام</button><button>مخصص</button></div></div></div><div class="card tabs" id="tabs" role="tablist"></div><div id="pane"></div></div><div id="screen" hidden></div></div></div></main></div><div id="tip" hidden></div><div id="toast" role="status" hidden></div><script>
 const ICONS={"arrow-down-right": "<path d=\"m7 7 10 10\" /><path d=\"M17 7v10H7\" />", "arrow-left": "<path d=\"m12 19-7-7 7-7\" /><path d=\"M19 12H5\" />", "arrow-right": "<path d=\"M5 12h14\" /><path d=\"m12 5 7 7-7 7\" />", "arrow-up-down": "<path d=\"m21 16-4 4-4-4\" /><path d=\"M17 20V4\" /><path d=\"m3 8 4-4 4 4\" /><path d=\"M7 4v16\" />", "arrow-up-right": "<path d=\"M7 7h10v10\" /><path d=\"M7 17 17 7\" />", "ban": "<circle cx=\"12\" cy=\"12\" r=\"10\" /><path d=\"M4.929 4.929 19.07 19.071\" />", "banknote": "<rect width=\"20\" height=\"12\" x=\"2\" y=\"6\" rx=\"2\" /><circle cx=\"12\" cy=\"12\" r=\"2\" /><path d=\"M6 12h.01M18 12h.01\" />", "bell": "<path d=\"M10.268 21a2 2 0 0 0 3.464 0\" /><path d=\"M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326\" />", "bookmark": "<path d=\"M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z\" />", "box": "<path d=\"M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z\" /><path d=\"m3.3 7 8.7 5 8.7-5\" /><path d=\"M12 22V12\" />", "boxes": "<path d=\"M2.97 12.92A2 2 0 0 0 2 14.63v3.24a2 2 0 0 0 .97 1.71l3 1.8a2 2 0 0 0 2.06 0L12 19v-5.5l-5-3z\" /><path d=\"m7 16.5-4.74-2.85\" /><path d=\"m7 16.5 5-3\" /><path d=\"M7 16.5v5.17\" /><path d=\"M12 13.5V19l3.97 2.38a2 2 0 0 0 2.06 0l3-1.8a2 2 0 0 0 .97-1.71v-3.24a2 2 0 0 0-.97-1.71L17 10.5z\" /><path d=\"m17 16.5-5-3\" /><path d=\"m17 16.5 4.74-2.85\" /><path d=\"M17 16.5v5.17\" /><path d=\"M7.97 4.42A2 2 0 0 0 7 6.13v4.37l5 3 5-3V6.13a2 2 0 0 0-.97-1.71l-3-1.8a2 2 0 0 0-2.06 0z\" /><path d=\"M12 8 7.26 5.15\" /><path d=\"m12 8 4.74-2.85\" /><path d=\"M12 13.5V8\" />", "briefcase": "<path d=\"M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16\" /><rect width=\"20\" height=\"14\" x=\"2\" y=\"6\" rx=\"2\" />", "building-2": "<path d=\"M10 12h4\" /><path d=\"M10 8h4\" /><path d=\"M14 21v-3a2 2 0 0 0-4 0v3\" /><path d=\"M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2\" /><path d=\"M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16\" />", "calculator": "<rect width=\"16\" height=\"20\" x=\"4\" y=\"2\" rx=\"2\" /><line x1=\"8\" x2=\"16\" y1=\"6\" y2=\"6\" /><line x1=\"16\" x2=\"16\" y1=\"14\" y2=\"18\" /><path d=\"M16 10h.01\" /><path d=\"M12 10h.01\" /><path d=\"M8 10h.01\" /><path d=\"M12 14h.01\" /><path d=\"M8 14h.01\" /><path d=\"M12 18h.01\" /><path d=\"M8 18h.01\" />", "calendar": "<path d=\"M8 2v3\" /><path d=\"M16 2v3\" /><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\" /><path d=\"M3 9h18\" />", "chart-column": "<path d=\"M3 3v16a2 2 0 0 0 2 2h16\" /><path d=\"M18 17V9\" /><path d=\"M13 17V5\" /><path d=\"M8 17v-3\" />", "chart-line": "<path d=\"M3 3v16a2 2 0 0 0 2 2h16\" /><path d=\"m19 9-5 5-4-4-3 3\" />", "check": "<path d=\"M20 6 9 17l-5-5\" />", "chevron-down": "<path d=\"m6 9 6 6 6-6\" />", "chevron-left": "<path d=\"m15 18-6-6 6-6\" />", "chevron-right": "<path d=\"m9 18 6-6-6-6\" />", "circle-alert": "<circle cx=\"12\" cy=\"12\" r=\"10\" /><line x1=\"12\" x2=\"12\" y1=\"8\" y2=\"12\" /><line x1=\"12\" x2=\"12.01\" y1=\"16\" y2=\"16\" />", "circle-check": "<circle cx=\"12\" cy=\"12\" r=\"10\" /><path d=\"m16 9-5.5 5.5L8 12\" />", "circle-dollar-sign": "<circle cx=\"12\" cy=\"12\" r=\"10\" /><path d=\"M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8\" /><path d=\"M12 18V6\" />", "circle-x": "<circle cx=\"12\" cy=\"12\" r=\"10\" /><path d=\"m15 9-6 6\" /><path d=\"m9 9 6 6\" />", "clock": "<circle cx=\"12\" cy=\"12\" r=\"10\" /><path d=\"M12 6v6l4 2\" />", "database": "<ellipse cx=\"12\" cy=\"5\" rx=\"9\" ry=\"3\" /><path d=\"M3 5v14a9 3 0 0 0 18 0V5\" /><path d=\"M3 12a9 3 0 0 0 18 0\" />", "download": "<path d=\"M12 15V3\" /><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\" /><path d=\"m7 10 5 5 5-5\" />", "ellipsis-vertical": "<circle cx=\"12\" cy=\"12\" r=\"1\" /><circle cx=\"12\" cy=\"5\" r=\"1\" /><circle cx=\"12\" cy=\"19\" r=\"1\" />", "eye": "<path d=\"M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0\" /><circle cx=\"12\" cy=\"12\" r=\"3\" />", "factory": "<path d=\"M12 16h.01\" /><path d=\"M16 16h.01\" /><path d=\"M3 19a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8.5a.5.5 0 0 0-.769-.422l-4.462 2.844A.5.5 0 0 1 15 10.5v-2a.5.5 0 0 0-.769-.422L9.77 10.922A.5.5 0 0 1 9 10.5V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2z\" /><path d=\"M8 16h.01\" />", "file-chart-column": "<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\" /><path d=\"M14 2v5a1 1 0 0 0 1 1h5\" /><path d=\"M8 18v-1\" /><path d=\"M12 18v-6\" /><path d=\"M16 18v-3\" />", "file-text": "<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\" /><path d=\"M14 2v5a1 1 0 0 0 1 1h5\" /><path d=\"M10 9H8\" /><path d=\"M16 13H8\" /><path d=\"M16 17H8\" />", "folder-kanban": "<path d=\"M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2\" /><path d=\"M8 10v4\" /><path d=\"M12 10v2\" /><path d=\"M16 10v6\" />", "import": "<path d=\"M12 3v12\" /><path d=\"m8 11 4 4 4-4\" /><path d=\"M8 5H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-4\" />", "inbox": "<polyline points=\"22 12 16 12 14 15 10 15 8 12 2 12\" /><path d=\"M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11\" />", "landmark": "<path d=\"M10 18v-7\" /><path d=\"M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z\" /><path d=\"M14 18v-7\" /><path d=\"M18 18v-7\" /><path d=\"M3 22h18\" /><path d=\"M6 18v-7\" />", "languages": "<path d=\"m5 8 6 6\" /><path d=\"m4 14 6-6 2-3\" /><path d=\"M2 5h12\" /><path d=\"M7 2h1\" /><path d=\"m22 22-5-10-5 10\" /><path d=\"M14 18h6\" />", "layout-dashboard": "<rect width=\"7\" height=\"9\" x=\"3\" y=\"3\" rx=\"1\" /><rect width=\"7\" height=\"5\" x=\"14\" y=\"3\" rx=\"1\" /><rect width=\"7\" height=\"9\" x=\"14\" y=\"12\" rx=\"1\" /><rect width=\"7\" height=\"5\" x=\"3\" y=\"16\" rx=\"1\" />", "layout-list": "<rect width=\"7\" height=\"7\" x=\"3\" y=\"3\" rx=\"1\" /><rect width=\"7\" height=\"7\" x=\"3\" y=\"14\" rx=\"1\" /><path d=\"M14 4h7\" /><path d=\"M14 9h7\" /><path d=\"M14 15h7\" /><path d=\"M14 20h7\" />", "life-buoy": "<circle cx=\"12\" cy=\"12\" r=\"10\" /><path d=\"m4.93 4.93 4.24 4.24\" /><path d=\"m14.83 9.17 4.24-4.24\" /><path d=\"m14.83 14.83 4.24 4.24\" /><path d=\"m9.17 14.83-4.24 4.24\" /><circle cx=\"12\" cy=\"12\" r=\"4\" />", "map-pin": "<path d=\"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0\" /><circle cx=\"12\" cy=\"10\" r=\"3\" />", "menu": "<path d=\"M4 5h16\" /><path d=\"M4 12h16\" /><path d=\"M4 19h16\" />", "moon": "<path d=\"M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401\" />", "package": "<path d=\"M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z\" /><path d=\"M12 22V12\" /><polyline points=\"3.29 7 12 12 20.71 7\" /><path d=\"m7.5 4.27 9 5.15\" />", "panel-right-close": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" /><path d=\"M15 3v18\" /><path d=\"m8 9 3 3-3 3\" />", "pencil": "<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\" /><path d=\"m15 5 4 4\" />", "percent": "<line x1=\"19\" x2=\"5\" y1=\"5\" y2=\"19\" /><circle cx=\"6.5\" cy=\"6.5\" r=\"2.5\" /><circle cx=\"17.5\" cy=\"17.5\" r=\"2.5\" />", "person": "<path d=\"M12 8v6\" /><path d=\"m15 21-.578-1.734A26.6 26.6 0 0 0 12 14a26.6 26.6 0 0 0-2.422 5.266L9 21\" /><path d=\"M7 13s2.415-5 5-5 5 5 5 5\" /><circle cx=\"12\" cy=\"4\" r=\"1\" fill=\"currentColor\" />", "play": "<path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\" />", "plug": "<path d=\"M12 22v-5\" /><path d=\"M15 8V2\" /><path d=\"M17 8a1 1 0 0 1 1 1v4a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1z\" /><path d=\"M9 8V2\" />", "plus": "<path d=\"M5 12h14\" /><path d=\"M12 5v14\" />", "radio": "<path d=\"M16.247 7.761a6 6 0 0 1 0 8.478\" /><path d=\"M19.075 4.933a10 10 0 0 1 0 14.134\" /><path d=\"M4.925 19.067a10 10 0 0 1 0-14.134\" /><path d=\"M7.753 16.239a6 6 0 0 1 0-8.478\" /><circle cx=\"12\" cy=\"12\" r=\"2\" />", "receipt": "<path d=\"M12 17V7\" /><path d=\"M16 8h-6a2 2 0 0 0 0 4h4a2 2 0 0 1 0 4H8\" /><path d=\"M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z\" />", "rotate-ccw": "<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\" /><path d=\"M3 3v5h5\" />", "save": "<path d=\"M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z\" /><path d=\"M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7\" /><path d=\"M7 3v4a1 1 0 0 0 1 1h7\" />", "scroll": "<path d=\"M19 17V5a2 2 0 0 0-2-2H4\" /><path d=\"M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3\" />", "search": "<path d=\"m21 21-4.34-4.34\" /><circle cx=\"11\" cy=\"11\" r=\"8\" />", "send": "<path d=\"M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z\" /><path d=\"M20.7 3.3 9.34 14.66\" />", "settings": "<path d=\"M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915\" /><circle cx=\"12\" cy=\"12\" r=\"3\" />", "shield": "<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\" />", "shield-check": "<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\" /><path d=\"m9 12 2 2 4-4\" />", "shopping-bag": "<path d=\"M16 10a4 4 0 0 1-8 0\" /><path d=\"M3.103 6.034h17.794\" /><path d=\"M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z\" />", "shopping-cart": "<path d=\"m2.05 2.05 1.099-.028a1 1 0 0 1 1.008.815l2.69 14.347A1 1 0 0 0 7.83 18H18\" /><path d=\"M4.563 5h16.435a1 1 0 0 1 .981 1.204l-1.026 6.226A2 2 0 0 1 18.962 14H6.25\" /><circle cx=\"18\" cy=\"20\" r=\"2\" /><circle cx=\"8\" cy=\"20\" r=\"2\" />", "sliders-horizontal": "<path d=\"M10 5H3\" /><path d=\"M12 19H3\" /><path d=\"M14 3v4\" /><path d=\"M16 17v4\" /><path d=\"M21 12h-9\" /><path d=\"M21 19h-5\" /><path d=\"M21 5h-7\" /><path d=\"M8 10v4\" /><path d=\"M8 12H3\" />", "sparkles": "<path d=\"M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z\" /><path d=\"M20 2v4\" /><path d=\"M22 4h-4\" /><circle cx=\"4\" cy=\"20\" r=\"2\" />", "store": "<path d=\"M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5\" /><path d=\"M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244\" /><path d=\"M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05\" />", "table": "<path d=\"M12 3v18\" /><rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" /><path d=\"M3 9h18\" /><path d=\"M3 15h18\" />", "target": "<circle cx=\"12\" cy=\"12\" r=\"10\" /><circle cx=\"12\" cy=\"12\" r=\"6\" /><circle cx=\"12\" cy=\"12\" r=\"2\" />", "trash-2": "<path d=\"M10 11v6\" /><path d=\"M14 11v6\" /><path d=\"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6\" /><path d=\"M3 6h18\" /><path d=\"M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2\" />", "trending-down": "<path d=\"M16 17h6v-6\" /><path d=\"m22 17-8.5-8.5-5 5L2 7\" />", "truck": "<path d=\"M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2\" /><path d=\"M15 18H9\" /><path d=\"M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14\" /><circle cx=\"17\" cy=\"18\" r=\"2\" /><circle cx=\"7\" cy=\"18\" r=\"2\" />", "upload": "<path d=\"M12 3v12\" /><path d=\"m17 8-5-5-5 5\" /><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\" />", "user": "<path d=\"M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2\" /><circle cx=\"12\" cy=\"7\" r=\"4\" />", "user-check": "<path d=\"m16 11 2 2 4-4\" /><path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\" /><circle cx=\"9\" cy=\"7\" r=\"4\" />", "user-cog": "<path d=\"M10 15H6a4 4 0 0 0-4 4v2\" /><path d=\"m14.305 16.53.923-.382\" /><path d=\"m15.228 13.852-.923-.383\" /><path d=\"m16.852 12.228-.383-.923\" /><path d=\"m16.852 17.772-.383.924\" /><path d=\"m19.148 12.228.383-.923\" /><path d=\"m19.53 18.696-.382-.924\" /><path d=\"m20.772 13.852.924-.383\" /><path d=\"m20.772 16.148.924.383\" /><circle cx=\"18\" cy=\"15\" r=\"3\" /><circle cx=\"9\" cy=\"7\" r=\"4\" />", "users": "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\" /><path d=\"M16 3.128a4 4 0 0 1 0 7.744\" /><path d=\"M22 21v-2a4 4 0 0 0-3-3.87\" /><circle cx=\"9\" cy=\"7\" r=\"4\" />", "x": "<path d=\"M18 6 6 18\" /><path d=\"m6 6 12 12\" />", "zap": "<path d=\"M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z\" />"};
-const MENU=[["briefcase", "المبيعات", "العملاء|عروض الأسعار|أوامر البيع|إذونات التسليم|فواتير المبيعات|إشعارات دائنة|فاتورة نقدية|مناديب المبيعات|فرق المبيعات|مصروفات المناديب|إعدادات المبيعات"], ["shopping-bag", "المشتريات", "الموردون|أوامر الشراء|إذونات الاستلام|مرتجعات المشتريات|فواتير المشتريات|إشعارات مدينة|مصروفات نقدية|إعدادات المشتريات"], ["boxes", "المخزون", "الأصناف|رصيد افتتاحي للمخزون|طلبات المواد|الأذون المخزنية|الجرد|تحميل المندوب|تسوية عهدة المندوبين|تسوية المخزون|المستودعات|السيريالات|التشغيلات|تنبيهات المخزون|إعدادات المخزون"], ["truck", "إدارة الأسطول", "السائقين|المركبات|رحلات التوصيل|تحميل مخزون المركبة|تسوية الرحلات|تسوية الناقل|إعدادات الأسطول"], ["store", "نقاط البيع", "شاشة البيع|فتح نقطة البيع|إقفال نقطة البيع|فواتير نقاط البيع|سجل دمج الفواتير|إعدادات نقاط البيع"], ["banknote", "المالية", "أرصدة أول المدة|سندات القبض والصرف|الحسابات البنكية والخزائن|المستفيدون|أوامر الدفع|عهد الموظفين|تسليم نقدية المناديب|التسوية البنكية|تسوية المدفوعات|حقوق الملكية وتوزيع الأرباح|إعدادات المالية"], ["calculator", "المحاسبة", "قيود اليومية|شجرة الحسابات|مراكز التكلفة|خطابات المطالبة|إعدادات المحاسبة"], ["target", "إدارة العملاء", "لوحة التحكم|العملاء المحتملين|الصفقات|جهات الاتصال|أعضاء الفريق|الحسابات|المهام والأنشطة|سجل المكالمات|التقويم|إعدادات إدارة العملاء"], ["user-cog", "الموارد البشرية", "الموظفون|الإجازات والحضور|مسيرات الرواتب|صرف الرواتب|الخصومات والجزاءات|طلبات الموظفين|المتقدمون|عروض العمل|التعيين|قوالب تهيئة الموظفين|التنقلات|الترقيات|الإضافى|تعيين الورديات|جداول العمل|شرائح المكافأة|تسجيل التدريب|إنهاء الخدمة|التقييمات|الدورات التدريبية|إعدادات الموارد البشرية"], ["factory", "التصنيع", "تكلفة الصنف|بدء التشغيل|أوامر التشغيل|أوامر التشغيل المرحلية|منصة ورشة العمل|مراكز العمل|قائمة المواد|خطط الإنتاج|بطاقات العمل|جداول الصيانة|سجلات الصيانة|أوامر إعادة التصنيع|سجلات التوقف|إعدادات التصنيع"], ["folder-kanban", "المشاريع", "المشاريع|المهام|سجلات الوقت|مراحل المشاريع|الميزانيات|إعدادات المشاريع"], ["landmark", "الأصول", "الأصول|حركة الأصول|إصلاحات الأصول|تعديل قيمة الأصول|رسملة الأصول|إعدادات الأصول"], ["shield", "الجودة", ""], ["plug", "الربط مع المتاجر", ""], ["file-chart-column", "التقارير", ""], ["database", "بيانات رئيسية", "العناوين|الدول والمدن|المسميات الوظيفية"]];
+const MENU=[["briefcase", "المبيعات", "العملاء|عروض الأسعار|أوامر البيع|إذونات التسليم|فواتير المبيعات|إشعارات دائنة|فاتورة نقدية|مناديب المبيعات|فرق المبيعات|مصروفات المناديب|إعدادات المبيعات"], ["shopping-bag", "المشتريات", "الموردون|أوامر الشراء|إذونات الاستلام|مرتجعات المشتريات|فواتير المشتريات|إشعارات مدينة|مصروفات نقدية|إعدادات المشتريات"], ["boxes", "المخزون", "الأصناف|رصيد افتتاحي للمخزون|طلبات المواد|الأذون المخزنية|الجرد|تحميل المندوب|تسوية عهدة المندوبين|تسوية المخزون|المستودعات|السيريالات|التشغيلات|تنبيهات المخزون|إعدادات المخزون"], ["truck", "إدارة الأسطول", "السائقين|المركبات|رحلات التوصيل|تحميل مخزون المركبة|تسوية الناقل|إعدادات الأسطول"], ["store", "نقاط البيع", "شاشة البيع|فتح نقطة البيع|إقفال نقطة البيع|فواتير نقاط البيع|سجل دمج الفواتير|إعدادات نقاط البيع"], ["banknote", "المالية", "أرصدة أول المدة|سندات القبض والصرف|الحسابات البنكية والخزائن|المستفيدون|أوامر الدفع|عهد الموظفين|تسليم نقدية المناديب|التسوية البنكية|تسوية المدفوعات|حقوق الملكية وتوزيع الأرباح|إعدادات المالية"], ["calculator", "المحاسبة", "قيود اليومية|شجرة الحسابات|مراكز التكلفة|خطابات المطالبة|إعدادات المحاسبة"], ["target", "إدارة العملاء", "لوحة التحكم|العملاء المحتملين|الصفقات|جهات الاتصال|أعضاء الفريق|الحسابات|المهام والأنشطة|سجل المكالمات|التقويم|إعدادات إدارة العملاء"], ["user-cog", "الموارد البشرية", "الموظفون|الإجازات والحضور|مسيرات الرواتب|صرف الرواتب|الخصومات والجزاءات|طلبات الموظفين|المتقدمون|عروض العمل|التعيين|قوالب تهيئة الموظفين|التنقلات|الترقيات|الإضافى|تعيين الورديات|جداول العمل|شرائح المكافأة|تسجيل التدريب|إنهاء الخدمة|التقييمات|الدورات التدريبية|إعدادات الموارد البشرية"], ["factory", "التصنيع", "تكلفة الصنف|بدء التشغيل|أوامر التشغيل|أوامر التشغيل المرحلية|منصة ورشة العمل|مراكز العمل|قائمة المواد|خطط الإنتاج|بطاقات العمل|جداول الصيانة|سجلات الصيانة|أوامر إعادة التصنيع|سجلات التوقف|إعدادات التصنيع"], ["folder-kanban", "المشاريع", "المشاريع|المهام|سجلات الوقت|مراحل المشاريع|الميزانيات|إعدادات المشاريع"], ["landmark", "الأصول", "الأصول|حركة الأصول|إصلاحات الأصول|تعديل قيمة الأصول|رسملة الأصول|إعدادات الأصول"], ["shield", "الجودة", ""], ["plug", "الربط مع المتاجر", ""], ["file-chart-column", "التقارير", ""], ["database", "بيانات رئيسية", "العناوين|الدول والمدن|المسميات الوظيفية"], ["settings", "الإعدادات المتقدمة", "تصفير البيانات"]];
 const MONTHS=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'].map(m=>m+' 26');
 const sum=a=>a.reduce((x,y)=>x+y,0);
 let gross=null, net=null;
@@ -693,7 +693,7 @@ let TPL='قوالب أوامر البيع';
 const MASTERS=[['users','مجموعات العملاء','عرض وإدارة مجموعات العملاء.','customer-groups'],['map-pin','مناطق المبيعات','عرض وإدارة مناطق المبيعات.','territories'],['radio','قنوات البيع','عرض وإدارة قنوات البيع.'],['percent','التوزيع الشهري','عرض وإدارة التوزيع الشهري.'],['target','الفرص','عرض وإدارة الفرص.'],['circle-dollar-sign','قوائم الأسعار','عرض وإدارة قوائم الأسعار.'],['calendar','شروط الدفع','عرض وإدارة شروط الدفع.'],['calendar','قواعد شروط الدفع','عرض وإدارة قواعد شروط الدفع.','payment-term-rules'],['circle-dollar-sign','برامج الولاء','عرض وإدارة برامج الولاء.','loyalty-programs'],['shield-check','استثناءات الحد الائتماني','عرض وإدارة استثناءات الحد الائتماني.'],['file-text','الشروط والأحكام','عرض وإدارة الشروط والأحكام.'],['file-text','قوالب عروض الأسعار','عرض وإدارة قوالب عروض الأسعار.','templates'],['file-text','قوالب أوامر البيع','عرض وإدارة قوالب أوامر البيع.','templates'],['file-text','قوالب فواتير البيع','عرض وإدارة قوالب فواتير البيع.','templates']];
 function mcard([i,t,d,to,kind='بيانات أساسية']){return `<div class="card mcard"><div class="row1"><span class="chip violet">${icon(i,13)}</span><span>${kind}</span></div><h5>${t}</h5><p>${d}</p><div class="go"><button ${to?`data-go="${to}" data-title="${t}"`:'data-act="na"'}>فتح ←</button></div></div>`}
 let ROUTE='';
-var GHOSTROUTE={'ledger':'account-ledger','driver-load-new':'driver-load','driver-loads':'driver-load','store-connections':'m-store-connections','store_connections':'m-store-connections','approvals':'approval-workflows','ai':'ai-analytics','ai-insights':'ai-analytics','products':'items','report':'report-sales','preview':'dashboard','busy':'dashboard','data':'dashboard','fileName':'dashboard','filters':'dashboard','head':'dashboard','map':'dashboard','page':'dashboard','rows':'dashboard','size':'dashboard','tok':'dashboard','total':'dashboard'};
+var GHOSTROUTE={'start-production':'wo-new','ledger':'account-ledger','driver-load-new':'driver-load','driver-loads':'driver-load','store-connections':'m-store-connections','store_connections':'m-store-connections','approvals':'approval-workflows','ai':'ai-analytics','ai-insights':'ai-analytics','products':'items','report':'report-sales','preview':'dashboard','busy':'dashboard','data':'dashboard','fileName':'dashboard','filters':'dashboard','head':'dashboard','map':'dashboard','page':'dashboard','rows':'dashboard','size':'dashboard','tok':'dashboard','total':'dashboard'};
 function openRoute(r,title){
 /* v875: مفيش مسار يشتغل من غير جلسة — الرفض هنا جوه الدالة نفسها */
 try{
@@ -2454,7 +2454,7 @@ document.getElementById('screen').addEventListener('click',e=>{const mm=e.target
 const b=e.target.closest('[data-set]');if(!b||!b.closest('#screen'))return;
 const n=b.dataset.set;if(!SETBODY[n]){const T={'المبيعات':'configuration','المشتريات':'buy-config','المخزون':'inv-config','الأسطول':'fleet-config','إعدادات الحسابات':'acc-settings','إعدادات حسابات الشركة':'fin-settings','إعدادات الفاتورة':'doc-design'};const t=T[n];if(t&&typeof openRoute==='function'){setTimeout(function(){openRoute(t)},0);return}return toast(NOT_SEEN)}
 $$('[data-set]').forEach(x=>x.classList.toggle('on',x===b));$('#setbody').innerHTML=SETBODY[n]()});
-rt('التصنيع',{'تكلفة الصنف':'item-costs','بدء التشغيل':'start-production','أوامر التشغيل':'work-orders','منصة ورشة العمل':'workshop','قائمة المواد':'bom','بطاقات العمل':'job-cards','إعدادات التصنيع':'mfg-config'});
+rt('التصنيع',{'تكلفة الصنف':'item-costs','بدء التشغيل':'wo-new','أوامر التشغيل':'work-orders','منصة ورشة العمل':'workshop','قائمة المواد':'bom','بطاقات العمل':'job-cards','إعدادات التصنيع':'mfg-config'});
 rt('الموارد البشرية',{'الموظفون':'employees','الإجازات والحضور':'leave-hub','مسيرات الرواتب':'salary-slips','طلبات الموظفين':'emp-requests','إعدادات الموارد البشرية':'hr-config'});
 rt('بيانات رئيسية',{'الأقسام':'departments','المسميات الوظيفية':'job-titles'});
 CFG2['الموارد البشرية']='employees';CFG2['التصنيع']='item-costs';CFG2['بيانات رئيسية']='job-titles';
@@ -3235,7 +3235,7 @@ B.P2('custody-cash-new', 'تسليم عهدة', () => B.frm('تسليم عهدة
 ['ملاحظات', '<input class="ctl" id="cc-notes" placeholder="اختياري" value="">', 1]
 ]]
 ], { pre: '<div class="note" style="border:1px solid #f0b429;background:#fffbea;color:#5b4300;padding:10px;border-radius:10px;margin-bottom:10px">التسليم بالكمية مش بالمبلغ. الفرق الناقص مش بيتحمّل على الموظف تلقائيًا — مش مسجّل محاسبيًا.</div><div id="ccOut"></div><button class="b p" type="button" data-act="ccSettle">تسجيل التسليم</button>', crumb: B.crumbs(fin, ['تسليم نقدية المناديب', 'custody-cash'], 'تسليم جديد') }), { sec: 'المالية' });
-window.__closedScreens={'trip-settle':1,'custody-settle':1,'item-costs':1,'asset-capitalization':1,'asset-cap':1};
+window.__closedScreens={'custody-settle':1,'item-costs':1,'asset-capitalization':1,'asset-cap':1};
 window.__loadingWatch=function(){
  try{
   var r=(typeof ROUTE!=='undefined')?String(ROUTE||''):'';
@@ -3804,9 +3804,6 @@ reval: [
 B.L2('veh-stock-load', { t: 'تحميل مخزون المركبة', nocount: 1, add: 'تحميل جديد', addTo: 'veh-stock-new', date: 1,
 pills: ['مسودة', 'معتمد', 'ملغي'], pillCol: 5, crumb: crF('تحميل مخزون المركبة'),
 cols: [['المعرف', 180], ['المركبة', 190], ['الصنف', 190], ['الكمية', 100], ['التاريخ', 120], ['الحالة', 110]] }, []);
-B.L2('trip-settle', { t: 'تسوية الرحلات', nocount: 1, add: 'تسوية رحلة', addTo: 'trip-settle-new', date: 1,
-pills: ['مسودة', 'معتمد', 'ملغي'], pillCol: 4, crumb: crF('تسوية الرحلات'),
-cols: [['المعرف', 175], ['الرحلة', 140], ['السائق', 190], ['النقدية المسلَّمة', 140], ['المصروف', 120], ['الصافي', 130], ['الحالة', 100]] }, []);
 B.L2('carrier-settle', { t: 'تسوية الناقل', nocount: 1, add: 'تسوية ناقل', addTo: 'carrier-settle-new', date: 1,
 pills: ['مسودة', 'معتمد'], pillCol: 3, crumb: crF('تسوية الناقل'),
 cols: [['المعرف', 180], ['الناقل', 210], ['عدد الرحلات', 120], ['المبلغ', 140], ['التاريخ', 120], ['الحالة', 110]] }, []);
@@ -3872,7 +3869,7 @@ const fmt = diff < 0 ? `(${num(Math.abs(diff))})` : `+${num(diff)}`;
 return null;
 }, 'الفرق بيتحسب لوحده بالسالب أو بالموجب. التعديل بيسجّل حركة، مش بيمسح القيمة القديمة.', 'الأصول');
 B.rt('إدارة الأسطول', { 'السائقين': 'drivers', 'المركبات': 'vehicles', 'رحلات التوصيل': 'trip-new',
-'تحميل مخزون المركبة': 'veh-stock-load', 'تسوية الرحلات': 'trip-settle', 'تسوية الناقل': 'carrier-settle' });
+'تحميل مخزون المركبة': 'veh-stock-load', 'تسوية الناقل': 'carrier-settle' });
 B.rt('الأصول', { 'صيانة الأصول': 'asset-maint', 'سجلات الصيانة': 'asset-logs', 'تعديل قيمة الأصول': 'asset-reval' });
 })();
 </script><script>
@@ -20201,7 +20198,7 @@ window.addEventListener('click',function(ev){
 /* v493: تحكم في عرض العمود بالسحب على الحد بين الأعمدة — قوايم وتقارير بس، مش شجرة الحسابات ومش الفورمات */
 (function(){
 if(window.__colw493)return; window.__colw493=1;
-var ROUTES=['account-ledger','beneficiaries','cost-centers','crm-products','job-opening','journal-entries','lots','opening-balances','payment-method','payment-orders','pos-closing','pos-invoices','pos-profiles','profit-dist','purchase-invoices','purchase-orders','report-leave-balance','report-sales','sales-path','sales-teams','stores','warehouses','quality','fx-settings','prj-settings','eo-store','receipt-view','statement-share'];
+var ROUTES=['account-ledger','beneficiaries','cost-centers','job-opening','journal-entries','lots','opening-balances','payment-method','payment-orders','pos-closing','pos-invoices','pos-profiles','profit-dist','purchase-invoices','purchase-orders','report-leave-balance','report-sales','sales-path','sales-teams','stores','warehouses','quality','fx-settings','prj-settings','eo-store','receipt-view','statement-share'];
 var MINW=40;
 function tbl(){var sc=document.getElementById('screen');return sc?sc.querySelector('table'):null}
 function host(t){return t.closest('.tw')||t.parentElement}
@@ -39472,11 +39469,12 @@ window.__rpcErr=window.__rpcErr||function(where,e){
  function stOf(row){ return String((row&&row.status)||'') }
  function actionsFor(st){
   st=String(st||'');
-  if(/مسودة/.test(st))return [['confirm','تأكيد','p'],['start','بدء','g'],['cancel','إلغاء','d']];
-  if(/مؤكد/.test(st))return [['start','بدء','g'],['cancel','إلغاء','d']];
-  if(/قيد التنفيذ/.test(st))return [['consume','صرف مواد',''],['produce','إنتاج','p'],['costs','تكاليف','g'],['cancel','إلغاء','d']];
-  if(/منتهي|مكتمل/.test(st))return [['costs','تكاليف','g']];
-  return [];
+  var DET=[['details','تفاصيل','']];
+  if(/مسودة/.test(st))return DET.concat([['confirm','تأكيد','p'],['start','بدء','g'],['cancel','إلغاء','d']]);
+  if(/مؤكد/.test(st))return DET.concat([['start','بدء','g'],['cancel','إلغاء','d']]);
+  if(/قيد التنفيذ/.test(st))return DET.concat([['consume','صرف مواد',''],['produce','إنتاج','p'],['costs','تكاليف','g'],['cancel','إلغاء','d']]);
+  if(/منتهي|مكتمل/.test(st))return DET.concat([['costs','تكاليف','g']]);
+  return DET;
  }
 
  function paint(){
@@ -39546,8 +39544,44 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   }catch(e){}
  }
 
+ var WOLBL={variantCode:'كود الصنف',productName:'الصنف',variant:'اللون/المقاس',qty:'الكمية',quantity:'الكمية',
+  qtyPlanned:'الكمية المخططة',qtyConsumed:'الكمية المصروفة',qtyProduced:'الكمية المنتجة',qtyOutput:'الكمية المنتجة',
+  unitCost:'تكلفة الوحدة',cost:'التكلفة',totalCost:'إجمالي التكلفة',warehouseName:'المستودع',warehouse:'المستودع',
+  status:'الحالة',name:'الاسم',seq:'#',notes:'ملاحظات',createdAt:'التاريخ',created_at:'التاريخ',source:'المصدر',
+  reference:'المرجع',unit:'الوحدة',scrapQty:'الهالك'};
+ function woLbl(k){ return WOLBL[k]||k }
+ function woTbl(rows,title,emptyMsg){
+  var arr=Array.isArray(rows)?rows:[];
+  if(!arr.length)return '<div style="margin:10px 0"><b style="font-size:13px">'+E(title)+'</b><div class="mut" style="padding:8px 0;font-size:12.5px">'+E(emptyMsg||'مفيش سطور مسجّلة')+'</div></div>';
+  var keys=[]; var r0=arr[0]||{};
+  for(var k in r0){ if(k==='id'||k==='variantId'||k==='warehouseId'||k==='workOrderId')continue; keys.push(k) }
+  var h='<div style="margin:10px 0"><b style="font-size:13px">'+E(title)+'</b>'
+   +'<div style="overflow:auto;border:1px solid #e5e7eb;border-radius:8px;margin-top:6px"><table style="width:100%;border-collapse:collapse;font-size:12px">'
+   +'<thead><tr>'+keys.map(function(k){return '<th style="text-align:right;padding:6px 8px;background:#f9fafb;border-bottom:1px solid #e5e7eb;white-space:nowrap">'+E(woLbl(k))+'</th>'}).join('')+'</tr></thead><tbody>';
+  for(var i=0;i<arr.length;i++){
+   h+='<tr>'+keys.map(function(k){var v=arr[i][k]; return '<td style="padding:6px 8px;border-bottom:1px solid #f3f4f6">'+E(v==null||v===''?'—':String(v))+'</td>'}).join('')+'</tr>';
+  }
+  return h+'</tbody></table></div></div>';
+ }
+ function woDetails(id,numTxt){
+  window.SB.rpc('rpc_work_order_get',{p_work_order_id:id}).then(function(g){
+   var o=(Array.isArray(g)?g[0]:g)||{};
+   var ov=document.createElement('div'); ov.className='over';
+   ov.innerHTML='<div class="modal" style="max-width:860px"><header><b>تفاصيل أمر التشغيل '+E(numTxt)+'</b></header><div class="mb">'
+    +'<div class="mut" style="font-size:12.5px;margin-bottom:6px">الحالة: '+E(nm(o.status))+' · الكمية المخططة: '+E(o.qtyPlanned==null?'—':String(o.qtyPlanned))+'</div>'
+    + woTbl(o.stages,'المراحل')
+    + woTbl(o.materials,'المواد المخططة')
+    + woTbl(o.consumptions,'الاستهلاك الفعلى')
+    + woTbl(o.outputs,'الإنتاج الفعلى')
+    +'</div><div class="mf"><button class="b g" type="button" id="v985x">إغلاق</button></div></div>';
+   document.body.appendChild(ov);
+   ov.querySelector('#v985x').addEventListener('click',function(){ ov.remove() });
+   ov.addEventListener('click',function(e){ if(e.target===ov)ov.remove() });
+  },function(e){ say('مقدرناش نقرا أمر التشغيل: '+errText(e)) });
+ }
  function run(kind,id,numTxt){
   var base=window.SB.rpc;
+  if(kind==='details'){ woDetails(id,numTxt); return }
   if(kind==='confirm'){
    dlg('تأكيد أمر التشغيل '+numTxt,'<p class="mut">التأكيد بينقل الأمر من «مسودة» لـ«مؤكد» — بعدها تقدر تبدأ التنفيذ.</p>','تأكيد',function(ov,err,close){
     base('rpc_work_order_confirm',{p_work_order_id:id}).then(function(res){
@@ -40108,7 +40142,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
 
  function killRaw(){
   try{
-   var raw=document.getElementById('ls595'); if(raw)raw.remove();
+   var raw=document.getElementById('ls595'); if(raw){ raw.style.display='none'; }
    var bd=document.getElementById('v980body'); if(bd&&bd.style&&bd.style.display==='none')bd.style.display='';
    var hd=document.querySelector('#screen .phead'); if(hd&&hd.style&&hd.style.display==='none')hd.style.display='';
    var host=document.getElementById('v980body');
@@ -40272,6 +40306,301 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    window.__v980raf=1;
    requestAnimationFrame(function(){ window.__v980raf=0; try{paint()}catch(e){} });
   });
+  mo.observe(document.documentElement,{childList:true,subtree:true});
+ }catch(e){}
+})();
+</script>
+<script>
+/* v985: تصفير البيانات الانتقائى — rpc_company_reset_preview / rpc_company_reset_selective */
+(function(){
+ if(window.__v985r)return; window.__v985r=1;
+ function E(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+ function say(m){try{ if(typeof window.toast==='function')window.toast(m) }catch(e){}}
+ function errText(e){var p=[e&&e.message,e&&e.details,e&&e.hint].filter(function(x){return x&&String(x).trim()});return p.length?String(p[0]):'مرفوض'}
+ function missingFn(e){var t=String((e&&(e.message||e.details||e.hint))||e||'');return /could not find the function|does not exist|schema cache|PGRST202/i.test(t)}
+ function route(){try{var a=String(window.__v980route||'');if(a)return a}catch(e){}try{return String(window.__v902cur||window.ROUTE||'')}catch(e){return ''}}
+ function n(v){ if(v==null||v==='')return '—'; var x=Number(v); return isFinite(x)?x.toLocaleString('en-US'):String(v) }
+
+ var GROUPS=[['assets','الأصول الثابتة'],['crm','إدارة العملاء المحتملين'],['hr','الموارد البشرية والرواتب'],
+  ['inventory','المخزون والأصناف'],['journals','قيود اليومية والحركة المالية'],['logs','السجلات وسجل التدقيق'],
+  ['manufacturing','التصنيع'],['opening','أرصدة أول المدة'],['parties','العملاء والموردون والجهات'],
+  ['projects','المشاريع'],['purchases','المشتريات'],['quality','الجودة'],['sales','فواتير البيع والمرتجعات'],
+  ['settings','الإعدادات والأدوار والصلاحيات'],['treasury','الخزائن والبنوك والنقدية']];
+ var CONFIRM_LITERAL='RESET-COMPANY-DATA';
+ var SEL={}, PREV=null, BUSY=false, RESULT=null, ERRMSG='', NOTREADY='';
+
+ function selected(){ var a=[]; for(var k in SEL){ if(SEL[k])a.push(k) } return a }
+ function labelOf(k){ for(var i=0;i<GROUPS.length;i++){ if(GROUPS[i][0]===k)return GROUPS[i][1] } return String(k) }
+
+ function view(){
+  var sc=document.getElementById('screen'); if(!sc)return;
+  var sel=selected();
+  var h='<div class="phead"><div class="ptitle"><h2>تصفير البيانات</h2><small>اختار المجموعات · شوف المعاينة · بعدين نفّذ</small></div>'
+   +'<div class="acts"><button class="b" type="button" id="v985rpv">معاينة</button></div></div>'
+   +'<div class="card" style="border:1px solid #f0b429;background:#fffbea;margin-bottom:12px"><b style="color:#7a5b00">تحذير</b>'
+   +'<div style="font-size:13px;color:#7a5b00;margin-top:4px">التصفير محتاج نسخة احتياطية متحققة بالاسترجاع. لو مفيش، السيرفر هيرفض ومش هيمسح حاجة.</div></div>'
+   +'<div class="card" style="margin-bottom:12px"><b style="font-size:13px">المجموعات</b><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:6px;margin-top:8px">';
+  for(var i=0;i<GROUPS.length;i++){
+   var k=GROUPS[i][0], L=GROUPS[i][1];
+   h+='<label style="display:flex;gap:8px;align-items:center;font-size:13px;padding:5px 6px;border:1px solid #eef0f3;border-radius:8px">'
+    +'<input type="checkbox" data-v985g="'+E(k)+'" '+(SEL[k]?'checked':'')+'> <span>'+E(L)+'</span></label>';
+  }
+  h+='</div><div class="mut" style="font-size:12px;margin-top:8px">مختار: '+sel.length+' من '+GROUPS.length+'</div></div>';
+  h+='<div id="v985rprev"></div>';
+  sc.innerHTML=h;
+  var pv=document.getElementById('v985rpv'); if(pv)pv.addEventListener('click',doPreview);
+  var boxes=sc.querySelectorAll('[data-v985g]');
+  for(var j=0;j<boxes.length;j++){
+   boxes[j].addEventListener('change',function(){ var k=this.getAttribute('data-v985g'); SEL[k]=!!this.checked; PREV=null; RESULT=null; ERRMSG=''; view(); });
+  }
+  paintPreview();
+ }
+
+ function paintPreview(){
+  var host=document.getElementById('v985rprev'); if(!host)return;
+  if(NOTREADY){
+   host.innerHTML='<div class="card" style="border:1px solid #fca5a5;background:#fef2f2;margin-bottom:12px"><b style="color:#b91c1c;font-size:13px">التصفير مش متاح دلوقتى</b><div style="font-size:13px;color:#b91c1c;margin-top:4px">الباك إند لسه بيتجهّز — دوال التصفير مش على السيرفر بعد.</div></div>';
+   return;
+  }
+  var BAN='';
+  if(ERRMSG){ BAN+='<div class="card" style="border:1px solid #fca5a5;background:#fef2f2;margin-bottom:12px"><b style="color:#b91c1c;font-size:13px">مرفوض</b><div style="font-size:13px;color:#b91c1c;margin-top:4px;white-space:pre-wrap">'+E(ERRMSG)+'</div></div>' }
+  if(RESULT){ BAN+='<div class="card" style="border:1px solid #86efac;background:#f0fdf4;margin-bottom:12px"><b style="color:#166534;font-size:13px">اتنفذ</b><div style="font-size:13px;color:#166534;margin-top:4px">'+E(RESULT)+'</div></div>' }
+  if(!PREV){ host.innerHTML=BAN||'<div class="card"><div class="mut" style="font-size:13px">لسه مفيش معاينة. اختار المجموعات واضغط «معاينة».</div></div>'; return }
+  var o=PREV, lines=Array.isArray(o.lines)?o.lines:[];
+  var empty=Array.isArray(o.empty_groups)?o.empty_groups:[];
+  var sel=selected();
+  var h=BAN+'<div class="card" style="margin-bottom:12px"><b style="font-size:13px">المعاينة</b>'
+   +'<div style="margin-top:8px;overflow:auto;border:1px solid #e5e7eb;border-radius:8px"><table style="width:100%;border-collapse:collapse;font-size:12.5px">'
+   +'<thead><tr><th style="text-align:right;padding:7px 9px;background:#f9fafb;border-bottom:1px solid #e5e7eb">المجموعة</th><th style="text-align:right;padding:7px 9px;background:#f9fafb;border-bottom:1px solid #e5e7eb">صفوف</th><th style="text-align:right;padding:7px 9px;background:#f9fafb;border-bottom:1px solid #e5e7eb">جداول</th></tr></thead><tbody>';
+  for(var i=0;i<lines.length;i++){
+   var L=lines[i]||{};
+   var isE=(Number(L.rows)===0)||empty.indexOf(L.label)>=0;
+   h+='<tr><td style="padding:7px 9px;border-bottom:1px solid #f3f4f6">'+E(L.label||L.group)
+    +(isE?' <span class="mut" style="font-size:11.5px">(مفيش '+E(L.label||L.group)+' مسجّل)</span>':'')+'</td>'
+    +'<td style="padding:7px 9px;border-bottom:1px solid #f3f4f6">'+n(L.rows)+'</td>'
+    +'<td style="padding:7px 9px;border-bottom:1px solid #f3f4f6">'+n(L.tables)+'</td></tr>';
+  }
+  h+='</tbody></table></div>'
+   +'<div style="margin-top:10px;font-size:14px"><b>إجمالى الصفوف اللى هتتمسح: '+n(o.total_rows)+'</b></div>';
+  var fkg=(o.fk_required&&o.fk_required.groups)||[];
+  var fkl=(o.fk_required&&o.fk_required.labels)||[];
+  var fk=[];
+  for(var fi=0;fi<fkl.length;fi++){ var gk=fkg[fi]; fk.push(gk?labelOf(gk):fkl[fi]) }
+  if(!fk.length){ fk=fkl.slice() }
+  if(fk.length){ h+='<div style="margin-top:10px;font-size:12.5px;color:#92400e">عشان مايحصلش ربط معلّق، لازم تشيّك كمان: '+fk.map(E).join(' · ')+'</div>' }
+  var ml=Array.isArray(o.missing_labels)?o.missing_labels:[];
+  if(ml.length){ h+='<div style="margin-top:8px;font-size:12.5px;color:#b91c1c">التوليفة ناقصة — السيرفر هيرفض لحد ما تضيف: '+ml.map(E).join(' · ')+'</div>' }
+  if(sel.indexOf('journals')<0){ h+='<div style="margin-top:8px;font-size:12.5px;color:#92400e">«قيود اليومية والحركة المالية» مش مختارة — <b>الأرصدة مش هتتصفّر</b>، الشجرة بس اللى هتتأثر.</div>' }
+  if(sel.indexOf('logs')>=0){ h+='<div style="margin-top:8px;font-size:12.5px;color:#b91c1c">هيتمسح سجل التدقيق (1445 سطر) وسجل العمليات (460)</div>' }
+  if(o.ok===false){ h+='<div style="margin-top:8px;font-size:12.5px;color:#b91c1c">المعاينة نفسها بتقول إن التوليفة مش متوافقة — التنفيذ هيرفض.</div>' }
+  h+='</div>';
+  var need=Number(o.total_rows||0);
+  h+='<div class="card"><b style="font-size:13px">التنفيذ</b>'
+   +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px">'
+   +'<label style="font-size:12.5px">اكتب نص التأكيد <bdi dir="ltr">'+E(CONFIRM_LITERAL)+'</bdi><input class="ctl" id="v985rc" style="width:100%;margin-top:4px" autocomplete="off"></label>'
+   +'<label style="font-size:12.5px">اكتب عدد الصفوف اللى المعاينة طلعته ('+n(o.total_rows)+')<input class="ctl" id="v985rr" inputmode="numeric" style="width:100%;margin-top:4px" autocomplete="off"></label>'
+   +'</div><div style="margin-top:10px"><button class="b d" type="button" id="v985rgo" disabled>تنفيذ التصفير</button>'
+   +'<span class="mut" style="font-size:12px;margin-inline-start:10px" id="v985rwhy">لازم نص التأكيد + عدد الصفوف الصح</span></div></div>';
+  host.innerHTML=h;
+  var c=document.getElementById('v985rc'), r=document.getElementById('v985rr'), go=document.getElementById('v985rgo'), why=document.getElementById('v985rwhy');
+  function chk(){
+   var okc=String(c.value||'').trim()===CONFIRM_LITERAL;
+   var okr=String(r.value||'').trim()!=='' && Number(String(r.value).replace(/[^\d]/g,''))===need;
+   go.disabled=!(okc&&okr&&!BUSY);
+   if(go.disabled){ why.textContent=!okc?'نص التأكيد لسه ما اتكتبش':(!okr?('عدد الصفوف لازم يكون '+n(o.total_rows)):'مستنى') }
+   else{ why.textContent='جاهز للتنفيذ' }
+  }
+  c.addEventListener('input',chk); r.addEventListener('input',chk); chk();
+  go.addEventListener('click',doRun);
+ }
+
+ function doPreview(){
+  var sel=selected();
+  PREV=null; RESULT=null; ERRMSG='';
+  if(!sel.length){ ERRMSG='مفيش مجموعات مختارة'; view(); return }
+  BUSY=true;
+  window.SB.rpc('rpc_company_reset_preview',{p_groups:sel}).then(function(res){
+   BUSY=false; PREV=(Array.isArray(res)?res[0]:res)||{}; NOTREADY=''; view();
+  },function(e){
+   BUSY=false;
+   if(missingFn(e)){ NOTREADY='1'; ERRMSG=''; } else { ERRMSG=errText(e) }
+   view();
+  });
+ }
+
+ function doRun(){
+  var sel=selected();
+  var c=document.getElementById('v985rc'), r=document.getElementById('v985rr');
+  if(!PREV||BUSY)return;
+  var rows=Number(String(r.value).replace(/[^\d]/g,''));
+  if(String(c.value||'').trim()!==CONFIRM_LITERAL){ ERRMSG='نص التأكيد غلط'; paintPreview(); return }
+  if(rows!==Number(PREV.total_rows||0)){ ERRMSG='عدد الصفوف مختلف عن اللى المعاينة طلعته ('+n(PREV.total_rows)+')'; paintPreview(); return }
+  BUSY=true; ERRMSG=''; RESULT='';
+  window.SB.rpc('rpc_company_reset_selective',{p_groups:sel,p_confirm:CONFIRM_LITERAL,p_expected_rows:rows,p_backup:true}).then(function(res){
+   BUSY=false;
+   var o=(Array.isArray(res)?res[0]:res)||{};
+   if(o&&o.ok===false){ ERRMSG=String(o.message||o.reason||'مرفوض'); paintPreview(); return }
+   var bits=[]; for(var k in o){ if(k==='ok')continue; var v=o[k]; bits.push(k+': '+(Array.isArray(v)?('['+v.length+' عنصر]'):(v&&typeof v==='object'?'{…}':String(v)))) }
+   RESULT='اتنفذ التصفير. النسخة الاحتياطية اتاخدت قبل التنفيذ.'+(bits.length?(' — رد السيرفر: '+bits.join(' · ')):'');
+   PREV=null; view();
+  },function(e){
+   BUSY=false;
+   if(missingFn(e)){ NOTREADY='1'; ERRMSG=''; paintPreview(); return }
+   ERRMSG=errText(e); paintPreview();
+  });
+ }
+
+ function paint(){
+  try{
+   if(route()!=='company-reset')return;
+   var sc=document.getElementById('screen'); if(!sc)return;
+   if(sc.querySelector('#v985rpv'))return;
+   view();
+  }catch(e){}
+ }
+
+ try{
+  if(typeof PAGES!=='undefined'&&PAGES&&!PAGES['company-reset']){
+   PAGES['company-reset']={t:'تصفير البيانات',sec:'الإعدادات المتقدمة',html:function(){return '<div id="v985rprev"></div>'}};
+  }
+ }catch(e){}
+ try{ if(window.__b2&&typeof window.__b2.rt==='function')window.__b2.rt('الإعدادات المتقدمة',{'تصفير البيانات':'company-reset'}) }catch(e){}
+ try{ if(typeof ROUTES2!=='undefined'){ ROUTES2['الإعدادات المتقدمة']=ROUTES2['الإعدادات المتقدمة']||{}; ROUTES2['الإعدادات المتقدمة']['تصفير البيانات']='company-reset' } }catch(e){}
+
+ var _o=window.openRoute;
+ function hook(){
+  if(typeof window.openRoute==='function'&&!window.openRoute.__v985r){
+   var f=window.openRoute;
+   window.openRoute=function(){ var ret=f.apply(this,arguments); setTimeout(paint,450); setTimeout(paint,1100); return ret };
+   try{window.openRoute.__v985r=1}catch(e){}
+  }
+ }
+ hook(); setTimeout(hook,0); setTimeout(hook,700); setTimeout(paint,1500);
+ try{
+  var mo=new MutationObserver(function(){ if(window.__v985rraf)return; window.__v985rraf=1; requestAnimationFrame(function(){ window.__v985rraf=0; try{paint()}catch(e){} }) });
+  mo.observe(document.documentElement,{childList:true,subtree:true});
+ }catch(e){}
+})();
+</script>
+<script>
+/* v986: إجراءات الصف — حذف العميل/الصنف من الصف نفسه + رسالة تقول اللى حصل */
+(function(){
+ if(window.__v986row)return; window.__v986row=1;
+ function E(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+ function say(m){try{ if(typeof window.toast==='function')window.toast(m) }catch(e){}}
+ function errText(e){var p=[e&&e.message,e&&e.details,e&&e.hint].filter(function(x){return x&&String(x).trim()});return p.length?String(p[0]):'مرفوض'}
+ function missingFn(e){var t=String((e&&(e.message||e.details||e.hint))||e||'');return /could not find the function|does not exist|schema cache|PGRST202/i.test(t)}
+ function route(){try{var a=String(window.__v980route||'');if(a)return a}catch(e){}try{return String(window.__v902cur||window.ROUTE||'')}catch(e){return ''}}
+ function rowsOf(r){ if(Array.isArray(r))return r; if(!r)return []; var k=['rows','data','items']; for(var i=0;i<k.length;i++){ if(Array.isArray(r[k[i]]))return r[k[i]] } return [] }
+
+ var CFG={
+  customers:{
+   rpc:'rpc_customers_list',
+   args:{p_search:null,p_page:1,p_size:20},
+   del:'rpc_delete_customer', delArg:function(r){return {p_customer_id:r.id||r.customer_id}},
+   lab:'عميل', nm:function(r){return r.name||r.customerName||r.customer_name||r.companyName||''},
+   nmLabel:'اسم العميل'
+  },
+  items:{
+   rpc:'rpc_items_list',
+   args:{p_search:null,p_category_code:null,p_warehouse_id:null,p_status:'active',p_low_stock:false,p_sort:'code',p_dir:'asc',p_page:1,p_size:20},
+   del:'rpc_delete_product', delArg:function(r){return {p_code:r.product_code||r.productCode||r.variant_code||r.code}},
+   lab:'صنف', nm:function(r){return r.product_name||r.productName||r.name||''},
+   nmLabel:'اسم الصنف'
+  }
+ };
+ var ROWS={}, LOADING={};
+
+ function load(k){
+  if(LOADING[k]||ROWS[k])return; LOADING[k]=1;
+  var c=CFG[k];
+  try{
+   window.SB.rpc(c.rpc,c.args).then(function(res){ ROWS[k]=rowsOf(res); LOADING[k]=0; paint() },function(){ LOADING[k]=0 });
+  }catch(e){ LOADING[k]=0 }
+ }
+
+ function paint(){
+  try{
+   var r=route(); var c=CFG[r]; if(!c)return;
+   var sc=document.getElementById('screen'); if(!sc)return;
+   var tb=sc.querySelector('table tbody'); if(!tb)return;
+   load(r);
+   var head=sc.querySelector('table thead tr');
+   if(head&&!head.querySelector('[data-v986th]')){ var th=document.createElement('th'); th.setAttribute('data-v986th','1'); th.textContent='إجراء'; head.appendChild(th) }
+   if(!ROWS[r])return;
+   var trs=tb.querySelectorAll('tr[data-row]');
+   for(var i=0;i<trs.length;i++){
+    var tr=trs[i]; if(tr.querySelector('[data-v986del]'))continue;
+    var idx=Number(tr.getAttribute('data-row'));
+    var row=ROWS[r][idx]; if(!row)continue;
+    var nmv=String(c.nm(row)||'').trim();
+    var td=document.createElement('td'); td.style.whiteSpace='nowrap';
+    td.innerHTML='<button class="b d" type="button" style="padding:3px 8px;font-size:11px" data-v986del="'+E(r)+'" data-v986i="'+idx+'" data-v986nm="'+E(nmv)+'">حذف</button>';
+    tr.appendChild(td);
+   }
+  }catch(e){}
+ }
+
+ function openDel(r,idx,nmv){
+  var c=CFG[r]; if(!c)return;
+  var row=(ROWS[r]||[])[idx]; if(!row){ say('مش لاقى الصف — جرّب تحديث القائمة'); return }
+  var label=nmv||c.nm(row)||'';
+  var ov=document.createElement('div'); ov.className='over';
+  ov.innerHTML='<div class="modal"><header><b>حذف '+E(c.lab)+' '+E(label)+'</b></header><div class="mb">'
+   +'<div class="warn">الحذف نهائى. لو '+E(c.lab)+' ده مستخدم فى حركات، القاعدة هترفض الحذف وهيظهر سببها هنا.</div>'
+   +'<div class="err" id="v986err" style="display:none;color:#b91c1c;font-size:12.5px;margin-top:8px"></div></div>'
+   +'<div class="mf"><button class="b g" type="button" id="v986no">رجوع</button><button class="b d" type="button" id="v986yes">تأكيد الحذف</button></div></div>';
+  document.body.appendChild(ov);
+  function close(){try{ov.remove()}catch(e){}}
+  ov.querySelector('#v986no').addEventListener('click',close);
+  ov.addEventListener('click',function(e){ if(e.target===ov)close() });
+  ov.querySelector('#v986yes').addEventListener('click',function(){
+   var btn=this; btn.disabled=true;
+   window.SB.rpc(c.del,c.delArg(row)).then(function(res){
+    var o=(Array.isArray(res)?res[0]:res)||{};
+    if(o&&o.ok===false){ var d=ov.querySelector('#v986err'); if(d){d.style.display='';d.textContent=String(o.message||o.reason||'مرفوض')} btn.disabled=false; return }
+    close();
+    /* اتأكد بالقراءة: الصف راح من القايمة؟ */
+    window.SB.rpc(c.rpc,c.args).then(function(r2){
+     var now=rowsOf(r2), still=false;
+     for(var i=0;i<now.length;i++){ if(String(c.nm(now[i]))===String(label)){ still=true; break } }
+     ROWS[r]=now;
+     var tr=document.querySelector('#screen table tbody tr[data-row="'+idx+'"]');
+     if(!still){
+      say('اتحذف '+c.lab+' '+label);
+      if(tr&&tr.parentNode)tr.parentNode.removeChild(tr);
+     }else{
+      say('النداء رجع من غير خطأ، بس '+c.lab+' «'+label+'» لسه ظاهر — راجع');
+     }
+    },function(e3){ say('اتنفذ، بس مش قادر أتأكد بالقراءة: '+errText(e3)) });
+   },function(e2){
+    btn.disabled=false;
+    var d=ov.querySelector('#v986err');
+    if(d){ d.style.display=''; d.textContent=missingFn(e2)?('دالة حذف ال'+c.lab+' لسه مش موجودة على السيرفر'):errText(e2) }
+   });
+  });
+ }
+
+ document.addEventListener('click',function(e){
+  try{
+   var b=e.target&&e.target.closest?e.target.closest('[data-v986del]'):null;
+   if(!b)return;
+   e.preventDefault(); e.stopPropagation();
+   openDel(b.getAttribute('data-v986del'), Number(b.getAttribute('data-v986i')), b.getAttribute('data-v986nm')||'');
+  }catch(_){}
+ },true);
+
+ var _o=window.openRoute;
+ function hook(){
+  if(typeof window.openRoute==='function'&&!window.openRoute.__v986row){
+   var f=window.openRoute;
+   window.openRoute=function(){ ROWS={}; LOADING={}; var ret=f.apply(this,arguments); setTimeout(paint,600); setTimeout(paint,1500); return ret };
+   try{window.openRoute.__v986row=1}catch(e){}
+  }
+ }
+ hook(); setTimeout(hook,0); setTimeout(hook,700);
+ try{
+  var mo=new MutationObserver(function(){ if(window.__v986raf)return; window.__v986raf=1; requestAnimationFrame(function(){ window.__v986raf=0; try{paint()}catch(e){} }) });
   mo.observe(document.documentElement,{childList:true,subtree:true});
  }catch(e){}
 })();
