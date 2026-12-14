@@ -1309,8 +1309,7 @@ P(S.pos,'pos-config','إعدادات نقطة البيع',()=>sets(S.pos,'إعد
 document.addEventListener('change',e=>{const r=e.target.closest('.rcard input');if(r)$$('.rcard').forEach(x=>x.classList.toggle('on',x.contains(r)))});
 route(S.pos,{'شاشة البيع':'pos-screen','فتح نقطة البيع':'pos-opening','إعدادات نقاط البيع':'pos-config'});
 P(S.fleet,'driver-new','سائق جديد',()=>form('سائق جديد','',S.fleet,[['المعلومات الأساسية',3,[['الاسم الكامل',input('الاسم الكامل'),1],['مندوب المبيعات المرتبط',sel('بحث...')],['الحالة',sel('اختر...',['*نشط','موقوف']),1],['مندوب مبيعات',`<label class="sw" style="margin-top:6px">${sw('',0).replace(/<\/?label[^>]*>/g,'')}<span class="mut">فعّل الخيار إذا كان السائق مندوب مبيعات.</span></label>`],['رقم الموبايل',phone()],['رقم الرخصة',input('LIC-2026-0042')],['البريد الإلكتروني',input('e.g., driver@company.com','','type="email"')],['سعر الكيلومتر',`<div class="phone"><span>EGP</span>${input('0','0','inputmode="decimal"')}</div>`],['الناقل',sel('بحث...')]]]],{note:'أعدّ بيانات السائق ورخصته وحساب دخوله.'}));
-/* v1124: نسخة قديمة من «employee-new» — معطّلة، الشغالة هى الأخيرة */
-0&&P(S.hr,'employee-new','موظف جديد',()=>form('موظف جديد','',S.hr,[['المعلومات الأساسية',3,[['الاسم الأول',input('الاسم الأول'),1],['اسم العائلة',input('اسم العائلة')],['الجنس',sel('اختر...',['ذكر','أنثى']),1],['تاريخ الميلاد',dt(),1]]],['تفاصيل التوظيف',3,[['القسم',sel('اختر...',['الإدارة','المبيعات','المحاسبة']),1],['التسمية',sel('اختر...'),1],['الفرع',sel('اختر...')],['تاريخ الالتحاق',dt(),1],['نوع التوظيف',sel('اختر...',['دوام كامل','دوام جزئي','عقد']),1],['تاريخ نهاية العقد',dt(),1]]]]));
+/* v1130: كود ميت اتشال */
 R(S.md,'job-titles',{t:'المسميات الوظيفية',add:'مسمى وظيفي جديد',cols:[['المعرف',230],['الاسم',220],['الوصف',300]]},
 [['Cashier','أمين صندوق'],['Legal Advisor','مستشار قانوني'],['Customer Service Manager','مدير خدمة العملاء'],['Customer Service Representative','ممثل خدمة العملاء'],['Secretary','سكرتير'],['Sales Representative','مندوب مبيعات'],['Project Manager','مدير مشروع'],['Marketing Manager','مدير التسويق'],['Managing Director','العضو المنتدب']].map(([a,b])=>[a,b,'']));
 P(S.mfg,'item-cost','تكلفة صنف جديد',()=>`<div data-form>${formHead('تكلفة صنف جديد',btn('حفظ وتحديث قائمة المواد','save','p','data-act="save" disabled'))}
@@ -1328,8 +1327,7 @@ Object.assign(D,{addTo:'purchase-orders/new',cols:[['المعرف',180],['الم
 stats:[['banknote','violet','غير متاح','الإجمالي'],['package','orange','غير متاح','للاستلام'],['file-text','red','غير متاح','للفوترة'],['circle-check','green','غير متاح','مكتمل']]});
 const E=LISTS['receipts'],rr=[];
 Object.assign(E,{cols:[['الاسم',180],['المورد',200],['الحالة',110],['التاريخ',130],['الإجمالي',130],['عدد الأصناف',100]],rows:()=>(window.__RRECEIPTS||[]),stats:[['banknote','violet','غير متاح','الإجمالي'],['file-text','red','غير متاح','للفوترة'],['circle-check','green','غير متاح','مكتمل']]});
-/* v1123: نسخة قديمة من «أمر شراء جديد» — معطّلة. الشاشة الشغالة هى نسخة rpc_create_purchase_order */
-0&&P(S.buy,'purchase-orders/new','أمر شراء جديد',()=>form('أمر شراء جديد','',S.buy,[['',3,[['المورد',sel('ابحث عن مورد...'),1],['التاريخ',dt(),1],['التاريخ المطلوب',dt(),1],['العملة',sel('اختر...',['*جنيه مصري'])]]]],{pre:'',save:'حفظ'})+`<div class="note" style="margin-bottom:14px">احفظ الفاتورة لإرفاق المستندات الداعمة.</div><div class="pills" style="margin-bottom:6px"><button disabled style="opacity:.55">خدمة</button><button class="on" disabled style="opacity:.55">معدل ضريبي: خال من الضريبة</button><button disabled style="opacity:.55">الخصم</button></div><div class="mut" style="font-size:11.5px;margin-bottom:14px">الضريبة والخصم مش مدعومين في دالة أمر الشراء، مش متاح، قيد التفعيل. مش هيتحفظوا.</div><div class="card sec"><h4>الأصناف</h4><div class="tw"><table style="min-width:640px"><thead><tr><th>الصنف</th><th>وحدة القياس</th><th>الكمية</th><th>السعر</th><th>المستودع</th><th>المبلغ</th></tr></thead><tbody><tr><td>${sel('اختر صنف...')}</td><td></td><td>${input('مطلوب')}</td><td>${input('مطلوب')}</td><td><span class="mut">مش متاح، بيتحدد عند الاستلام</span></td><td>${'لم يُسجَّل'}</td></tr></tbody></table></div><div class="acts" style="margin-top:10px">${btn('إضافة صنف','plus','g','data-act="poAddLine"')}${btn('مسح','x','g','data-act="poClearLines"')}</div></div>`,{up:'purchase-orders'});
+/* v1130: كود ميت اتشال */
 }
 document.addEventListener('input',e=>{const f=e.target.closest('[data-form]');if(f){const u=f.querySelector('.unsaved');if(u)u.hidden=false}});
 /* ---- إذن استلام جديد: شاشة واحدة على rpc_create_purchase_receipt ----
@@ -2632,8 +2630,7 @@ const soon=(k,n)=>P2(k,n,()=>`<div class="card soon"><span class="chip">${icon('
 soon('quality','الجودة');
 ACT.home=()=>document.querySelector('#nav [data-home]').click();
 const logos=[['EasyOrders','#2563eb']];
-/* v1129: نسخة قديمة من «تكامل المتاجر الإلكترونية» — معطّلة */
-0&&P2('stores','تكامل المتاجر الإلكترونية',()=>`<div class="phead"><div class="ptitle"><div><h2 style="font-size:20px">تكامل المتاجر الإلكترونية</h2><small>إدارة مزامنة المنتجات والطلبات مع المتاجر الخارجية.</small></div></div>${btn('ربط متجر جديد','plus','p','data-go="store-link"')}</div><h3 style="border-bottom:1px solid var(--line);padding-bottom:8px">متاجر التجارة الإلكترونية</h3><div class="empty2" style="padding:30px 20px"><span class="chip violet" style="width:52px;height:52px;border-radius:14px">${icon('plug',24)}</span><b style="font-size:13px">لا توجد متاجر مرتبطة</b><p style="max-width:380px;margin:4px auto 0">لم تقم بربط أي متجر إلكتروني بعد. اربط متجرك الآن لتبدأ مزامنة منتجاتك وطلباتك بسلاسة.</p><div class="logos">${logos.map(([n,c])=>`<span style="color:${c}">${n||'■'}</span>`).join('')}</div></div>`,{crumb:crumbs(['لوحة الدمج'])});
+/* v1130: كود ميت اتشال */
 const plats=[['EasyOrders','EasyOrders API','#2563eb']];
 P2('store-link','ربط متجر',()=>`<div class="card sec" style="width:min(820px,100%);margin:0 auto"><div class="phead"><span></span><h3 style="font-size:16px">ربط متجر إلكتروني</h3><button class="b g" data-go="stores">إلغاء ${icon('arrow-left',12)}</button></div><div class="stepper" style="margin:16px auto;max-width:520px;justify-content:center">${['المنصة','بيانات الاعتماد','الافتراضيات','المزامنة','تأكيد'].map((x,i)=>`<span class="${i?'':'on'}" style="flex:none"><i>${i+1}</i>${x}</span>`).join('')}</div><h4 style="border:0">اختر منصة التجارة الإلكترونية</h4><div class="plat" id="plat">${plats.map(([n,d,c])=>`<button data-plat="${n}"><i>✓</i><span class="lg" style="color:${c}">${n}</span><b>${n}</b><small>${d}</small></button>`).join('')}</div></div>`,{back:'stores',crumb:crumbs(['لوحة الدمج','stores'],'ربط متجر')});
 document.getElementById('screen').addEventListener('click',e=>{const b=e.target.closest('[data-plat]');if(!b)return;$$('[data-plat]').forEach(x=>x.classList.toggle('on',x===b))});
@@ -2930,8 +2927,7 @@ P3('acc-settings','إعدادات الحسابات',()=>`<div class="phead" styl
 document.addEventListener('click',e=>{const b=e.target.closest('#accs button');if(b){$$('#accs button').forEach(x=>x.classList.toggle('on',x===b));const box=$('#accsb');window.__accb=window.__accb||box.innerHTML;box.innerHTML=b.textContent==='التقارير'?window.__accb:'<div class="note">التبويب ده لسه مش مبنى.</div>'}});
 rt(ACC,{'شجرة الحسابات':'chart-of-accounts','إعدادات المحاسبة':'acc-settings'});
 P3('payment-new','دفعة جديدة',()=>frm('دفعة جديدة',[['تفاصيل الدفع',3,[['نوع الدفع',sel('اختر...',['*دفع','قبض']),1],['تاريخ القيد',dt('2026-12-09'),1],['نوع الطرف',sel('اختر...',['*مورد','عميل']),1],['مورد',sel('بحث...'),1],['طريقة الدفع',sel('بحث...'),1],['المبلغ المدفوع',`<div class="phone"><span>EGP</span>${input('أدخل المبلغ','','inputmode="decimal"')}</div>`,1]],'حدد اتجاه الدفع والطرف والطريقة والمبلغ وسعر الصرف.']],{pre:'',top:`<div class="note" style="margin-bottom:14px">تدفع إيجارًا أو كهرباء أو مصروفًا آخر بدون فاتورة؟ سجّله كمصروف نقدي: <a data-act="na" style="color:var(--pri);text-decoration:underline;cursor:pointer">مصروفات نقدية</a></div>`}),{up:'bank-accounts',crumb:crumbs(FIN,'سندات القبض والصرف','دفعة جديدة')});
-/* v1124: نسخة قديمة من «beneficiary-new» — معطّلة، الشغالة هى الأخيرة */
-0&&P3('beneficiary-new','مستفيد جديد',()=>frm('مستفيد جديد',[['معلومات الطرف',2,[['نوع الطرف',sel('اختر...',['*عميل','مورد','موظف']),1],['الطرف',sel('اختر...',[]),1]]],['تفاصيل الحساب',2,[['اسم المستفيد',input('اسم المستفيد'),1],['العملة',sel('اختر...',['*جنيه مصري'])],['رقم الآيبان',input('SA0000000000000000000000'),1]]]],{note:'أضف حساب دفع المستفيد لاستخدامه لاحقاً في الرواتب ومعاملات الدفع البنكية.'}),{up:'beneficiaries',crumb:crumbs(FIN,['المستفيدون','beneficiaries'],'مستفيد جديد')});
+/* v1130: كود ميت اتشال */
 if(LISTS['beneficiaries'])LISTS['beneficiaries'].addTo='beneficiary-new';
 P3('bank-new','بنك جديد',()=>frm('بنك جديد',[['المعلومات الأساسية',4,[['الاسم بالإنجليزية',input('الاسم بالإنجليزية'),1],['الاسم بالعربية',input('الاسم بالعربية'),1],['رمز سويفت / BIC',input('e.g. RJHISAR')],['الموقع الإلكتروني',input('https://')]]]]),{up:'fin-settings',crumb:crumbs(FIN,'البنوك','بنك جديد')});
 P3('payment-method','طريقة دفع',()=>frm('طريقة دفع',[['المعلومات الأساسية',3,[['الاسم بالإنجليزية',input('اسم طريقة الدفع'),1],['النوع',sel('اختر...',['*نقدي'])]]]],{del:1})+`<div class="card sec"><div class="kv"><h4 style="border:0;margin:0">الحسابات الافتراضية</h4></div><div class="mut" style="text-align:center;padding:14px">إضافة حساب</div></div>`,{up:'fin-settings',crumb:crumbs(FIN,'طرق الدفع','طريقة دفع')});
@@ -3023,17 +3019,7 @@ B.P2('item-new', 'صنف جديد', () => B.frm('صنف جديد', [
 ['المستودع', B.sel('اختر...', [])]
 ]]
 ], { save: 'حفظ الصنف', pre: btn('رصيد افتتاحي للمخزون', 'plus', 'g', 'data-go="opening-inventory"'), note: 'الصنف بيتعمل برصيد صفر. رصيده الافتتاحي بيتسجل من شاشة «رصيد افتتاحي للمخزون» بعد إنشاء الصنف، لأن التسجيل من هنا كان بيرحّل القيد على حساب مصروفات بدل رصيد افتتاحي.', crumb: B.crumbs(inv, ['الأصناف', 'items'], 'صنف جديد') }), { sec: 'المخزون' });
-/* v1129: نسخة قديمة من «طلب مواد جديد» — معطّلة */
-0&&B.P2('material-request-new', 'طلب مواد جديد', () => B.frm('طلب مواد جديد', [
-['بيانات الطلب', 3, [
-['المستودع', B.sel('اختر...', []), 1],
-['الصنف', B.sel('اختر...', []), 1],
-['الكمية', inp('f-qty2', '0', ''), 1],
-['تاريخ الطلب', B.dt(), 1],
-['الغرض', inp('f-why', 'سبب الصرف', ''), 1],
-['ملاحظات', inp('f-note', 'اختياري', '')]
-]]
-], { pre: btn('حفظ الطلب', 'save', 'p', 'data-act="saveRequest"'), crumb: B.crumbs(inv, ['طلبات المواد', 'material-requests'], 'طلب جديد') }), { sec: 'المخزون' });
+/* v1130: كود ميت اتشال */
 const val = id => { const el=document.getElementById(id); const r=(el?.value || '').trim(); if(!el)return r;
   const isDate=String(el.type||'').toLowerCase()==='date'||/^\d{4}-\d{2}-\d{2}$/.test(r);
   return (isDate&&window.toISODate)?window.toISODate(r):r; };
@@ -8257,7 +8243,7 @@ window.addEventListener('keydown',function(e){
     var note=document.createElement('div');
     note.setAttribute('data-nodata','1');
     note.setAttribute('style','padding:8px 2px;font-size:12.5px;color:#9a3412');
-    note.textContent='مفيش بيانات للفترة';
+    try{ note.innerHTML=(window.__emptyState?window.__emptyState('filter'):'مفيش بيانات للفترة') }catch(_){ note.textContent='مفيش بيانات للفترة' }
     box.appendChild(note);
    });
   }catch(e){try{window.__swallow&&window.__swallow('L7343',e)}catch(_){}}
@@ -10870,20 +10856,7 @@ call('rpc_pos_settings_save',{p_settings:out}).then(function(){say('اتحفظت
 }
 
 PAGES['fx-settings']={t:'أسعار الصرف',sec:'المالية',up:'fin-settings',html:function(){setTimeout(fxLoad,40);return fxShell()}};
-/* v1125: نسخة مكررة من شاشة المسميات كانت مسجّلة على مفتاح job-opening — المنيو بيشاور على job-titles */
-0&&(PAGES['job-opening']={t:'مسميات وظيفية',sec:'الموارد البشرية',html:function(){setTimeout(jtLoad,40);return jtShell()}})
-document.addEventListener('click',function(e){
-var t=e.target;if(!t||!t.closest)return;
-if(t.closest('#fxReload')){e.preventDefault();fxLoad();return}
-if(t.closest('#fxNew')){e.preventDefault();fxNew();return}
-var d=t.closest('[data-fx-del]');
-if(d){e.preventDefault();var tr=d.closest('tr');fxDel(d.getAttribute('data-fx-del'),tr&&tr.cells[0]?tr.cells[0].textContent.trim():'');return}
-if(t.closest('#jtReload')){e.preventDefault();jtLoad();return}
-if(t.closest('#jtNew')){e.preventDefault();jtNew();return}
-var jd=t.closest('[data-jt-del]');
-if(jd){e.preventDefault();var id=jd.getAttribute('data-jt-del');call('rpc_job_title_delete',{p_id:id}).then(function(){say('اتحذف');jtLoad()}).catch(function(er){say('مقدرناش نحذف: '+errText(er))});return}
-if(t.closest('[data-act="save"]')&&typeof ROUTE!=='undefined'&&ROUTE==='pos-config'){e.preventDefault();e.stopPropagation();posCfgSave();return}
-},true);
+/* v1130: كود ميت اتشال */
 var _o=window.openRoute;
 if(typeof _o==='function'&&!_o.__f1){
 var w=function(r){var ret=_o.apply(this,arguments);try{if(r==='pos-config')setTimeout(posCfgLoad,150)}catch(e){try{window.__swallow&&window.__swallow('L9875',e)}catch(_){}}return ret};
@@ -20355,14 +20328,7 @@ function load(){
   W.rows=rows; W.total=(r&&r.total!=null)?r.total:rows.length; W.err=''; paint();
  }).catch(function(e){W.rows=[];W.err=String((e&&(e.message||e.details))||e).slice(0,140);paint()});
 }
-/* v1126: نسخة قديمة من «المستودعات» — معطّلة، الشغالة هى whLoad/whPaint */
-0&&P2('warehouses','المستودعات',function(){
- W={rows:null,err:'',total:null};
- setTimeout(load,60);
- return '<div class="phead"><div class="ptitle"><div><h2 style="font-size:20px">المستودعات</h2><small>المخازن والفروع وقيمة المخزون فى كل واحد.</small></div></div>'
-  +'<div class="acts" style="margin:0"><button class="b g" type="button" id="whReload">تحديث</button><button class="b p" type="button" data-go="warehouse-new">مستودع جديد</button></div></div>'
-  +'<div id="whStats">'+stats()+'</div><div class="card sec" style="margin-top:12px"><div id="whBody">'+table()+'</div></div>';
-},{crumb:crumbs(['المخزون'],'المستودعات')});
+/* v1130: كود ميت اتشال */
 document.addEventListener('click',function(ev){
  var t=ev.target;if(!t||!t.closest)return;
  if(t.closest('#whReload')){ev.preventDefault();load();}
@@ -20405,14 +20371,7 @@ function load(){
   J.rows=rows; J.total=(r&&r.total!=null)?r.total:rows.length; J.err=''; paint();
  }).catch(function(e){J.rows=[];J.err=String((e&&(e.message||e.details))||e).slice(0,140);paint()});
 }
-/* v1127: نسخة قديمة من «قيود اليومية» — معطّلة */
-0&&P2('journal-entries','قيود اليومية',function(){
- J={rows:null,total:null,err:''};
- setTimeout(load,60);
- return '<div class="phead"><div class="ptitle"><div><h2 style="font-size:20px">قيود اليومية</h2><small>إجمالي القيود: <b id="jeCount">'+esc(J.total!=null?String(J.total):'…')+'</b></small></div></div>'
-  +'<div class="acts" style="margin:0"><button class="b g" type="button" id="jeReload">تحديث</button><button class="b p" type="button" data-go="journal-new">قيد يومية جديد</button></div></div>'
-  +'<div class="card sec"><div id="jeBody">'+body()+'</div></div>';
-},{crumb:crumbs(['المحاسبة'],'قيود اليومية')});
+/* v1130: كود ميت اتشال */
 document.addEventListener('click',function(ev){
  var t=ev.target;if(!t||!t.closest)return;
  if(t.closest('#jeReload')){ev.preventDefault();load();}
@@ -21520,7 +21479,7 @@ if(typeof _o==='function'&&!_o.__cc531){
    var r0=range(kind);
    body.innerHTML='<div class="mut">بيتم التحميل…</div>';
    SB.rpc('rpc_dashboard_summary',{p_from:r0.p_from,p_to:r0.p_to,p_warehouse_id:null}).then(function(d){
-    if(!d||typeof d!=='object'||!Object.keys(d).length){body.innerHTML=emptyHtml('مفيش بيانات للفترة');return}
+    if(!d||typeof d!=='object'||!Object.keys(d).length){body.innerHTML=emptyHtml(window.__emptyState?window.__emptyState('filter'):'مفيش بيانات للفترة');return}
     var sl=d.sales||{},ex=d.expenses||{},c=d.counts||{},ib=d.invoices_by_status||{};
     var html=statsHtml([['المبيعات',money(sl.total)],['مجمل الربح',money(sl.gross_profit)],['المصروفات',money(ex.total)],['صافي الربح',money(d.net_profit)],['ذمم مدينة',money(d.receivables)],['ذمم دائنة',money(d.payables)],['النقدية',money(d.cash_total)],['عملاء',num(c.customers)],['أوامر بيع مفتوحة',num(c.open_orders)],['فواتير غير مسددة',num(ib.unpaid)]]);
     var ser=Array.isArray(d.series)?d.series:[];
@@ -21584,7 +21543,7 @@ if(typeof _o==='function'&&!_o.__cc531){
      body.push(['<b>الإجماليات</b>','<b>'+ccell(tot.salesCount)+'</b>','<b>'+ncell(tot.grossSales)+'</b>','<b>'+ncell(tot.returns)+'</b>','<b>'+ncell(tot.creditNotes)+'</b>','<b>'+ncell(tot.debitNotes)+'</b>','<b>'+ncell(tot.netSales)+'</b>','<b>'+ncell(tot.cogs)+'</b>','<b>'+ncell(tot.margin)+'</b>','<b>'+pcell(tot.marginPct)+'</b>','<b>'+ncell(tot.avgInvoice)+'</b>']);
     }
     var _g=(r&&r.glCheck)||{}; var _gb=(_g.isConsistent===false)?('<div style="border:1px solid #fca5a5;background:#fef2f2;color:#991b1b;border-radius:10px;padding:10px 12px;margin:0 0 10px"><b>الرقم مش متطابق مع الأستاذ</b> — الأستاذ 4.001 = '+money(_g.gl)+' وصافي التقرير = '+money(_g.reportNet)+' (فرق '+money(_g.difference)+')</div>'):''; var html=_gb+cardsHtml([['عدد البيعات',ccell(tot.salesCount)],['إجمالي البيع',ncell(tot.grossSales)],['المرتجعات',ncell(tot.returns)],['إشعارات دائنة',ncell(tot.creditNotes)],['إشعارات مدينة',ncell(tot.debitNotes)],['صافي البيع',ncell(tot.netSales)],['التكلفة',ncell(tot.cogs)],['مجمل الربح',ncell(tot.margin)],['هامش الربح',pcell(tot.marginPct)],['متوسط الفاتورة',ncell(tot.avgInvoice)]]);
-    if(rows.length){html+=tableHtml(head,body)}else{html+=emptyHtml('مفيش بيانات للفترة')}
+    if(rows.length){html+=tableHtml(head,body)}else{html+=emptyHtml(window.__emptyState?window.__emptyState('filter'):'مفيش بيانات للفترة')}
     var exTxt=[];
     if(ex.voidedAndDraft!=null&&String(ex.voidedAndDraft).trim()!=='')exTxt.push(String(ex.voidedAndDraft));
     if(ex.returnsVoided!=null&&String(ex.returnsVoided).trim()!=='')exTxt.push(String(ex.returnsVoided)); if(ex.basesMixed!=null&&String(ex.basesMixed).trim()!=='')exTxt.push(String(ex.basesMixed));
@@ -21599,7 +21558,7 @@ if(typeof _o==='function'&&!_o.__cc531){
    detBody.innerHTML='<div class="mut">بيتم التحميل…</div>';
    SB.rpc('rpc_sales_list',{p_search:q,p_from:f,p_to:t,p_payment_method:null,p_doc_status:doc,p_page:page,p_size:50}).then(function(r){
     var rows=(r&&r.rows)||[],tot=(r&&typeof r.total==='number')?r.total:rows.length;
-    if(!rows.length){detBody.innerHTML=emptyHtml('مفيش بيانات للفترة');return}
+    if(!rows.length){detBody.innerHTML=emptyHtml(window.__emptyState?window.__emptyState('filter'):'مفيش بيانات للفترة');return}
     var html=cardsHtml([['عدد الفواتير',num(tot)]]);
     html+=tableHtml(['رقم الفاتورة','التاريخ','العميل','المصدر','حالة المستند','طريقة الدفع','الأصناف','الإجمالي','ملاحظة'],
      rows.map(function(x){return [esc(x.sale_number||'لم يُسجَّل'),dt(x.sale_date),esc(x.customer_name||'لم يُسجَّل'),esc(x.source||'لم يُسجَّل'),docAr(x.doc_status||x.status),esc(x.payment_method||'لم يُسجَّل'),num(x.items_count),money(x.total),x.voided?('ملغاة'+(x.void_reason?': '+esc(x.void_reason):'')):'—']}));
@@ -22024,7 +21983,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
       rows=rows.filter(function(row){ try{ return JSON.stringify(row).toLowerCase().indexOf(ql)>-1 }catch(e){ return false } });
      }
      setCount(rows.length);
-     if(!rows.length){ body.innerHTML='<div class="mut" style="padding:14px 0;text-align:center">مفيش بيانات للفترة</div>'; return; }
+     if(!rows.length){ body.innerHTML=(window.__emptyState?window.__emptyState('filter'):'<div class="mut" style="padding:14px 0;text-align:center">مفيش بيانات للفترة</div>'); return; }
      var cols=colsOf(rows);
      if(!cols.length){ body.innerHTML='<div class="mut" style="padding:14px 0;text-align:center">رجّع '+rows.length+' سجل بدون حقول معروفة</div>'; return; }
      var head='<tr>'+cols.map(function(c){return '<th>'+esc(label(c))+'</th>'}).join('')+'</tr>';
@@ -22134,7 +22093,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   return esc(v);
  }
  function table(rows){
-  if(!rows.length) return '<div class="mut" style="padding:14px;text-align:center">مفيش بيانات للفترة</div>';
+  if(!rows.length) return (window.__emptyState?window.__emptyState('filter'):'<div class="mut" style="padding:14px;text-align:center">مفيش بيانات للفترة</div>');
   var cols=[]; var seen={};
   rows.slice(0,5).forEach(function(r){ if(r&&typeof r==='object'){ Object.keys(r).forEach(function(k){ if(!seen[k]){seen[k]=1;cols.push(k)} }) } });
   if(cols.length>10)cols=cols.slice(0,10);
@@ -30423,11 +30382,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    addLine();
   });
  }
-/* v1127: نسخة قديمة من «قائمة مواد جديدة» — معطّلة */
-0&&P2('bom-new','قائمة مواد جديدة',function(){
-  setTimeout(mountBom,90);
-  return head('قائمة مواد جديدة','المنتج النهائي ومكوّناته وكمياتها ونسبة الهالك.','bom')+'<div id="bomNewHost"></div>';
- });
+/* v1130: كود ميت اتشال */
 })();
 </script>
 <script>
@@ -30497,12 +30452,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    host.innerHTML='<div class="card sec" style="padding:14px;color:#b91c1c">تعذّر تحميل الأصناف: '+E((e&&(e.message||e.details))||'مرفوض')+'</div>';
   });
  }
-/* v1127: نسخة قديمة من «أمر تشغيل جديد» — معطّلة */
-0&&P2('wo-new','أمر تشغيل جديد',function(){
-  setTimeout(mount,120);
-  return '<div class="phead"><div class="ptitle"><div><h2 style="font-size:20px">أمر تشغيل جديد</h2><small>الصنف وقائمة مواده والكمية والمستودع.</small></div></div>'
-   +'<div class="acts" style="margin:0"><button class="b g" type="button" data-go="prod-orders">رجوع</button></div></div><div id="woNewHost2"></div>';
- });
+/* v1130: كود ميت اتشال */
 })();
 </script>
 <script>
@@ -44181,5 +44131,49 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   try{_o.__wh1128=1}catch(e){}
  }
  setTimeout(fix,1500);
+})();
+</script>
+
+<script>
+/* v1131: رسالة الفراغ بثلاث حالات */
+(function(){
+ if(window.__empty3)return; window.__empty3=1;
+ function dates(){
+  try{
+   var ins=[].slice.call(document.querySelectorAll('#screen input[type="date"], #screen input[data-date]'));
+   var vals=ins.map(function(i){return String(i.value||'').trim()}).filter(Boolean).sort();
+   if(vals.length)return {from:vals[0],to:vals[vals.length-1],inputs:ins};
+  }catch(e){}
+  return null;
+ }
+ window.__emptyState=function(kind,what){
+  what=String(what||'البيانات');
+  var d=dates();
+  var btn=function(label,attr){return '<div style="margin-top:8px"><button class="b g" type="button" '+attr+'>'+label+'</button></div>'};
+  if(kind==='filter'){
+   var range=d?(' من <bdi dir="ltr">'+d.from+'</bdi> لـ <bdi dir="ltr">'+d.to+'</bdi>'):'';
+   return '<div class="mut" style="padding:14px;text-align:center">مفيش نتائج فى الفترة'+range+' — جرّب توسّع التاريخ.'+btn('وسّع الفترة','data-empty-widen="1"')+'</div>';
+  }
+  if(kind==='fail'){
+   return '<div class="mut" style="padding:14px;text-align:center;color:#b91c1c">مقدرناش نحمّل '+what+' — جرّب تانى.'+btn('إعادة المحاولة','data-empty-retry="1"')+'</div>';
+  }
+  return '<div class="mut" style="padding:14px;text-align:center">مفيش '+what+' مسجّلة.</div>';
+ };
+ document.addEventListener('click',function(e){
+  var b=e.target&&e.target.closest?e.target.closest('[data-empty-widen],[data-empty-retry]'):null;
+  if(!b)return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  if(b.getAttribute('data-empty-retry')==='1'){
+   var rb=[].slice.call(document.querySelectorAll('#screen button')).filter(function(x){return /تحديث|إعادة/.test(x.textContent||'')})[0];
+   if(rb){rb.click();return}
+   try{ window.openRoute(String((typeof ROUTE!=='undefined'?ROUTE:''))) }catch(_){}
+   return;
+  }
+  var d=dates(); var did=false;
+  if(d&&d.inputs&&d.inputs.length){
+   d.inputs.forEach(function(i){ i.value='2020-01-01'; i.dispatchEvent(new Event('change',{bubbles:true})); i.dispatchEvent(new Event('input',{bubbles:true})); did=true });
+  }
+  if(!did){ try{ toast('الشاشة دى مفيش فيها فلتر تاريخ — جرّب تحديث') }catch(_){} }
+ },true);
 })();
 </script>
