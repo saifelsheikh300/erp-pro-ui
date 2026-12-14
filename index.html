@@ -42256,3 +42256,65 @@ window.__rpcErr=window.__rpcErr||function(where,e){
  setTimeout(inject,400);
 })();
 </script>
+
+<script>/* v1054: مودال «حضور جديد» على قايمة attendance -> rpc_attendance_save */
+(function(){
+ if(window.__att1054)return; window.__att1054=1;
+ function say(m){try{ if(window.toast)toast(m); else console.info('[att]',m) }catch(e){}}
+ function rpc(n,a){try{return SB.rpc(n,a)}catch(e){return Promise.reject(e)}}
+ function routeNow(){try{return String(typeof ROUTE!=='undefined'?(ROUTE||''):'')}catch(e){return ''}}
+ function rowsOf(r){ if(Array.isArray(r))return r; if(!r)return []; return r.rows||r.data||r.items||[] }
+ function open(){
+  var old=document.getElementById('attBox'); if(old)old.remove();
+  var ov=document.createElement('div'); ov.id='attBox';
+  ov.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px';
+  ov.innerHTML='<div style="background:#fff;border-radius:14px;max-width:440px;width:100%;max-height:90vh;overflow:auto">'+
+   '<div style="display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid #eef2f7">'+
+    '<b style="font-size:15px">حضور جديد</b><button type="button" data-att-x style="border:0;background:transparent;font-size:22px;cursor:pointer">×</button></div>'+
+   '<div style="padding:14px 16px">'+
+    '<label style="font-size:12px;color:#475569">الموظف *</label><select id="attEmp" style="width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:9px;margin:4px 0 10px"><option value="">بيتم التحميل…</option></select>'+
+    '<label style="font-size:12px;color:#475569">التاريخ *</label><input id="attDate" type="date" value="'+(new Date()).toISOString().slice(0,10)+'" style="width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:9px;margin:4px 0 10px">'+
+    '<label style="font-size:12px;color:#475569">الحالة *</label><select id="attStatus" style="width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:9px;margin:4px 0 10px"><option>حاضر</option><option>غائب</option><option>نصف يوم</option><option>في إجازة</option></select>'+
+    '<label style="font-size:12px;color:#475569">ملاحظات</label><input id="attNotes" placeholder="اختياري" style="width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:9px;margin:4px 0 4px">'+
+    '<div id="attErr" style="color:#b91c1c;font-size:12.5px;min-height:18px;margin-top:6px"></div></div>'+
+   '<div style="display:flex;gap:8px;justify-content:flex-end;padding:12px 16px;border-top:1px solid #eef2f7">'+
+    '<button type="button" data-att-x style="padding:9px 16px;border:1px solid #cbd5e1;background:#fff;border-radius:9px;cursor:pointer">الغاء</button>'+
+    '<button type="button" id="attOk" style="padding:9px 18px;border:0;background:#1d4ed8;color:#fff;border-radius:9px;cursor:pointer">حفظ</button></div></div>';
+  document.body.appendChild(ov);
+  ov.addEventListener('click',function(e){ if(e.target.closest('[data-att-x]')||e.target===ov) ov.remove() });
+  rpc('rpc_employees_list',{p_search:null,p_page:1,p_size:500}).then(function(r){
+   var sel=document.getElementById('attEmp'); if(!sel)return;
+   var rows=rowsOf(r);
+   if(!rows.length){ sel.innerHTML='<option value="">مفيش موظفين مسجلين</option>'; return }
+   sel.innerHTML='<option value="">اختر الموظف…</option>'+rows.map(function(x){
+    var id=String(x.id||x.employee_id||''); var nm=String(x.name||x.full_name||x.employee_name||id);
+    return '<option value="'+id.replace(/"/g,'&quot;')+'">'+nm.replace(/</g,'&lt;')+'</option>';
+   }).join('');
+  }).catch(function(){ var sel=document.getElementById('attEmp'); if(sel)sel.innerHTML='<option value="">مقدرناش نجيب الموظفين</option>' });
+  document.getElementById('attOk').addEventListener('click',function(){
+   var er=document.getElementById('attErr'); er.textContent='';
+   var emp=document.getElementById('attEmp').value;
+   var de=document.getElementById('attDate');
+   var dt=(window.__DT&&window.__DT.iso)?window.__DT.iso(de):(de?de.value:'');
+   var st=document.getElementById('attStatus').value;
+   var nt=String(document.getElementById('attNotes').value||'').trim();
+   if(!emp){ er.textContent='اختار الموظف'; return }
+   if(!dt){ er.textContent='التاريخ مطلوب'; return }
+   var btn=this; btn.disabled=true;
+   rpc('rpc_attendance_save',{p_id:null,p_employee_id:emp,p_attendance_date:dt,p_status:st,p_notes:nt||null,p_check_in:null,p_check_out:null})
+   .then(function(res){
+    var o=Array.isArray(res)?res[0]:(res||{});
+    if(o&&o.ok===false){ er.textContent=String(o.message||o.error||'مرفوض'); btn.disabled=false; return }
+    ov.remove(); say('اتسجل الحضور ('+st+')');
+    try{ openRoute('attendance') }catch(e){}
+   }).catch(function(e){ er.textContent=String((e&&(e.message||e.details||e.hint))||e); btn.disabled=false });
+  });
+ }
+ document.addEventListener('click',function(e){
+  var t=e.target&&e.target.closest?e.target.closest('#screen [data-act="add"]'):null;
+  if(!t)return;
+  if(routeNow()!=='attendance')return;
+  e.preventDefault(); e.stopPropagation(); open();
+ },true);
+})();
+</script>
