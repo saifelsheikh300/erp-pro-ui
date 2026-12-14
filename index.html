@@ -2862,7 +2862,8 @@ if(LISTS['journal-entries'])LISTS['journal-entries'].addTo='journal-new';
 /* v1049: القوايم اللى ليها شاشة إضافة لازم addTo — assets كانت بتقول «مش متوصل» وعندها asset-new */
 if(LISTS['assets']&&window.PAGES&&PAGES['asset-new'])LISTS['assets'].addTo='asset-new';
 /* v1049: leave-requests و advances مالهمش شاشة إضافة فى الملف (٠ نتائج) — الزرار لازم يختفى مش يقول «مش متوصل» */
-try{['leave-requests','advances'].forEach(function(k){ if(LISTS[k]) LISTS[k].noAdd=true })}catch(e){}
+/* v1067: شيل noAdd اللى كان بيخفى زرار الإضافة — الشاشتين اتبنوا بمودالات والزرار لازم يرجع */
+try{['leave-requests','advances'].forEach(function(k){ if(LISTS[k]){ delete LISTS[k].noAdd } })}catch(e){}
 
 P3('cost-center-new','مركز تكلفة جديد',()=>frm('مركز تكلفة جديد',[['المعلومات الأساسية',3,[['الاسم بالإنجليزية',input('الاسم بالإنجليزية'),1],['رقم مركز التكلفة',input('اختياري')],['مركز التكلفة الرئيسي',sel('اختياري')],['الشركة',sel('اختر...',['*'+__CO()])]]]],{top:''})+toggleRow('يمكن أن تحتوي على مجموعات فرعية','فعّل هذا الخيار إذا كان مركز التكلفة هذا سيحتوي على مراكز فرعية. لا يمكن تخصيص التكاليف مباشرة لمركز تكلفة مجموعة.'),{up:'cost-centers',crumb:crumbs(FIN,['مراكز التكلفة','cost-centers'],'جديد')});
 if(PAGES['cost-centers']){const o=PAGES['cost-centers'].html;PAGES['cost-centers'].html=(...a)=>String(o(...a)).replace(/data-act="na"([^>]*>(?:(?!<\/button>)[\s\S])*?مركز تكلفة جديد)/,'data-go="cost-center-new"$1'.replace('$1','$1'))}
@@ -18490,7 +18491,7 @@ function inject(){
    /* v1064: الرد {ok:true,total:0} كان بيسكت — بنقول السبب صريح */
    var _tot=(r&&r.total!=null)?Number(r.total):null;
    if(!n){
-    say(_tot===0?'مفيش أصول مستحقة للترحيل عن الشهر ده — أول شهر من عمر الأصل عادة مش مستحق، والطريقة يدوي مش بتولّد أقساط.':'مفيش أصول مستحقة للترحيل');
+    say(_tot===0?('مفيش أصول مستحقة فى '+iso.slice(0,7)+'. القسط الأول بيتولّد بعد شهر من بداية الاهلاك — شوف «جدول الاهلاك» لكل أصل لمعرفة تاريخ أول قسط. والطريقة يدوي مش بتولّد أقساط.'):'مفيش أصول مستحقة للترحيل');
    } else {
     say('اترحّل إهلاك '+n+' أصل بإجمالي '+sum.toFixed(2));
    }
@@ -40704,7 +40705,10 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    for(var i=0;i<keys.length;i++){
     var k=keys[i], c=CFG[k];
     if(!LIVE[k]||!LIVE[k].__v980){
-     LIVE[k]={rpc:c.rpc,args:function(q,pg){return c.args},cols:c.cols.map(function(x){return [x,140]}),map:function(){return []},stats:function(){return {}},__v980:1};
+     /* v1066: الـclosures كانت بتشاور على نفس c (var فى حلقة) -> كل شاشة تاخد args آخر اعداد */
+     (function(kk,cc){
+      LIVE[kk]={rpc:cc.rpc,args:function(q,pg){return cc.args},cols:cc.cols.map(function(x){return [x,140]}),map:function(){return []},stats:function(){return {}},__v980:1};
+     })(k,c);
     }
     try{
      if(typeof PAGES!=='undefined'&&PAGES&&!PAGES[k]&&!(typeof LISTS!=='undefined'&&LISTS&&LISTS[k])){
