@@ -3557,7 +3557,8 @@ pre: btn('حفظ', 'save', 'p', `data-act="sv-${key}"`), crumb: crumbArr
 }), { sec: 'الموارد البشرية' });
 ACT['sv-' + key] = () => {
 const vals = fields.map((f, i) => (document.getElementById(`f-${key}-${i}`)?.value || '').trim());
-for (let i = 0; i < fields.length; i++) if (fields[i][2] && !vals[i]) return toast(`حقل «${fields[i][0]}» مطلوب`); toast('الزرار ده لسه مش متاح');
+for (let i = 0; i < fields.length; i++) if (fields[i][2] && !vals[i]) return toast(`حقل «${fields[i][0]}» مطلوب`); window.__unbuiltSave=window.__unbuiltSave||[]; try{ if(window.__unbuiltSave.indexOf(key)<0)window.__unbuiltSave.push(key) }catch(_u){}
+return toast('الحفظ فى الشاشة دى لسه مش مبني');
 };
 };
 F('applicant-new', 'متقدم جديد', B.crumbs(hr, ['المتقدمون', 'applicants'], 'متقدم جديد'), [
@@ -3711,7 +3712,8 @@ pre: btn('حفظ', 'save', 'p', `data-act="sv-${key}"`), crumb: crumbArr
 }), { sec: 'التصنيع' });
 ACT['sv-' + key] = () => {
 const vals = fields.map((f, i) => (document.getElementById(`f-${key}-${i}`)?.value || '').trim());
-for (let i = 0; i < fields.length; i++) if (fields[i][2] && !vals[i]) return toast(`حقل «${fields[i][0]}» مطلوب`); const err = rowFn(vals, true); if (err) return toast(err); toast('الزرار ده لسه مش متاح');
+for (let i = 0; i < fields.length; i++) if (fields[i][2] && !vals[i]) return toast(`حقل «${fields[i][0]}» مطلوب`); const err = (typeof rowFn === 'function') ? rowFn(vals, true) : null; if (err) return toast(err); window.__unbuiltSave=window.__unbuiltSave||[]; try{ if(window.__unbuiltSave.indexOf(key)<0)window.__unbuiltSave.push(key) }catch(_u){}
+return toast('الحفظ فى الشاشة دى لسه مش مبني');
 };
 };
 const PACK = 12; 
@@ -3817,7 +3819,8 @@ B.P2(key, title, () => (note ? `<div class="note" style="margin-bottom:14px">${n
 B.frm(title, [['', 3, triples]], { pre: btn('حفظ', 'save', 'p', `data-act="sv-${key}"`), crumb: crumbArr }), { sec: 'إدارة العملاء' });
 ACT['sv-' + key] = () => {
 const vals = fields.map((f, i) => (document.getElementById(`f-${key}-${i}`)?.value || '').trim());
-for (let i = 0; i < fields.length; i++) if (fields[i][2] && !vals[i]) return toast(`حقل «${fields[i][0]}» مطلوب`); const err = rowFn(vals, true); if (err) return toast(err); toast('الزرار ده لسه مش متاح');
+for (let i = 0; i < fields.length; i++) if (fields[i][2] && !vals[i]) return toast(`حقل «${fields[i][0]}» مطلوب`); const err = (typeof rowFn === 'function') ? rowFn(vals, true) : null; if (err) return toast(err); window.__unbuiltSave=window.__unbuiltSave||[]; try{ if(window.__unbuiltSave.indexOf(key)<0)window.__unbuiltSave.push(key) }catch(_u){}
+return toast('الحفظ فى الشاشة دى لسه مش مبني');
 };
 };
 F('crm-team-new', 'عضو فريق جديد', B.crumbs(['إدارة العملاء', 'crm-dashboard'], ['أعضاء الفريق', 'crm-team'], 'عضو جديد'), [
@@ -3887,7 +3890,8 @@ B.P2(key, title, () => (note ? `<div class="note" style="margin-bottom:14px">${n
 B.frm(title, [['', 3, triples]], { pre: btn('حفظ', 'save', 'p', `data-act="sv-${key}"`), crumb: crumbArr }), { sec });
 ACT['sv-' + key] = () => {
 const vals = fields.map((f, i) => (document.getElementById(`f-${key}-${i}`)?.value || '').trim());
-for (let i = 0; i < fields.length; i++) if (fields[i][2] && !vals[i]) return toast(`حقل «${fields[i][0]}» مطلوب`); const err = rowFn(vals, true); if (err) return toast(err); toast('الزرار ده لسه مش متاح');
+for (let i = 0; i < fields.length; i++) if (fields[i][2] && !vals[i]) return toast(`حقل «${fields[i][0]}» مطلوب`); const err = (typeof rowFn === 'function') ? rowFn(vals, true) : null; if (err) return toast(err); window.__unbuiltSave=window.__unbuiltSave||[]; try{ if(window.__unbuiltSave.indexOf(key)<0)window.__unbuiltSave.push(key) }catch(_u){}
+return toast('الحفظ فى الشاشة دى لسه مش مبني');
 };
 };
 F('veh-stock-new', 'تحميل مخزون المركبة', B.crumbs(['إدارة الأسطول', 'vehicles'], ['تحميل مخزون المركبة', 'veh-stock-load'], 'تحميل جديد'), [
@@ -3990,53 +3994,7 @@ document.addEventListener('click', () => setTimeout(() => fix(document.getElemen
 (() => {
 const B = window.__b2;
 const nf = v => Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2 });
-const PD = {
-profit: '',
-retained: '',
-paid: [0, 0, 0]
-};
-const avail = () => Number(PD.profit || 0) + Number(PD.retained || 0);
-const share = i => avail() * (((PD.partners||[])[i]||[0,0])[1]||0) / 100;
-const tot = k => (PD.partners||[]).reduce((a, _, i) => a + (k === 'paid' ? (PD.paid[i] || 0) : share(i)), 0);
-const pdHTML = () => {
-const rows = (PD.partners||[]).map(([n, p], i) => {
-const sh = share(i), pd = PD.paid[i] || 0, left = sh - pd;
-return `<tr><td>${n}</td><td>${p}%</td><td><b>${nf(sh)}</b></td><td><input class="ctl" data-pdpay="${i}" type="text" inputmode="decimal" value="${pd ? pd : ''}" placeholder="0.00" style="max-width:150px"></td><td id="pd-left-${i}" style="color:${left < 0 ? 'var(--red)' : 'var(--ink)'}"><b>${nf(left)}</b></td></tr>`;
-}).join('');
-const logRows = (PD.log||[]).length
-? (PD.log||[]).map(l => `<tr><td>${l[0]}</td><td>${l[1]}</td><td><b>${nf(l[2])}</b></td></tr>`).join('')
-: `<tr><td colspan="3" class="mut">لسه مفيش توزيعات مسجّلة.</td></tr>`;
-return `<div class="phead"><div class="ptitle"><h2>توزيع الأرباح</h2><small>أرباح الفترة، نصيب كل شريك، التوزيع، والرصيد المتبقي.</small></div><div class="acts">${btn('توزيع الكل', 'check', '', 'data-act="pdall"')}${btn('توزيع الأرباح', 'save', 'p', 'data-act="pdsave"')}</div></div><div class="card sec" style="margin-bottom:14px"><h4>أرباح الفترة</h4><div class="cols" style="--n:3"><div><label style="font-size:12px;color:var(--mut)">ربح الفترة (ج.م)</label><input class="ctl" id="pd-profit" type="text" inputmode="decimal" value="${PD.profit}" placeholder="0.00"></div><div><label style="font-size:12px;color:var(--mut)">أرباح محتجزة سابقة (ج.م)</label><input class="ctl" id="pd-retained" type="text" inputmode="decimal" value="${PD.retained}" placeholder="0.00"></div><div><label style="font-size:12px;color:var(--mut)">إجمالي المتاح للتوزيع</label><div id="pd-avail" style="font-weight:700;padding-top:10px">${(PD.profit===''&&PD.retained==='')?'لم يُسجَّل':nf(avail())}</div><div id="pd-avail-note" style="font-size:11px;color:var(--mut);margin-top:2px">ربح الفترة ${PD.profit===''?'لم يُسجَّل':nf(PD.profit)} + أرباح محتجزة ${PD.retained===''?'لم يُسجَّل':nf(PD.retained)}</div></div></div></div><div class="tw"><table style="min-width:820px"><thead><tr><th>الشريك</th><th style="width:120px">نسبة الملكية</th><th style="width:150px">النصيب من الأرباح</th><th style="width:170px">الموزَّع</th><th style="width:150px">المتبقي</th></tr></thead><tbody>${rows}</tbody><tfoot><tr style="background:#f7f9fd"><td colspan="2"><b>الإجمالي</b></td><td><b>${nf(tot('share'))}</b></td><td><b id="pd-totpaid">${nf(tot('paid'))}</b></td><td><b id="pd-totleft">${nf(tot('share') - tot('paid'))}</b></td></tr></tfoot></table></div><div class="card sec" style="margin-top:14px"><h4>سجل التوزيعات</h4><div class="tw"><table style="min-width:520px"><thead><tr><th style="width:140px">التاريخ</th><th>الشريك</th><th style="width:160px">المبلغ</th></tr></thead><tbody>${logRows}</tbody></table></div></div>`;
-};
-B.P2('profit-dist', 'توزيع الأرباح', () => pdHTML(), { sec: 'المالية', crumb: B.crumbs(['المالية', 'custody-cash'], 'توزيع الأرباح') });
-B.rt('المالية', {
-'حقوق الملكية وتوزيع الأرباح': 'profit-dist',
-
-'تسليم نقدية المناديب': 'custody-cash',
-'إلغاء التسوية': 'settlement-cancel'
-});
-const refresh = () => {
-PD.partners.forEach((_, i) => {
-const cell = document.getElementById('pd-left-' + i);
-if (cell) { const left = share(i) - (PD.paid[i] || 0); cell.innerHTML = '<b>' + nf(left) + '</b>'; cell.style.color = left < 0 ? 'var(--red)' : 'var(--ink)'; } }); const a = document.getElementById('pd-totpaid'), b = document.getElementById('pd-totleft'), av = document.getElementById('pd-avail'); if (a) a.textContent = nf(tot('paid')); if (b) b.textContent = nf(tot('share') - tot('paid')); if (av) av.textContent = nf(avail()); const an = document.getElementById('pd-avail-note'); if (an) an.textContent = 'ربح الفترة ' + nf(PD.profit) + ' + أرباح محتجزة ' + nf(PD.retained); }; document.addEventListener('input', e => {
-const t = e.target;
-if (t && t.id === 'pd-profit') { PD.profit = Number(String(t.value).replace(/[^\d.]/g, '') || 0); refresh(); return; }
-if (t && t.id === 'pd-retained') { PD.retained = Number(String(t.value).replace(/[^\d.]/g, '') || 0); return; }
-if (t && t.hasAttribute && t.hasAttribute('data-pdpay')) {
-const i = Number(t.getAttribute('data-pdpay'));
-PD.paid[i] = Number(String(t.value).replace(/[^\d.]/g, '') || 0);
-refresh();
-}
-});
-ACT.pdall = () => { PD.partners.forEach((_, i) => PD.paid[i] = share(i)); openRoute('profit-dist'); };
-ACT.pdsave = () => {
-for (let i = 0; i < PD.partners.length; i++) { const paid = PD.paid[i] || 0; if (paid > share(i)) return toast(`حقل «الموزَّع» للشريك «${PD.partners[i][0]}» أكبر من نصيبه (${nf(share(i))})`);
-}
-const sum = tot('paid');
-if (sum <= 0) return toast('حقل «الموزَّع» مطلوب، اكتب مبلغ لشريك واحد على الأقل قبل التوزيع'); PD.paid = [0, 0, 0];
-toast('التوزيع الفعلى من شاشة «حقوق الملكية وتوزيع الأرباح»');
-setTimeout(() => { openRoute('equity-dist'); window.scrollTo(0, 0); }, 350);
-};
+/* v1118: موديول profit-dist (PD + pdHTML + pdsave/pdall + PD.paid) اتشال بالكامل — الراوت بيحوّل لـequity-dist من v634 */
 const NAMES = [];
 const seed = (key, n) => {
 const L = LISTS[key];
@@ -16992,11 +16950,12 @@ window.addEventListener('load',function(){setTimeout(function(){try{refill()}cat
    var _paName=_pa&&_pa.selectedIndex>=0?String((_pa.options[_pa.selectedIndex]||{}).textContent||'').trim():'';
    var _uuid=function(v){return /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-/.test(String(v||''))?String(v):null};
    if(!_uuid(_trId)){ say('اختار الخزنة من القايمة الأول — مفيش خزنة بالاسم الافتراضى'); btn.disabled=false; return }
+   if(!_trName){ say('اختار الخزنة من القايمة — مفيش اسم خزنة افتراضى'); btn.disabled=false; return }
    var _args={p_month_label:m,p_period_start:b[0],p_period_end:b[1],
-     p_payable_account:(_paName&&_paName.indexOf('الافتراضى')<0?_paName:'أجور مستحقة الدفع'),
-     p_treasury_account:(_trName||'الخزينة'),
+     p_treasury_account:_trName,
      p_payment_method:'تحويل بنكي',
      p_treasury_account_id:_uuid(_trId)};
+   if(_paName&&_paName.indexOf('الافتراضى')<0)_args.p_payable_account=_paName;
    if(_uuid(_paId))_args.p_payable_account_id=_uuid(_paId);
    var r=await SB.rpc('rpc_payroll_prepare',_args);
    var d=(Array.isArray(r)?r[0]:r)||{};
@@ -20877,7 +20836,7 @@ window.addEventListener('click',function(ev){
 /* v493: تحكم في عرض العمود بالسحب على الحد بين الأعمدة — قوايم وتقارير بس، مش شجرة الحسابات ومش الفورمات */
 (function(){
 if(window.__colw493)return; window.__colw493=1;
-var ROUTES=['account-ledger','beneficiaries','cost-centers','job-opening','journal-entries','lots','opening-balances','payment-method','payment-orders','profit-dist','purchase-invoices','purchase-orders','report-leave-balance','report-sales','sales-path','sales-teams','stores','warehouses','quality','fx-settings','prj-settings','eo-store','receipt-view','statement-share'];
+var ROUTES=['account-ledger','beneficiaries','cost-centers','job-opening','journal-entries','lots','opening-balances','payment-method','payment-orders','purchase-invoices','purchase-orders','report-leave-balance','report-sales','sales-path','sales-teams','stores','warehouses','quality','fx-settings','prj-settings','eo-store','receipt-view','statement-share'];
 var MINW=40;
 function tbl(){var sc=document.getElementById('screen');return sc?sc.querySelector('table'):null}
 function host(t){return t.closest('.tw')||t.parentElement}
@@ -28304,11 +28263,11 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   rpc_create_invoice:'فاتورة المبيعات',
   rpc_create_quotation:'عرض السعر',
   rpc_sales_order_create:'أمر البيع',
-  rpc_purchase_order_create:'أمر الشراء',
+  rpc_create_purchase_order:'أمر الشراء',
   rpc_create_purchase_invoice:'فاتورة المشتريات',
-  rpc_purchase_return_create:'مرتجع المشتريات',
+  rpc_record_supplier_return:'مرتجع المشتريات',
   rpc_pos_return:'مرتجع نقطة البيع',
-  rpc_sales_return:'مرتجع المبيعات',
+  rpc_invoice_return:'مرتجع المبيعات',
   rpc_add_capital_movement:'حركة رأس المال',
   rpc_payroll_pay:'صرف الراتب',
   rpc_bulk_void_invoices:'إلغاء الفواتير',
@@ -29702,12 +29661,17 @@ window.__svSAVE['bom-new'].pre=function(L,a){
     var need=D.fields.filter(function(f){return f.t!=='bool'&&String(f.l||'').indexOf('*')>=0}).filter(function(f){return !v[f.k]});
     if(need.length){ say('مطلوب: '+need.map(function(f){return f.l.replace(' *','')}).join(' · ')); return }
     var payload=D.payload(isNew?null:x,v);
+    var __doSave=function(){
     SB.rpc(D.saveRpc,D.wrap(payload)).then(function(res){
      var o=Array.isArray(res)?res[0]:(res||{});
      if(o&&o.ok===false){ say('القاعدة رفضت: '+String(o.message||o.error||'مرفوض')); return }
      say(isNew?('اتضاف: '+(v.name_ar||v.name||'')):('اتعدّل: '+(v.name_ar||v.name||'')));
      load(key,true).then(function(){paint(key)});
     }).catch(function(e){ var m=errText(e); console.warn('[v680] save '+key,m); say(m) });
+    };
+    /* v1119: فحص قبل الحفظ — بيمنع النداء خالص لو رجع رسالة */
+    if(typeof D.preSave==='function'){ try{ D.preSave(v,__doSave,function(m){ say(m) }) }catch(_ps){ __doSave() } }
+    else __doSave();
    });
    setTimeout(function(){ D.fields.forEach(function(f){ EL[f.k]=document.querySelector('[data-f="'+f.k+'"]') }); if(EL[D.fields[0].k])EL[D.fields[0].k].focus() },0);
    setTimeout(function(){
@@ -32461,10 +32425,10 @@ window.__svSAVE['bom-new'].pre=function(L,a){
  };
  /* قوائم العملاء — نفس الشكل الأربعة، فشاشة واحدة بتابات */
  var CRM=[
-  {k:'account-stages',label:'مراحل الحساب',title:'مراحل الحساب',rpc:'rpc_crm_account_stages',hint:'مراحل تقدم حساب العميل من محتمل لمتعامل.'},
-  {k:'lead-sources',label:'مصادر العملاء المحتملين',title:'مصادر العملاء المحتملين',rpc:'rpc_crm_lead_sources',hint:'مصدر العميل المحتمل (معرض، إحالة، سوشيال…).'},
-  {k:'lost-reasons',label:'أسباب الخسارة',title:'أسباب الخسارة',rpc:'rpc_crm_lost_reasons',hint:'سبب إغلاق الفرصة بالخسارة.'},
-  {k:'sectors',label:'القطاعات',title:'القطاعات',rpc:'rpc_crm_sectors',hint:'قطاع نشاط العميل.'}
+/* v1118: مراحل الحساب اتشالت — rpc_crm_account_stages مش موجودة فى القاعدة */
+  {k:'lead-sources',label:'مصادر العملاء المحتملين',title:'مصادر العملاء المحتملين',rpc:'rpc_crm_lead_sources_list',hint:'مصدر العميل المحتمل (معرض، إحالة، سوشيال…).'},
+  {k:'lost-reasons',label:'أسباب الخسارة',title:'أسباب الخسارة',rpc:'rpc_crm_lost_reasons_list',hint:'سبب إغلاق الفرصة بالخسارة.'},
+  {k:'sectors',label:'القطاعات',title:'القطاعات',rpc:'rpc_crm_sectors_list',hint:'قطاع نشاط العميل.'}
  ];
  CRM.forEach(function(c){
   DEFS['crm:'+c.k]={
@@ -32581,6 +32545,17 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   ],
   fill:function(x){return {employee_id:x.employeeId||'',structure_id:x.structureId||'',base:x.base!=null?x.base:'',
    from_date:ds(x.fromDate)==='—'?'':ds(x.fromDate)}},
+  /* v1119: ممنوع تاريخ سريان قبل تاريخ التعيين — بيتقرا من rpc_employee_get وبيتوقف النداء */
+  preSave:function(v,ok,fail){
+   if(!v.employee_id||!v.from_date)return ok();
+   SB.rpc('rpc_employee_get',{p_id:String(v.employee_id)}).then(function(r){
+    var e=(Array.isArray(r)?r[0]:r)||{};
+    var hd=String(e.hiredAt||e.hired_at||e.hireDate||e.hiredDate||'').slice(0,10);
+    if(!hd)return ok();
+    if(String(v.from_date)<hd){ return fail('تاريخ السريان ('+v.from_date+') قبل تاريخ التعيين ('+hd+') — اختار تاريخ من '+hd+' أو بعده') }
+    ok();
+   }).catch(function(){ ok() });
+  },
   payload:function(rec,v){return {p_id:rec?String(rec.id):null,p_employee_id:v.employee_id||null,p_structure_id:v.structure_id||null,
    p_base:Number(v.base||0),p_from_date:v.from_date||null}},
   onSaveError:function(m,rec,args){
@@ -32715,7 +32690,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
     window.modal('سطور هيكل الرواتب',h,'إغلاق',function(){});
    }).catch(function(e){ var m=errText(e); console.warn('[v695] structure_get',m); say('تعذّر تحميل السطور: '+human(m)) });
   },
-  note:'السطور بتتقرا من rpc_salary_structure_get — الشاشة دي للعرض. تعديل السطور نفسه لسه مش متاح من الواجهة.'
+  note:'السطور بتتقرا من rpc_salary_structure_get وبتتحفظ بـrpc_salary_structure_save — التعديل من «تعديل السطور» على كل هيكل.'
  };
 
  /* ===== v697: محرّر سطور هياكل الرواتب (rpc_salary_structure_save بمصفوفة كاملة) ===== */
@@ -33035,6 +33010,8 @@ window.__svSAVE['bom-new'].pre=function(L,a){
  }
  function save(k,rec,v){
   var D=DEFS[k], args=D.payload(rec,v);
+  /* v1119: فحص قبل الحفظ فى محرك v695 — بيمنع النداء خالص لو رجع رسالة */
+  var __go=function(){
   console.log('[v695] '+D.saveRpc+' · '+JSON.stringify(args));
   SB.rpc(D.saveRpc,args).then(function(res){
    var o=Array.isArray(res)?res[0]:(res||{});
@@ -33043,6 +33020,8 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    var host=k.indexOf('crm:')===0?'crm':k;
    load(k,true).then(function(){paint(host==='crm'?k:host)});
   }).catch(function(e){ var m=errText(e); console.warn('[v695] save '+k,m); if(D.onSaveError&&D.onSaveError(m,rec,args))return; say('مقدرناش نحفظ: '+human(m)) });
+  };
+  if(typeof D.preSave==='function'){ try{ D.preSave(v,__go,function(m){ say(m) }) }catch(_ps){ __go() } } else __go();
  }
  function askDel(k,id){
   var D=DEFS[k], rec=find(k,id)
@@ -35127,7 +35106,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   {r:'crm-sectors',t:'\u0642\u0637\u0627\u0639\u0627\u062a \u0627\u0644\u0639\u0645\u0644\u0627\u0621',nav:'\u0625\u062f\u0627\u0631\u0629 \u0627\u0644\u0639\u0645\u0644\u0627\u0621',base:'crm_sectors',fields:LOOK},
   {r:'crm-lead-sources',t:'\u0645\u0635\u0627\u062f\u0631 \u0627\u0644\u0639\u0645\u0644\u0627\u0621 \u0627\u0644\u0645\u062d\u062a\u0645\u0644\u064a\u0646',nav:'\u0625\u062f\u0627\u0631\u0629 \u0627\u0644\u0639\u0645\u0644\u0627\u0621',base:'crm_lead_sources',fields:LOOK},
   {r:'crm-lost-reasons',t:'\u0623\u0633\u0628\u0627\u0628 \u0627\u0644\u062e\u0633\u0627\u0631\u0629',nav:'\u0625\u062f\u0627\u0631\u0629 \u0627\u0644\u0639\u0645\u0644\u0627\u0621',base:'crm_lost_reasons',fields:LOOK},
-  {r:'crm-account-stages',t:'\u0645\u0631\u0627\u062d\u0644 \u0627\u0644\u062d\u0633\u0627\u0628\u0627\u062a',nav:'\u0625\u062f\u0627\u0631\u0629 \u0627\u0644\u0639\u0645\u0644\u0627\u0621',base:'crm_account_stages',fields:LOOK},
+/* v1118: crm-account-stages اتشال */
   {r:'crm-opp-stages',t:'\u0645\u0631\u0627\u062d\u0644 \u0627\u0644\u0641\u0631\u0635',nav:'\u0625\u062f\u0627\u0631\u0629 \u0627\u0644\u0639\u0645\u0644\u0627\u0621',base:'crm_opp_stages',
    fields:LOOK.concat([{key:'is_won',l:'\u0645\u0643\u0633\u0628\u0629',t:'bool',col:1},{key:'is_lost',l:'\u062e\u0633\u0627\u0631\u0629',t:'bool',col:1}])}
  ];
@@ -36261,7 +36240,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   ['قطاعات العملاء','crm-sectors'],
   ['مصادر العملاء المحتملين','crm-lead-sources'],
   ['أسباب الخسارة','crm-lost-reasons'],
-  ['مراحل الحسابات','crm-account-stages'],
+/* v1118: crm-account-stages اتشال */
   ['مراحل الفرص','crm-opp-stages'],
   ['العروض والخصومات','m-promotions'],
   ['ترقيات الموظفين','m-hr-promotions'],
@@ -42434,10 +42413,10 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   'purchase-orders':['rpc_purchase_orders_list','order_number'],
   'receipts':['rpc_purchase_receipts_list','receipt_number'],
   'payment-orders':['rpc_payment_orders_list','order_number'],
-  'journal-entries':['rpc_journal_entries_list','entry_number'],
+  'journal-entries':['rpc_journals_list','entry_number'],
   'assets':['rpc_assets_list','code'],
   'employee-custody':['rpc_employee_custody_list','custodyNo'],
-  'stock-entries':['rpc_stock_entries_list','doc_number'],
+  'stock-entries':['rpc_stock_adjustments_list','doc_number'],
   'payroll':['rpc_payroll_entries_list','periodStart']
  };
  function rowsOf(r){ if(Array.isArray(r))return r; if(!r)return []; return r.rows||r.data||r.items||[] }
