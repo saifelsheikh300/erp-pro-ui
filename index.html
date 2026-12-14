@@ -18589,6 +18589,8 @@ window.__posOpenSession=function(opt){
   return 'مش قادر أتحقق من شرط «العملة» و«المصدر» — السيرفر بيشترطهم والرد مش بيرجّعهم. الدمج معطّل لحد ما الحقلين يتضافوا.';
   var merged=list.filter(function(x){return pv(x,['mergeId','merge_id'])!=null});
   if(merged.length) return 'فيه '+merged.length+' فاتورة مختارة متدمجة قبل كده.';
+  var voided=list.filter(function(x){return String(pv(x,['docStatus','doc_status'])||'')==='voided'||pv(x,['isVoided','is_voided'])===true});
+  if(voided.length) return 'فيه '+voided.length+' فاتورة ملغية فى الاختيار — الملغية مش بتتدمج.';
   return null;
  }
  function draw(){
@@ -18609,7 +18611,10 @@ window.__posOpenSession=function(opt){
    var id=String(x.id||'');
    var mg=pv(x,['mergeNumber','merge_number']);
    var merged=pv(x,['mergeId','merge_id'])!=null;
-   return '<tr><td><input type="checkbox" data-pm="'+esc(id)+'"'+(merged?' disabled title="متدمجة قبل كده"':'')+'></td>'
+   var voided=(String(pv(x,['docStatus','doc_status'])||'')==='voided'||pv(x,['isVoided','is_voided'])===true);
+   var dis=(merged||voided);
+   var tip=merged?'متدمجة قبل كده':'فاتورة ملغية — مش هينفع تتدمج';
+   return '<tr'+(voided?' style="opacity:.55"':'')+'><td><input type="checkbox" data-pm="'+esc(id)+'"'+(dis?(' disabled title="'+tip+'"'):'')+'></td>'
     +'<td dir="ltr">'+esc(String(pv(x,['saleNumber','sale_number'])||'—'))+'</td>'
     +'<td dir="ltr">'+esc(String(pv(x,['invoiceNumber','invoice_number'])||'—'))+'</td>'
     +'<td dir="ltr">'+esc(String(pv(x,['saleDate','sale_date'])||'').slice(0,10)||'—')+'</td>'
@@ -18624,7 +18629,9 @@ window.__posOpenSession=function(opt){
    +'<button class="b p" type="button" id="pmGo" disabled style="opacity:.5">دمج المختار</button></div></div>'
    +'<div id="pmWhy" class="mut" style="margin:8px 0;font-size:12.5px"></div>'
    +'<div class="tw"><table style="min-width:820px"><thead><tr><th></th><th>رقم البيعة</th><th>رقم الفاتورة</th><th>التاريخ</th><th>العميل</th><th>الإجمالى</th><th>رقم الدمج</th><th>حالة المستند</th></tr></thead><tbody>'
-   +(body||'<tr><td colspan="8" class="mut">مفيش فواتير ظاهرة.</td></tr>')+'</tbody></table></div>';
+   +(body||'<tr><td colspan="8" class="mut">مفيش فواتير ظاهرة.</td></tr>')+'</tbody></table></div>'
+   +(function(){var n=CACHE.filter(function(x){return String(pv(x,['docStatus','doc_status'])||'')==='voided'||pv(x,['isVoided','is_voided'])===true}).length;
+     return n?('<div class="mut" style="margin-top:6px;font-size:12.5px">فيه '+n+' فاتورة ملغية معروضة ومستثناة من الدمج (مش هينفع تختارها).</div>'):''})();
   [].slice.call(w.querySelectorAll('input[data-pm]')).forEach(function(cb){ cb.addEventListener('change',draw) });
   var go=document.getElementById('pmGo'); if(go) go.addEventListener('click',confirmMerge,true);
   draw();
@@ -19448,8 +19455,11 @@ window.addEventListener('hashchange',function(){try{resetPage()}catch(e){try{win
 
  live('receipts',{rpc:'rpc_purchase_receipts_list',
   args:function(q,pg){return {p_search:q||null,p_supplier_id:null,p_doc_status:null,p_from:null,p_to:null,p_page:pg||1,p_size:20}},
-  cols:[['الاسم',170],['المورد',180],['الحالة',120],['التاريخ',120],['الإجمالي',130],['عدد الأصناف',110]],
-  map:function(r){return ['<bdi dir="ltr">'+esc(r.receipt_number||'لم يُسجَّل')+'</bdi>',esc(r.supplier_name||'لم يُسجَّل'),esc(SL[String(r.doc_status||'')]||r.doc_status||'لم يُسجَّل'),dt(r.receipt_date),mny(r.total_base),num(r.items_count)]},
+  cols:[['الاسم',170],['المورد',180],['المخزن',150],['أمر الشراء',150],['الحالة',120],['التاريخ',120],['الصافى',120],['الضريبة',110],['الإجمالى',130],['عدد الأصناف',110]],
+  map:function(r){return ['<bdi dir="ltr">'+esc(r.receipt_number||'لم يُسجَّل')+'</bdi>',esc(r.supplier_name||'لم يُسجَّل'),
+   (r.warehouse_name?esc(r.warehouse_name):'—'),
+   (r.order_number?('<bdi dir="ltr">'+esc(r.order_number)+'</bdi>'):'—'),
+   esc(SL[String(r.doc_status||'')]||r.doc_status||'لم يُسجَّل'),dt(r.receipt_date),mny(r.total_net),mny(r.total_tax),mny(r.total!=null?r.total:r.total_base),num(r.items_count)]},
   stats:function(t){return {}}});
 
  live('debit-notes',{rpc:'rpc_debit_notes_list',
@@ -20137,7 +20147,7 @@ function body(){
  if(P.err)return '<div style="color:#dc2626;font-size:12.5px">تعذّر تحميل أوامر الشراء: '+esc(P.err)+'</div>';
  if(P.rows===null)return '<div class="mut">بيتم التحميل…</div>';
  if(!P.rows.length)return '<div class="empty2" style="padding:30px 20px"><b style="font-size:13px">لا توجد سجلات</b><p style="max-width:380px;margin:4px auto 0">مفيش أوامر شراء مسجلة.</p></div>';
- return '<div class="tw"><table style="min-width:980px"><thead><tr><th>رقم الأمر</th><th>المورد</th><th>الحالة</th><th>التاريخ</th><th>الإجمالي</th><th>المدفوع</th><th>المتبقي</th><th>% مستلم</th><th>حالة الدفع</th></tr></thead><tbody>'
+ return '<div class="tw"><table style="min-width:980px"><thead><tr><th>رقم الأمر</th><th>المورد</th><th>الحالة</th><th>التاريخ</th><th>الصافى</th><th>الضريبة</th><th>الإجمالى</th><th>المدفوع</th><th>المتبقي</th><th>% مستلم</th><th>حالة الدفع</th></tr></thead><tbody>'
   +P.rows.map(function(r){
     var q=Number(r.qty_total||0), rec=Number(r.received_qty||0);
     var pct=q>0?Math.round(rec/q*100)+'%':'لم يُسجَّل';
@@ -20145,7 +20155,9 @@ function body(){
      +'<td>'+esc(r.supplier_name||'لم يُسجَّل')+'</td>'
      +'<td>'+esc(DS[String(r.doc_status||'')]||r.doc_status||'لم يُسجَّل')+'</td>'
      +'<td><bdi dir="ltr">'+esc(r.order_date?String(r.order_date).slice(0,10):'لم يُسجَّل')+'</bdi></td>'
-     +'<td><bdi dir="ltr">'+num(r.total_net!=null?r.total_net:r.total)+'</bdi></td>'
+     +'<td><bdi dir="ltr">'+num(r.total_net)+'</bdi></td>'
+     +'<td><bdi dir="ltr">'+num(r.total_tax)+'</bdi></td>'
+     +'<td><bdi dir="ltr" style="font-weight:600">'+num(r.total!=null?r.total:r.total_base)+'</bdi></td>'
      +'<td><bdi dir="ltr">'+num(r.amount_paid)+'</bdi></td>'
      +'<td><bdi dir="ltr">'+num(r.remaining)+'</bdi></td>'
      +'<td><bdi dir="ltr">'+esc(pct)+'</bdi></td>'
@@ -32742,7 +32754,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    var invs=rowsOf(r).filter(function(x){return String(x.customer_id||'')===String(ST.party)});
    if(!invs.length){ say('مفيش فواتير مفتوحة للعميل ده'); return }
    var h='<p class="mut">السند '+esc(String(rec&&(rec.voucher_no||rec.voucherNo)||''))+' · المتاح '+money(avail)+'</p>'
-    +'<div class="tw" style="overflow-x:auto"><table style="width:100%"><thead><tr><th>الفاتورة</th><th>التاريخ</th><th>الإجمالي</th><th>المدفوع</th><th>المتبقي</th><th>المبلغ المخصص</th></tr></thead><tbody>';
+    +'<div class="tw" style="overflow-x:auto"><table style="width:100%"><thead><tr><th>الفاتورة</th><th>التاريخ</th><th>الصافى</th><th>الضريبة</th><th>الإجمالى</th><th>المدفوع</th><th>المتبقي</th><th>المبلغ المخصص</th></tr></thead><tbody>';
    invs.forEach(function(x,i){
     var rem=n(x.net_remaining!=null?x.net_remaining:x.remaining);
     var def=Math.min(avail,rem);
