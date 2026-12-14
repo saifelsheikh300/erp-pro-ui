@@ -15501,12 +15501,12 @@ function save(){
     }
     var out=document.getElementById('iaOut');
     if(out)out.innerHTML='<div class="card sec" style="border:1px solid #bbf7d0"><b style="font-size:14px">اتضاف الصنف</b>'+
-      (code?('<div style="margin-top:8px">كود الصنف: <b><bdi dir="ltr">'+esc(code)+'</bdi></b></div>'):'')+
+      (code?('<div style="margin-top:8px">كود المنتج: <b><bdi dir="ltr">'+esc(code)+'</bdi></b></div>'):'')+
       (vcodes.length?('<div style="margin-top:6px;font-size:12.5px">أكواد المتغيرات: '+vcodes.map(function(c){return '<bdi dir="ltr">'+esc(c)+'</bdi>'}).join(' · ')+'</div>'):'')+
       '<div class="mut" style="margin-top:8px;font-size:12px">الكمية صفر. سجّل الرصيد من شاشة المخزون.</div></div>';
     ['iaName','iaPrice','iaCode','iaDesc','iaImg'].forEach(function(id){var el=document.getElementById(id);if(el)el.value=''});
     VARS=[];paintVars();
-    say(code?('اتضاف بكود '+code):'اتضاف الصنف');
+    if(window.__sayItemSaved)window.__sayItemSaved('اتضاف الصنف',name,code); else say(code?('اتضاف بكود '+code):'اتضاف الصنف');
   }).catch(function(e){
     btn.disabled=false;
     err.textContent=((e&&(e.message||e.details||e.hint))||'مش قادر أضيف الصنف');
@@ -19077,16 +19077,7 @@ document.addEventListener('click',function(e){
   var row=Array.isArray(res)?res[0]:((res&&(res.rows&&res.rows[0]))||res||{});
   var cd=(row&&(row.code||row.p_code))||'';
   /* v1098: كود المنتج مش كود المتغير — بنقرا المتغير ونقول الاتنين */
-  if(cd){
-   SB.rpc('rpc_items_list',{p_search:null,p_code:cd,p_page:1,p_size:1}).then(function(r){
-    var arr=(Array.isArray(r)?r:((r&&(r.rows||r.data||r.items))||[]))||[];
-    var it=arr[0]||{};
-    var vc=String(it.variant_code||it.variantCode||'').trim();
-    say('اتضاف الصنف '+name+' · كود المنتج '+cd+(vc?(' · كود المتغير '+vc):''));
-   }).catch(function(){ say('اتضاف الصنف '+name+' · كود المنتج '+cd) });
-  } else {
-   say('اتضاف الصنف '+name);
-  }
+  if(window.__sayItemSaved)window.__sayItemSaved('اتضاف الصنف',name,cd); else say('اتضاف الصنف '+name+(cd?(' · '+cd):''));
   try{window.openRoute('items')}catch(e){try{window.__swallow&&window.__swallow('L17276',e)}catch(_){}}
  }).catch(function(er){
   b.__busy=false; b.disabled=false;
@@ -24327,7 +24318,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   .then(function(res){
    if(b)b.disabled=false;
    var code=(res&&(res.code||res.product_code))||'';
-   say('اتحفظ الصنف'+(code?(' · '+code):''));
+   if(window.__sayItemSaved)window.__sayItemSaved('اتحفظ الصنف',name,code); else say('اتحفظ الصنف'+(code?(' · '+code):''));
   }).catch(function(e){
    if(b)b.disabled=false;
    var m=(e&&(e.message||e.details||e.hint))||'خطأ غير معروف';
@@ -26757,7 +26748,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
     var ra=row.alt_unit||row.p_alt_unit||'';
     var rf=row.alt_factor!=null?row.alt_factor:(row.p_alt_factor!=null?row.p_alt_factor:null);
     var want=p_alt||'';
-    var msg='اتحفظ الصنف'+(cd?(' · كود '+cd):'');
+    var msg='اتحفظ الصنف'+(cd?(' · كود المنتج '+cd):'');
     var bad='';
     if(ru||ra){
      if(ra){ msg+=' · الوحدة: '+ra+(rf?(' ('+rf+' '+ru+')'):'') }
@@ -26769,7 +26760,8 @@ window.__svSAVE['bom-new'].pre=function(L,a){
      bad+=' الرد مالوش أي وحدة، فمش قادرين نتأكد إن اللي اتسجل هو اللي اخترته.';
     }
     if(noUnits){ bad+=' الدالة رفضت معاملات الوحدة، فاتحفظ من غيرها — راجع الصنف من شاشة الأصناف.' }
-    bar(msg+(bad?('<br><span style="font-weight:600">⚠ '+bad.trim()+'</span>'):''),!bad); say(msg);
+    var flush=function(){ bar(msg+(bad?('<br><span style="font-weight:600">⚠ '+bad.trim()+'</span>'):''),!bad); say(msg) };
+    if(cd&&window.__itemVariantOf){ window.__itemVariantOf(cd,function(vc){ if(vc)msg+=' · كود المتغير '+vc; flush() }) } else flush();
    }
    function fail(m){if(b){b.__v650busy=0;b.disabled=false;b.__locked=false;b.removeAttribute('aria-busy');b.removeAttribute('data-v650')}bar('مقدرناش نحفظ الصنف: '+m,false);warn('مقدرناش نحفظ الصنف: '+m)}
    try{
@@ -43169,5 +43161,54 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   w.__invProbe=1; SB.rpc=w;
  }
  hook(); setTimeout(hook,300); setTimeout(hook,1200); setTimeout(hook,3000);
+})();
+</script>
+
+<script>/* v1099: كود المنتج مش كود المتغير — دالة واحدة بتقول الاتنين، + بانر يفرّق بين المواقع والمخازن */
+(function(){
+ if(window.__codes1099)return; window.__codes1099=1;
+ function say(m){try{ if(typeof window.toast==='function')window.toast(m); else console.info('[codes]',m) }catch(e){}}
+ window.__itemVariantOf=function(productCode,cb){
+  try{
+   if(!productCode){ cb(''); return }
+   SB.rpc('rpc_items_list',{p_search:null,p_code:String(productCode),p_page:1,p_size:1}).then(function(r){
+    var arr=(Array.isArray(r)?r:((r&&(r.rows||r.data||r.items))||[]))||[];
+    var it=arr[0]||{};
+    cb(String(it.variant_code||it.variantCode||'').trim());
+   }).catch(function(){ cb('') });
+  }catch(e){ try{cb('')}catch(_){} }
+ };
+ window.__sayItemSaved=function(head,name,productCode){
+  var pc=String(productCode||'').trim();
+  if(!pc){ say(head+' '+name); return }
+  window.__itemVariantOf(pc,function(vc){
+   say(head+' '+name+' · كود المنتج '+pc+(vc?(' · كود المتغير '+vc):''));
+  });
+ };
+ function paintLocBanner(){
+  try{
+   var r=String(typeof ROUTE!=='undefined'?(ROUTE||''):'');
+   var old=document.getElementById('locWareBanner');
+   if(r!=='locations'){ if(old)old.remove(); return }
+   if(old)return;
+   var sc=document.getElementById('screen'); if(!sc)return;
+   var d=document.createElement('div'); d.id='locWareBanner';
+   d.style.cssText='background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a;border-radius:12px;padding:10px 12px;margin:0 0 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:12.5px';
+   d.innerHTML='<b>دي المواقع والفروع — المخازن اللى المخزون بيتحرك فيها من شاشة المخازن.</b>'
+    +'<button type="button" id="locGoWh" style="padding:7px 12px;border:0;background:#1d4ed8;color:#fff;border-radius:9px;cursor:pointer">افتح المخازن</button>';
+   var head=sc.querySelector('.phead');
+   if(head&&head.parentNode)head.parentNode.insertBefore(d,head.nextSibling); else sc.insertBefore(d,sc.firstChild);
+   var b=document.getElementById('locGoWh'); if(b)b.addEventListener('click',function(){ try{ openRoute('warehouses') }catch(e){ say('مقدرناش نفتح شاشة المخازن') } });
+  }catch(e){}
+ }
+ try{
+  var _o=window.openRoute;
+  if(typeof _o==='function'&&_o.__loc1099===undefined){
+   var w=function(){ var out=_o.apply(this,arguments); setTimeout(paintLocBanner,350); setTimeout(paintLocBanner,900); return out };
+   try{w.__loc1099=1}catch(e){}
+   window.openRoute=w;
+  }
+ }catch(e){}
+ setTimeout(paintLocBanner,800);
 })();
 </script>
