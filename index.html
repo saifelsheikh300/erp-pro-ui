@@ -42148,3 +42148,25 @@ window.__rpcErr=window.__rpcErr||function(where,e){
  };
 })();
 </script>
+
+<script>/* v1046: تشخيص — بيسجل مين بيتعامل مع ضغطة الصف (للتشخيص بس) */
+(function(){
+ if(window.__probe1046)return; window.__probe1046=1;
+ document.addEventListener('click',function(e){
+  try{
+   var tr=e.target&&e.target.closest?e.target.closest('#screen tbody tr'):null;
+   if(!tr)return;
+   window.__clickInfo={at:new Date().toISOString(),
+    dataId:tr.getAttribute('data-id')||null,
+    dataRow:tr.getAttribute('data-row')||null,
+    cell0:(tr.cells&&tr.cells[0]?String(tr.cells[0].textContent||'').trim():''),
+    stack:(new Error()).stack};
+  }catch(x){}
+ },true);
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__probe1046){
+  window.openRoute=function(){ try{ window.__navStack=(window.__navStack||[]); if(window.__navStack.length<5) window.__navStack.push({r:String(arguments[0]||''),docId:window.__docId||'',docNo:window.__docNo||'',stack:(new Error()).stack.split('\n').slice(1,7).join('\n')}) }catch(x){} return _o.apply(this,arguments) };
+  try{_o.__probe1046=1}catch(x){}
+ }
+})();
+</script>
