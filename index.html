@@ -556,7 +556,7 @@ const widths={};
 function listPage(key){
 const d=LISTS[key];
 L={key,d,rows:d.rows(),q:'',pill:null,sort:null,dir:1,paper:false,hidden:new Set(),sel:new Set(),filters:false,date:'كل الأوقات',page:0};
-const acts=[d.add&&(d.modal||d.addTo||d.onAdd)&&btn(d.add,'plus','p',`data-act="add"`),d.extra&&btn(d.extra[0],'shield-check','g',`data-modal="${d.extra[1]}"`),d.io&&btn('استيراد','upload','g',`data-go="${d.imp||(d.sec?'buy-import':'import')}"`),d.io&&btn('تصدير','download','g','data-act="export"'),btn('الأعمدة','menu','','data-act="cols"'),...(d.tail||[]).map(([l,i,c,a])=>btn(l,i,c||'g',a||'data-act="na"'))].filter(Boolean).reverse().join('');
+const acts=[d.add&&(d.modal||d.addTo||d.onAdd||(window.__addHandlers&&window.__addHandlers[L.key]))&&btn(d.add,'plus','p',`data-act="add"`),d.extra&&btn(d.extra[0],'shield-check','g',`data-modal="${d.extra[1]}"`),d.io&&btn('استيراد','upload','g',`data-go="${d.imp||(d.sec?'buy-import':'import')}"`),d.io&&btn('تصدير','download','g','data-act="export"'),btn('الأعمدة','menu','','data-act="cols"'),...(d.tail||[]).map(([l,i,c,a])=>btn(l,i,c||'g',a||'data-act="na"'))].filter(Boolean).reverse().join('');
 return `<div class="phead"><div class="ptitle">${d.backTo?`<button class="b sq g" data-go="${d.backTo}" aria-label="رجوع">${icon('arrow-right',14)}</button>`:''}<h2>${d.t}</h2>${d.nocount?'':`<span class="count">${d.count!=null?d.count:L.rows.length}</span>`}</div><div class="acts">${acts}</div></div>${d.note?`<div class="note">${d.note}</div>`:''}${d.sub?`<p class="mut" style="margin:-4px 0 4px">${d.sub}</p>`:''}
 ${d.stats?`<div class="stats">${d.stats.map(([i,c,v,l])=>`<div class="card stat"><span class="chip ${c}">${icon(i,13)}</span><b>${v}</b><span class="l">${l}</span></div>`).join('')}</div>`:''}
 <div class="bar2"><div class="sbox">${icon('search',14)}<input id="q" placeholder="بحث..." aria-label="بحث"></div>
@@ -42260,6 +42260,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   b.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();open()});
   host.insertBefore(b,host.firstChild);
  }
+ window.__openAssetCat=open;
  document.addEventListener('click',function(e){
   var t=e.target&&e.target.closest?e.target.closest('#screen [data-act="add"]'):null;
   if(!t)return;
@@ -42329,6 +42330,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    }).catch(function(e){ er.textContent=String((e&&(e.message||e.details||e.hint))||e); btn.disabled=false });
   });
  }
+ window.__openAttendance=open;
  document.addEventListener('click',function(e){
   var t=e.target&&e.target.closest?e.target.closest('#screen [data-act="add"]'):null;
   if(!t)return;
@@ -42449,6 +42451,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    }).catch(function(e){er.textContent=String((e&&(e.message||e.details||e.hint))||e);b.disabled=false});
   });
  }
+ window.__openLeave=openLeave; window.__openAdvance=openAdvance;
  document.addEventListener('click',function(e){
   var t=e.target&&e.target.closest?e.target.closest('#screen [data-act="add"]'):null;
   if(!t)return;
@@ -42630,5 +42633,22 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    show(m+(f?(' · '+f):''));
   }catch(e){}
  },true);
+})();
+</script>
+
+<script>/* v1068: ربط onAdd للقوايم اللى ليها مودال — الريندرر بيشترط add && (modal||addTo||onAdd) */
+(function(){
+ if(window.__onAdd1068)return; window.__onAdd1068=1;
+ window.__addHandlers={'advances':1,'leave-requests':1,'attendance':1,'asset-cats':1};
+ function bind(){
+  try{
+   if(typeof LISTS==='undefined'||!LISTS)return;
+   if(LISTS['advances']&&window.__openAdvance&&!LISTS['advances'].onAdd) LISTS['advances'].onAdd=function(){ window.__openAdvance() };
+   if(LISTS['leave-requests']&&window.__openLeave&&!LISTS['leave-requests'].onAdd) LISTS['leave-requests'].onAdd=function(){ window.__openLeave() };
+   if(LISTS['attendance']&&window.__openAttendance&&!LISTS['attendance'].onAdd) LISTS['attendance'].onAdd=function(){ window.__openAttendance() };
+   if(LISTS['asset-cats']&&window.__openAssetCat&&!LISTS['asset-cats'].onAdd) LISTS['asset-cats'].onAdd=function(){ window.__openAssetCat() };
+  }catch(e){}
+ }
+ bind(); setTimeout(bind,400); setTimeout(bind,1200); setTimeout(bind,3000);
 })();
 </script>
