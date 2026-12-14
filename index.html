@@ -3619,6 +3619,7 @@ F('maint-log-new', 'سجل صيانة', B.crumbs(mf, ['سجلات الصيانة
 ['التكلفة', numIn('0')]
 ], 'maintLogs');
 F('rework-new', 'أمر إعادة تصنيع', B.crumbs(mf, ['أوامر إعادة التصنيع', 'rework'], 'أمر جديد'), [
+['الكود', B.inp(''), 1],
 ['أمر التشغيل الأصلي', B.sel('اختر...', []), 1],
 ['الصنف', B.sel('اختر...', []), 1],
 ['الكمية', numIn('0'), 1]
@@ -38321,11 +38322,15 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   'asset-reval':{rpc:'rpc_asset_reval_delete',list:'rpc_asset_reval_list',lab:'سجل إعادة التقييم',col:0},
   'maint-sched':{rpc:'rpc_mfg_maint_delete',list:'rpc_mfg_maint_list',lab:'جدول الصيانة',col:0},
   'downtime':{rpc:'rpc_mfg_downtime_delete',list:'rpc_mfg_downtime_list',lab:'سجل التوقف',col:0},
-  'onboarding':{rpc:'rpc_hr_onboarding_delete',list:'rpc_hr_onboarding_list',lab:'سجل التعيين',col:0},
+  'onboarding':{rpc:'rpc_hr_onboarding_delete',list:'rpc_hr_onboarding_list',lab:'سجل التعيين',col:0,voidRpc:'rpc_hr_onboarding_void'},
   'onboarding-tpl':{rpc:'rpc_hr_onboard_tpl_delete',list:'rpc_hr_onboard_tpl_list',lab:'قالب التهيئة',col:0},
-  'prod-plans':{rpc:'rpc_mfg_prod_plan_delete',list:'rpc_mfg_prod_plan_list',lab:'خطة الإنتاج',col:0},
-  'budgets':{rpc:'rpc_fin_budget_delete',list:'rpc_fin_budget_list',lab:'الميزانية',col:0}
+  'prod-plans':{rpc:'rpc_mfg_prod_plan_delete',list:'rpc_mfg_prod_plan_list',lab:'خطة الإنتاج',col:0,voidRpc:'rpc_mfg_prod_plan_void'},
+  'budgets':{rpc:'rpc_fin_budget_delete',list:'rpc_fin_budget_list',lab:'الميزانية',col:0,voidRpc:'rpc_fin_budget_void'},
+  'carriers':{rpc:'rpc_carrier_delete',list:'rpc_carrier_list',lab:'الناقل',col:0},
+  'locations':{rpc:'rpc_locations_delete',list:'rpc_locations_list',lab:'الموقع',col:0},
+  'asset-repairs':{rpc:'rpc_asset_repair_delete',list:'rpc_asset_repair_list',lab:'سجل الإصلاح',col:0}
  };
+ var LOCKED=/معتمد|منفذ|مكتمل|مرحّل|مرحل/;
  function E(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
  function say(m){try{ if(typeof window.toast==='function')window.toast(m); else console.log('[v947]',m) }catch(e){}}
  function errText(e){var p=[e&&e.message,e&&e.details,e&&e.hint].filter(function(x){return x&&String(x).trim()});return p.length?String(p[0]):'مرفوض'}
@@ -38340,17 +38345,22 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   if(window.__ME&&window.__ME.is_admin===true&&window.__ME.active!==false){cb(true);return}
   if(MEstate==='ok'){cb(true);return}
   if(MEstate==='no'){cb(false);return}
-  if(MEstate==='wait'){MEwait.push(cb);return}
-  MEstate='wait';MEwait.push(cb);
+  if(MEstate==='wait'){
+   if(MEwaitSince&&(Date.now()-MEwaitSince)>3000){ MEstate='idle'; MEwait=[] }
+   else { MEwait.push(cb); return }
+  }
+  MEstate='wait';MEwait.push(cb);MEwaitSince=Date.now();
   try{
    var p=(window.SB&&typeof window.SB.rpc==='function')?window.SB.rpc('rpc_me',{}):null;
    if(!p||typeof p.then!=='function'){MEstate='no';flush(false);return}
    p.then(function(r){
-    var m=Array.isArray(r)?r[0]:r; window.__ME=m||null;
-    var ok=!!(m&&m.is_admin===true&&m.active!==false&&m.has_profile!==false);
+    var m=Array.isArray(r)?r[0]:r;
+    if(!m||typeof m!=='object'){ MEstate='idle'; flush(false); return }   /* رد غير مفهوم = لسه مش عارفين، مش «لأ» */
+    window.__ME=m;
+    var ok=!!(m.is_admin===true&&m.active!==false&&m.has_profile!==false);
     MEstate=ok?'ok':'no'; flush(ok);
-   },function(e){console.warn('[v947] rpc_me',e);MEstate='no';flush(false)});
-  }catch(e){console.warn('[v947] rpc_me throw',e);MEstate='no';flush(false)}
+   },function(e){ console.warn('[v947] rpc_me',e); MEstate='idle'; flush(false) });   /* فشل النداء مش حكم — نحاول تانى */
+  }catch(e){ console.warn('[v947] rpc_me throw',e); MEstate='idle'; flush(false) }
  }
 
  function observe(){
@@ -38382,24 +38392,41 @@ window.__rpcErr=window.__rpcErr||function(where,e){
  function paint(){
   var d=cfg(); if(!d)return;
   me(function(ok){
-   if(!ok){ console.log('[v947] أزرار الحذف مخفية: مش أدمن'); return }
-   var tb=document.querySelector('#screen table tbody'); if(!tb)return;
-   var trs=tb.querySelectorAll('tr');
-   for(var i=0;i<trs.length;i++){
-    var tr=trs[i];
-    if(tr.getAttribute('data-v947'))continue;
-    tr.setAttribute('data-v947','1');
-    var cells=tr.cells; if(!cells||!cells.length)continue;
-    var b=document.createElement('button');
-    b.type='button'; b.className='b d'; b.textContent='حذف';
-    b.style.cssText='height:24px;font-size:10.5px;margin-inline-start:8px;padding:0 10px;white-space:nowrap';
-    b.setAttribute('data-v947-del','1');
-    (function(node){ node.addEventListener('click',function(ev){ ev.preventDefault(); ev.stopPropagation(); ask(node,d) }) })(tr);
-    cells[cells.length-1].appendChild(b);
+   if(!ok){
+    if(MEstate==='no'){ console.log('[v947] أزرار الحذف مخفية: مش أدمن'); return }
+    setTimeout(paint,700);
+    return;
    }
+   /* v952: ممكن يكون فيه أكتر من جدول فى الشاشة (قديم + جديد) — نحقن فى كل جدول فيه صفوف */
+   var tbs=[].slice.call(document.querySelectorAll('#screen table tbody')).filter(function(t){ return t.querySelectorAll('tr').length>0 });
+   for(var j=0;j<tbs.length;j++){ injectInto(tbs[j],d) }
   });
  }
-
+ function injectInto(tb,d){
+  var trs=tb.querySelectorAll('tr');
+  for(var i=0;i<trs.length;i++){
+   var tr=trs[i];
+   if(tr.getAttribute('data-v947'))continue;
+   tr.setAttribute('data-v947','1');
+   var cells=tr.cells; if(!cells||!cells.length)continue;
+   var row=rowsFor(d)[rowIndexOf(tr)]||{};
+   var st=String(row.status||row.state||row.doc_status||'');
+   if(d.voidRpc&&LOCKED.test(st)){
+    var vb=document.createElement('button');
+    vb.type='button'; vb.className='b g'; vb.textContent='إلغاء';
+    vb.style.cssText='height:24px;font-size:10.5px;margin-inline-start:8px;padding:0 10px;white-space:nowrap';
+    vb.setAttribute('data-v947-void','1');
+    (function(node,dd){ node.addEventListener('click',function(ev){ ev.preventDefault(); ev.stopPropagation(); askVoid(node,dd) }) })(tr,d);
+    cells[cells.length-1].appendChild(vb);
+   }
+   var b=document.createElement('button');
+   b.type='button'; b.className='b d'; b.textContent='حذف';
+   b.style.cssText='height:24px;font-size:10.5px;margin-inline-start:8px;padding:0 10px;white-space:nowrap';
+   b.setAttribute('data-v947-del','1');
+   (function(node){ node.addEventListener('click',function(ev){ ev.preventDefault(); ev.stopPropagation(); ask(node,d) }) })(tr);
+   cells[cells.length-1].appendChild(b);
+  }
+ }
  function rowIndexOf(tr){ var tb=tr.parentNode; var n=0; for(var i=0;i<tb.children.length;i++){ if(tb.children[i]===tr)return n; n++ } return -1 }
 
  function ask(tr,d){
@@ -38431,6 +38458,41 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   ov.querySelector('#v947yes').addEventListener('click',function(){ close(); go() });
  }
 
+ function askVoid(tr,d){
+  var idx=rowIndexOf(tr);
+  var row=rowsFor(d)[idx];
+  if(!row||!uuid(row.id)){ say('مش قادر أحدد السجل من الجدول — حدّث الشاشة وجرّب تانى'); return }
+  var label='';
+  try{ var cand=[row.code,row.number,row.name,row.title]; for(var i=0;i<cand.length;i++){ if(cand[i]!=null&&String(cand[i]).trim()){ label=String(cand[i]).trim(); break } } }catch(e){}
+  var ov=document.createElement('div'); ov.className='over';
+  ov.innerHTML='<div class="modal"><header><b>إلغاء '+E(d.lab)+(label?(' '+E(label)):'')+'</b></header><div class="mb">'
+   +'<div class="warn">السجل معتمد، فمش بيتمسح على طول. الإلغاء بيغيّر حالته ويسجّل السبب، وبعدها تقدر تحذفه.</div>'
+   +'<div class="field2"><label>سبب الإلغاء *</label><textarea class="ctl" id="v947reason" rows="2"></textarea><div class="err">السبب مطلوب</div></div>'
+   +'</div><div class="mf"><button class="b g" id="v947vno" type="button">رجوع</button><button class="b d" id="v947vyes" type="button">تأكيد الإلغاء</button></div></div>';
+  document.body.appendChild(ov);
+  function close(){try{ov.remove()}catch(e){}}
+  ov.querySelector('#v947vno').addEventListener('click',close);
+  ov.addEventListener('click',function(e){ if(e.target===ov)close() });
+  ov.querySelector('#v947vyes').addEventListener('click',function(){
+   var ta=ov.querySelector('#v947reason');
+   var reason=String((ta&&ta.value)||'').trim();
+   if(reason.length<3){ if(ta)ta.closest('.field2').classList.add('bad'); return }
+   close(); runVoid(d,row.id,label,reason);
+  });
+ }
+ function runVoid(d,id,label,reason){
+  var r=route();
+  window.SB.rpc(d.voidRpc,{p_id:id,p_reason:reason}).then(function(res){
+   var o=Array.isArray(res)?res[0]:(res||{});
+   if(o&&o.ok===false){ say('مقدرناش نلغى '+(label||'السجل')+': '+String(o.message||o.reason||'مرفوض')); return }
+   var st=String((o&&o.status)||'');
+   say('اتلغى '+(d.lab)+(label?(' '+label):'')+(st?(' — الحالة: '+st):''));
+   try{ window.openRoute(r) }catch(e){}
+  },function(e){
+   var t=errText(e); console.warn('[v947] void',e);
+   say(isBus(t)?('مقدرناش نلغى '+(label||'السجل')+': '+t):('مقدرناش نلغى '+(label||'السجل')+'. جرّب تانى'));
+  });
+ }
  function run(d,id,label){
   var r=route();
   window.SB.rpc(d.rpc,{p_id:id}).then(function(){
@@ -38473,38 +38535,150 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   }
  }
  observe();
+ /* v951: أى إعادة رسم للجدول تعيد حقن الأزرار — مراقب DOM مش مؤقّت */
+ (function(){
+  var t=null;
+  function watch(){
+   try{
+    if(window.__v951obs)return;
+    var mo=new MutationObserver(function(){ if(t)return; t=setTimeout(function(){ t=null; try{sweep()}catch(e){} },200) });
+    mo.observe(document.body,{childList:true,subtree:true});
+    window.__v951obs=mo;
+   }catch(e){ console.warn('[v951] observe',e) }
+  }
+  watch(); setTimeout(watch,800);
+ })();
  hook(); setTimeout(hook,0); setTimeout(hook,500); setTimeout(sweep,1800);
 })();
 </script>
 <script>
-/* v948: زرار «جديد» للناقلين والمواقع — شاشتهم بتحرس من محرك القوايم المباشرة، فمفيش add فى الهيدر */
+/* v950: «أمر التشغيل الأصلي» فى أمر إعادة التصنيع — القايمة كانت فاضية، والصنف بيتحدد من الأمر نفسه */
 (function(){
- if(window.__v948add)return; window.__v948add=1;
- var W={'carriers':{lab:'ناقل جديد',to:'carrier-new'},'locations':{lab:'موقع جديد',to:'location-new'}};
+ if(window.__v950rw)return; window.__v950rw=1;
  function route(){try{return String(window.__v902cur||window.ROUTE||'')}catch(e){return ''}}
- function add(){
+ function field(labelText){
+  var fs=document.querySelectorAll('#screen .field2');
+  for(var i=0;i<fs.length;i++){
+   var lb=fs[i].querySelector('label');
+   var t=lb?String(lb.textContent||'').replace(/\\s+/g,' ').trim():'';
+   if(t.indexOf(labelText)>=0)return fs[i];
+  }
+  return null;
+ }
+ function selOf(labelText){ var f=field(labelText); return f?f.querySelector('select'):null }
+ function rowsOf(r){ if(Array.isArray(r))return r; return (r&&(r.rows||r.data))||[] }
+ function fill(){
+  if(route()!=='rework-new')return;
+  var wo=selOf('أمر التشغيل الأصلي'); if(!wo)return;
+  if(wo.getAttribute('data-v950done'))return;
+  wo.setAttribute('data-v950done','1');
   try{
-   var r=route(); var w=W[r]; if(!w)return;
-   var head=document.querySelector('#screen .phead'); if(!head)return;
-   var acts=head.querySelector('.acts');
-   if(!acts){acts=document.createElement('div');acts.className='acts';head.appendChild(acts)}
-   var id='v948add_'+r;
-   if(document.getElementById(id))return;
-   var b=document.createElement('button');
-   b.type='button'; b.className='b p'; b.id=id; b.textContent=w.lab;
-   b.style.cssText='margin-inline-start:6px';
-   b.addEventListener('click',function(ev){ ev.preventDefault(); ev.stopPropagation(); try{window.openRoute(w.to)}catch(e){console.warn('[v948] nav',e)} });
-   acts.appendChild(b);
-  }catch(e){console.warn('[v948] add',e)}
+   window.SB.rpc('rpc_work_orders_list',{p_status:null,p_from:null,p_to:null,p_page:1,p_size:500}).then(function(res){
+    var rows=rowsOf(res);
+    var h='<option value="">اختر...</option>';
+    for(var i=0;i<rows.length;i++){
+     var o=rows[i]||{};
+     var lab=[o.orderNo||o.number||o.code||'',o.productName||o.variantCode||''].filter(function(x){return x}).join(' · ');
+     h+='<option value="'+String(o.id||'')+'">'+String(lab||o.id||'')+'</option>';
+    }
+    wo.innerHTML=h;
+    if(rows.length<=0){
+     var f=field('أمر التشغيل الأصلي');
+     if(f){ var n=f.querySelector('[data-v950note]'); if(!n){ n=document.createElement('div'); n.setAttribute('data-v950note','1'); n.className='mut'; n.style.cssText='font-size:11.5px;margin-top:4px'; f.appendChild(n) } n.textContent='مفيش أوامر تشغيل مسجّلة — اعمل أمر تشغيل الأول.' }
+    }
+    /* الصنف: بيتحدد من الأمر نفسه (نفس variant الأمر) — مفيش اختيار حر يخالف الأمر */
+    wo.addEventListener('change',function(){
+     var id=String(wo.value||'');
+     var v=null;
+     for(var i=0;i<rows.length;i++){ if(String(rows[i].id||'')===id){ v=rows[i]; break } }
+     var vs=selOf('الصنف'); if(!vs)return;
+     if(v&&v.variantId){
+      vs.innerHTML='<option value="'+String(v.variantId)+'">'+String(v.variantCode||'')+(v.productName?(' · '+v.productName):'')+'</option>';
+      vs.value=String(v.variantId);
+      vs.dispatchEvent(new Event('change',{bubbles:true}));
+     }
+    });
+   },function(e){
+    console.warn('[v950] work_orders_list',e);
+    var f=field('أمر التشغيل الأصلي');
+    if(f){ var n=document.createElement('div'); n.className='mut'; n.style.cssText='font-size:11.5px;margin-top:4px;color:#991b1b'; n.textContent='تعذّر تحميل أوامر التشغيل — جرّب تحديث الشاشة.'; f.appendChild(n) }
+   });
+  }catch(e){ console.warn('[v950] fill',e) }
  }
  var _o=window.openRoute;
  function hook(){
-  if(typeof window.openRoute==='function'&&!window.openRoute.__v948){
+  if(typeof window.openRoute==='function'&&!window.openRoute.__v950){
    var f=window.openRoute;
-   window.openRoute=function(){ var ret=f.apply(this,arguments); setTimeout(add,300); setTimeout(add,900); return ret };
-   try{window.openRoute.__v948=1}catch(e){}
+   window.openRoute=function(){ var ret=f.apply(this,arguments); setTimeout(fill,350); setTimeout(fill,900); return ret };
+   try{window.openRoute.__v950=1}catch(e){}
   }
  }
- hook(); setTimeout(hook,0); setTimeout(hook,400); setTimeout(add,1500);
+ hook(); setTimeout(hook,0); setTimeout(hook,400); setTimeout(fill,1600);
+})();
+</script>
+<script>
+/* v951: خانة «السائق» فى المركبة — القايمة كانت فاضية */
+(function(){
+ if(window.__v951drv)return; window.__v951drv=1;
+ function route(){try{return String(window.__v902cur||window.ROUTE||'')}catch(e){return ''}}
+ function field(txt){
+  var fs=document.querySelectorAll('#screen .field2');
+  for(var i=0;i<fs.length;i++){
+   var lb=fs[i].querySelector('label');
+   var t=lb?String(lb.textContent||'').replace(/\s+/g,' ').trim():'';
+   if(t===txt||t.indexOf(txt)===0)return fs[i];
+  }
+  return null;
+ }
+ function rowsOf(r){ if(Array.isArray(r))return r; return (r&&(r.rows||r.data))||[] }
+ function fill(){
+  if(route()!=='vehicle-view')return;
+  var f=field('السائق'); if(!f)return;
+  var sel=f.querySelector('select'); if(!sel)return;
+  if(sel.getAttribute('data-v951'))return;
+  sel.setAttribute('data-v951','1');
+  try{
+   window.SB.rpc('rpc_vehicle_driver_candidates',{}).then(function(res){
+    var rows=rowsOf(res);
+    var cur=String((window.__veh&&window.__veh.defaultDriverId)||(window.__veh&&window.__veh.driverId)||'');
+    var h='<option value="">بدون سائق</option>';
+    for(var i=0;i<rows.length;i++){
+     var o=rows[i]||{};
+     var id=String(o.id||o.employee_id||o.employeeId||'');
+     var nm=String(o.name||o.full_name||o.employee_name||o.code||id);
+     if(!id)continue;
+     h+='<option value="'+id+'"'+(cur&&cur===id?' selected':'')+'>'+nm+'</option>';
+    }
+    sel.innerHTML=h;
+    if(!rows.length){
+     var n=document.createElement('div'); n.className='mut'; n.style.cssText='font-size:11.5px;margin-top:4px';
+     n.textContent='مفيش موظفين متاحين كسواقين — علّم الموظف كسواق الأول.';
+     f.appendChild(n);
+    }
+    sel.addEventListener('change',function(){
+     var id=String(sel.value||'');
+     var ph=field('هاتف السائق'); var inp=ph?ph.querySelector('input'):null;
+     if(!inp)return;
+     var found=null;
+     for(var i=0;i<rows.length;i++){ if(String(rows[i].id||rows[i].employee_id||'')===id){ found=rows[i]; break } }
+     inp.value=found?String(found.phone||found.mobile||found.phone_number||''):'';
+    });
+   },function(e){
+    console.warn('[v951] driver_candidates',e);
+    var n=document.createElement('div'); n.className='mut'; n.style.cssText='font-size:11.5px;margin-top:4px;color:#991b1b';
+    n.textContent='تعذّر تحميل قايمة السواقين — جرّب تحديث الشاشة.';
+    f.appendChild(n);
+   });
+  }catch(e){ console.warn('[v951] fill',e) }
+ }
+ var _o=window.openRoute;
+ function hook(){
+  if(typeof window.openRoute==='function'&&!window.openRoute.__v951){
+   var f=window.openRoute;
+   window.openRoute=function(){ var ret=f.apply(this,arguments); setTimeout(fill,350); setTimeout(fill,1000); return ret };
+   try{window.openRoute.__v951=1}catch(e){}
+  }
+ }
+ hook(); setTimeout(hook,0); setTimeout(hook,400); setTimeout(fill,1500);
 })();
 </script>
