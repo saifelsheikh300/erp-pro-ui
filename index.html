@@ -59,7 +59,7 @@
  if(window.__inBadge)return;
   try{ var t=window.__errText?window.__errText(e):''; var hasSess=false; try{hasSess=!!(window.SB&&SB.session&&SB.session())}catch(_){try{window.__swallow&&window.__swallow('L56',_)}catch(_){}}
    if(!hasSess&&/تسجيل دخول/.test(t))return; }catch(_){try{window.__swallow&&window.__swallow('L57',_)}catch(_){}}
-  try{ (window.__rpcErrs=window.__rpcErrs||[]).push({where:String(where||''),text:String(window.__errText?window.__errText(e):'خطأ'),msg:String((e&&(e.message||e.details||e.hint))||e||'').slice(0,200),r:String(location.hash||'')}); }catch(_){try{window.__swallow&&window.__swallow('L58',_)}catch(_){}}
+  try{ (window.__rpcErrs=window.__rpcErrs||[]).push({where:String(where||''),text:String(window.__errText?window.__errText(e):'خطأ'),msg:String((e&&(e.message||e.details||e.hint))||e||'').slice(0,200),r:String(location.hash||''),at:Date.now()}); }catch(_){try{window.__swallow&&window.__swallow('L58',_)}catch(_){}}
   try{ console.warn('[rpc-fail]',where,e); }catch(_){try{window.__swallow&&window.__swallow('L59',_)}catch(_){}}
   /* v875: اتشالت شارة الأخطاء من الشاشة — التفاصيل فى الكونسول بس */
  };
@@ -11066,11 +11066,11 @@ if(typeof window.__xlsxExport!=='function'){say('تصدير Excel مش متاح 
 try{var textFields=key==='customers'?['اسم العميل','الموبايل','المجموعة']:['اسم المورد','الموبايل','البريد','المجموعة'];
 if(SIX_TEXT[key])textFields=SIX_TEXT[key];
 var textCols=b.head.reduce(function(out,h,i){if(textFields.indexOf(h)>=0)out.push(i);return out},[]);
-var file=window.__xlsxExport(key,b.head,b.rows,textCols);say('اتصدّر '+b.n+' صف فى '+file.name);return}
+var file=window.__xlsxExport(key,b.head,b.rows,textCols);say('اتصدّر '+b.n+' صف'+(window.__expNote?window.__expNote(b.n):'')+' فى '+file.name);return}
 catch(e){say('تعذّر تصدير ملف Excel. جرّب تاني.');return}
 }
 if(typeof window.__xlsxExport==='function'){
-try{window.__xlsxExport(route().replace(/[\/\\]/g,'-'),b.head,b.rows);say('اتصدّر '+b.n+' صف فى '+route().replace(/[\/\\]/g,'-')+'-'+stamp()+'.xlsx');return}catch(e){try{window.__swallow&&window.__swallow('L10249',e)}catch(_){}}
+try{window.__xlsxExport(route().replace(/[\/\\]/g,'-'),b.head,b.rows);say('اتصدّر '+b.n+' صف'+(window.__expNote?window.__expNote(b.n):'')+' فى '+route().replace(/[\/\\]/g,'-')+'-'+stamp()+'.xlsx');return}catch(e){try{window.__swallow&&window.__swallow('L10249',e)}catch(_){}}
 }
 /* v587: مفيش تصدير CSV. لو مُصدّر Excel مش متاح على الشاشة، بنقولها صريح. */
 say('تصدير Excel مش متاح على الشاشة دي، ومفيش تصدير CSV.');
@@ -11544,7 +11544,7 @@ h+='</tbody></table></div>';
 if(box)box.innerHTML+=h;
 }
 say('اتضاف '+acc.inserted+', واترفض '+bad);
-w.__busy=0;
+if(btn)btn.disabled=false;
 return;
 }
 var part=chunks[idx];
@@ -11555,7 +11555,7 @@ if(r&&Array.isArray(r.errors))r.errors.forEach(function(e){acc.errors.push({row:
 idx++;next();
 }).catch(function(e){
 if(box)box.innerHTML='<div style="color:#dc2626">الاستيراد وقف عند الدفعة '+(idx+1)+': '+esc2(errText(e))+'</div>';
-w.__busy=0;
+if(btn)btn.disabled=false;
 });
 };
 next();
@@ -14133,14 +14133,14 @@ call('rpc_beneficiary_save',{p_id:editing,p_name:name,p_phone:g('bfPhone')||null
 p_bank_name:g('bfBank')||null,p_category:g('bfCat')||null,p_notes:g('bfNotes')||null,
 p_active:g('bfActive')!=='false'})
 .then(function(){say('اتحفظ المستفيد '+name);try{openRoute('beneficiaries')}catch(e){try{window.__swallow&&window.__swallow('L13309',e)}catch(_){}}})
-.catch(function(e){w.__busy=0;if(err)err.textContent='مقدرناش نحفظ: '+errText(e)});
+.catch(function(e){if(btn)btn.disabled=false;if(err)err.textContent='مقدرناش نحفظ: '+errText(e)});
 };
 if(KA.kind==='iban'){
 call('rpc_iban_validate',{p_iban:KA.d}).then(function(rr){
 var _x=Array.isArray(rr)?rr[0]:rr;var ok=(_x&&(_x.valid===true||_x.valid==='true'))===true;
 if(ok===true){doSave((_x&&_x.normalized)?String(_x.normalized):KA.d)}
-else{w.__busy=0;if(err)err.textContent=(_x&&_x.reason)?_x.reason:'رقم الآيبان غلط — راجع رقم التحقق (mod 97) والطول. المستفيد مااتحفظش.'}
-}).catch(function(){w.__busy=0;if(err)err.textContent='مش قادر أتحقق من رقم الآيبان دلوقتي. حاول تاني.'});
+else{if(btn)btn.disabled=false;if(err)err.textContent=(_x&&_x.reason)?_x.reason:'رقم الآيبان غلط — راجع رقم التحقق (mod 97) والطول. المستفيد مااتحفظش.'}
+}).catch(function(){if(btn)btn.disabled=false;if(err)err.textContent='مش قادر أتحقق من رقم الآيبان دلوقتي. حاول تاني.'});
 }else{doSave(KA.d||null)}
 }
 function listShell(){
@@ -17242,7 +17242,7 @@ window.__dbMsg=function(s){
    /* v587: CSV اتشال من المسار ده — التصدير بقى Excel حقيقى */
    var _base=r.replace(/[\/]/g,'-');
    if(typeof window.__xlsxExport!=='function'){ try{toast('تصدير Excel مش متاح على الشاشة دي')}catch(_){try{window.__swallow&&window.__swallow('L16152',_)}catch(_){}} return; }
-   try{ var _f=window.__xlsxExport(_base,g.heads,g.rows); try{toast('اتصدّر '+g.rows.length+' صف فى '+_f.name)}catch(_){try{window.__swallow&&window.__swallow('L16153',_)}catch(_){}} }
+   try{ var _f=window.__xlsxExport(_base,g.heads,g.rows); try{toast('اتصدّر '+g.rows.length+' صف'+(window.__expNote?window.__expNote(g.rows.length):'')+' فى '+_f.name)}catch(_){try{window.__swallow&&window.__swallow('L16153',_)}catch(_){}} }
    catch(_e){ try{toast('تعذّر تصدير ملف Excel')}catch(_){try{window.__swallow&&window.__swallow('L16154',_)}catch(_){}} }
    try{toast('اتصدّر '+g.rows.length+' صف')}catch(_){try{window.__swallow&&window.__swallow('L16155',_)}catch(_){}}
   },1500);
@@ -17600,7 +17600,7 @@ window.__dbMsg=function(s){
     box.remove(); say('اتسجل الرصيد الافتتاحى');
     loadTreas().then(paint);
    }).catch(function(e){
-    w.__busy=0;
+    if(btn)btn.disabled=false;
     var m=(e&&(e.message||e.details||e.hint))||'مقدرناش نسجل الرصيد';
     if(err) err.textContent=String(m);
     say(String(m));
@@ -21019,28 +21019,37 @@ if(typeof _o==='function'&&!_o.__cc531){
  function idemKey(r){ var m=idemStore(); window.__idemUnc=window.__idemUnc||{}; if(window.__idemUnc[r]&&m[r])return m[r]; m[r]=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():('k-'+Date.now().toString(36)+Math.random().toString(36).slice(2,8)); return m[r]; }
  function idemClear(r){ delete idemStore()[r]; try{ delete window.__idemUnc[r] }catch(e){try{window.__swallow&&window.__swallow('L19819',e)}catch(_){}} }
  function run(r,cfg,btn){
+  /* v946: تحرير الزرار فى كل مسار — بما فيه مسار «لازم تحدد …» اللى كان بيسيبه مقفول */
+  var free=function(){ try{ if(btn&&typeof btn.__release==='function')btn.__release(); }catch(_){} try{ if(btn){btn.disabled=false;btn.__locked=0;btn.removeAttribute('aria-busy')} }catch(_){}
+   /* v946: بعض المسارات بتقفل الزرار تانى بعد اللحظة دى — نأكد التحرير بعد تكات صغيرة */
+   var _fix=function(){ try{ if(btn&&!btn.__locked){btn.disabled=false;btn.removeAttribute('aria-busy')} }catch(_){} };
+   setTimeout(_fix,0); setTimeout(_fix,60); setTimeout(_fix,250);
+  };
   var L=rows();
   for(var i=0;i<cfg.need.length;i++){
    var f=get(L,cfg.need[i]);
-   if(!f||!String(f.v||'').trim()){ say('لازم تحدد «'+cfg.need[i]+'» الأول.'); return; }
+   if(!f||!String(f.v||'').trim()){ say('لازم تحدد «'+cfg.need[i]+'» الأول.'); free(); return; }
   }
   var args=cfg.build(L);
   if(cfg.idem){ args.p_idempotency_key=idemKey(r); }
-  if(cfg.pre){var pe=cfg.pre(L,args); if(pe){ say(pe); w.__busy=0; return; }}
+  if(cfg.pre){var pe=cfg.pre(L,args); if(pe){ say(pe); free(); return; }}
   var missing=[];
   for(var k in args){ if(args[k]===null) missing.push(k); }
   if(btn)btn.disabled=true;
   SB.rpc(cfg.rpc,args).then(function(res){
-   w.__busy=0; if(cfg.idem){ idemClear(r); }
+   free();
+   if(cfg.idem){ idemClear(r); }
    var id=(res&&(res.id||res.code||res.number))||'';
    say(cfg.msg?String(cfg.msg(res)):('اتحفظ'+(id?(' · '+id):'')+' — '+cfg.rpc),true);
    var to=LIST[r];
    if(to){ setTimeout(function(){ try{window.openRoute(to)}catch(e){try{window.__swallow&&window.__swallow('L19837',e)}catch(_){}} },900); }
   }).catch(function(e){
-   w.__busy=0;
-   var m=(e&&(e.message||e.details||e.hint))||'خطأ غير معروف';
+   try{
+    free();
+    var m=(e&&(e.message||e.details||e.hint))||'خطأ غير معروف';
    if(cfg.idem){ window.__idemUnc=window.__idemUnc||{}; window.__idemUnc[r]=1; say('مش متأكدين إن الحفظ تم: '+m+' — جرّب تاني، المحاولة دي مربوطة بمفتاح واحد ومش هتكرر السجل.'); return; }
    say('مقدرناش نحفظ: '+m);
+   }catch(_e){ try{ console.warn('[v946] save-fail handler',_e) }catch(_){} }
   });
  }
  function mount(){
@@ -23523,7 +23532,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   }).catch(function(e){
    var m=(e&&(e.message||e.details||e.hint))||'خطأ غير معروف';
    say('القاعدة رفضت: '+m);
-  }).then(function(){ w.__busy=0; });
+  }).then(function(){ if(btn){btn.disabled=false;btn.__locked=0;} });
  }
  function wire(){
   try{
@@ -24947,7 +24956,16 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    if(!isSaveBtn(b))return;
    setTimeout(function(){
     try{
-     if(b&&b.__locked){ unlock(b); say('السيرفر بطيء، جرّب تاني') }
+     if(b&&b.__locked){
+      var _jsErr=false;
+      try{ var _ar=window.__rpcErrs||[],_nw=Date.now();
+       for(var _i=Math.max(0,_ar.length-6);_i<_ar.length;_i++){ var _it=_ar[_i];
+        if(_it&&_it.at&&(_nw-_it.at)<15000&&/خطأ سكربت|مش ممسوك/.test(String(_it.where||''))){_jsErr=true}
+       }
+      }catch(_){}
+      unlock(b);
+      say(_jsErr?'الحفظ ما اتمش — فيه خطأ برمجى، بلّغنى':'الحفظ واخد وقت أطول من المعتاد — جرّب تانى');
+     }
     }catch(x){try{window.__swallow&&window.__swallow('L23557',x)}catch(_){}}
    },10000);
   }catch(x){try{window.__swallow&&window.__swallow('L23559',x)}catch(_){}}
@@ -26806,7 +26824,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    EXPORTING=1;
    var base=(route()||'export').replace(/[\/\\]/g,'-');
    var f=window.__xlsxExport(base,g.heads,g.rows);
-   say('اتصدّر '+g.rows.length+' صف فى '+((f&&f.name)||base));
+   say('اتصدّر '+g.rows.length+' صف'+(window.__expNote?window.__expNote(g.rows.length):'')+' فى '+((f&&f.name)||base));
    setTimeout(function(){EXPORTING=0},600);
   }catch(x){
    EXPORTING=0;
@@ -35974,7 +35992,7 @@ window.__errText=window.__errText||function(e){
 };
 window.__rpcErr=window.__rpcErr||function(where,e){
  if(window.__inBadge)return;
- try{ (window.__rpcErrs=window.__rpcErrs||[]).push({where:String(where||''),text:String(window.__errText?window.__errText(e):'خطأ'),msg:String((e&&(e.message||e.details||e.hint))||e||'').slice(0,200),r:String(location.hash||'')}); }catch(_){try{window.__swallow&&window.__swallow('L33335',_)}catch(_){}}
+ try{ (window.__rpcErrs=window.__rpcErrs||[]).push({where:String(where||''),text:String(window.__errText?window.__errText(e):'خطأ'),msg:String((e&&(e.message||e.details||e.hint))||e||'').slice(0,200),r:String(location.hash||''),at:Date.now()}); }catch(_){try{window.__swallow&&window.__swallow('L33335',_)}catch(_){}}
  try{ console.warn('[rpc-fail]',where,e); }catch(_){try{window.__swallow&&window.__swallow('L33336',_)}catch(_){}}
  /* v875: اتشالت شارة الأخطاء من الشاشة — التفاصيل فى الكونسول بس */
 };
@@ -38274,6 +38292,17 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    });
   }catch(e){}
  }
+ /* v946: ملاحظة التصدير — بتقول إن اللى اتصدّر هو الصفحة المعروضة، ومن كام */
+ window.__expNote=function(n){
+  try{
+   var k=String(window.__v902cur||window.ROUTE||'');
+   var m=window.__lp&&window.__lp[k];
+   var tot=(m&&m.total!=null)?Number(m.total):null;
+   if(tot&&isFinite(tot)&&tot>Number(n||0))return ' — الصفحة المعروضة من '+tot;
+   if(tot&&isFinite(tot))return '';
+  }catch(e){}
+  return ' (الصفحة المعروضة)';
+ };
  var _o=window.openRoute;
  function hook(){
   if(typeof window.openRoute==='function'&&!window.openRoute.__v939){
