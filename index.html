@@ -42893,3 +42893,153 @@ window.__rpcErr=window.__rpcErr||function(where,e){
  setTimeout(paintBtn,300); setTimeout(paintBtn,1200);
 })();
 </script>
+
+<script>/* v1091: التهيئة الأولى — خزنة · مخزن · عميل نقدى. بعد تصفير البيانات البرنامج بيفضل فاضى ومحدش يعرف يبدأ منين. */
+(function(){
+ if(window.__setup1091)return; window.__setup1091=1;
+ function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+ function say(m){try{ if(typeof window.toast==='function')window.toast(m); else console.info('[setup]',m) }catch(e){}}
+ function rpc(n,a){try{return SB.rpc(n,a)}catch(e){return Promise.reject(e)}}
+ function rowsOf(r){ if(Array.isArray(r))return r; if(!r)return []; var k=['rows','data','items']; for(var i=0;i<k.length;i++){ if(Array.isArray(r[k[i]]))return r[k[i]] } return [] }
+ function msgOf(e){ var p=[e&&e.message,e&&e.details,e&&e.hint].filter(function(x){return x&&String(x).trim()}); return p.length?String(p[0]):'مرفوض' }
+ var IN='width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:9px;margin:4px 0 10px';
+ var LB='font-size:12px;color:#475569';
+ var ST={tre:null,wh:null,cus:null,loaded:false};
+
+ function loadState(){
+  return Promise.all([
+   rpc('rpc_treasury_accounts_list',{p_include_inactive:false}).then(rowsOf).catch(function(){return null}),
+   rpc('rpc_warehouses_list',{p_search:null,p_page:1,p_size:5}).then(rowsOf).catch(function(){return null}),
+   rpc('rpc_customers_list',{p_search:null,p_page:1,p_size:5}).then(rowsOf).catch(function(){return null})
+  ]).then(function(a){
+   ST.tre=a[0]?a[0].length:null; ST.wh=a[1]?a[1].length:null; ST.cus=a[2]?a[2].length:null; ST.loaded=true;
+   window.__needSetup=(ST.tre===0||ST.wh===0);
+   try{ paintBanner() }catch(e){}
+   return ST;
+  });
+ }
+ function paintBanner(){
+  try{
+   var old=document.getElementById('setupBanner');
+   if(!window.__needSetup){ if(old)old.remove(); return }
+   var r=String(typeof ROUTE!=='undefined'?(ROUTE||''):'');
+   if(r==='first-setup'){ if(old)old.remove(); return }
+   if(old)return;
+   var d=document.createElement('div'); d.id='setupBanner';
+   d.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:9000;background:#fff7ed;border:1px solid #fdba74;color:#7c2d12;border-radius:12px;padding:9px 12px;display:flex;gap:10px;align-items:center;box-shadow:0 4px 14px rgba(0,0,0,.08);font-size:12.5px';
+   d.innerHTML='<b>البرنامج لسه فاضى — محتاج خزنة ومخزن عشان تبدأ</b>'
+    +'<button type="button" id="setupGo" style="padding:7px 12px;border:0;background:#c2410c;color:#fff;border-radius:9px;cursor:pointer">ابدأ التهيئة</button>'
+    +'<button type="button" id="setupX" style="border:0;background:transparent;font-size:18px;cursor:pointer;color:#7c2d12">x</button>';
+   document.body.appendChild(d);
+   var g=document.getElementById('setupGo'); if(g)g.addEventListener('click',function(){ try{openRoute('first-setup')}catch(e){} });
+   var x=document.getElementById('setupX'); if(x)x.addEventListener('click',function(){ d.remove() });
+  }catch(e){}
+ }
+
+ function view(){
+  var sc=document.getElementById('screen'); if(!sc)return;
+  function step(n,t,done,body){
+   return '<div class="card" style="border:1px solid '+(done?'#86efac':'#e5e7eb')+';margin-bottom:12px">'
+    +'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">'
+    +'<b style="font-size:14px">'+n+'. '+esc(t)+'</b>'
+    +'<span style="font-size:12px;color:'+(done?'#166534':'#b45309')+'">'+(done?'تم':'لسه')+'</span></div>'
+    +body+'</div>';
+  }
+  var h='<div class="phead"><div class="ptitle"><h2>التهيئة الأولى</h2><small>خزنة · مخزن · عميل نقدى — بعدك تبدأ تشتغل</small></div>'
+   +'<div class="acts"><button class="b" type="button" id="setupReload">تحديث الحالة</button></div></div>'
+   +'<div class="mut" style="font-size:12.5px;margin-bottom:10px">الحالة: خزنة '+(ST.tre==null?'?':ST.tre)+' · مخزن '+(ST.wh==null?'?':ST.wh)+' · عميل '+(ST.cus==null?'?':ST.cus)+'</div>';
+
+  h+=step(1,'خزنة',ST.tre>0,
+   '<label style="'+LB+'">اسم الخزنة *</label><input id="setTreName" placeholder="مثال: الخزنة الرئيسية" style="'+IN+'">'
+   +'<label style="'+LB+'">النوع *</label><select id="setTreType" style="'+IN+'"><option value="cash">خزينة نقدية</option><option value="bank">حساب بنكي</option></select>'
+   +'<label style="'+LB+'">رصيد افتتاحي</label><input id="setTreBal" inputmode="decimal" placeholder="0.00" style="'+IN+'">'
+   +'<button class="b p" type="button" id="setTreGo">أضف الخزنة</button><div id="setTreErr" style="color:#b91c1c;font-size:12.5px;min-height:16px;margin-top:6px"></div>');
+
+  h+=step(2,'مخزن',ST.wh>0,
+   '<label style="'+LB+'">اسم المخزن *</label><input id="setWhName" placeholder="مثال: المخزن الرئيسي" style="'+IN+'">'
+   +'<label style="'+LB+'">الموقع</label><input id="setWhLoc" placeholder="اختياري" style="'+IN+'">'
+   +'<button class="b p" type="button" id="setWhGo">أضف المخزن</button><div id="setWhErr" style="color:#b91c1c;font-size:12.5px;min-height:16px;margin-top:6px"></div>');
+
+  h+=step(3,'عميل نقدى',ST.cus>0,
+   '<label style="'+LB+'">اسم العميل *</label><input id="setCusName" value="عميل نقدى" style="'+IN+'">'
+   +'<label style="'+LB+'">الموبايل *</label><input id="setCusPhone" dir="ltr" placeholder="01xxxxxxxxx" style="'+IN+'">'
+   +'<button class="b p" type="button" id="setCusGo">أضف العميل</button><div id="setCusErr" style="color:#b91c1c;font-size:12.5px;min-height:16px;margin-top:6px"></div>');
+
+  h+='<div class="mut" style="font-size:12px">بعد ما التلاتة يبقوا تم، البرنامج بيقفل التنبيه لوحده.</div>';
+  sc.innerHTML=h;
+
+  var rl=document.getElementById('setupReload'); if(rl)rl.addEventListener('click',function(){ loadState().then(view) });
+
+  var g1=document.getElementById('setTreGo');
+  if(g1)g1.addEventListener('click',function(){
+   var er=document.getElementById('setTreErr'); er.textContent='';
+   var nm=String(document.getElementById('setTreName').value||'').trim();
+   var tp=String(document.getElementById('setTreType').value||'cash');
+   var bal=Number(String(document.getElementById('setTreBal').value||'').replace(/,/g,''));
+   if(!nm){ er.textContent='اسم الخزنة مطلوب'; return }
+   if(!isFinite(bal)||bal<0){ er.textContent='الرصيد لازم رقم موجب أو صفر'; return }
+   var b=this; b.disabled=true;
+   rpc('rpc_add_treasury_account',{p_name:nm,p_type:tp,p_bank_name:'',p_account_number:'',p_opening_balance:(isFinite(bal)?bal:0),p_as_of_date:null,p_account_id:null})
+    .then(function(){ say('اتضافت الخزنة: '+nm); return loadState() })
+    .then(function(){ view() })
+    .catch(function(e){ er.textContent='مقدرناش نضيف الخزنة: '+msgOf(e); b.disabled=false; if(b.__release)b.__release() });
+  });
+
+  var g2=document.getElementById('setWhGo');
+  if(g2)g2.addEventListener('click',function(){
+   var er=document.getElementById('setWhErr'); er.textContent='';
+   var nm=String(document.getElementById('setWhName').value||'').trim();
+   var lo=String(document.getElementById('setWhLoc').value||'').trim();
+   if(!nm){ er.textContent='اسم المخزن مطلوب'; return }
+   var b=this; b.disabled=true;
+   rpc('rpc_add_warehouse',{p_name:nm,p_description:'',p_location:lo,p_is_default_online:false})
+    .then(function(){ say('اتضاف المخزن: '+nm); return loadState() })
+    .then(function(){ view() })
+    .catch(function(e){ er.textContent='مقدرناش نضيف المخزن: '+msgOf(e); b.disabled=false; if(b.__release)b.__release() });
+  });
+
+  var g3=document.getElementById('setCusGo');
+  if(g3)g3.addEventListener('click',function(){
+   var er=document.getElementById('setCusErr'); er.textContent='';
+   var nm=String(document.getElementById('setCusName').value||'').trim();
+   var ph=String(document.getElementById('setCusPhone').value||'').trim();
+   if(!nm){ er.textContent='اسم العميل مطلوب'; return }
+   if(!ph){ er.textContent='الموبايل مطلوب — الدالة بتطلبه'; return }
+   var b=this; b.disabled=true;
+   rpc('rpc_add_customer',{p_name:nm,p_phone:ph,p_address:null,p_credit_limit:null,p_price_list_id:null})
+    .then(function(){ say('اتضاف العميل: '+nm); return loadState() })
+    .then(function(){ view() })
+    .catch(function(e){ er.textContent='مقدرناش نضيف العميل: '+msgOf(e); b.disabled=false; if(b.__release)b.__release() });
+  });
+ }
+
+ function paint(){
+  try{
+   var r=String(typeof ROUTE!=='undefined'?(ROUTE||''):'');
+   if(r!=='first-setup')return;
+   var sc=document.getElementById('screen'); if(!sc)return;
+   if(sc.querySelector('#setTreGo'))return;
+   if(!ST.loaded){ sc.innerHTML='<div class="mut" style="padding:16px">بيتم تحديد الحالة...</div>'; loadState().then(view); return }
+   view();
+  }catch(e){}
+ }
+
+ try{
+  if(typeof PAGES!=='undefined'&&PAGES&&!PAGES['first-setup']){
+   PAGES['first-setup']={t:'التهيئة الأولى',sec:'الإعدادات المتقدمة',html:function(){return '<div id="setupBody"><div class="mut" style="padding:16px">بيتم تحديد الحالة...</div></div>'}};
+  }
+ }catch(e){}
+ try{ if(window.__b2&&typeof window.__b2.rt==='function')window.__b2.rt('الإعدادات المتقدمة',{'التهيئة الأولى':'first-setup'}) }catch(e){}
+ try{ if(typeof ROUTES2!=='undefined'){ ROUTES2['الإعدادات المتقدمة']=ROUTES2['الإعدادات المتقدمة']||{}; ROUTES2['الإعدادات المتقدمة']['التهيئة الأولى']='first-setup' } }catch(e){}
+
+ try{
+  var _o=window.openRoute;
+  if(typeof _o==='function'&&_o.__setup1091===undefined){
+   var w=function(){ var out=_o.apply(this,arguments); setTimeout(paint,400); setTimeout(paint,1000); try{paintBanner()}catch(e){} return out };
+   try{w.__setup1091=1}catch(e){}
+   window.openRoute=w;
+  }
+ }catch(e){}
+ setTimeout(function(){ loadState().then(function(){ setTimeout(paint,300) }) },1500);
+})();
+</script>
