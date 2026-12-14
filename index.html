@@ -16675,7 +16675,12 @@ window.addEventListener('load',function(){setTimeout(function(){try{refill()}cat
    return Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}) }
   /* v1004: أول قيمة موجودة فعلاً — snake_case أو camelCase. مفيش || 0: «مش موجود» مش «صفر». */
   function pv(o,ks){ for(var k=0;k<ks.length;k++){ var v=o?o[ks[k]]:null; if(v!==null&&v!==undefined&&v!=='')return v } return null }
-  var PV_E=['earnings_total','totalEarnings','earnings'], PV_D=['deductions_total','totalDeductions','deductions'], PV_N=['net_total','netTotal','net'];
+  var PV_E=['totalEarnings','earnings_total','earnings'], PV_D=['totalDeductions','deductions_total','deductions'], PV_N=['netTotal','net_total','net'];
+  var PV_MON=['monthLabel','month_label'], PV_FROM=['periodStart','period_start'], PV_TO=['periodEnd','period_end'],
+      PV_SL=['slipsCount','slips_count'], PV_PJ=['paidJournalNumber','paid_journal_number'], PV_J=['journalNumber','journal_number'];
+  /* v1005: عمود فاضى = عيب. كل قيمة بتعدى من هنا أو بتظهر «—» بصراحة */
+  function d10(v){ if(v==null||v==='')return '—'; return String(v).slice(0,10)||'—' }
+  function txt(v){ if(v==null||v==='')return '—'; return esc(v) }
  function say(m){try{toast(m)}catch(e){try{window.__swallow&&window.__swallow('L15738',e)}catch(_){}}}
  function rowsOf(r){return Array.isArray(r)?r:((r&&(r.rows||r.data))||[])}
  function route(){try{return String(ROUTE||'')}catch(e){return ''}}
@@ -16711,10 +16716,12 @@ window.addEventListener('load',function(){setTimeout(function(){try{refill()}cat
    h+='<div class="tw"><table style="min-width:820px"><thead><tr><th>الشهر</th><th>من</th><th>إلى</th><th>الحالة</th><th>إجمالى الاستحقاقات</th><th>إجمالى الخصومات</th><th>الصافى</th><th>عدد الكسوف</th><th>قيد الصرف</th><th>إجراءات</th></tr></thead><tbody>';
    ENT.forEach(function(x){
     var st=String(x.status||'');
-    h+='<tr><td dir="ltr">'+esc(x.monthLabel)+'</td><td dir="ltr">'+esc(String(x.periodStart||'').slice(0,10))+'</td><td dir="ltr">'+esc(String(x.periodEnd||'').slice(0,10))+'</td>'+
+    var _pj=pv(x,PV_PJ), _j=pv(x,PV_J);
+    var _pjCell=(_pj!=null)?('<bdi dir="ltr">'+esc(_pj)+'</bdi>'):((_j!=null)?('<bdi dir="ltr">'+esc(_j)+'</bdi>'):((st==='مدفوع'||st==='paid')?'<span title="مسير مدفوع من غير رقم قيد صرف — مش هتقدر توصل للقيد" style="color:#b45309;font-weight:600">— ⚠</span>':'—'));
+    h+='<tr><td dir="ltr">'+txt(pv(x,PV_MON))+'</td><td dir="ltr">'+d10(pv(x,PV_FROM))+'</td><td dir="ltr">'+d10(pv(x,PV_TO))+'</td>'+
        '<td><span class="tag2 '+(MONTHLBL[st]||'')+'">'+esc(st)+'</span></td>'+
        '<td dir="ltr">'+money(pv(x,PV_E))+'</td><td dir="ltr">'+money(pv(x,PV_D))+'</td><td dir="ltr" style="font-weight:600">'+money(pv(x,PV_N))+'</td>'+
-       '<td dir="ltr">'+esc(x.slipsCount==null?'—':x.slipsCount)+'</td><td dir="ltr">'+esc(x.paidJournalNumber||x.journalNumber||'—')+'</td>'+
+       '<td dir="ltr">'+(pv(x,PV_SL)==null?'—':esc(pv(x,PV_SL)))+'</td><td dir="ltr">'+_pjCell+'</td>'+
        '<td><button class="b g" type="button" data-pr-act="submit" data-id="'+esc(x.id)+'">اعتماد</button> '+
        '<button class="b p" type="button" data-pr-act="pay" data-id="'+esc(x.id)+'">صرف</button> '+
        '<button class="b g" type="button" data-pr-act="void" data-id="'+esc(x.id)+'">إلغاء</button> '+
