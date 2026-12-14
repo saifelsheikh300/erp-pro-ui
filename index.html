@@ -12402,6 +12402,19 @@ h+='<tr><td><select class="ctl" data-dlitem="'+i+'">'+itemOpts(l.variant_code)+'
 '<td><button class="b" data-dlrm="'+i+'">حذف</button></td></tr>';
 });
 box.innerHTML=h+'</tbody></table></div>';
+/* v963: بعد أى إعادة رسم، الاختيار بيترجع من LINES صريح — مش معتمد على سمة selected وقت البناء */
+try{
+ var sels=box.querySelectorAll('[data-dlitem]');
+ for(var q=0;q<sels.length;q++){
+  var el=sels[q], ix=Number(el.getAttribute('data-dlitem'));
+  var want=String((LINES[ix]||{}).variant_code||'').trim();
+  if(!want)continue;
+  el.value=want;
+  if(el.value!==want){ /* الكود مش مطابق بالحرف — نطابق بعد trim */
+   for(var j=0;j<el.options.length;j++){ if(String(el.options[j].value).trim()===want){ el.selectedIndex=j; break } }
+  }
+ }
+}catch(e){}
 }
 function loadRefs(){
 call('rpc_sales_reps_list',{p_search:null,p_team_id:null,p_include_inactive:false,p_page:1,p_size:200}).then(function(r){
@@ -12463,11 +12476,19 @@ if(t.closest('#dlReset')){e.preventDefault();LINES=[];renderLines();return}
 var rm=t.closest('[data-dlrm]');
 if(rm){e.preventDefault();LINES.splice(Number(rm.getAttribute('data-dlrm')),1);renderLines();return}
 },true);
+document.addEventListener('input',function(e){
+try{
+ if(route()!=='driver-load')return;
+ var t=e.target;if(!t||!t.getAttribute)return;
+ var i2=t.getAttribute('data-dlitem');
+ if(i2!=null&&LINES[i2]){LINES[i2].variant_code=String(t.value||'').trim()}
+}catch(_){}
+},true);
 document.addEventListener('change',function(e){
 if(route()!=='driver-load')return;
 var t=e.target;if(!t||!t.getAttribute)return;
 var i=t.getAttribute('data-dlitem');
-if(i!=null&&LINES[i]){LINES[i].variant_code=t.value;return}
+if(i!=null&&LINES[i]){LINES[i].variant_code=String(t.value||'').trim();try{t.value=LINES[i].variant_code}catch(_){};return}
 },true);
 function refreshRow(el,i){
 try{
