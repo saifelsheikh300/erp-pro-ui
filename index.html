@@ -5662,7 +5662,8 @@ if(typeof _ol==='function'&&!_ol.__liv){var w3=function(r){var ret=_ol.apply(thi
   }
   var t=null;
   function soon(){clearTimeout(t);t=setTimeout(fix,80)}
-  var _o=window.openRoute;
+  try{ window.__fillPayrollLists=fill }catch(_){}
+ var _o=window.openRoute;
   if(typeof _o==='function'&&!_o.__dkf){var w=function(){var r=_o.apply(this,arguments);soon();setTimeout(fix,300);setTimeout(fix,900);return r};w.__dkf=1;window.openRoute=w}
   document.addEventListener('click',function(e){
     var x=e.target;
@@ -10893,7 +10894,7 @@ var sc=document.getElementById('screen');
 var dateEl=null;
 var inputs=[].slice.call(sc.querySelectorAll('input'));
 for(var i=0;i<inputs.length;i++){if(inputs[i].type==='date'){dateEl=inputs[i];break}}
-var date=dateEl?dateEl.value:'';
+var date=dateEl?String((dateEl.getAttribute&&dateEl.getAttribute('data-iso'))||dateEl.value||'').trim():'';
 var rows=[].slice.call(sc.querySelectorAll('tbody tr'));
 var heads=[].slice.call(sc.querySelectorAll('thead th')).map(function(t){return String(t.textContent||'').replace(/\s+/g,' ').trim()});
 var iDeb=-1,iCre=-1,iDesc=-1;
@@ -16857,18 +16858,9 @@ window.addEventListener('load',function(){setTimeout(function(){try{refill()}cat
 
  function monthOf(){var v=val('prMonth');return /^\d{4}-\d{2}$/.test(v)?v:null}
  function bounds(m){
-  /* v1113: الفترة = الشهر كامل (28/29/30/31) — كان بيقصّها على تاريخ النهاردة فالمسير يتحسب جزئى */
+  /* v1139: الفترة = الشهر كامل دايمًا. المسير الجزئى اتقفل — القاعدة بترفض أى فترة مش آخر يوم فى الشهر */
   var y=Number(m.slice(0,4)),mo=Number(m.slice(5,7));var last=new Date(y,mo,0).getDate();
-  var endDay=last;
-  try{
-    var cb=document.getElementById('prPartial');
-    var dt=document.getElementById('prPartialDate');
-    if(cb&&cb.checked&&dt&&/^\d{4}-\d{2}-\d{2}$/.test(String(dt.value||''))){
-      var pd=Number(String(dt.value).slice(8,10));
-      if(pd>=1&&pd<=last)endDay=pd;
-    }
-  }catch(e){}
-  return [m+'-01',m+'-'+String(endDay).padStart(2,'0')]}
+  return [m+'-01',m+'-'+String(last).padStart(2,'0')]}
 
  function paint(){
   var host=document.getElementById('payrollBox'); if(!host)return;
@@ -16878,7 +16870,7 @@ window.addEventListener('load',function(){setTimeout(function(){try{refill()}cat
      '<div class="field2"><label>الشهر (YYYY-MM)</label><input class="ctl" id="prMonth" placeholder="2026-12" value="'+esc(m)+'"></div>'+
      '<div class="field2"><label>حساب الأجور المستحقة</label><select class="ctl" id="prPayable"><option value="">أجور مستحقة الدفع (الافتراضى)</option></select></div>'+
      '<div class="field2"><label>الخزنة</label><select class="ctl" id="prTreas"><option value="">اختر الخزنة…</option></select><div id="prTreasNote" class="mut" style="font-size:11.5px;margin-top:4px"></div></div></div>'+
-     '<div class="cols" style="--n:2;margin-top:8px"><div class="field2"><label><input type="checkbox" id="prPartial"> مسير جزئى (لحد تاريخ)</label><input class="ctl" type="date" id="prPartialDate" disabled></div><div class="field2"><label>&nbsp;</label><div class="mut" style="font-size:11.5px">الافتراضى: الشهر كامل لحد آخر يوم فيه.</div></div></div>'+
+     '<div class="cols" style="--n:2;margin-top:8px"><div class="field2"><label><input type="checkbox" id="prPartial" disabled title="المسير بيغطى الشهر كامل"> مسير جزئى (مقفول — المسير بيغطى الشهر كامل)</label><input class="ctl" type="date" id="prPartialDate" disabled></div><div class="field2"><label>&nbsp;</label><div class="mut" style="font-size:11.5px">الافتراضى: الشهر كامل لحد آخر يوم فيه.</div></div></div>'+
      '<div class="acts" style="margin-top:10px">'+
      '<div class="mut" style="font-size:12px;margin:0 0 6px">الفترة بتتقفل على تاريخ النهاردة — مسير الشهر بيتسجل فى آخر الشهر، مش قبل كده.</div>'+
      '<button class="b p" type="button" data-pr="prepare">تجهيز المسير</button>'+
@@ -16938,8 +16930,11 @@ window.addEventListener('load',function(){setTimeout(function(){try{refill()}cat
   var b=bounds(m); btn.disabled=true;
   try{
    var _tr=document.getElementById('prTreas'), _pa=document.getElementById('prPayable');
-   var _trId=_tr?String(_tr.value||''):'', _paId=_pa?String(_pa.value||''):'';
-   var _trName=_tr&&_tr.selectedIndex>=0?String((_tr.options[_tr.selectedIndex]||{}).textContent||'').trim():'';
+   /* v1139: الاختيار بيتحفظ فى متغير — لو القايمة اتفضّت بعد التجهيز الاختيار مايضيعش */
+   if(_tr&&_tr.value){ window.__treasSel={id:String(_tr.value),name:(_tr.selectedIndex>=0?String((_tr.options[_tr.selectedIndex]||{}).textContent||'').trim():'')} }
+   var _trId=_tr&&_tr.value?String(_tr.value):String((window.__treasSel||{}).id||'');
+   var _paId=_pa?String(_pa.value||''):'';
+   var _trName=_tr&&_tr.selectedIndex>=0&&_tr.value?String((_tr.options[_tr.selectedIndex]||{}).textContent||'').trim():String((window.__treasSel||{}).name||'');
    var _paName=_pa&&_pa.selectedIndex>=0?String((_pa.options[_pa.selectedIndex]||{}).textContent||'').trim():'';
    var _uuid=function(v){return /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-/.test(String(v||''))?String(v):null};
    if(!_uuid(_trId)){ say('اختار الخزنة من القايمة الأول — مفيش خزنة بالاسم الافتراضى'); btn.disabled=false; return }
@@ -16953,11 +16948,21 @@ window.addEventListener('load',function(){setTimeout(function(){try{refill()}cat
    var r=await SB.rpc('rpc_payroll_prepare',_args);
    var d=(Array.isArray(r)?r[0]:r)||{};
    say('اتجهّز مسير '+m+' — الصافي '+money(d.net));
+   /* v1139: القاعدة بتلغى مسير الشهر السابق تلقائيًا — لازم يبان */
+   try{
+     var _cp=d.cancelledPrevious||null;
+     if(_cp&&(_cp.id||_cp.periodStart)){
+       say('المسير السابق للشهر ده اتلغى — رقمه '+String(_cp.id||_cp.periodStart));
+       window.__cpBanner='<div class="note" style="margin-top:10px;border-inline-start:4px solid #f0b429">المسير السابق للشهر ده اتلغى تلقائيًا — رقمه <bdi dir="ltr">'+esc(String(_cp.id||'—'))+'</bdi> · الفترة <bdi dir="ltr">'+esc(String(_cp.periodStart||'—'))+' → '+esc(String(_cp.periodEnd||'—'))+'</bdi> · الصافي '+money(_cp.net)+' · الحالة '+esc(String(window.__arStatus?window.__arStatus(_cp.status):_cp.status||'—'))+'</div>';
+     }
+   }catch(_cpe){}
    out('<div class="card sec" style="border:1px solid #bbf7d0;margin-top:10px"><b>المسير اتجهّز</b><div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:8px;font-size:13px">'+
     '<span>الشهر: <b dir="ltr">'+esc(d.month||m)+'</b></span><span>عدد الكسوف: <b>'+esc(d.slips==null?'—':d.slips)+'</b></span>'+
     '<span>الاستحقاقات: <b>'+money(d.earnings)+'</b></span><span>الخصومات: <b>'+money(d.deductions)+'</b></span>'+
-    '<span>الصافي: <b>'+money(d.net)+'</b></span><span>قيود: <b>'+esc(d.journalEntries==null?'—':d.journalEntries)+'</b></span></div></div>');
+    '<span>الصافي: <b>'+money(d.net)+'</b></span><span>قيود: <b>'+esc(d.journalEntries==null?'—':d.journalEntries)+'</b></span></div></div>'+(window.__cpBanner||''));
+   window.__cpBanner='';
    await load();
+   try{ if(typeof window.__fillPayrollLists==='function')window.__fillPayrollLists() }catch(_){}
   }catch(e){
    var _pm=err(e);
    /* v941: الرفض لازم يبان على الشاشة مش توست بس — زرار صامت = عيب */
@@ -30798,7 +30803,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    }).then(function(res){
    var rows=(res&&(res.rows||res.data||res.items))||[];
    var body=document.getElementById('v689pobody'); if(!body)return;
-   if(!rows.length){ body.innerHTML='<div class="mut">مفيش أوامر شراء مسجلة.</div>'; return }
+   if(!rows.length){ body.innerHTML=(window.__emptyState?window.__emptyState('filter'):'<div class="mut">مفيش أوامر شراء مسجلة.</div>'); return }
    body.innerHTML='<div class="field2"><label>أمر الشراء</label><select class="ctl" id="v689posel">'
     +rows.map(function(r){var id=String(r.id||'');var nm=String(r.orderNo||r.order_no||r.order_number||r.number||r.po_number||r.doc_number||r.docNumber||id);return '<option value="'+esc(id)+'" data-no="'+esc(nm)+'">'+esc(nm)+'</option>'}).join('')
     +'</select></div><div style="margin-top:10px"><button class="b p" type="button" id="v689pogo">إنشاء لينك</button></div>';
@@ -36618,7 +36623,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   var rows=d.rows||[]; var cnt=n(val(d,['count']))||rows.length;
   var periodDays=val(d,['days']);
   if(hh)hh.textContent='من '+esc(String(val(d,['from'])||A.from))+' إلى '+esc(String(val(d,['to'])||A.to))+(periodDays!=null?(' · أيام الفترة: '+esc(String(periodDays))):'')+(cnt!=null?(' · موظفين في التقرير: '+esc(String(cnt))):'');
-  if(!rows.length||cnt===0){ b.innerHTML='<div class="empty2"><b>مفيش بيانات للفترة</b>مفيش سجلات حضور في الفترة دي.</div>'; return }
+  if(!rows.length||cnt===0){ b.innerHTML=(window.__emptyState?window.__emptyState('filter'):'<div class="empty2"><b>مفيش بيانات للفترة</b>مفيش سجلات حضور في الفترة دي.</div>'); return }
   var h='<div class="tw" style="overflow-x:auto"><table style="width:100%;min-width:900px"><thead><tr><th>الموظف</th><th>الوظيفة</th><th>القسم</th><th>حاضر</th><th>غائب</th><th>إجازات</th><th>عطلات</th><th>تأخير (د)</th><th>إضافي (د)</th><th>ساعات العمل</th><th></th></tr></thead><tbody>';
   rows.forEach(function(r,i){
    var eid=String(val(r,['employeeId'])||i);
@@ -44019,38 +44024,31 @@ window.__rpcErr=window.__rpcErr||function(where,e){
  if(window.__v1113)return; window.__v1113=1;
  function say(m){try{if(typeof window.toast==='function')window.toast(m)}catch(e){}}
  function rowsOf(r){ if(Array.isArray(r))return r; if(r&&Array.isArray(r.rows))return r.rows; if(r&&Array.isArray(r.data))return r.data; return [] }
+ var TRROWS=null;
+ function paintTreas(tr,rows){
+   if(!tr)return;
+   if(!rows.length){ tr.innerHTML='<option value="">مفيش خزائن مسجّلة — أضفها من شاشة الخزائن</option>';
+     var n=document.getElementById('prTreasNote'); if(n)n.textContent='مفيش خزائن — أضف خزنة من شاشة الخزائن/البنوك الأول.'; return }
+   var keep=String(tr.value||'');
+   tr.innerHTML='<option value="">اختر الخزنة…</option>'+rows.map(function(x){
+     var id=String(x.id||x.account_id||'');
+     var nm=String(x.name||x.account_name||x.label||x.code||id);
+     return '<option value="'+id+'">'+nm.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</option>';
+   }).join('');
+   if(keep&&rows.some(function(x){return String(x.id||x.account_id||'')===keep}))tr.value=keep;
+   else if(rows.length===1)tr.value=String(rows[0].id||rows[0].account_id||'');
+   tr.setAttribute('data-f','1');
+ }
  function fill(){
    try{
      var tr=document.getElementById('prTreas');
+     if(TRROWS&&tr&&tr.options.length<2)paintTreas(tr,TRROWS);
      if(tr&&tr.getAttribute('data-f')!=='1'){
-       tr.setAttribute('data-f','1');
-       SB.rpc('rpc_treasury_accounts_list',{p_search:null,p_page:1,p_size:200}).then(function(r){
-         var rows=rowsOf(r).filter(function(x){return x&&(x.id||x.account_id)});
-         if(!rows.length){ tr.innerHTML='<option value="">مفيش خزائن مسجّلة — أضفها من شاشة الخزائن</option>';
-           var n=document.getElementById('prTreasNote'); if(n)n.textContent='مفيش خزائن — أضف خزنة من شاشة الخزائن/البنوك الأول.'; return }
-         tr.innerHTML='<option value="">اختر الخزنة…</option>'+rows.map(function(x){
-           var id=String(x.id||x.account_id||'');
-           var nm=String(x.name||x.account_name||x.label||x.code||id);
-           return '<option value="'+id+'">'+nm.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</option>';
-         }).join('');
-         if(rows.length===1)tr.value=String(rows[0].id||rows[0].account_id||'');
-       }).catch(function(e){ tr.innerHTML='<option value="">مش قادر أجيب الخزائن</option>' });
-     }
-     var pa=document.getElementById('prPayable');
-     if(pa&&pa.getAttribute('data-f')!=='1'){
-       pa.setAttribute('data-f','1');
-       SB.rpc('rpc_accounts_tree',{p_search:null,p_include_zero:true,p_as_of:null}).then(function(r){
-         var rows=rowsOf(r).filter(function(x){return x&&!x.isGroup});
-         if(!rows.length)return;
-         pa.innerHTML='<option value="">أجور مستحقة الدفع (الافتراضى)</option>'+rows.map(function(x){
-           return '<option value="'+String(x.id||'')+'">'+String(x.code||'')+' — '+String(x.name||'')+'</option>';
-         }).join('');
-       }).catch(function(){});
-     }
-     var cb=document.getElementById('prPartial'), dt=document.getElementById('prPartialDate');
-     if(cb&&!cb.getAttribute('data-f')){
-       cb.setAttribute('data-f','1');
-       cb.addEventListener('change',function(){ if(dt){ dt.disabled=!cb.checked; if(cb.checked&&!dt.value)dt.value='' } });
+       if(TRROWS){ paintTreas(tr,TRROWS) }
+       else SB.rpc('rpc_treasury_accounts_list',{p_search:null,p_page:1,p_size:200}).then(function(r){
+         TRROWS=rowsOf(r).filter(function(x){return x&&(x.id||x.account_id)});
+         paintTreas(document.getElementById('prTreas'),TRROWS);
+       }).catch(function(e){ if(tr)tr.innerHTML='<option value="">مش قادر أجيب الخزائن</option>' });
      }
    }catch(e){}
  }
@@ -44152,7 +44150,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   var btn=function(label,attr){return '<div style="margin-top:8px"><button class="b g" type="button" '+attr+'>'+label+'</button></div>'};
   if(kind==='filter'){
    var range=d?(' من <bdi dir="ltr">'+d.from+'</bdi> لـ <bdi dir="ltr">'+d.to+'</bdi>'):'';
-   return '<div class="mut" style="padding:14px;text-align:center">مفيش نتائج فى الفترة'+range+' — جرّب توسّع التاريخ.'+btn('وسّع الفترة','data-empty-widen="1"')+'</div>';
+   return '<div class="mut" style="padding:14px;text-align:center">مفيش نتائج فى الفترة'+range+' — جرّب توسّع التاريخ.'+btn('وسّع الفترة','data-empty-widen="1"')+btn('امسح الفلتر','data-empty-clear="1"')+'</div>';
   }
   if(kind==='fail'){
    return '<div class="mut" style="padding:14px;text-align:center;color:#b91c1c">مقدرناش نحمّل '+what+' — جرّب تانى.'+btn('إعادة المحاولة','data-empty-retry="1"')+'</div>';
@@ -44160,9 +44158,19 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   return '<div class="mut" style="padding:14px;text-align:center">مفيش '+what+' مسجّلة.</div>';
  };
  document.addEventListener('click',function(e){
-  var b=e.target&&e.target.closest?e.target.closest('[data-empty-widen],[data-empty-retry]'):null;
+  var b=e.target&&e.target.closest?e.target.closest('[data-empty-widen],[data-empty-retry],[data-empty-clear]'):null;
   if(!b)return;
   e.preventDefault(); e.stopImmediatePropagation();
+  if(b.getAttribute('data-empty-clear')==='1'){
+   var cleared=false;
+   var q=document.getElementById('q'); if(q&&q.value){ q.value=''; q.dispatchEvent(new Event('input',{bubbles:true})); cleared=true }
+   [].slice.call(document.querySelectorAll('#screen input[type="date"], #screen input[data-date]')).forEach(function(i){ if(i.value){ i.value=''; i.dispatchEvent(new Event('change',{bubbles:true})); cleared=true } });
+   var pill=document.querySelector('#screen .pills button.on'); if(pill){ pill.click(); cleared=true }
+   var srch=[].slice.call(document.querySelectorAll('#screen button')).filter(function(x){return /مسح الفلتر|تحديث/.test(x.textContent||'')})[0];
+   if(srch){ srch.click(); cleared=true }
+   if(!cleared){ try{ toast('مفيش فلتر مفعّل فى الشاشة دى') }catch(_){} }
+   return;
+  }
   if(b.getAttribute('data-empty-retry')==='1'){
    var rb=[].slice.call(document.querySelectorAll('#screen button')).filter(function(x){return /تحديث|إعادة/.test(x.textContent||'')})[0];
    if(rb){rb.click();return}
@@ -44175,5 +44183,144 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   }
   if(!did){ try{ toast('الشاشة دى مفيش فيها فلتر تاريخ — جرّب تحديث') }catch(_){} }
  },true);
+})();
+</script>
+
+<script>
+/* v1134: قراءة موحّدة لتاريخ من أى ويدجت — data-iso الأول، وتحويل dd/mm/yyyy لو الويدجت ملهاش data-iso */
+(function(){
+ if(window.__dateVal)return;
+ window.__dateVal=function(el){
+  if(!el)return '';
+  try{
+   var v=String((el.getAttribute&&el.getAttribute('data-iso'))||el.value||'').trim();
+   if(/^\d{2}\/\d{2}\/\d{4}$/.test(v)){ var p=v.split('/'); return p[2]+'-'+p[1]+'-'+p[0]; }
+   if(/^\d{4}-\d{2}-\d{2}/.test(v)) return v.slice(0,10);
+   return '';
+  }catch(e){ return '' }
+ };
+})();
+</script>
+
+<script>
+/* v1136: إعادة تعبئة قايمة «الحساب الدافع» + ربط المسير الجزئى (كانوا جوه fill واتعادوا) */
+(function(){
+ if(window.__payLists1136)return; window.__payLists1136=1;
+ function rowsOf(r){ if(Array.isArray(r))return r; if(r&&Array.isArray(r.rows))return r.rows; if(r&&Array.isArray(r.data))return r.data; return [] }
+ var ACCROWS=null;
+ function paintPayable(){
+  try{
+   var pa=document.getElementById('prPayable'); if(!pa)return;
+   if(pa.getAttribute('data-f')==='1'&&pa.options.length>1)return;
+   if(ACCROWS){
+    var keep=String(pa.value||'');
+    pa.innerHTML='<option value="">أجور مستحقة الدفع (الافتراضى)</option>'+ACCROWS.map(function(x){
+      return '<option value="'+String(x.id||'')+'">'+String(x.code||'')+' — '+String(x.name||'')+'</option>';
+    }).join('');
+    if(keep&&ACCROWS.some(function(x){return String(x.id||'')===keep}))pa.value=keep;
+    pa.setAttribute('data-f','1'); return;
+   }
+   if(typeof SB==='undefined')return;
+   SB.rpc('rpc_accounts_tree',{p_search:null,p_include_zero:true,p_as_of:null}).then(function(r){
+    ACCROWS=rowsOf(r).filter(function(x){return x&&!x.isGroup});
+    paintPayable();
+   }).catch(function(){});
+  }catch(e){}
+ }
+ function wirePartial(){
+  try{
+   var cb=document.getElementById('prPartial'), dt=document.getElementById('prPartialDate');
+   if(cb&&!cb.getAttribute('data-w')){
+    cb.setAttribute('data-w','1');
+    if(dt)dt.disabled=!cb.checked;
+    cb.addEventListener('change',function(){ if(dt){ dt.disabled=!cb.checked } });
+   }
+  }catch(e){}
+ }
+ function all(){ paintPayable(); wirePartial(); }
+ try{ window.__payLists1136=all }catch(_){}
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__pl1136){
+  window.openRoute=function(){ var r=_o.apply(this,arguments); setTimeout(all,300); setTimeout(all,1000); setTimeout(all,2000); return r };
+  try{_o.__pl1136=1}catch(e){}
+ }
+ setTimeout(all,1600);
+})();
+</script>
+
+<script>
+/* v1137: بعد أى إعادة رسم لصندوق المسير، القوايم بتتعاد تعبئتها (مش بتفضل فاضية) */
+(function(){
+ if(window.__payRefill1137)return; window.__payRefill1137=1;
+ function refill(){
+  try{ if(typeof window.__fillPayrollLists==='function')window.__fillPayrollLists() }catch(_){}
+  try{ if(typeof window.__payLists1136==='function')window.__payLists1136() }catch(_){}
+ }
+ var obs=null;
+ function attach(){
+  try{
+   var host=document.getElementById('payrollBox');
+   if(!host||host.__obs1137)return;
+   host.__obs1137=1;
+   obs=new MutationObserver(function(){ setTimeout(refill,60); setTimeout(refill,600) });
+   obs.observe(host,{childList:true,subtree:true});
+   refill();
+  }catch(e){}
+ }
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__rf1137){
+  window.openRoute=function(){ var r=_o.apply(this,arguments); setTimeout(attach,200); setTimeout(attach,900); return r };
+  try{_o.__rf1137=1}catch(e){}
+ }
+ setTimeout(attach,1800);
+})();
+</script>
+
+<script>
+/* v1138: تعبئة قايمة الخزنة من وحدة مستقلة (مش معتمدة على سكوب موديول v1113) */
+(function(){
+ if(window.__treas1138)return; window.__treas1138=1;
+ function rowsOf(r){ if(Array.isArray(r))return r; if(r&&Array.isArray(r.rows))return r.rows; if(r&&Array.isArray(r.data))return r.data; return [] }
+ var TR=null;
+ function paint(){
+  try{
+   var tr=document.getElementById('prTreas'); if(!tr)return;
+   if(tr.options.length>1)return;
+   if(TR){
+    var keep=String(tr.value||'');
+    if(!TR.length){ tr.innerHTML='<option value="">مفيش خزائن مسجّلة — أضفها من شاشة الخزائن</option>'; return }
+    tr.innerHTML='<option value="">اختر الخزنة…</option>'+TR.map(function(x){
+      var id=String(x.id||x.account_id||'');
+      var nm=String(x.name||x.account_name||x.label||x.code||id);
+      return '<option value="'+id+'">'+nm.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</option>';
+    }).join('');
+    if(keep&&TR.some(function(x){return String(x.id||x.account_id||'')===keep}))tr.value=keep;
+    else if(TR.length===1)tr.value=String(TR[0].id||TR[0].account_id||'');
+    return;
+   }
+   if(typeof SB==='undefined')return;
+   SB.rpc('rpc_treasury_accounts_list',{p_search:null,p_page:1,p_size:200}).then(function(r){
+    TR=rowsOf(r).filter(function(x){return x&&(x.id||x.account_id)});
+    paint();
+   }).catch(function(){});
+  }catch(e){}
+ }
+ try{ window.__paintTreas1138=paint }catch(_){}
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__tr1138){
+  window.openRoute=function(){ var r=_o.apply(this,arguments); setTimeout(paint,300); setTimeout(paint,1000); setTimeout(paint,2200); return r };
+  try{_o.__tr1138=1}catch(e){}
+ }
+ var host=document.getElementById('screen');
+ setTimeout(function(){
+  try{
+   var box=document.getElementById('payrollBox');
+   if(box&&!box.__obs1138){
+    box.__obs1138=1;
+    new MutationObserver(function(){ setTimeout(paint,50); setTimeout(paint,500); setTimeout(paint,1500) }).observe(box,{childList:true,subtree:true});
+   }
+   paint();
+  }catch(e){}
+ },1800);
 })();
 </script>
