@@ -475,10 +475,11 @@ closeModal();
 const o=document.createElement('div');o.className='over';
 o.innerHTML=`<div class="modal" role="dialog" aria-modal="true" aria-label="${title}"><header><h4>${title}</h4><button data-x aria-label="إغلاق">${icon('x')}</button></header><div class="mb">${body}</div>${ok?`<div class="mf">${btn(ok,'save','p','data-ok')}${btn('إلغاء','','','data-x')}</div>`:''}</div>`;
 document.body.append(o);
+try{window.__regModal&&window.__regModal(o,function(){try{o.remove()}catch(e){}})}catch(e){}
 o.addEventListener('click',e=>{
 e.stopPropagation();
 if(e.target===o||e.target.closest('[data-x]'))return o.remove();
-if(e.target.closest('[data-ok]')&&validate(o)){o.remove();if(typeof cb==='function'){cb()}}
+if(e.target.closest('[data-ok]')&&validate(o)){try{if(typeof cb==='function'){cb()}}finally{o.remove()}}
 });
 }
 function validate(root){
@@ -7649,8 +7650,8 @@ try{
    +(rec?'<button type="button" data-v852dispose="1" style="background:#fee2e2;color:#991b1b;border:0;border-radius:10px;padding:9px 18px;font:inherit;font-weight:700;cursor:pointer">شطب الأصل</button>':'')
    +'<button type="button" data-v852cancel="1" style="background:#e2e8f0;color:#0f172a;border:0;border-radius:10px;padding:9px 18px;font:inherit;cursor:pointer">إلغاء</button></div>'
    +'</div>';
-  try{w.setAttribute('data-keep','1')}catch(e){}
   document.body.appendChild(w);
+  try{window.__regModal&&window.__regModal(w,function(){w.remove()})}catch(e){}
   var q=function(k){return w.querySelector('[data-f="'+k+'"]')};
   var err=w.querySelector('#v852err');
   function syncDep(){
@@ -18394,7 +18395,7 @@ function fillGroups(){
 /* ٢) جدول الإهلاك */
 function depTable(){
  var ov=document.createElement('div');ov.className='over';ov.id='depOv';
- ov.innerHTML='<div class="modal" data-keep="1" style="max-width:900px;width:92%"><header><h4>جدول الإهلاك</h4><button data-x aria-label="إغلاق">×</button></header><div class="bd" id="depBody" style="max-height:60vh;overflow:auto"><div class="mut">بيتم التحميل…</div></div><footer><button class="b g" data-x>إغلاق</button></footer></div>';
+ ov.innerHTML='<div class="modal" style="max-width:900px;width:92%"><header><h4>جدول الإهلاك</h4><button data-x aria-label="إغلاق">×</button></header><div class="bd" id="depBody" style="max-height:60vh;overflow:auto"><div class="mut">بيتم التحميل…</div></div><footer><button class="b g" data-x>إغلاق</button></footer></div>';
  document.body.appendChild(ov);
  ov.addEventListener('click',function(e){ if(e.target.closest('[data-x]')) ov.remove(); });
  (function(){var _q=null;
@@ -18452,7 +18453,70 @@ document.addEventListener('click',function(e){
  if(tr){window.__depAssetId=tr.getAttribute('data-asset-id')||null}
 },true);
 setInterval(function(){try{fillGroups();injectAssets()}catch(e){try{window.__swallow&&window.__swallow('L17210',e)}catch(_){}}},1200);
+
 fillGroups();injectAssets();
+/* v1001: إغلاق وردية من شاشة «إقفال نقطة البيع» — النداء rpc_pos_session_close
+   والمتوقع جاى من القاعدة (expectedCash). مفيش حساب على الشاشة. */
+(function(){
+ if(window.__posClose1001)return; window.__posClose1001=1;
+ function rowsOf(r){var o=(r&&(r.data||r))||{}; if(Array.isArray(o))return o; return (o.rows||o.data||o.items||[])}
+ function mny(v){return (v==null||v==='')?'—':Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
+ function inject(){
+  try{
+   if(typeof route!=='function'||route()!=='pos-closing')return;
+   var acts=document.querySelector('#screen .phead .acts'); if(!acts)return;
+   if(document.getElementById('posCloseBtn'))return;
+   var b=document.createElement('button'); b.id='posCloseBtn'; b.className='b p'; b.type='button'; b.textContent='إغلاق وردية مفتوحة';
+   b.onclick=openPicker; acts.appendChild(b);
+  }catch(e){}
+ }
+ function openPicker(){
+  SB.rpc('rpc_pos_sessions_list',{p_status:'مفتوحة',p_terminal_id:null,p_profile_id:null,p_from:null,p_to:null,p_page:1,p_size:50}).then(function(r){
+   var L=rowsOf(r).filter(function(x){return String((x&&x.status)||'')==='مفتوحة'});
+   if(!L.length){ say('مفيش وردية مفتوحة دلوقتى.'); return }
+   var opts=L.map(function(x,i){return '<option value="'+i+'">'+esc(String(x.shiftNo||x.id||''))+' · '+esc(String(x.userName||''))+'</option>'}).join('');
+   var body='<div class="field2"><label>الوردية</label><select class="ctl" id="pcSel">'+opts+'</select></div>'
+    +'<div class="mut" id="pcInfo" style="margin:10px 0;line-height:1.9"></div>'
+    +'<div class="field2"><label>المعدود فعليًا (كاش)</label><input class="ctl" id="pcCount" dir="ltr" inputmode="decimal" placeholder="0.00"></div>'
+    +'<div class="field2" style="margin-top:8px"><label>ملاحظات</label><textarea class="ctl" id="pcNotes"></textarea></div>'
+    +'<div class="mut" style="margin-top:8px">المتوقع رقم من القاعدة · الفرق بيتحسب هناك بعد الإغلاق ومش بيتحسب على الشاشة.</div>';
+   var st={count:'',notes:''};
+   modal('إغلاق وردية', body, 'تأكيد الإغلاق', function(){
+    var sel=document.getElementById('pcSel'), i=+((sel&&sel.value)||0), ses=L[i];
+    var _cEl=document.getElementById('pcCount'), _nEl=document.getElementById('pcNotes');
+    var cnt=String(((_cEl&&_cEl.value)||st.count||'')).trim();
+    var notes=String(((_nEl&&_nEl.value)||st.notes||'')).trim();
+    if(!ses){ say('اختار وردية.'); return }
+    if(cnt===''){ say('اكتب المبلغ المعدود.'); return }
+    var val=Number(cnt); if(!isFinite(val)){ say('المبلغ المعدود لازم يكون رقم.'); return }
+    SB.rpc('rpc_pos_session_close',{p_session_id:String(ses.id),p_closing_balance:val,p_notes:(notes||null)}).then(function(res){
+     var o=(res&&(res.data||res))||{}; if(Array.isArray(o))o=o[0]||{};
+     if(o&&o.ok===false){ say('القاعدة رفضت: '+String(o.message||o.error||'مرفوض')); return }
+     return SB.rpc('rpc_pos_sessions_list',{p_status:null,p_terminal_id:null,p_profile_id:null,p_from:null,p_to:null,p_page:1,p_size:200}).then(function(rr){
+      var hit=null; rowsOf(rr).forEach(function(x){ if(String(x.id||'')===String(ses.id))hit=x });
+      if(!hit){ say('النداء رجع من غير خطأ — بس الوردية مش ظاهرة فى القايمة بعد الإغلاق.'); return }
+      if(String(hit.status||'')==='مفتوحة'){ say('الوردية لسه مفتوحة فى القاعدة — الإغلاق ما وصلش.'); return }
+      say('اتقفلت الوردية '+String(hit.shiftNo||'')+' · الفرق من القاعدة: '+mny(hit.difference));
+      try{openRoute('pos-closing')}catch(e){}
+     });
+    }).catch(function(e){ say('مقدرناش نقفل الوردية: '+String((e&&(e.message||e.details))||e||'')) });
+   });
+   setTimeout(function(){
+    var sel=document.getElementById('pcSel'); if(!sel)return;
+    try{var _c=document.getElementById('pcCount'),_n=document.getElementById('pcNotes');
+     if(_c)_c.addEventListener('input',function(){st.count=_c.value});
+     if(_n)_n.addEventListener('input',function(){st.notes=_n.value});}catch(e){}
+    function upd(){ var ses=L[+sel.value||0]; var el=document.getElementById('pcInfo'); if(!ses||!el)return;
+     el.innerHTML='الكاشير: <b>'+esc(String(ses.userName||'—'))+'</b> · الخزينة: '+esc(String(ses.treasuryName||'—'))
+      +' · فتح بـ <b dir="ltr">'+mny(ses.openingBalance)+'</b> · المتوقع <b dir="ltr">'+mny(ses.expectedCash)+'</b>'; }
+    sel.addEventListener('change',upd); upd();
+   },60);
+  }).catch(function(e){ say('مقدرناش نجيب الورديات: '+String((e&&(e.message||e.details))||e||'')) });
+ }
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__posClose1001){ window.openRoute=function(){ var r=_o.apply(this,arguments); setTimeout(inject,90); setTimeout(inject,450); return r }; try{_o.__posClose1001=1}catch(e){} }
+ inject();
+})();
 })();
 </script>
 <script>
@@ -34931,7 +34995,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   var sp=BY[k],S=st(k);
   var rec=(idx==null)?null:S.rows[idx];
   var old=document.getElementById('v707dlg');if(old)old.remove();
-  var w=document.createElement('div');w.id='v707dlg';w.setAttribute('data-keep','1');
+  var w=document.createElement('div');w.id='v707dlg';
   w.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:flex-start;justify-content:center;z-index:10000;padding:50px 12px;overflow:auto';
   var body=sp.fields.map(function(f){
    /* v851: القيمة الافتراضية كانت مش بتتطبق خالص — الحقل بيفتح فاضي حتى لو له def */
@@ -35006,6 +35070,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    '<div id="v707err" style="color:#dc2626;font-size:12.5px;min-height:18px;margin-top:6px"></div>'+
    '<div style="margin-top:12px;display:flex;gap:8px"><button class="b p" data-v707save="1" type="button">حفظ</button></div>';
      document.body.appendChild(w);
+ try{window.__regModal&&window.__regModal(w,function(){try{w.remove()}catch(e){}})}catch(e){}
   (function waits(){
    var xs=function(s){try{var b=s.parentElement?s.parentElement.querySelector('.xselbtn'):null;if(!b)return;var o=s.options[s.selectedIndex];var sp=[].slice.call(b.querySelectorAll('span')).filter(function(x){return !x.children.length})[0];if(sp&&o)sp.textContent=String(o.textContent||'').trim()}catch(e){}};
    var cat=sp.fields.filter(function(f){return f.t==='sel'&&f.lookup});
@@ -35234,7 +35299,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    return;
   }
   var old=document.getElementById('v707dlg');if(old)old.remove();
-  var w=document.createElement('div');w.id='v707dlg';w.setAttribute('data-keep','1');
+  var w=document.createElement('div');w.id='v707dlg';
   w.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:flex-start;justify-content:center;z-index:10000;padding:50px 12px;overflow:auto';
   var sal=(rec.new_salary!=null&&rec.new_salary!=='')?(' · الراتب الجديد '+E(String(rec.new_salary))):'';
   w.innerHTML='<div class="card sec" style="background:var(--card,#fff);border-radius:14px;padding:18px 20px;width:min(500px,96vw)">'+
@@ -35244,6 +35309,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    '<div style="margin-top:12px;display:flex;gap:8px"><button class="b p" data-v707ok type="button">تنفيذ</button>'+
    '<button class="b" data-v707x type="button">رجوع</button></div></div>';
   document.body.appendChild(w);
+ try{window.__regModal&&window.__regModal(w,function(){try{w.remove()}catch(e){}})}catch(e){}
   w.addEventListener('click',function(e){
    if(e.target===w||e.target.closest('[data-v707x]')){w.remove();return}
    if(!e.target.closest('[data-v707ok]'))return;
@@ -35271,7 +35337,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   var rid=idOf(rec);
   if(!rid)return say('مفيش معرف للسجل — حقول الصف: '+(keysOf(rec)||'فاضي'));
   var old=document.getElementById('v707dlg');if(old)old.remove();
-  var w=document.createElement('div');w.id='v707dlg';w.setAttribute('data-keep','1');
+  var w=document.createElement('div');w.id='v707dlg';
   w.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:flex-start;justify-content:center;z-index:10000;padding:50px 12px;overflow:auto';
   var nm=(function(){for(var i=0;i<FKLAB.length;i++){var x=rec[FKLAB[i]];if(x)return String(x)}return 'السجل'})();
   w.innerHTML='<div class="card sec" style="background:var(--card,#fff);border-radius:14px;padding:18px 20px;width:min(480px,96vw)">'+
@@ -35283,6 +35349,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    '<div style="margin-top:12px;display:flex;gap:8px"><button class="b p" data-v707ok type="button" style="background:#dc2626;border-color:#dc2626">'+(sp.softDelete?'تأكيد الإقفال':'تأكيد الحذف')+'</button>'+
    '<button class="b" data-v707x type="button">رجوع</button></div></div>';
   document.body.appendChild(w);
+ try{window.__regModal&&window.__regModal(w,function(){try{w.remove()}catch(e){}})}catch(e){}
   w.addEventListener('click',function(e){
    if(e.target===w||e.target.closest('[data-v707x]')){w.remove();return}
    if(!e.target.closest('[data-v707ok]'))return;
@@ -36966,21 +37033,27 @@ window.__rpcErr=window.__rpcErr||function(where,e){
 /* v769: أي تنقل بين الشاشات يقفل كل الطبقات — مودالات وبانلات وقوايم */
 (function(){
  if(window.__layerClean)return; window.__layerClean=1;
+ /* v1000: سجل النوافذ المفتوحة. التنقل بيقفل النوافذ اللى كانت مفتوحة *قبل* ما التنقل يبدأ
+    — مش أى عنصر شكله نافذة. نافذة بتتفتح بعد بداية الرسم (زى «أصل جديد») مبتتقفلش. */
+ window.__modals=window.__modals||[];
+ if(!window.__regModal)window.__regModal=function(el,close){
+  try{ if(!el)return; window.__modals.push({el:el,close:(typeof close==='function'?close:function(){try{el.remove()}catch(e){}})}); }catch(e){}
+ };
+ if(!window.__closeModalsFrom)window.__closeModalsFrom=function(list){
+  try{
+   (list||[]).forEach(function(m){ try{ if(!m||!m.el||!m.el.isConnected)return; (m.close||function(){m.el.remove()})(); }catch(e){} });
+   window.__modals=(window.__modals||[]).filter(function(m){return !!(m&&m.el&&m.el.isConnected)});
+  }catch(e){}
+ };
  function sweep(){
   try{
    ['v753dlg','v757dlg','v758lf','v758af'].forEach(function(id){var e=document.getElementById(id); if(e&&e.parentNode)e.parentNode.removeChild(e)});
-   [].slice.call(document.querySelectorAll('[role="dialog"],.modal,.modal-backdrop,.overlay,[data-overlay]')).forEach(function(e){
-    if(e&&e.hasAttribute&&e.hasAttribute('data-keep'))return;
-    if(e&&e.parentNode)e.parentNode.removeChild(e);
-   });
-   [].slice.call(document.querySelectorAll('body > div')).forEach(function(e){
-    var st=e.getAttribute('style')||'';
-    if(/position:\s*fixed/i.test(st)&&/inset:\s*0/i.test(st)&&!/^(__rpcBadge|lgw|v874splash)$/.test(e.id||'')&&!e.hasAttribute('data-keep')){ if(e.parentNode)e.parentNode.removeChild(e); }
-   });
+   /* v1000: المسح الشامل لكل نافذة/طبقة اتشال. الإقفال بقى من سجل __modals
+      وقت التنقل نفسه (__closeModalsFrom)، مش بالشكل. */
   }catch(e){try{window.__swallow&&window.__swallow('L34189',e)}catch(_){}}
  }
  var _o=window.openRoute;
- if(typeof _o==='function'&&!_o.__layerClean){window.openRoute=function(){var r=_o.apply(this,arguments);sweep();setTimeout(sweep,60);setTimeout(sweep,300);return r};try{_o.__layerClean=1}catch(e){try{window.__swallow&&window.__swallow('L34192',e)}catch(_){}}}
+ if(typeof _o==='function'&&!_o.__layerClean){window.openRoute=function(){var __prior=(window.__modals||[]).slice();var r=_o.apply(this,arguments);try{window.__closeModalsFrom(__prior)}catch(e){}sweep();setTimeout(sweep,60);setTimeout(sweep,300);return r};try{_o.__layerClean=1}catch(e){try{window.__swallow&&window.__swallow('L34192',e)}catch(_){}}}
  window.addEventListener('hashchange',function(){setTimeout(sweep,50)});
 })();
 
