@@ -30506,6 +30506,10 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    addLine();
   });
  }
+ P2('bom-new','قائمة مواد جديدة',function(){
+  setTimeout(mountBom,90);
+  return head('قائمة مواد جديدة','المنتج النهائي ومكوّناته وكمياتها ونسبة الهالك.','bom')+'<div id="bomNewHost"></div>';
+ });
 /* v1130: كود ميت اتشال */
 })();
 </script>
@@ -30544,10 +30548,28 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   function bomOf(s){try{var o=s.options[s.selectedIndex]||{};return String((o.getAttribute&&o.getAttribute('data-bomid'))||s.value||'')}catch(e){return String(s.value||'')}}
   sIt.onchange=function(){
    var v=uidOf(sIt);
+   try{ sBm.disabled=false; sBm.removeAttribute('disabled') }catch(_){}
    if(!v){sBm.innerHTML='<option value="">اختار الصنف الأول</option>';info.textContent='';return}
-   var mine=BOMS.filter(function(b){return String(b.variantId||'')===v});
-   if(!mine.length){sBm.innerHTML='<option value="">مفيش قائمة مواد للصنف ده</option>';info.textContent='الصنف ده ملوش قائمة مواد — اعملها من «قائمة مواد جديدة».';return}
-   sBm.innerHTML=mine.map(function(b){return '<option value="'+E(String(b.id))+'" data-bomid="'+E(String(b.id))+'">'+E((b.code||'')+' — كمية '+String(b.qty==null?'':b.qty)+' · '+String(b.linesCount==null?'':b.linesCount)+' مكوّن')+'</option>'}).join('');
+   /* v1165: مطابقة مرنة — الرد ممكن يكون variantId أو variant_id أو بكود الصنف */
+   var itOpt=sIt.options[sIt.selectedIndex]||{};
+   var itCode=String((itOpt.getAttribute&&itOpt.getAttribute('data-code'))||'');
+   function hit(b){
+    var bv=String(b.variantId||b.variant_id||b.variantid||'');
+    if(bv&&bv===v)return true;
+    var bc=String(b.variantCode||b.variant_code||b.productCode||b.product_code||'');
+    if(itCode&&bc&&bc===itCode)return true;
+    var bid=String(b.itemId||b.item_id||b.productId||b.product_id||'');
+    return !!(bid&&bid===v);
+   }
+   var mine=BOMS.filter(hit);
+   if(!mine.length){
+    sBm.innerHTML='<option value="">مفيش قائمة مواد للصنف ده</option>';
+    info.innerHTML='الصنف ده ملوش قائمة مواد — اعملها من «قائمة مواد جديدة» <button class="b g" type="button" id="woGoBom2" style="margin-inline-start:6px">قائمة مواد جديدة</button>';
+    var gb=document.getElementById('woGoBom2');
+    if(gb)gb.onclick=function(){ try{ window.openRoute('bom-new') }catch(e){} };
+    return;
+   }
+   sBm.innerHTML=mine.map(function(b){return '<option value="'+E(String(b.id))+'" data-bomid="'+E(String(b.id))+'">'+E((b.code||'')+' — كمية '+String(b.qty==null?'':b.qty)+' · '+String(b.linesCount==null?'':b.linesCount)+' سطر')+'</option>'}).join('');
    info.textContent='';
   };
   var sv=document.getElementById('woSave2');
@@ -30576,6 +30598,11 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    host.innerHTML='<div class="card sec" style="padding:14px;color:#b91c1c">تعذّر تحميل الأصناف: '+E((e&&(e.message||e.details))||'مرفوض')+'</div>';
   });
  }
+ P2('wo-new','أمر تشغيل جديد',function(){
+  setTimeout(mount,120);
+  return '<div class="phead"><div class="ptitle"><div><h2 style="font-size:20px">أمر تشغيل جديد</h2><small>الصنف وقائمة مواده والكمية والمستودع.</small></div></div>'
+   +'<div class="acts" style="margin:0"><button class="b g" type="button" data-go="prod-orders">رجوع</button></div></div><div id="woNewHost2"></div>';
+ });
 /* v1130: كود ميت اتشال */
 })();
 </script>
