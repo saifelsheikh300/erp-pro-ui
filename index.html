@@ -42408,7 +42408,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    '<div style="padding:14px 16px">'+
     '<div style="font-size:12.5px;color:#64748b;line-height:1.9;margin-bottom:10px">'+(party?esc(party)+'<br>':'')+
      'المستند: '+esc(String(pick(inv,['invoice_number','sale_number','document_number'])||'—'))+
-     ' · المتبقي: <b dir="ltr">'+mny(r)+'</b></div>'+
+     ' · المتبقي: <b dir="ltr" id="xpayRem">'+mny(r)+'</b></div>'+
     '<label style="font-size:12px;color:#475569">المبلغ</label>'+
     '<input id="xpayAmt" inputmode="decimal" value="'+esc(r==null?'':String(r))+'" style="width:100%;padding:9px 10px;border:1px solid #cbd5e1;border-radius:9px;margin:4px 0 10px;font-size:14px">'+
     '<label style="font-size:12px;color:#475569">الخزنة</label>'+
@@ -42426,6 +42426,24 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   document.body.appendChild(ov);
   ov.addEventListener('click',function(e){ if(e.target.closest('[data-xpay-x]')||e.target===ov) ov.remove() });
   document.addEventListener('keydown',function esc2(e){ if(e.key==='Escape'&&document.getElementById('xpayBox')){ov.remove();document.removeEventListener('keydown',esc2,true)} },true);
+  /* v1197: «المتبقي» كان بيتبنى من صف القايمة وقت التحميل (paid قديم/صفر) فبيقول إجمالى
+     الفاتورة على فاتورة مدفوع منها. بنقرا السجل الحالى وقت الفتح، والرقم والمبلغ
+     والحارس كلهم بياخدوا القيمة الجديدة. */
+  (function freshRem(){
+   var id=pick(inv,['id','invoice_id','invoiceId']);
+   if(!id||!window.SB||typeof SB.rpc!=='function')return;
+   SB.rpc('rpc_get_invoice_details',{p_invoice_id:id}).then(function(res){
+    var o=(res&&(res.data||res))||{};
+    var fresh=o.invoice||o||{};
+    var rr=rem(fresh);
+    if(rr==null)return;
+    r=rr;
+    var el=document.getElementById('xpayRem'); if(el)el.textContent=mny(rr);
+    var amt=document.getElementById('xpayAmt');
+    if(amt&&!amt.__touched) amt.value=String(rr);
+    try{ window.__xpayRemFresh=rr }catch(e){}
+   }).catch(function(){});
+  })();
   (function loadTres(){
    if(!window.SB||typeof SB.rpc!=='function')return;
    SB.rpc('rpc_treasury_accounts_list',{}).then(function(t){
@@ -45477,8 +45495,10 @@ window.__rpcErr=window.__rpcErr||function(where,e){
  #posCart .pos-c-qty{width:74px}
  #posCart .pos-c-total{width:96px}
  #posCart .pos-c-del{width:44px}
- #posCart .pos-row td{padding:4px 4px;height:44px}
- #posCart .pos-code{display:none}
+ #posCart .pos-row td{padding:5px 4px;height:auto;min-height:52px;vertical-align:middle}
+ #posCart .pos-nm{align-items:flex-start;flex-wrap:wrap;gap:2px 6px}
+ #posCart .pos-nm-t{white-space:normal;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.35;font-size:12px;min-width:100%}
+ #posCart .pos-code{display:block;max-width:none;font-size:10px;opacity:.8}
  #posGrid{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))!important}
 }
 </style>
