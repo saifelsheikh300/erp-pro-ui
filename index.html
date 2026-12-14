@@ -23265,7 +23265,8 @@ window.__svSAVE['bom-new'].pre=function(L,a){
     var h='<table class="tbl"><thead><tr><th>الموظف</th><th>من</th><th>إلى</th><th>الحالة</th><th>قرار</th></tr></thead><tbody>';
     rows.forEach(function(r){
      var id=r.id||'';
-     h+='<tr data-req="'+id+'"><td>'+String(r.employee_name||r.employee_id||'-')+'</td><td>'+String(r.from_date||r.start_date||'-').slice(0,10)+'</td><td>'+String(r.to_date||r.end_date||'-').slice(0,10)+'</td><td>'+String(r.status||'-')+'</td>'+
+     var _emp=(r.employeeName||r.employee_name||r.employee_id||'-');var _from=(r.fromDate||r.from_date||r.startDate||r.start_date||'-');var _to=(r.toDate||r.to_date||r.endDate||r.end_date||'-');
+      h+='<tr data-req="'+id+'"><td>'+String(_emp)+'</td><td>'+String(_from).slice(0,10)+'</td><td>'+String(_to).slice(0,10)+'</td><td>'+String(r.status||'-')+'</td>'+
         '<td><button class="b p" data-lv="ok" data-id="'+id+'">اعتماد</button> <button class="b g" data-lv="no" data-id="'+id+'">رفض</button></td></tr>';
     });
     host.innerHTML=h+'</tbody></table>';
@@ -23273,9 +23274,12 @@ window.__svSAVE['bom-new'].pre=function(L,a){
     for(var i=0;i<bs.length;i++){
      bs[i].addEventListener('click',function(ev){
       ev.preventDefault(); ev.stopPropagation();
-      var id=this.getAttribute('data-id'), dec=this.getAttribute('data-lv')==='ok'?'معتمد':'مرفوض';
+      var id=this.getAttribute('data-id');
+      /* v1060: p_decision بتاخد approve/reject انجليزى */
+      var okDec=this.getAttribute('data-lv')==='ok';
+      var dec=okDec?'approve':'reject', decAr=okDec?'معتمد':'مرفوض';
       SB.rpc('rpc_hr_request_decide',{p_request_id:id,p_decision:dec,p_notes:null}).then(function(){
-       say('اتسجل القرار: '+dec+' — تسجيل الحالة بس، مفيش أثر على الرواتب');
+       say('اتسجل القرار: '+decAr+' — تسجيل الحالة بس، مفيش أثر على الرواتب');
        lvPaint();
       }).catch(function(e){
        var m=(e&&(e.message||e.details||e.hint))||'خطأ غير معروف';
@@ -42425,7 +42429,9 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    .then(function(res){
     var o=Array.isArray(res)?res[0]:(res||{});
     if(o&&o.ok===false){er.textContent=String(o.message||o.error||'مرفوض');b.disabled=false;return}
-    document.getElementById('hrBox').remove(); say('اتسجلت السلفة: '+empName);
+    document.getElementById('hrBox').remove();
+    var _no=(o&&(o.number||o.id))?String(o.number||o.id):'';
+    say('اتسجلت السلفة: '+empName+(_no?(' · '+_no):''));
     try{openRoute('advances')}catch(e){}
    }).catch(function(e){er.textContent=String((e&&(e.message||e.details||e.hint))||e);b.disabled=false});
   });
@@ -42436,7 +42442,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   var r=routeNow();
   if(r==='leave-requests'){ e.preventDefault(); e.stopPropagation(); openLeave(); return }
   /* v1055: مسار السلفة لسه مش موصول — بنسيبه لرسالة البرنامج الأمينة بدل زرار بيفتح فورم مش بيحفظ */
-  if(r==='advances'){ return }
+  if(r==='advances'){ e.preventDefault(); e.stopPropagation(); openAdvance(); return }
  },true);
 })();
 </script>
