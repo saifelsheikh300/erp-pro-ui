@@ -23379,6 +23379,8 @@ window.__svSAVE['bom-new'].pre=function(L,a){
 
   function saveForm(){
    try{
+    /* v959: الشاشة دي شاشة سطور — لو مفيش جدول سطور ولا زرار «أضف بند» يبقى الزرار مش بتاعنا */
+    if(!document.querySelector('#screen [data-lineadd]') && !document.querySelector('#screen tr[data-line]')) return;
     var t=head();
     var lines=readLines();
     if(!lines.length){ say('ضيف بند واحد على الأقل'); return; }
@@ -23460,6 +23462,8 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    var add=document.querySelector('[data-lineadd]');
    if(add&&!add.__w){ add.__w=1; add.addEventListener('click',function(ev){ev.preventDefault();ev.stopPropagation();addLine();}); }
    var sb=document.querySelector('#screen [data-act="save"]');
+   var _ours=!!document.querySelector('#screen [data-lineadd]');
+   if(sb&&!_ours){ return }
    if(sb&&!sb.__w){
     sb.__w=1;
     sb.addEventListener('click',function(ev){ev.preventDefault();ev.stopPropagation();saveForm();});
