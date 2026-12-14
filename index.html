@@ -6328,14 +6328,33 @@ async function empLoad(){
 function val(label){var fs=document.querySelectorAll('#screen .field2');for(var i=0;i<fs.length;i++){var lb=fs[i].querySelector('label');var t=((lb?lb.textContent:fs[i].textContent)||'').trim();if(t.indexOf(label)===0){var c=fs[i].querySelector('input,select,textarea');if(!c)return '';var iso=c.getAttribute&&c.getAttribute('data-iso');if(iso&&/^\d{4}-\d{2}-\d{2}$/.test(String(iso).trim()))return String(iso).trim();return String(c.value||'').trim()}}return ''}
 var ST=['نشط','منتهي الخدمة'];
 function nn(x){return x===''?null:x}
+/* v1148: ممنوع نبعت null لحقل له قيمة أصلية لما القايمة تبقى لسه ما اتحمّلتش */
+var EMP_ORIG={};
+function origOf(label){
+  var o=window.__emp||{};
+  if(/^القسم/.test(label))return o.department_id||o.departmentId||EMP_ORIG.department_id||null;
+  if(/^الدرجة/.test(label))return o.grade_id||o.gradeId||EMP_ORIG.grade_id||null;
+  if(/نوع الإجازة/.test(label))return o.leave_type_id||o.leaveTypeId||EMP_ORIG.leave_type_id||null;
+  return null;
+}
+function listLoaded(sel){
+  try{ if(!sel)return false; return [].slice.call(sel.options||[]).some(function(o){ return /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-/.test(String(o.value||'')) }) }catch(e){ return false }
+}
 function selUuid(label){
   var fs=document.querySelectorAll('#screen .field2');
   for(var i=0;i<fs.length;i++){
     var lb=fs[i].querySelector('label'); var t=String((lb?lb.textContent:'')||'').trim();
-    if(t.indexOf(label)===0){ var s2=fs[i].querySelector('select'); if(!s2)return null;
-      var v=String(s2.value||'').trim(); return /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-/.test(v)?v:null }
+    if(t.indexOf(label)===0){
+      var s2=fs[i].querySelector('select');
+      if(!s2)return origOf(label);
+      var v=String(s2.value||'').trim();
+      if(/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-/.test(v))return v;
+      /* القايمة فاضية أو لسه بتحمّل: نبعت الأصل بدل null */
+      if(!listLoaded(s2))return origOf(label);
+      return null;
+    }
   }
-  return null;
+  return origOf(label);
 }
 function selTextOf(label){
   var fs=document.querySelectorAll('#screen .field2');
@@ -6360,6 +6379,17 @@ async function saveEmp(b){
   var em=val('البريد الإلكتروني');
   if(em&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){msg('البريد الإلكتروني غير صالح',0);return}
   var cur=window.__emp||{};
+  /* v1148: لو أى قايمة مطلوبة لسه ما اتحمّلتش، امنع الحفظ بدل ما نبعت null */
+  try{
+    var pend=[];
+    [].slice.call(document.querySelectorAll('#screen .field2')).forEach(function(f){
+      var lb=f.querySelector('label'); var t=String((lb?lb.textContent:'')||'').trim();
+      if(!/^(القسم|الدرجة|نوع الإجازة)/.test(t))return;
+      var sel=f.querySelector('select'); if(!sel)return;
+      if(!listLoaded(sel))pend.push(t.replace('*','').trim());
+    });
+    if(pend.length){ msg('لسه بيحمّل '+pend.join(' · ')+' — استنى لحظة وجرّب تانى',0); return }
+  }catch(_){}
   var args={p_id:cur.id||null,p_name:name,p_job_title:selTextOf('المسمى الوظيفي'),p_base_salary:n,p_phone:val('الهاتف'),p_department_id:selUuid('القسم'),p_grade_id:selUuid('الدرجة الوظيفية'),p_hired_at:nn(dval('تاريخ الالتحاق')),p_status:st,p_leave_type_id:selUuid('نوع الإجازة'),p_national_id:nn(val('الرقم القومي')),p_birth_date:nn(dval('تاريخ الميلاد')),p_address:nn(val('العنوان')),p_email:nn(em),p_marital_status:nn(val('الحالة الاجتماعية')),p_qualification:nn(val('المؤهل')),p_insurance_no:nn(val('رقم التأمين')),p_insurance_start:nn(dval('بداية التأمين')),p_bank_name:nn(val('البنك')),p_bank_branch:nn(val('الفرع')),p_bank_account:nn(val('رقم الحساب')),p_emergency_name:nn(val('اسم جهة الطوارئ')),p_emergency_phone:nn(val('هاتف الطوارئ')),p_emergency_relation:nn(val('صلة القرابة'))};
   b.disabled=true;
   try{
@@ -44389,5 +44419,42 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   } }catch(e){}
   return kind==='filter'?'مفيش نتائج فى الفترة — جرّب توسّع التاريخ.':(kind==='fail'?'مقدرناش نحمّل — جرّب تانى.':'مفيش بيانات مسجّلة.');
  };
+})();
+</script>
+
+<script>
+/* v1149: زرار حفظ كارت الموظف مقفول لحد ما قوايم القسم/الدرجة/نوع الإجازة تتحمّل */
+(function(){
+ if(window.__empSaveGate)return; window.__empSaveGate=1;
+ function hasUuid(sel){
+  try{ return [].slice.call(sel.options||[]).some(function(o){ return /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-/.test(String(o.value||'')) }) }catch(e){ return false }
+ }
+ function gate(){
+  try{
+   var sc=document.getElementById('screen'); if(!sc)return;
+   var sels=[].slice.call(sc.querySelectorAll('.field2')).filter(function(f){
+     var lb=f.querySelector('label'); var t=String((lb?lb.textContent:'')||'').trim();
+     return /^(القسم|الدرجة|نوع الإجازة)/.test(t);
+   }).map(function(f){ return f.querySelector('select') }).filter(Boolean);
+   if(!sels.length)return;
+   var pending=sels.filter(function(x){ return !hasUuid(x) });
+   var btn=[].slice.call(sc.querySelectorAll('button')).filter(function(b){ return /حفظ/.test(b.textContent||'') })[0];
+   if(!btn)return;
+   if(pending.length){ btn.disabled=true; btn.title='لسه بيحمّل '+pending.length+' قايمة — استنى لحظة' }
+   else { btn.disabled=false; btn.title='' }
+  }catch(e){}
+ }
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__gate1149){
+  window.openRoute=function(){ var r=_o.apply(this,arguments); setTimeout(gate,120); setTimeout(gate,600); setTimeout(gate,1500); setTimeout(gate,3000); return r };
+  try{_o.__gate1149=1}catch(e){}
+ }
+ setTimeout(function(){
+  try{
+   var sc=document.getElementById('screen');
+   if(sc&&!sc.__obs1149){ sc.__obs1149=1; new MutationObserver(function(){ setTimeout(gate,60) }).observe(sc,{childList:true,subtree:true}) }
+   gate();
+  }catch(e){}
+ },1500);
 })();
 </script>
