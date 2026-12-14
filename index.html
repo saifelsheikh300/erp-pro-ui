@@ -627,12 +627,15 @@ function DT(v){if(!v)return 'لم يُسجَّل';try{var d=new Date(v);if(isNaN
 var _ls={};
 window.__liveList=function(key,q,pg){
 var cfg=LIVE[key];if(!cfg||!L||L.key!==key)return;
+/* v1076: الشاشة دى بترسم بـv980 (مفيش #tbl) — الراسم القديم كان بيرمى innerHTML على null */
+function _hasTbl(){ try{ return !!document.getElementById('tbl') }catch(e){ return false } }
+if(!_hasTbl())return;
 if(_ls[key])return;_ls[key]=1;
 var _Ld=L.d,_eh0=_Ld.emptyHTML,_first=(pg==null&&q==null);
 function _rest(){if(_Ld.__ldEh&&_Ld.emptyHTML===_Ld.__ldEh){if(_eh0)_Ld.emptyHTML=_eh0;else delete _Ld.emptyHTML}_Ld.__ldEh=null}
 if(_first){try{
 _Ld.emptyHTML=_Ld.__ldEh=function(){return '<div class="card sec" style="margin:14px 0;text-align:center;padding:30px 16px"><div style="font-weight:700;margin-bottom:6px">جاري التحميل…</div></div>'};
-L.rows=[];table();
+L.rows=[];if(_hasTbl())table();
 var _c0=document.querySelector('#screen .ptitle .count');if(_c0)_c0.textContent='…';
 [].slice.call(document.querySelectorAll('#screen .stat')).forEach(function(card){var b=card.querySelector('b');if(b)b.textContent='…'});
 }catch(_e){try{window.__swallow&&window.__swallow('L524',_e)}catch(_){}}}
@@ -656,10 +659,10 @@ if(cfg.stats){var vals=cfg.stats((res&&res.totals)||{})||{};
   var b=card.querySelector('b');if(!b)return;
   if(b.getAttribute('data-live')!=='1')b.textContent='غير متاح';
 })}
-table();
+if(_hasTbl())table();
 try{window.__fixPager(key)}catch(e){try{window.__swallow&&window.__swallow('L546',e)}catch(_){}}
 }).catch(function(err){_ls[key]=0;_rest();
- try{ if(L&&L.key===key){ L.rows=[]; L.err=String(window.__normErr?window.__normErr(err):'').slice(0,200); try{window.__errClaim&&window.__errClaim(key,err)}catch(e){}; table();
+ try{ if(L&&L.key===key){ L.rows=[]; L.err=String(window.__normErr?window.__normErr(err):'').slice(0,200); try{window.__errClaim&&window.__errClaim(key,err)}catch(e){}; if(_hasTbl())table();
   var _host=document.getElementById('tbl');
   if(_host&&!document.getElementById('v855tbl')){
    var _e=document.createElement('div'); _e.id='v855tbl';
@@ -42239,6 +42242,10 @@ window.__rpcErr=window.__rpcErr||function(where,e){
     '<label style="font-size:12px;color:#475569">العمر الافتراضى (شهور)</label><input id="acLife" inputmode="numeric" value="36" style="width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:9px;margin:4px 0 10px">'+
     '<label style="font-size:12px;color:#475569">طريقة الاهلاك</label><select id="acMethod" style="width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:9px;margin:4px 0 10px"><option>القسط الثابت</option><option>المتناقص المضاعف</option><option>القيمة الدفترية المتناقصة</option><option>يدوي</option></select>'+
     '<label style="font-size:12px;color:#475569">ملاحظات</label><input id="acNotes" placeholder="اختياري" style="width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:9px;margin:4px 0 4px">'+
+   /* v1077: حسابات الفئة (أصل / مجمع إهلاك / مصروف إهلاك) — الدالة بتقبلهم بـDEFAULT فمش إلزاميين */
+   '<label style="font-size:12px;color:#475569">حساب الأصل</label><select id="acAssetAcc" style="width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:9px;margin:4px 0 10px"><option value="">بدون</option></select>'+
+   '<label style="font-size:12px;color:#475569">حساب مجمع الإهلاك</label><select id="acAccumAcc" style="width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:9px;margin:4px 0 10px"><option value="">بدون</option></select>'+
+   '<label style="font-size:12px;color:#475569">حساب مصروف الإهلاك</label><select id="acExpAcc" style="width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:9px;margin:4px 0 10px"><option value="">بدون</option></select>'+
     '<div id="acErr" style="color:#b91c1c;font-size:12.5px;min-height:18px;margin-top:6px"></div>'+
     '</div>'+
    '<div style="display:flex;gap:8px;justify-content:flex-end;padding:12px 16px;border-top:1px solid #eef2f7">'+
@@ -42246,6 +42253,15 @@ window.__rpcErr=window.__rpcErr||function(where,e){
     '<button type="button" id="acOk" style="padding:9px 18px;border:0;background:#1d4ed8;color:#fff;border-radius:9px;cursor:pointer">حفظ</button></div></div>';
   document.body.appendChild(ov);
   ov.addEventListener('click',function(e){ if(e.target.closest('[data-ac-x]')||e.target===ov) ov.remove() });
+  /* v1077: قايمة الحسابات من rpc_accounts_picker — بنقرا الكود والاسم بأكتر من اسم محتمل */
+  rpc('rpc_accounts_picker',{p_search:null,p_type:null}).then(function(r){
+   var rows=Array.isArray(r)?r:((r&&(r.rows||r.data||r.items))||[]);
+   var html='<option value="">بدون</option>'+rows.map(function(x){
+    var cd=String(x.code||x.account_code||x.accountCode||''); var nm=String(x.name||x.account_name||x.accountName||'');
+    if(!cd)return ''; return '<option value="'+cd.replace(/"/g,'&quot;')+'">'+((cd+' — '+nm).replace(/</g,'&lt;'))+'</option>';
+   }).join('');
+   ['acAssetAcc','acAccumAcc','acExpAcc'].forEach(function(id){ var el=document.getElementById(id); if(el)el.innerHTML=html });
+  }).catch(function(){ /* الحسابات اختيارية — لو القايمة فشلت الحفظ بيكمل من غيرها */ });
   document.getElementById('acOk').addEventListener('click',function(){
    var er=document.getElementById('acErr'); er.textContent='';
    var code=String(document.getElementById('acCode').value||'').trim();
@@ -42256,7 +42272,10 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    if(!name){ er.textContent='اسم الفئة مطلوب'; return }
    if(!isFinite(life)||life<=0){ er.textContent='العمر الافتراضى لازم يكون رقم أكبر من صفر'; return }
    var btn=this; btn.disabled=true;
-   rpc('rpc_asset_category_save',{p_id:null,p_code:code||null,p_name:name,p_useful_life_months:life,p_depreciation_method:method,p_notes:notes||null})
+   var _aa=document.getElementById('acAssetAcc'), _ca=document.getElementById('acAccumAcc'), _ea=document.getElementById('acExpAcc');
+   var assetAcc=(_aa&&_aa.value)?String(_aa.value):null, accumAcc=(_ca&&_ca.value)?String(_ca.value):null, expAcc=(_ea&&_ea.value)?String(_ea.value):null;
+   rpc('rpc_asset_category_save',{p_id:null,p_code:code||null,p_name:name,p_useful_life_months:life,p_depreciation_method:method,p_notes:notes||null,
+     p_asset_account:assetAcc,p_accumulated_account:accumAcc,p_depreciation_expense_account:expAcc})
    .then(function(res){
     var o=Array.isArray(res)?res[0]:(res||{});
     if(o&&o.ok===false){ er.textContent=String(o.message||o.error||'مرفوض'); btn.disabled=false; return }
