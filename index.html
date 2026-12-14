@@ -4464,7 +4464,7 @@ const humanErr = (j, status, path) => {
   const raw = String((j && (j.message || j.msg || j.error_description)) || '');
   const code = String((j && j.code) || '');
   const hasAr = /[\u0600-\u06FF]/.test(raw);
-  const clean = (t) => String(t || '').replace(/rpc_[a-z0-9_]+/gi, '').replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, '').replace(/\(?\b(?:2[0-9]{2}[0-9A-Z]{2}|P0[0-9]{3}|42[0-9A-Z]{3}|PGRST[0-9]+|XX000)\b\)?/g, '').replace(/\s+/g, ' ').trim();
+  const clean = (t) => String(t || '').replace(/(?:public\.)?rpc_[a-z0-9_]+\s*(?:\([^)]*\))?/gi, 'الدالة').replace(/public\.\s*\([^)]*\)/gi, 'الدالة').replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, '').replace(/\(?\b(?:2[0-9]{2}[0-9A-Z]{2}|P0[0-9]{3}|42[0-9A-Z]{3}|PGRST[0-9]+|XX000)\b\)?/g, '').replace(/\s+/g, ' ').trim();
   if (status >= 500) return 'السيرفر فيه عطل مؤقت — جرّب تاني بعد شوية.';
   if (status === 429) return 'الطلبات كتير — استنى ثواني وجرّب تاني.';
   /* دوال/أعمدة مش موجودة وفك التعارض: الرسالة الأصلية بتفضل لأن الشاشات بتتعرف عليها */
@@ -41812,7 +41812,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   'items/edit':{
    t:'تعديل صنف', back:'items', list:'rpc_items_list',
    listArgs:{p_search:null,p_category_code:null,p_warehouse_id:null,p_status:'active',p_low_stock:false,p_sort:'code',p_dir:'asc',p_page:1,p_size:200},
-   upd:'rpc_update_product', idArg:null, keyField:'code',
+   upd:'rpc_update_product', idArg:null, keyField:'code', req:['product_name','base_price','sub_category_code'],
    fields:[['product_name','اسم الصنف','p_name'],['base_price','السعر الأساسى','p_base_price'],
            ['sub_category_code','كود التصنيف الفرعى','p_sub_category_code'],['description','الوصف','p_description']],
    label:'الصنف', nm:function(r){return r.product_name||r.productName||r.name||''}
@@ -41820,7 +41820,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   'suppliers/edit':{
    t:'تعديل مورد', back:'suppliers', list:'rpc_suppliers_list',
    listArgs:{p_search:null,p_page:1,p_size:200},
-   upd:'rpc_update_supplier', idArg:'p_id',
+   upd:'rpc_update_supplier', idArg:'p_id', req:['name'],
    fields:[['name','اسم المورد','p_name'],['contact','جهة الاتصال','p_contact'],['supplier_group','مجموعة الموردين','p_supplier_group'],
            ['supplier_type','نوع المورد','p_supplier_type'],['country','الدولة','p_country'],['email','البريد الإلكتروني','p_email'],['mobile_no','رقم الموبايل','p_mobile_no']],
    label:'المورد', nm:function(r){return r.name||r.supplierName||r.supplier_name||''}
@@ -41857,6 +41857,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    var rows=rowsOf(res), found=null;
    for(var i=0;i<rows.length;i++){ var rv=(kf==='code')?(rows[i].product_code||rows[i].code||rows[i].variant_code):rows[i].id; if(String(rv)===String(key)){ found=rows[i]; break } }
    if(!found){ ERR='الصف مش موجود فى القايمة — ممكن اتمسح من تاب تانية. ارجع للقائمة وحدّث.'; render(); return }
+   if(found.base_price==null&&found.price!=null&&CUR==='items/edit'){ found=Object.assign({},found,{base_price:found.price}) }
    ROW=found; render();
   },function(e){ ERR=missingFn(e)?('دالة قراءة '+c.label+' مش موجودة على السيرفر'):errText(e); render() });
  }
@@ -41882,6 +41883,19 @@ window.__rpcErr=window.__rpcErr||function(where,e){
     else{ args[c.fields[j][2]]=nv }
    }
   }
+  /* v1180: الدالة بتطلب بارامترات إجبارية — المورد: p_id وp_name بس (الباقى coalesce فى القاعدة، فالحقل اللى ما اتبعتش بيفضل زى ما هو) · الصنف: p_code وp_name وp_base_price وp_sub_category_code كلهم (بيتحطوا مباشرة) — لازم تتبعت دايمًا بقيمتها الحالية أو المعدّلة، وإلا السيرفر مابيلاقيش الدالة */
+  if(c.req&&c.req.length){
+   var _miss=[];
+   for(var q=0;q<c.req.length;q++){
+    var rk=c.req[q], fd=null;
+    for(var z=0;z<c.fields.length;z++){ if(c.fields[z][0]===rk){ fd=c.fields[z]; break } }
+    if(!fd)continue;
+    var rv=changed.hasOwnProperty(rk)?changed[rk]:ROW[rk];
+    if(rv==null||String(rv).trim()===''){ _miss.push(fd[1]); continue }
+    args[fd[2]]=(typeof ROW[rk]==='number'&&isFinite(Number(rv)))?Number(rv):String(rv).trim();
+   }
+   if(_miss.length){ say('الحفظ محتاج «'+_miss.join('» و«')+'» — اكتبه الأول (السيرفر بيرفض التعديل من غيره)','error'); return }
+  }
   BUSY=true;
   var why=document.getElementById('v991why'); if(why)why.textContent='بيتحفظ…';
   window.SB.rpc(c.upd,args).then(function(){
@@ -41891,6 +41905,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
     var rows=rowsOf(res), now=null;
     for(var i=0;i<rows.length;i++){ var rv2=(c.keyField==='code')?(rows[i].product_code||rows[i].code||rows[i].variant_code):rows[i].id; if(String(rv2)===String((c.keyField==='code')?(ROW.product_code||ROW.code||ROW.variant_code):ROW.id)){ now=rows[i]; break } }
     if(!now){ say('الحفظ رجع من غير خطأ، بس الصف مش لاقيه بعد الحفظ — راجع','error'); if(why)why.textContent='راجع القايمة'; return }
+    if(now.base_price==null&&now.price!=null&&CUR==='items/edit'){ now=Object.assign({},now,{base_price:now.price}) }
     var bad=[];
     for(var k in changed){
      var want=changed[k]===''?'':String(changed[k]).trim();
@@ -41903,7 +41918,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    },function(e){ BUSY=false; say('اتنفذ، بس مش قادر أتأكد بالقراءة: '+errText(e),'error'); if(why)why.textContent='' });
   },function(e){
    BUSY=false;
-   say(missingFn(e)?('دالة تعديل ال'+c.label+' مش موجودة على السيرفر'):('مرفوض: '+errText(e)),'error');
+   say(missingFn(e)?('دالة تعديل '+c.label+' مش موجودة على السيرفر'):('مرفوض: '+errText(e)),'error');
    if(why)why.textContent='';
   });
  }
@@ -43229,13 +43244,16 @@ window.__rpcErr=window.__rpcErr||function(where,e){
     if(o&&o.ok===false){ er.textContent=String(o.message||o.error||'مرفوض'); b.disabled=false; if(b.__release)b.__release(); return }
     ov.remove();
     var posted=(o&&o.posted);
-    var num=(o&&(o.number||o.entry_number||o.id))?String(o.number||o.entry_number||o.id):'';
-    var fromNm=(o&&o.from)?String(o.from):'';
-    var toNm=(o&&o.to)?String(o.to):'';
-    var head='اتحوّل '+amt.toLocaleString('en-US')+(fromNm||toNm?(' من '+(fromNm||'—')+' إلى '+(toNm||'—')):'');
-    if(posted===false) say(head+' — من غير قيد: الخزنتين على نفس حساب الأستاذ');
-    else if(num) say(head+' · قيد '+num);
-    else say(head);
+    var _isU=function(v){return /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-/.test(String(v||''))};
+    var num=''; ['number','entry_number','entryNumber','journal_number','journalNumber','je_number','entry_no','entryNo','journal_entry_number'].forEach(function(k){ if(!num&&o&&o[k]!=null&&String(o[k]).trim()&&!_isU(o[k]))num=String(o[k]) });
+    var fromNm=(o&&o.from&&!_isU(o.from))?String(o.from):'';
+    var toNm=(o&&o.to&&!_isU(o.to))?String(o.to):'';
+    var amtTx=amt.toLocaleString('en-US');
+    var pair=(fromNm||toNm)?(' من '+(fromNm||'—')+' إلى '+(toNm||'—')):'';
+    /* v1179: النتيجة من رد الدالة — مش من إن الطلب رجع 200 */
+    if(posted===false) say('مفيش قيد اتعمل: الخزنتين على نفس حساب الأستاذ'+pair+'. راجع الأرصدة قبل ما تعتبر التحويل تم.');
+    else if(posted===true) say('اتحوّل '+amtTx+pair+(num?(' · قيد '+num):''));
+    else say('الدالة رجعت من غير ما تأكد إن القيد اتعمل'+pair+' — راجع الأرصدة وقيود اليومية قبل ما تعتبر التحويل تم.');
     try{ window.openRoute('bank-accounts') }catch(e){}
    }).catch(function(e){
     er.textContent='مقدرناش نحوّل: '+msgOf(e); b.disabled=false; if(b.__release)b.__release();
@@ -43874,7 +43892,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
        if(window.__silentWrites.indexOf(nm)<0)window.__silentWrites.push(nm);
        var num=numOf(res);
        var v=DEL.test(nm)?'اتنفّذ':'اتحفظ';
-       say(num?(v+': '+num):(v+' — '+nm+' رجعت بنجاح من غير رقم مستند'));
+       say(num?(v+': '+num):v);
      },150);
      return res;
    },function(err){
