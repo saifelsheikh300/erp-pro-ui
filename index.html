@@ -5940,8 +5940,10 @@ if(typeof _ol==='function'&&!_ol.__liv){var w3=function(r){var ret=_ol.apply(thi
   function parse(t){try{return t?JSON.parse(t):null}catch(e){return null}}
   var compDone=false;
   function put(k,v){
-    if(k==='user.name'){var gh=document.getElementById('greetH');if(gh)gh.textContent=(v===null||v===undefined||String(v).trim()==='')?'صباح الخير':('صباح الخير، '+String(v).trim());}
-    if(k==='user.company'){var cs=document.getElementById('coSep');if(cs)cs.style.display=(v===null||v===undefined||String(v).trim()==='')?'none':'';}
+    var _emp=(v===null||v===undefined||String(v).trim()==='');
+    /* v1294: الكاش عرض مش مصدر — القيمة الفاضية متمسحش الاسم اللى جه من rpc_me */
+    if(k==='user.name'){var gh=document.getElementById('greetH');if(gh&&!_emp)gh.textContent='صباح الخير، '+String(v).trim();}
+    if(k==='user.company'){var cs=document.getElementById('coSep');if(cs&&!_emp)cs.style.display='';}
     if(v===null||v===undefined)return;
     v=String(v).trim();
     if(!v||v==='\u2014')return;
@@ -5949,6 +5951,16 @@ if(typeof _ol==='function'&&!_ol.__liv){var w3=function(r){var ret=_ol.apply(thi
       if((el.textContent||'').trim()!==v)el.textContent=v;
     });
   }
+  /* v1294: مصدر واحد للهوية — rpc_me الأول، والكاش عرض */
+  window.__applyIdentity=function(m){
+    try{
+      if(!m||typeof m!=='object')return;
+      var nm=m.full_name||m.fullName||m.name||m.display_name||'';
+      var co=m.company||m.company_name||m.companyName||'';
+      if(String(nm).trim())put('user.name',String(nm).trim());
+      if(String(co).trim())put('user.company',String(co).trim());
+    }catch(e){}
+  };
   function sessionUser(){
     try{if(window.SB&&typeof SB.session==='function'){var s=SB.session();if(s&&s.user)return s.user}}catch(e){try{window.__swallow&&window.__swallow('L5059',e)}catch(_){}}
     var keys=Object.keys(localStorage).filter(function(k){return /^sb-.*-auth-token$/.test(k)});
@@ -39456,7 +39468,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    var p=(window.SB&&typeof window.SB.rpc==='function')?window.SB.rpc('rpc_me',{}):null;
    if(!p||typeof p.then!=='function'){MEstate='no';flush(false);return}
    p.then(function(r){
-    var m=Array.isArray(r)?r[0]:r; window.__ME=m||null;
+    var m=Array.isArray(r)?r[0]:r; window.__ME=m||null; try{window.__applyIdentity&&window.__applyIdentity(m)}catch(_){}
     var ok=!!(m&&m.is_admin===true&&m.active!==false&&m.has_profile!==false);
     MEstate=ok?'ok':'no'; flush(ok);
    },function(e){console.warn('[v897] rpc_me',e);MEstate='no';flush(false)});
@@ -40480,7 +40492,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    p.then(function(r){
     var m=Array.isArray(r)?r[0]:r;
     if(!m||typeof m!=='object'){ MEstate='idle'; flush(false); return }   /* رد غير مفهوم = لسه مش عارفين، مش «لأ» */
-    window.__ME=m;
+    window.__ME=m; try{window.__applyIdentity&&window.__applyIdentity(m)}catch(_){}
     var ok=!!(m.is_admin===true&&m.active!==false&&m.has_profile!==false);
     MEstate=ok?'ok':'no'; flush(ok);
    },function(e){ console.warn('[v947] rpc_me',e); MEstate='idle'; flush(false) });   /* فشل النداء مش حكم — نحاول تانى */
@@ -48572,7 +48584,7 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
         try{clearTimeout(_to)}catch(e){}
         inflight=false;
         var m=Array.isArray(r)?r[0]:r;
-        if(m&&typeof m==='object'){ window.__ME=m; window.__v1255meAt=Date.now(); cb&&cb(m) }
+        if(m&&typeof m==='object'){ window.__ME=m; window.__v1255meAt=Date.now(); try{window.__applyIdentity&&window.__applyIdentity(m)}catch(_){}; cb&&cb(m) }
         else cb&&cb(null);
       },function(){ try{clearTimeout(_to)}catch(e){}; inflight=false; cb&&cb(null) });
     }catch(e){ inflight=false; cb&&cb(null) }
@@ -49226,6 +49238,7 @@ body.pos-full #app>main{flex:1 1 auto;min-width:0!important;width:auto!important
  }catch(e){}
 })();
 
+/* v1294: الاسم والشركة من rpc_me كمصدر أول، والكاش عرض مش مصدر (القيمة الفاضية متمسحش الاسم). */
 /* v1293: عدّاد تقدّم حقيقى (X من 13) + شريط تقدّم فى شاشة التحميل، وإزالة «غير متاح» ورسالة التحقق من الصلاحيات. */
 /* v1292: counts.materials بقى من الرد (ميجريشن 989) + aria-label لحقلين نقطة البيع + استعلامات .stat مرة واحدة. */
 /* v1291: التوجيه بعد التحميل حسب الصلاحية — مفيش «لوحة تحكم» = يفتح على نقطة البيع (أو العملاء) */
