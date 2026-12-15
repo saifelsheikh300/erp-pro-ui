@@ -3621,7 +3621,7 @@ window.ccFill=function(){
     return; }
    el.innerHTML='<option value="">اختر العهدة…</option>'+rows.map(function(x){
     var rem=(x.qtyRemaining!=null?x.qtyRemaining:(x.remaining!=null?x.remaining:x.qty));
-    return '<option value="'+x.id+'" data-rem="'+(rem==null?'':rem)+'">'+String(x.custodyNo||x.custody_no||'')+(x.employeeName?(' — '+x.employeeName):'')+(rem!=null?(' · المتبقي '+rem):'')+'</option>';
+    return '<option value="'+esc(String(x.id))+'" data-rem="'+(rem==null?'':esc(String(rem)))+'">'+esc(String(x.custodyNo||x.custody_no||''))+(x.employeeName?(' — '+esc(x.employeeName)):'')+(rem!=null?(' · المتبقي '+esc(String(rem))):'')+'</option>';
    }).join('');
   }).catch(function(e){ el.innerHTML='<option value="">'+((window.__failText&&window.__failText(e))||'تعذّر تحميل العهد')+'</option>' });
  }catch(e){try{window.__swallow&&window.__swallow('L3117',e)}catch(_){}}
@@ -8676,7 +8676,7 @@ window.addEventListener('keydown',function(e){
      var tr=await SB.rpc('rpc_pos_terminals_list',{});tr=(Array.isArray(tr)?tr:(tr&&(tr.rows||tr.terminals))||[]);
      tsel.innerHTML='<option value="">اختر ملف نقطة البيع...</option>'+tr.map(function(t){
       var nm=String(t.name||t.code||'').trim()||'ملف بدون اسم';
-      return '<option value="'+String(t.id||'')+'">'+nm+(t.warehouseName?(' · '+t.warehouseName):'')+'</option>';
+      return '<option value="'+esc(String(t.id||''))+'">'+esc(nm)+(t.warehouseName?(' · '+esc(t.warehouseName)):'')+'</option>';
      }).join('');
     }catch(e){try{window.__swallow&&window.__swallow('L7271',e)}catch(_){}}
    }
@@ -8687,7 +8687,7 @@ window.addEventListener('keydown',function(e){
      var us=await SB.rpc('rpc_users_list',{});us=(Array.isArray(us)?us:(us&&(us.users||us.rows))||[]);
      csel.innerHTML='<option value="">اختر أمين الصندوق...</option>'+us.map(function(u){
       var nm=String(u.full_name||u.name||u.username||u.email||'').trim()||'مستخدم غير مسمّى';
-      return '<option value="'+String(u.id||'')+'">'+nm+'</option>';
+      return '<option value="'+esc(String(u.id||''))+'">'+esc(nm)+'</option>';
      }).join('');
     }catch(e){try{window.__swallow&&window.__swallow('L7282',e)}catch(_){}}
    }
@@ -8905,7 +8905,7 @@ function _fillSel(sel,rpc,txtEmpty){
     if(!rows.length){ sel.innerHTML='<option value="">'+txtEmpty+'</option>'; return }
     sel.innerHTML='<option value="">اختر</option>'+rows.map(function(x){
       var nm=String(x.name||x.name_ar||x.code||'');
-      return '<option value="'+String(x.id||'').replace(/"/g,'&quot;')+'">'+nm.replace(/</g,'&lt;').replace(/>/g,'&gt;')+'</option>';
+      return '<option value="'+esc(String(x.id||''))+'">'+esc(nm)+'</option>';
     }).join('');
   }).catch(function(){ sel.innerHTML='<option value="">مش قادر أجيب القايمة</option>' });
 }
@@ -8946,7 +8946,7 @@ sel.setAttribute('data-filled','1');
 if(!rows.length){sel.innerHTML='<option value="">مفيش مجموعات أصناف لسه، اعمل مجموعة الأول</option>';return rows;}
 sel.innerHTML='<option value="">اختر مجموعة الأصناف</option>'+rows.map(function(g){
 var code=g.code||g.group_code||'';var nm=g.name||g.group_name||'';
-return '<option value="'+String(code).replace(/"/g,'&quot;')+'">'+(code?code+'، ':'')+nm+'</option>';
+return '<option value="'+esc(String(code))+'">'+esc((code?code+'، ':'')+nm)+'</option>';
 }).join('');
 if(selectCode){sel.value=String(selectCode);}
 return rows;
@@ -8977,7 +8977,7 @@ var sel=w.querySelector('#v193catParent');
 if(!rows.length){sel.innerHTML='<option value="">مفيش مجموعات رئيسية، اعمل مجموعة رئيسية الأول</option>';return;}
 sel.innerHTML='<option value="">اختر المجموعة الرئيسية</option>'+rows.map(function(g){
 var code=g.code||g.group_code||'';var nm=g.name||g.group_name||'';
-return '<option value="'+String(code).replace(/"/g,'&quot;')+'">'+(code?code+'، ':'')+nm+'</option>';
+return '<option value="'+esc(String(code))+'">'+esc((code?code+'، ':'')+nm)+'</option>';
 }).join('');
 }).catch(function(){w.querySelector('#v193catParent').innerHTML='<option value="">مش قادر أجيب المجموعات الرئيسية</option>';});
 w.addEventListener('click',function(e){
@@ -16815,7 +16815,7 @@ function loadAccounts(){
     var rows=(res&&res.rows)||[];
     var leaves=rows.filter(function(r){return !(r.isGroup||Number(r.childrenCount)>0)});
     sel.innerHTML='<option value="">بدون تحديد (الدالة تختار)</option>'+leaves.map(function(r){
-      return '<option value="'+String(r.id||'')+'">'+String(r.code||'')+' — '+String(r.name||'')+'</option>';
+      return '<option value="'+esc(String(r.id||''))+'">'+esc(String(r.code||''))+' — '+esc(String(r.name||''))+'</option>';
     }).join('');
     sel.setAttribute('data-loaded','1');
   }).catch(function(){});
@@ -20145,7 +20145,7 @@ window.addEventListener('hashchange',function(){try{resetPage()}catch(e){try{win
   SB.rpc('rpc_suppliers_list',{p_search:null,p_page:1,p_size:200}).then(function(r){
    var rows=Array.isArray(r)?r:((r&&(r.rows||r.data))||[]);
    sel.innerHTML='<option value="">مش مورد (بدون ربط)</option>'+rows.map(function(x){
-    return '<option value="'+String(x.id)+'">'+String(x.name||x.supplier_name||'')+'</option>';
+    return '<option value="'+esc(String(x.id))+'">'+esc(String(x.name||x.supplier_name||''))+'</option>';
    }).join('');
   }).catch(function(){sel.setAttribute('data-loaded','0')});
  }
@@ -44808,7 +44808,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
      var cur=String(sel.value||'');
      sel.innerHTML='<option value="">اختر...</option>'+rows.map(function(r){
        var id=String(r.id||''); var nm=String(r.name||r.title||r.code||id);
-       return '<option value="'+id+'">'+nm.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</option>';
+       return '<option value="'+esc(id)+'">'+esc(nm)+'</option>';
      }).join('');
      if(cur&&sel.querySelector('option[value="'+cur+'"]'))sel.value=cur;
      if(enable){ try{sel.disabled=false;sel.removeAttribute('disabled')}catch(e){} }
@@ -45371,7 +45371,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    tr.innerHTML='<option value="">اختر الخزنة…</option>'+rows.map(function(x){
      var id=String(x.id||x.account_id||'');
      var nm=String(x.name||x.account_name||x.label||x.code||id);
-     return '<option value="'+id+'">'+nm.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</option>';
+     return '<option value="'+esc(id)+'">'+esc(nm)+'</option>';
    }).join('');
    if(keep&&rows.some(function(x){return String(x.id||x.account_id||'')===keep}))tr.value=keep;
    else if(rows.length===1)tr.value=String(rows[0].id||rows[0].account_id||'');
@@ -45572,7 +45572,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    if(ACCROWS){
     var keep=String(pa.value||'');
     pa.innerHTML='<option value="">أجور مستحقة الدفع (الافتراضى)</option>'+ACCROWS.map(function(x){
-      return '<option value="'+String(x.id||'')+'">'+String(x.code||'')+' — '+String(x.name||'')+'</option>';
+      return '<option value="'+esc(String(x.id||''))+'">'+esc(String(x.code||''))+' — '+esc(String(x.name||''))+'</option>';
     }).join('');
     if(keep&&ACCROWS.some(function(x){return String(x.id||'')===keep}))pa.value=keep;
     pa.setAttribute('data-f','1'); return;
@@ -45649,7 +45649,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
     tr.innerHTML='<option value="">اختر الخزنة…</option>'+TR.map(function(x){
       var id=String(x.id||x.account_id||'');
       var nm=String(x.name||x.account_name||x.label||x.code||id);
-      return '<option value="'+id+'">'+nm.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</option>';
+      return '<option value="'+esc(id)+'">'+esc(nm)+'</option>';
     }).join('');
     if(keep&&TR.some(function(x){return String(x.id||x.account_id||'')===keep}))tr.value=keep;
     else if(TR.length===1)tr.value=String(TR[0].id||TR[0].account_id||'');
