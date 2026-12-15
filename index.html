@@ -4681,6 +4681,9 @@ setTimeout(sched, 1200);
   };
   window.__dd=function(key,name,fn){
     var nm=String(name||'');
+    if(window.__noDedupeFor&&String(window.__noDedupeFor)===nm){ window.__noDedupeFor=null; return fn() }
+    /* v1277: شركة/إعدادات مش بتتشارك — لو نداء واحد علّق، التانى بيطلع نداء جديد بدل ما يورّث التعليق. */
+    if(nm==='rpc_company_get'||nm==='rpc_enums'||nm==='rpc_me'){ return fn() }
     if(WRITE.test(nm)){
       var w=fn(); try{ w.then(function(){ okCache=Object.create(null); window.__netStat.writeClears++ },function(){}) }catch(e){}
       return w;
@@ -4692,7 +4695,7 @@ setTimeout(sched, 1200);
     var p=fn().then(function(v){ delete inflight[key]; try{ okCache[key]={t:Date.now(),v:v} }catch(e){} return v },
                     function(e){ delete inflight[key]; throw e });
     inflight[key]=p;
-    try{ setTimeout(function(){ if(inflight[key]===p)delete inflight[key] },12000) }catch(e){}
+    try{ setTimeout(function(){ if(inflight[key]===p)delete inflight[key] },4000) }catch(e){}
     return p;
   };
 })();
@@ -48787,7 +48790,9 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
         tried++; try{ rec.tries=tried }catch(e){}
         var pp=null;
         try{ pp=window.SB.rpc(name,args||{}) }catch(e){ pp=null }
-        var to=setTimeout(function(){ if(settled)return; close(false,'timeout'); onFail(false) },6000);
+        var to=setTimeout(function(){ if(settled)return;
+          if(tried<2){ try{ window.__noDedupeFor=name }catch(e){}; close(false,'timeout-retry'); attempt(); return }
+          close(false,'timeout'); onFail(false) },6000);
         if(!pp||typeof pp.then!=='function'){ clearTimeout(to); close(false,'no-promise'); onFail(false); return }
         pp.then(function(){ clearTimeout(to); if(settled)return; close(true); done++; progress(done,total); step(i+1) },
                 function(e){ clearTimeout(to); if(settled)return; var rt=retryable(e); if(!rt) close(false,'fail'); onFail(rt) });
@@ -48990,7 +48995,7 @@ body.pos-full #app>main{flex:1 1 auto;min-width:0!important;width:auto!important
   if(window.__v1269enum)return; window.__v1269enum=1;
   var SB=window.SB; if(!SB||typeof SB.rpc!=='function')return;
   var orpc=SB.rpc.bind(SB);
-  var STATIC={'rpc_enums':1,'rpc_company_get':1};
+  var STATIC={'rpc_enums':1};
   var cache=Object.create(null), inflight=Object.create(null);
   window.__perfStat2={hit:0,miss:0};
   function key(fn,args){ try{ return String(fn)+'|'+JSON.stringify(args||{}) }catch(e){ return String(fn) } }
