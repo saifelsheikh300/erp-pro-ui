@@ -41260,7 +41260,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   var o=c||{};
   var rows=[['الكمية المخططة',woNum(o.qtyPlanned)],['الكمية المنتجة',woNum(o.qtyProduced)],
             ['تكلفة المواد',woMoney(o.materialCost)],['تكلفة العمالة',woMoney(o.laborCost)],
-            ['المصاريف العامة',woMoney(o.overheadCost)],['تكلفة الوحدة',woMoney(o.unitCost)]];
+            ['المصاريف العامة',woMoney(o.overheadCost)],['تكلفة الوحدة (على الكمية المخططة)',woMoney(o.unitCost)]];
   var h='<div style="margin:14px 0 6px"><b style="font-size:13px">التكاليف</b>'
    +'<div class="mut" style="font-size:11.5px;margin:2px 0 6px">مقروءة من rpc_work_order_costs — مفيش «إجمالى تكلفة التشغيل» لأن الحقل مش راجع من الدالة.</div>'
    +'<table style="width:100%;font-size:12.5px"><tbody>'
@@ -41277,7 +41277,9 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    +'<div class="mut" style="font-size:11.5px;margin:2px 0 6px">الكمية المخططة: '+E(woNum(o.qtyPlanned))+'</div>';
   if(!arr.length){ h+='<div class="mut" style="font-size:12.5px;padding:6px 0">مفيش مواد راجعة من الدالة</div></div>'; return h }
   h+='<div class="tw"><table style="width:100%;font-size:12.5px"><thead><tr>'
-   +'<th>الصنف</th><th>الكود</th><th>المطلوب</th><th>المصروف</th><th>المتبقى</th><th>المتاح</th><th>تكلفة الوحدة</th>'
+   +'<th style="white-space:normal">الصنف</th><th style="white-space:normal">الكود</th><th style="white-space:normal">المطلوب</th>'
+   +'<th style="white-space:normal">المصروف</th><th style="white-space:normal">المتبقى</th><th style="white-space:normal">المتاح</th>'
+   +'<th style="white-space:normal">تكلفة الوحدة</th>'
    +'</tr></thead><tbody>'
    + arr.map(function(r){
       return '<tr><td>'+E(r.productName||'لم يُسجَّل')+'</td>'
@@ -41293,12 +41295,12 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   window.SB.rpc('rpc_work_order_get',{p_work_order_id:id}).then(function(g){
    var o=(Array.isArray(g)?g[0]:g)||{};
    var ov=document.createElement('div'); ov.className='over';
-   ov.innerHTML='<div class="modal" style="max-width:900px"><header><b>تفاصيل أمر التشغيل '+E(numTxt)+'</b></header><div class="mb">'
+   ov.innerHTML='<div class="modal" style="max-width:1040px;width:min(1040px,96vw)"><header><b>تفاصيل أمر التشغيل '+E(numTxt)+'</b></header><div class="mb">'
     +'<div class="mut" style="font-size:12.5px;margin-bottom:6px">الحالة: '+E(nm(o.status))+' · الكمية المخططة: '+E(o.qtyPlanned==null?'مش راجع':String(o.qtyPlanned))+'</div>'
-    + woTbl(o.stages,'المراحل')
-    + woTbl(o.materials,'المواد المخططة')
-    + woTbl(o.consumptions,'الاستهلاك الفعلى')
-    + woTbl(o.outputs,'الإنتاج الفعلى')
+    /* v1236: الاستهلاك والإنتاج بيتعرضوا مرة واحدة تحت (من رد التكاليف). فوق بنعرض
+       البلوكات اللى فيها سطور فعلاً — عشان مفيش «مفيش سطور مسجلة» فوق وجدول مليان تحت. */
+    + ((o.stages&&o.stages.length)?woTbl(o.stages,'المراحل'):'')
+    + ((o.materials&&o.materials.length)?woTbl(o.materials,'المواد المخططة'):'')
     +'<div id="woReadCosts" style="margin-top:10px"><div class="mut" style="font-size:12.5px">بيتم قراءة التكاليف…</div></div>'
     +'<div id="woReadMats" style="margin-top:10px"><div class="mut" style="font-size:12.5px">بيتم قراءة توافر المواد…</div></div>'
     +'</div><div class="mf"><button class="b g" type="button" id="v985x">إغلاق</button></div></div>';
