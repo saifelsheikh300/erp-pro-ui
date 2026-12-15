@@ -9001,10 +9001,10 @@ function _done(code){
  setTimeout(function(){
   try{openRoute('customers');}catch(e){try{window.__swallow&&window.__swallow('L7424',e)}catch(_){}}
   _refetch('nav');
-  setTimeout(function(){ _refetch('retry1') },400);
-  setTimeout(function(){ _refetch('retry2') },900);
-  setTimeout(function(){ _optimistic(); _snap('optimistic') },1600);
- },2200);
+  setTimeout(function(){ _refetch('retry1') },250);
+  setTimeout(function(){ _refetch('retry2') },600);
+  setTimeout(function(){ _optimistic(); _snap('optimistic') },800);
+ },750);
 }
 if(_code){ _done(_code) }
 else{
@@ -49045,6 +49045,8 @@ window.__v1305=1;
 window.__v1306=1;
 /* v1307: رسالة التحديث بقت تشتغل (SB.rpc بيتركّب بعد التحميل) + عدّاد القائمة بيكبر */
 window.__v1307=1;
+/* v1308: وقفة تأكيد الحفظ بقت 750ms بدل 2200ms */
+window.__v1308=1;
 window.__loaderReady=function(){
  try{
   if(!document.getElementById('nav')&&document.querySelector('input[type="password"]')) return true;
