@@ -30112,8 +30112,15 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    window.modal('مرتجع فاتورة',body,'تنفيذ المرتجع',function(){
     var r=String(REASON||'').trim();
     if(!r){ say('السبب إلزامي للمرتجع'); return }
-    var mode='full';
-    SB.rpc('rpc_invoice_return',{p_invoice_id:invId,p_items:[],p_is_full:(mode==='full'),p_entry_date:null,p_reason:r,p_notes:''})
+    var modeEl=document.getElementById('v675mode');
+    var mode=modeEl?String(modeEl.value||'full'):'full';
+    if(mode!=='full'){
+      var e=document.getElementById('v675rerr');
+      if(e){ e.textContent='المرتجع الجزئي محتاج تحديد البنود — لسه مش متاح'; }
+      say('المرتجع الجزئي محتاج تحديد البنود — لسه مش متاح');
+      return;
+    }
+    SB.rpc('rpc_invoice_return',{p_invoice_id:invId,p_items:[],p_is_full:true,p_entry_date:null,p_reason:r,p_notes:''})
      .then(function(res){
       var o=Array.isArray(res)?res[0]:(res||{});
       if(o&&o.ok===false){ say('القاعدة رفضت المرتجع: '+String(o.message||o.error||'مرفوض')); return }
@@ -50249,6 +50256,7 @@ html.dark #setupBanner, html.dark #setupBanner b, html.dark #setupBanner span, h
 })();
 </script>
 <script id="v1338mark">window.__v1338='1338';/* v1338: بند الفاتورة لازم variant_code قبل أى نداء · أرقام الفاتورة بتتعرض من رد القاعدة بالحرف */</script>
+<script id="v1339mark">window.__v1339='1339';/* v1339: المرتجع الجزئي مقفول برسالة واضحة — مفيش p_is_full=true غير للمرتجع الكامل */</script>
 
 
 
