@@ -48728,6 +48728,7 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
   }
   function progress(done,total){ /* v1266: مفيش عدّاد على الشاشة */ }
   function finish(fails){
+    try{ window.__bootDoneAt=Math.round(performance.now()); window.__bootFails2=(fails||[]).slice() }catch(e){}
     var d=el('v1265ov'); if(d&&d.parentNode)d.parentNode.removeChild(d);
     try{ window.__v1265done=1 }catch(e){}
     if(fails&&fails.length){
@@ -48776,14 +48777,20 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
       /* v1275: إعادة المحاولة للفشل السريع بس (401/403/شبكة). المهلة (نداء معلّق) مابتتعادش —
          إعادتها كانت بتضاعف وقت التحميل من 9 لـ18 ثانية فى الحالة البطيئة. */
       var tried=0;
+      /* v1276: ماركر لكل مهمة — بنعرف بالاسم مين علّقت ومين بطّلت التحميل. */
+      var rec={name:name,label:(LABEL[name]||name),start:Math.round(performance.now()),tries:0,ok:null,ms:null,why:null};
+      try{ (window.__bootJobs=window.__bootJobs||[]).push(rec) }catch(e){}
+      function close(ok,why){
+        try{ rec.ok=ok; rec.why=why||null; rec.ms=Math.round(performance.now())-rec.start }catch(e){}
+      }
       function attempt(){
-        tried++;
+        tried++; try{ rec.tries=tried }catch(e){}
         var pp=null;
         try{ pp=window.SB.rpc(name,args||{}) }catch(e){ pp=null }
-        var to=setTimeout(function(){ if(settled)return; onFail(false) },6000);
-        if(!pp||typeof pp.then!=='function'){ clearTimeout(to); onFail(false); return }
-        pp.then(function(){ clearTimeout(to); if(settled)return; done++; progress(done,total); step(i+1) },
-                function(e){ clearTimeout(to); if(settled)return; onFail(retryable(e)) });
+        var to=setTimeout(function(){ if(settled)return; close(false,'timeout'); onFail(false) },6000);
+        if(!pp||typeof pp.then!=='function'){ clearTimeout(to); close(false,'no-promise'); onFail(false); return }
+        pp.then(function(){ clearTimeout(to); if(settled)return; close(true); done++; progress(done,total); step(i+1) },
+                function(e){ clearTimeout(to); if(settled)return; var rt=retryable(e); if(!rt) close(false,'fail'); onFail(rt) });
       }
       function retryable(e){
         try{
