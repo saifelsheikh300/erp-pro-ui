@@ -4629,6 +4629,32 @@ setTimeout(sched, 1200);
   var inflight=Object.create(null), okCache=Object.create(null);
   var WRITE=/_(create|save|update|delete|insert|upsert|post|approve|reject|void|cancel|close|open|issue|apply|submit|bulk|reset|login|logout|import|send|pay|receive|transfer|adjust)/i;
   window.__netStat={dedupe:0,cache:0,miss:0,writeClears:0};
+  /* v1271: قايمة واحدة مشتركة — نفس القايمة كانت بتتحمّل 3 مرات بأحجام مختلفة.
+     نداء واحد بحجم 500 بيتشارك بين التحميل المسبق والشاشة والقوايم المنسدلة، وكل طالب بياخد أول p_size بتاعه.
+     البحث (p_search) والترقيم (p_page>1) بيمرّوا زى ما هم — مفيش عنصر مخفي. */
+  var LCACHE=Object.create(null), LINFLIGHT=Object.create(null);
+  var LISTS={'rpc_items_list':1,'rpc_customers_list':1,'rpc_suppliers_list':1,'rpc_warehouses_list':1,'rpc_treasury_accounts_list':1};
+  var LMAX=500;
+  window.__listStat={miss:0,hit:0,shared:0};
+  function rowsOf(v){ return Array.isArray(v)?v:((v&&(v.rows||v.data||v.items))||[]) }
+  function shape(v,rows){ if(Array.isArray(v))return rows; if(v&&typeof v==='object'){ var o={}; for(var k in v)o[k]=v[k]; if('rows' in v)o.rows=rows; else if('data' in v)o.data=rows; else if('items' in v)o.items=rows; return o } return rows }
+  window.__list=function(name,args,run){
+    var nm=String(name||''), a=args||{};
+    if(WRITE.test(nm)){ var w=run(a); try{ w.then(function(){ LCACHE=Object.create(null); LINFLIGHT=Object.create(null) },function(){}) }catch(e){} return w }
+    if(!LISTS[nm]) return window.__dd?window.__dd('rpc:'+nm+':'+JSON.stringify(a),nm,function(){return run(a)}):run(a);
+    var q=a.p_search; if(q!=null&&String(q).trim()!=='') return window.__dd?window.__dd('rpc:'+nm+':'+JSON.stringify(a),nm,function(){return run(a)}):run(a);
+    if(Number(a.p_page||1)!==1) return window.__dd?window.__dd('rpc:'+nm+':'+JSON.stringify(a),nm,function(){return run(a)}):run(a);
+    var want=Number(a.p_size||0)||20, k='L:'+nm;
+    function slice(v){ return shape(v, rowsOf(v).slice(0,want)) }
+    if(LCACHE[k]){ window.__listStat.hit++; return Promise.resolve(slice(LCACHE[k])) }
+    if(LINFLIGHT[k]){ window.__listStat.shared++; return LINFLIGHT[k].then(slice) }
+    window.__listStat.miss++;
+    var big={}; for(var kk in a)big[kk]=a[kk]; big.p_page=1; big.p_size=LMAX;
+    var p=window.__dd?window.__dd('rpc:'+nm+':'+JSON.stringify(big),nm,function(){return run(big)}):run(big);
+    p=p.then(function(v){ delete LINFLIGHT[k]; LCACHE[k]=v; return v },function(e){ delete LINFLIGHT[k]; throw e });
+    LINFLIGHT[k]=p;
+    return p.then(slice);
+  };
   window.__dd=function(key,name,fn){
     var nm=String(name||'');
     if(WRITE.test(nm)){
@@ -4761,7 +4787,7 @@ if (!r.ok) { var _er = new Error(humanErr(j, r.status, path) || arErr(j, r.statu
 try{ window.__rpcSettled&&window.__rpcSettled(true) }catch(_){}
 return j;
 }
-const rpc = (name, args) => { const _f=()=>call('/rest/v1/rpc/' + name, { method: 'POST', body: args || {} }); return window.__dd?window.__dd('rpc:'+name+':'+JSON.stringify(args||{}), name, _f):_f() };
+const rpc = (name, args) => { const run=(aa)=>call('/rest/v1/rpc/' + name, { method: 'POST', body: aa || {} }); return window.__list?window.__list(name, args||{}, run):(window.__dd?window.__dd('rpc:'+name+':'+JSON.stringify(args||{}), name, ()=>run(args)):run(args)) };
 const table = (t, q) => { const _f=()=>call('/rest/v1/' + t + (q ? '?' + q : '')); return window.__dd?window.__dd('tbl:'+t+':'+String(q||''), t, _f):_f() };
 window.SB = { cfg: CFG, login: login, logout: () => { writeSess(null); showLogin(''); }, refresh: refresh, rpc: rpc, table: table, call: call, session: () => S, signedIn: () => !!S };
 /* v855: أي نداء فاشل بيبان للمستخدم — ممنوع الفشل يتحوّل لقايمة فاضية في صمت */
@@ -48979,3 +49005,4 @@ body.pos-full #app>main{flex:1 1 auto;min-width:0!important;width:auto!important
   };
 })();
 </script>
+
