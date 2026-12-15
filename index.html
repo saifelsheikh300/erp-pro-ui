@@ -46134,9 +46134,12 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
    فى فاتورة المبيعات (افتراضى مفتوح، وفشل القراءة = افتح). */
 (function(){
   var DEF={sales_allow_multi_items:true,sales_verify_sale_price:false,sales_keep_sale_price:false};
-  var LABELS=[['السماح بأصناف متعددة','sales_allow_multi_items'],
-              ['التحقق من سعر البيع','sales_verify_sale_price'],
-              ['الحفاظ على نفس سعر البيع','sales_keep_sale_price']];
+  /* v1227: الشاشة فيها سويتش واحد بس ليه سلوك حقيقى. التلاتة التانيين اتشالوا بقرار:
+     «التحقق من سعر البيع» الحارس شغال فى الداتابيز دايماً، «الحفاظ على نفس سعر البيع»
+     مفيش معنى معروف له، و«استخدام حدود الائتمان» كان سويتش فوق قاعدة شغالة أصلاً.
+     المفاتيح نفسها سايبها فى الجدول زى ما هى — اللى اتشال هو عناصر الشاشة. */
+  var LABELS=[['السماح بأصناف متعددة','sales_allow_multi_items']];
+  var REMOVED=[['التحقق من سعر البيع'],['الحفاظ على نفس سعر البيع']];
   var state={loaded:false,failed:false,values:{},at:0,raw:{}};
   function sw_(e){try{window.__swallow&&window.__swallow('L1219',e)}catch(_){}}
   function parseBool(v,dflt){
@@ -46222,7 +46225,7 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
     });
     if(!n)return;
     card.setAttribute('data-sales-painted',stamp);
-    markVerify(card);
+    prune(card);
     var b=saveBtn();
     if(state.failed){
       if(b)b.disabled=true;
@@ -46239,34 +46242,28 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
       setStatus('المقروء من الداتابيز: '+st.join(' · '),false);
     }
   }
-  /* v1226: «التحقق من سعر البيع» مش بيفعّل حاجة — التحقق شغال دايماً فى الداتابيز
-     (fn_line_guard بيرفض أى سطر سعره أقل من تكلفة الوحدات الخارجة FIFO، على الفاتورة
-     ونقطة البيع عن طريق rpc_record_sale). فالمفتاح بيتعطّل ويتكتب جنبه الحقيقة،
-     ومفيش أى منطق جديد فى الشاشة بيمنع أو يسمح بسعر. */
-  function markVerify(card){
+  /* v1227: شيل عناصر المفاتيح اللى مبتعملش حاجة: السويتش ونصه، وكارت حدود الائتمان
+     بنصه اللى بيوعد بسلوك، واللافتة اللى كانت بتشرح التحقق. مفيش سطر بيفضل بيشرح حاجة مش موجودة. */
+  function prune(card){
     try{
-      var inp=swInput('التحقق من سعر البيع');
-      if(!inp)return;
-      inp.disabled=true;
-      inp.setAttribute('aria-disabled','true');
-      var lab=inp.closest('label.sw');
-      if(lab&&!lab.querySelector('[data-v1226-tag]')){
-        var t=document.createElement('span');
-        t.setAttribute('data-v1226-tag','1');
-        t.style.cssText='font-size:11px;color:#92400e;margin-inline-start:6px';
-        t.textContent='(شغال دايماً — المفتاح مش بيفعّل حاجة)';
-        lab.appendChild(t);
-      }
-      var acts=card.querySelector('.acts');
-      if(acts&&!card.querySelector('[data-v1226-note]')){
-        var d=document.createElement('div');
-        d.setAttribute('data-v1226-note','1');
-        d.style.cssText='margin-top:10px;border:1px solid #fde68a;background:#fffbeb;border-radius:10px;padding:10px;font-size:12.5px;line-height:1.7';
-        d.innerHTML='<b>التحقق من سعر البيع شغال دايماً.</b> الداتابيز بترفض أى سطر سعره أقل من تكلفة الوحدات اللى بتخرج من المخزون فعلاً (FIFO)، وبترجع رسالة فيها اسم الصنف والسعر والتكلفة — على الفاتورة ونقطة البيع الاتنين. '
-          +'المفتاح ده مش بيفعّل التحقق ولا بيوقفه: لو قفلته البيع هيترفض برضه. والتجاوز صلاحية على الخصم، مش إعداد فى الشاشة.';
-        acts.parentNode.insertBefore(d,acts.nextSibling);
-      }
+      REMOVED.forEach(function(pair){
+        document.querySelectorAll('#screen label.sw').forEach(function(l){
+          if(norm(l.textContent).indexOf(norm(pair[0]))===0&&l.parentNode)l.parentNode.removeChild(l);
+        });
+      });
+      document.querySelectorAll('#screen .card.sec').forEach(function(c){
+        var h=c.querySelector('h4');
+        if(h&&norm(h.textContent)==='حدود الائتمان'&&c.parentNode)c.parentNode.removeChild(c);
+      });
+      document.querySelectorAll('#screen [data-v1226-note],[data-v1226-tag]').forEach(function(x){
+        if(x.parentNode)x.parentNode.removeChild(x);
+      });
     }catch(e){sw_(e)}
+  }
+  /* v1228: أسماء المفاتيح بالإنجليزى مالهاش لازمة على شاشة محاسب — بنعرض التسمية العربى. */
+  function labOf(k){
+    for(var i=0;i<LABELS.length;i++){ if(LABELS[i][1]===k) return LABELS[i][0]; }
+    return k;
   }
   function rejectReason(res){
     if(!res||typeof res!=='object')return null;
@@ -46305,20 +46302,22 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
       try{
         var res=await SB.rpc('rpc_settings_save',{p_key:p.k,p_value:String(p.v)});
         var why=rejectReason(res);
-        if(why)rej.push(p.k+' — '+why); else ok.push(p.k);
-      }catch(err){ rej.push(p.k+' — '+((err&&err.message)?String(err.message):String(err))); }
+        try{console.debug('[sales-settings]',p.k,'->',p.v,why?('rejected: '+why):'saved')}catch(e){}
+        if(why)rej.push(labOf(p.k)+' — '+why); else ok.push(labOf(p.k));
+      }catch(err){ try{console.debug('[sales-settings]',p.k,'-> error',String(err&&err.message||err))}catch(e){}
+        rej.push(labOf(p.k)+' — '+((err&&err.message)?String(err.message):String(err))); }
     }
     var after=null;
     try{ after=await readAll(); }catch(e){ after=null; sw_(e); }
     var unconfirmed=[];
     if(after){
-      pairs.forEach(function(p){ if(ok.indexOf(p.k)>=0&&String(after[p.k])!==String(p.v))unconfirmed.push(p.k); });
+      pairs.forEach(function(p){ if(ok.indexOf(labOf(p.k))>=0&&String(after[p.k])!==String(p.v))unconfirmed.push(labOf(p.k)); });
     }else{
       ok.forEach(function(k){ unconfirmed.push(k); });
       ok=[];
     }
     pairs.forEach(function(p){
-      if(ok.indexOf(p.k)>=0&&unconfirmed.indexOf(p.k)<0)p.el.setAttribute('data-sales-orig',String(p.v));
+      if(ok.indexOf(labOf(p.k))>=0&&unconfirmed.indexOf(labOf(p.k))<0)p.el.setAttribute('data-sales-orig',String(p.v));
     });
     var msg='';
     if(ok.length)msg+='اتحفظ واتأكد بالقراءة: '+ok.join('، ');
