@@ -89,6 +89,18 @@
    if(cur!==last){ var left=last; last=cur; if(left){ try{ window.__clearScreenLayers(left) }catch(e){} } }
   },300);
  })();
+ /* v1213: إعادة الدخول لنفس الشاشة بتعيد رسم القالب وتمسح «الخزنة» وطرق الدفع،
+    والـtick بتاع v632 بيشتغل بس لما المسار يتغيّر. المراقب بيعيد الحقن على طول. */
+ (function(){
+  setInterval(function(){
+   try{
+    if(typeof ROUTE==='undefined'||String(ROUTE)!=='payment-new')return;
+    if(typeof window.__v632tick!=='function')return;
+    if(document.getElementById('v632tre'))return;
+    window.__v632tick();
+   }catch(e){}
+  },400);
+ })();
  window.__uuidOrNull=window.__uuidOrNull||function(v){
   var t=String(v==null?'':v).trim();
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(t)?t:null;
@@ -25637,6 +25649,8 @@ window.__svSAVE['bom-new'].pre=function(L,a){
  }
   /* v1028: اتشال الـsetInterval — كان بيعيد رسم الشاشة كل 900ms ويضيّع الفوكس وهو المستخدم بيكتب. */
   function safeTick(){ if(window.__isTyping&&window.__isTyping())return; tick() }
+  /* v1213: نعرّض الـtick عشان أى إعادة دخول لنفس الشاشة تعيد الحقن */
+  try{ if(!window.__v632tick)window.__v632tick=safeTick }catch(e){}
   safeTick();
 })();
 </script>
@@ -26042,6 +26056,8 @@ window.__svSAVE['bom-new'].pre=function(L,a){
  }
   /* v1028: اتشال الـsetInterval — كان بيعيد رسم الشاشة كل 900ms ويضيّع الفوكس وهو المستخدم بيكتب. */
   function safeTick(){ if(window.__isTyping&&window.__isTyping())return; tick() }
+  /* v1213: نعرّض الـtick عشان أى إعادة دخول لنفس الشاشة تعيد الحقن */
+  try{ if(!window.__v632tick)window.__v632tick=safeTick }catch(e){}
   safeTick();
 })();
 </script>
@@ -26259,6 +26275,8 @@ window.__svSAVE['bom-new'].pre=function(L,a){
  }
   /* v1028: اتشال الـsetInterval — كان بيعيد رسم الشاشة كل 900ms ويضيّع الفوكس وهو المستخدم بيكتب. */
   function safeTick(){ if(window.__isTyping&&window.__isTyping())return; tick() }
+  /* v1213: نعرّض الـtick عشان أى إعادة دخول لنفس الشاشة تعيد الحقن */
+  try{ if(!window.__v632tick)window.__v632tick=safeTick }catch(e){}
   safeTick();
 })();
 </script>
@@ -26417,6 +26435,8 @@ window.__svSAVE['bom-new'].pre=function(L,a){
  }
   /* v1028: اتشال الـsetInterval — كان بيعيد رسم الشاشة كل 900ms ويضيّع الفوكس وهو المستخدم بيكتب. */
   function safeTick(){ if(window.__isTyping&&window.__isTyping())return; tick() }
+  /* v1213: نعرّض الـtick عشان أى إعادة دخول لنفس الشاشة تعيد الحقن */
+  try{ if(!window.__v632tick)window.__v632tick=safeTick }catch(e){}
   safeTick();
 })();
 </script>
@@ -26702,6 +26722,8 @@ window.__svSAVE['bom-new'].pre=function(L,a){
  }
   /* v1028: اتشال الـsetInterval — كان بيعيد رسم الشاشة كل 900ms ويضيّع الفوكس وهو المستخدم بيكتب. */
   function safeTick(){ if(window.__isTyping&&window.__isTyping())return; tick() }
+  /* v1213: نعرّض الـtick عشان أى إعادة دخول لنفس الشاشة تعيد الحقن */
+  try{ if(!window.__v632tick)window.__v632tick=safeTick }catch(e){}
   safeTick();
 })();
 </script>
@@ -26833,6 +26855,8 @@ window.__svSAVE['bom-new'].pre=function(L,a){
  }
   /* v1028: اتشال الـsetInterval — كان بيعيد رسم الشاشة كل 900ms ويضيّع الفوكس وهو المستخدم بيكتب. */
   function safeTick(){ if(window.__isTyping&&window.__isTyping())return; tick() }
+  /* v1213: نعرّض الـtick عشان أى إعادة دخول لنفس الشاشة تعيد الحقن */
+  try{ if(!window.__v632tick)window.__v632tick=safeTick }catch(e){}
   safeTick();
 })();
 </script>
@@ -26913,6 +26937,8 @@ window.__svSAVE['bom-new'].pre=function(L,a){
  }
   /* v1028: اتشال الـsetInterval — كان بيعيد رسم الشاشة كل 900ms ويضيّع الفوكس وهو المستخدم بيكتب. */
   function safeTick(){ if(window.__isTyping&&window.__isTyping())return; tick() }
+  /* v1213: نعرّض الـtick عشان أى إعادة دخول لنفس الشاشة تعيد الحقن */
+  try{ if(!window.__v632tick)window.__v632tick=safeTick }catch(e){}
   safeTick();
 })();
 </script>
@@ -27233,6 +27259,8 @@ window.__svSAVE['bom-new'].pre=function(L,a){
  }
   /* v1028: اتشال الـsetInterval — كان بيعيد رسم الشاشة كل 900ms ويضيّع الفوكس وهو المستخدم بيكتب. */
   function safeTick(){ if(window.__isTyping&&window.__isTyping())return; tick() }
+  /* v1213: نعرّض الـtick عشان أى إعادة دخول لنفس الشاشة تعيد الحقن */
+  try{ if(!window.__v632tick)window.__v632tick=safeTick }catch(e){}
   safeTick();
 })();
 </script>
@@ -27314,6 +27342,8 @@ window.__svSAVE['bom-new'].pre=function(L,a){
  }
   /* v1028: اتشال الـsetInterval — كان بيعيد رسم الشاشة كل 900ms ويضيّع الفوكس وهو المستخدم بيكتب. */
   function safeTick(){ if(window.__isTyping&&window.__isTyping())return; tick() }
+  /* v1213: نعرّض الـtick عشان أى إعادة دخول لنفس الشاشة تعيد الحقن */
+  try{ if(!window.__v632tick)window.__v632tick=safeTick }catch(e){}
   safeTick();
 })();
 </script>
@@ -27434,6 +27464,8 @@ window.__svSAVE['bom-new'].pre=function(L,a){
  }
   /* v1028: اتشال الـsetInterval — كان بيعيد رسم الشاشة كل 900ms ويضيّع الفوكس وهو المستخدم بيكتب. */
   function safeTick(){ if(window.__isTyping&&window.__isTyping())return; tick() }
+  /* v1213: نعرّض الـtick عشان أى إعادة دخول لنفس الشاشة تعيد الحقن */
+  try{ if(!window.__v632tick)window.__v632tick=safeTick }catch(e){}
   safeTick();
  window.__v648stats=function(){return {hasCompany:!!CO}};
 })();
