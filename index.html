@@ -92,11 +92,23 @@
  /* v1213: إعادة الدخول لنفس الشاشة بتعيد رسم القالب وتمسح «الخزنة» وطرق الدفع،
     والـtick بتاع v632 بيشتغل بس لما المسار يتغيّر. المراقب بيعيد الحقن على طول. */
  (function(){
+  /* v1215: تفويض على مستوى الصفحة — صندوق الطرف بيتعاد بناؤه عند تغيير «نوع الطرف»،
+     فأى مستمع مربوط بالعنصر القديم بيروح ومستمع الفواتير معاه. */
+  document.addEventListener('change',function(e){
+   try{
+    if(typeof ROUTE==='undefined'||String(ROUTE)!=='payment-new')return;
+    var t=e.target; if(!t||!t.closest)return;
+    if(!t.closest('#screen'))return;
+    var f=t.closest('.field2'); var l=f?f.querySelector('label'):null;
+    var lab=l?String(l.textContent||'').replace(/[*]/g,'').trim():'';
+    if(lab==='العميل'||lab==='المورد'||lab==='الفاتورة (اختياري)'){ setTimeout(function(){ try{ window.__v632invOnly&&window.__v632invOnly() }catch(e){} },60) }
+   }catch(e){}
+  },true);
   setInterval(function(){
    try{
     if(typeof ROUTE==='undefined'||String(ROUTE)!=='payment-new')return;
     if(typeof window.__v632tick!=='function')return;
-    if(document.getElementById('v632tre'))return;
+    if(document.getElementById('v632tre')){ try{ window.__v632invOnly&&window.__v632invOnly() }catch(e){} return }
     window.__v632tick();
    }catch(e){}
   },400);
@@ -25540,7 +25552,28 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   if(INVBUSY)return; INVBUSY=true;
   SB.rpc('rpc_invoices_list',{p_search:null,p_status:null,p_from:null,p_to:null,p_only_open:true,p_page:1,p_size:200}).then(function(r){
    INVBUSY=false;
-   INVROWS=rowsOf(r).filter(function(x){return String(x.customer_id||'')===String(custId)});
+   /* v1215: الفلتر كان بيقارن customer_id بس. لو الرد بيسمّى الحقل غير كده (أو مش راجع
+      أصلاً) القايمة تفضل فاضية ويظهر «بدون فاتورة» بس، والعميل يبقى مدين للأبد.
+      بنقبل كل أشكال المعرّف، ونستثنى المسودة (الداتابيز بترفض التحصيل عليها)،
+      ولو مفيش معرّف عميل خالص نطابق بالاسم بدل ما نسكت. */
+   var all=rowsOf(r);
+   var cid=String(custId);
+   var anyId=all.some(function(x){ return x && (x.customer_id||x.customerId||(x.customer&&x.customer.id)) });
+   var pname='';
+   try{ var pb2=partyBox(); var psel2=pb2?pb2.querySelector('select'):null; var po2=psel2?psel2.options[psel2.selectedIndex]:null; pname=po2?String(po2.textContent||'').trim():'' }catch(e){}
+   INVROWS=all.filter(function(x){
+    if(!x) return false;
+    var st=String(x.status||'').toLowerCase();
+    if(/draft|مسودة/.test(st)) return false;
+    var rem=invRem(x);
+    if(rem!=null && !(rem>0)) return false;
+    if(anyId){
+     var rid=String(x.customer_id||x.customerId||(x.customer&&x.customer.id)||'');
+     return rid===cid;
+    }
+    var nm=String(x.customer_name||x.customerName||'').trim();
+    return !!pname && !!nm && nm===pname;
+   });
    invPaint();
   }).catch(function(e){ INVBUSY=false; INVROWS=[]; var h=document.getElementById('v632invhint');
    if(h)h.textContent='تعذّر تحميل الفواتير المفتوحة: '+String((e&&(e.message||e.details))||e); });
@@ -25574,6 +25607,9 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   hint.textContent=base;
  }
  function invSync(){
+  /* v1215: نعرّضها من جوه نفسها — صندوق الطرف بيتعاد بناؤه لما «نوع الطرف» يتغيّر،
+     فمستمع الفواتير بيروح والقايمة تفضل فاضية. المراقب برّه بيناديها. */
+  try{ if(!window.__v632invSync)window.__v632invSync=function(){ try{ invSync() }catch(e){} } }catch(e){}
   if(route()!=='payment-new')return;
   var box=invBoxMake(); if(!box)return;
   if(valOf('نوع الدفع')!=='قبض'){ box.style.display='none'; return }
@@ -25583,7 +25619,9 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   if(sel&&!sel.__v698){ sel.__v698=1; sel.addEventListener('change',function(){ INVROWS=null; invLoad(String(sel.value||'')); }); }
   var isel=document.getElementById('v632inv');
   if(isel&&!isel.__v698){ isel.__v698=1; isel.addEventListener('change',function(){ invHint2() }); }
-  if(custId&&custId!==INVCUST){ INVCUST=custId; INVROWS=null; invLoad(custId); }
+  /* v1215: لو محاولة سابقة قفلت INVBUSY أو خلّت INVROWS فاضية، القايمة كانت تفضل
+     «بدون فاتورة» للأبد. بنعيد المحاولة لما العميل يتغيّر أو لما مفيش صفوف متحمّلة. */
+  if(custId&&(custId!==INVCUST||INVROWS==null||!INVROWS.length)){ INVCUST=custId; INVROWS=null; INVBUSY=false; invLoad(custId); }
   else if(!custId&&INVCUST){ INVCUST=''; INVROWS=[]; invPaint(); }
   invHint2();
  }
@@ -25698,7 +25736,11 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    save();
   }catch(x){try{window.__swallow&&window.__swallow('L22833',x)}catch(_){}}
  },true);
- function tick(){ try{ pmFix(); injectTreasury(); paint(); invSync(); }catch(e){try{window.__swallow&&window.__swallow('L22835',e)}catch(_){}} }
+ function tick(){
+  try{ pmFix(); injectTreasury(); paint(); invSync(); }catch(e){try{window.__swallow&&window.__swallow('L22835',e)}catch(_){}}
+  /* v1215: تعريض خاص بوحدة v632 (من جوه الـtick نفسها عشان ميتلخبطش مع وحدات تانية) */
+  try{ window.__v632invOnly=function(){ window.__v632invCalls=(window.__v632invCalls||0)+1; try{ invSync() }catch(e){} } }catch(e){}
+ }
  var _o=window.openRoute;
  if(typeof _o==='function'&&!_o.__v632){
   window.openRoute=function(){/* v1038: مجدولش safeTick غير لما المسار يتغير فعلا */var _pr=window.__rtSeen1038;var r=_o.apply(this,arguments);var _nw=String((typeof ROUTE!=='undefined'&&ROUTE)||'');if(_nw!==_pr){window.__rtSeen1038=_nw;setTimeout(safeTick,220)}return r};
@@ -25708,6 +25750,9 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   function safeTick(){ if(window.__isTyping&&window.__isTyping())return; tick() }
   /* v1213: نعرّض الـtick عشان أى إعادة دخول لنفس الشاشة تعيد الحقن */
   try{ if(!window.__v632tick)window.__v632tick=safeTick }catch(e){}
+  /* v1215: تعريض invSync — صندوق الطرف بيتعاد بناؤه لما «نوع الطرف» يتغيّر،
+     فمستمع الفواتير اللى اتربط على العنصر القديم بيروح والقايمة تفضل فاضية. */
+  try{ if(!window.__v632invSync)window.__v632invSync=function(){ try{ invSync() }catch(e){} } }catch(e){}
   safeTick();
 })();
 </script>
@@ -26115,6 +26160,9 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   function safeTick(){ if(window.__isTyping&&window.__isTyping())return; tick() }
   /* v1213: نعرّض الـtick عشان أى إعادة دخول لنفس الشاشة تعيد الحقن */
   try{ if(!window.__v632tick)window.__v632tick=safeTick }catch(e){}
+  /* v1215: تعريض invSync — صندوق الطرف بيتعاد بناؤه لما «نوع الطرف» يتغيّر،
+     فمستمع الفواتير اللى اتربط على العنصر القديم بيروح والقايمة تفضل فاضية. */
+  try{ if(!window.__v632invSync)window.__v632invSync=function(){ try{ invSync() }catch(e){} } }catch(e){}
   safeTick();
 })();
 </script>
@@ -26334,6 +26382,9 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   function safeTick(){ if(window.__isTyping&&window.__isTyping())return; tick() }
   /* v1213: نعرّض الـtick عشان أى إعادة دخول لنفس الشاشة تعيد الحقن */
   try{ if(!window.__v632tick)window.__v632tick=safeTick }catch(e){}
+  /* v1215: تعريض invSync — صندوق الطرف بيتعاد بناؤه لما «نوع الطرف» يتغيّر،
+     فمستمع الفواتير اللى اتربط على العنصر القديم بيروح والقايمة تفضل فاضية. */
+  try{ if(!window.__v632invSync)window.__v632invSync=function(){ try{ invSync() }catch(e){} } }catch(e){}
   safeTick();
 })();
 </script>
@@ -26494,6 +26545,9 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   function safeTick(){ if(window.__isTyping&&window.__isTyping())return; tick() }
   /* v1213: نعرّض الـtick عشان أى إعادة دخول لنفس الشاشة تعيد الحقن */
   try{ if(!window.__v632tick)window.__v632tick=safeTick }catch(e){}
+  /* v1215: تعريض invSync — صندوق الطرف بيتعاد بناؤه لما «نوع الطرف» يتغيّر،
+     فمستمع الفواتير اللى اتربط على العنصر القديم بيروح والقايمة تفضل فاضية. */
+  try{ if(!window.__v632invSync)window.__v632invSync=function(){ try{ invSync() }catch(e){} } }catch(e){}
   safeTick();
 })();
 </script>
@@ -26781,6 +26835,9 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   function safeTick(){ if(window.__isTyping&&window.__isTyping())return; tick() }
   /* v1213: نعرّض الـtick عشان أى إعادة دخول لنفس الشاشة تعيد الحقن */
   try{ if(!window.__v632tick)window.__v632tick=safeTick }catch(e){}
+  /* v1215: تعريض invSync — صندوق الطرف بيتعاد بناؤه لما «نوع الطرف» يتغيّر،
+     فمستمع الفواتير اللى اتربط على العنصر القديم بيروح والقايمة تفضل فاضية. */
+  try{ if(!window.__v632invSync)window.__v632invSync=function(){ try{ invSync() }catch(e){} } }catch(e){}
   safeTick();
 })();
 </script>
@@ -26914,6 +26971,9 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   function safeTick(){ if(window.__isTyping&&window.__isTyping())return; tick() }
   /* v1213: نعرّض الـtick عشان أى إعادة دخول لنفس الشاشة تعيد الحقن */
   try{ if(!window.__v632tick)window.__v632tick=safeTick }catch(e){}
+  /* v1215: تعريض invSync — صندوق الطرف بيتعاد بناؤه لما «نوع الطرف» يتغيّر،
+     فمستمع الفواتير اللى اتربط على العنصر القديم بيروح والقايمة تفضل فاضية. */
+  try{ if(!window.__v632invSync)window.__v632invSync=function(){ try{ invSync() }catch(e){} } }catch(e){}
   safeTick();
 })();
 </script>
@@ -26996,6 +27056,9 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   function safeTick(){ if(window.__isTyping&&window.__isTyping())return; tick() }
   /* v1213: نعرّض الـtick عشان أى إعادة دخول لنفس الشاشة تعيد الحقن */
   try{ if(!window.__v632tick)window.__v632tick=safeTick }catch(e){}
+  /* v1215: تعريض invSync — صندوق الطرف بيتعاد بناؤه لما «نوع الطرف» يتغيّر،
+     فمستمع الفواتير اللى اتربط على العنصر القديم بيروح والقايمة تفضل فاضية. */
+  try{ if(!window.__v632invSync)window.__v632invSync=function(){ try{ invSync() }catch(e){} } }catch(e){}
   safeTick();
 })();
 </script>
@@ -27318,6 +27381,9 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   function safeTick(){ if(window.__isTyping&&window.__isTyping())return; tick() }
   /* v1213: نعرّض الـtick عشان أى إعادة دخول لنفس الشاشة تعيد الحقن */
   try{ if(!window.__v632tick)window.__v632tick=safeTick }catch(e){}
+  /* v1215: تعريض invSync — صندوق الطرف بيتعاد بناؤه لما «نوع الطرف» يتغيّر،
+     فمستمع الفواتير اللى اتربط على العنصر القديم بيروح والقايمة تفضل فاضية. */
+  try{ if(!window.__v632invSync)window.__v632invSync=function(){ try{ invSync() }catch(e){} } }catch(e){}
   safeTick();
 })();
 </script>
@@ -27401,6 +27467,9 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   function safeTick(){ if(window.__isTyping&&window.__isTyping())return; tick() }
   /* v1213: نعرّض الـtick عشان أى إعادة دخول لنفس الشاشة تعيد الحقن */
   try{ if(!window.__v632tick)window.__v632tick=safeTick }catch(e){}
+  /* v1215: تعريض invSync — صندوق الطرف بيتعاد بناؤه لما «نوع الطرف» يتغيّر،
+     فمستمع الفواتير اللى اتربط على العنصر القديم بيروح والقايمة تفضل فاضية. */
+  try{ if(!window.__v632invSync)window.__v632invSync=function(){ try{ invSync() }catch(e){} } }catch(e){}
   safeTick();
 })();
 </script>
@@ -27523,6 +27592,9 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   function safeTick(){ if(window.__isTyping&&window.__isTyping())return; tick() }
   /* v1213: نعرّض الـtick عشان أى إعادة دخول لنفس الشاشة تعيد الحقن */
   try{ if(!window.__v632tick)window.__v632tick=safeTick }catch(e){}
+  /* v1215: تعريض invSync — صندوق الطرف بيتعاد بناؤه لما «نوع الطرف» يتغيّر،
+     فمستمع الفواتير اللى اتربط على العنصر القديم بيروح والقايمة تفضل فاضية. */
+  try{ if(!window.__v632invSync)window.__v632invSync=function(){ try{ invSync() }catch(e){} } }catch(e){}
   safeTick();
  window.__v648stats=function(){return {hasCompany:!!CO}};
 })();
