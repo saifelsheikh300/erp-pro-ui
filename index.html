@@ -50870,6 +50870,76 @@ html.dark #setupBanner, html.dark #setupBanner b, html.dark #setupBanner span, h
 </script>
 <script id="v1369mark">window.__v1369='1369';</script>
 <script id="v1370mark">window.__v1370='1370';</script>
+<script id="v1371mark">window.__v1371='1371';</script>
+<script id="v1371fix">
+/* v1371 — محرر سطور البنود على الموبايل:
+   كان جدول بعرض 620px جوه حاوية 330px، فخانات الكمية والسعر واقعة عند x=-255 (برّه الشاشة).
+   الحل: تغيير البنية — الجدول بقى بلوك مكدّس، وكل سطر كارت: الصنف سطر كامل وتحته شبكة 2×2
+   (الكمية · السعر · خصم السطر · إجمالى السطر) وكل خانة بعنوانها فوقها وبعرض كامل.
+   وإذونات التسليم: رسالة التفسير بتحل مكان «مفيش بيانات مسجّلة» بدل ما تتحط فوقها. */
+(function(){
+ if(window.__v1371)return; window.__v1371='1371';
+ var st=document.getElementById('v1371css');
+ if(!st){ st=document.createElement('style'); st.id='v1371css'; document.head.appendChild(st) }
+ st.textContent='@media (max-width:699px){'
+ +' #v195inv table.v1371lines,#v195dn table.v1371lines,#screen table.v1371lines.v1371lines{display:block!important;width:100%!important;min-width:0!important;max-width:100%!important;table-layout:auto!important;border:0!important}'
+ +' table.v1371lines thead{display:none!important}'
+ +' table.v1371lines tbody{display:block!important;width:100%!important}'
+ +' table.v1371lines tr{display:grid!important;grid-template-columns:1fr 1fr!important;gap:10px!important;width:auto!important;min-width:0!important;border:1px solid var(--line)!important;border-radius:12px!important;padding:12px!important;margin:0 0 10px!important;background:var(--card,#fff)!important}'
+ +' table.v1371lines td{display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;gap:5px!important;width:auto!important;min-width:0!important;max-width:none!important;border:0!important;padding:0!important;height:auto!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important}'
+ +' table.v1371lines td:first-child,table.v1371lines td:not([data-label]){grid-column:1/-1!important}'
+ +' table.v1371lines td::before{content:attr(data-label);font-size:11px!important;color:var(--mut,#64748b)!important;font-weight:600!important;flex:none!important}'
+ +' table.v1371lines td:not([data-label])::before{content:""!important}'
+ +' table.v1371lines td input,table.v1371lines td select,table.v1371lines td textarea,table.v1371lines td .ctl{width:100%!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important}'
+ +' table.v1371lines td>div{width:100%!important;min-width:0!important;max-width:100%!important}'
+ +'}';
+ function tagLines(){
+  try{
+   var s=document.getElementById('screen'); if(!s)return;
+   var ts=s.querySelectorAll('table');
+   for(var i=0;i<ts.length;i++){
+    var t=ts[i];
+    if(t.querySelector('input[data-f-qty],input[data-f-price]')){
+     t.classList.add('v1371lines');
+     /* v1318 بيفرض min-width:620px بقاعدة idين — الـinline !important هو اللى بيكسرها */
+     try{ t.style.setProperty('min-width','0','important'); t.style.setProperty('width','100%','important'); t.style.setProperty('max-width','100%','important') }catch(e){}
+    }
+   }
+  }catch(e){}
+ }
+ var DNTXT='مفيش إذونات تسليم — إذن التسليم بيتولّد من أمر بيع.';
+ var PLAIN='مفيش بيانات مسجّلة';
+ function hidePlain(s){
+  var all=s.querySelectorAll('*');
+  for(var i=0;i<all.length;i++){
+   var e=all[i];
+   if(e.getAttribute('data-dnempty')==='1')continue;
+   if(e.childElementCount===0 && String(e.textContent||'').trim().replace(/\.$/,'')===PLAIN){ e.style.display='none' }
+  }
+ }
+ function dnEmpty(){
+  try{
+   if(typeof ROUTE==='undefined'||ROUTE!=='delivery-notes')return;
+   var s=document.getElementById('screen'); if(!s)return;
+   if(s.querySelectorAll('table tbody tr').length>0)return;
+   if(s.querySelector('[data-dnempty]')){ hidePlain(s); return }
+   var em=s.querySelector('.empty2')||s.querySelector('.empty')||s.querySelector('.card');
+   if(!em)return;
+   hidePlain(s);
+   var d=document.createElement('div');
+   d.setAttribute('data-dnempty','1');
+   d.className='mut'; d.style.cssText='padding:14px 16px;font-size:12.5px;line-height:1.7';
+   d.textContent=DNTXT;
+   em.appendChild(d);
+  }catch(e){}
+ }
+ function tick(){ tagLines(); dnEmpty() }
+ try{ new MutationObserver(function(){ setTimeout(tick,70) }).observe(document.body,{childList:true,subtree:true}) }catch(e){}
+ setInterval(tick,900);
+ setTimeout(tick,600); setTimeout(tick,1600); setTimeout(tick,3000);
+})();
+</script>
+
 <script id="v1370wire">
 /* v1370 (دفعة ربط + أرقام):
    (1) «فاتورة جديدة» → مسار invoices-new الموجود.
