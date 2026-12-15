@@ -27839,7 +27839,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    var old=document.getElementById('v650bar'); if(old)old.remove();
    var d=document.createElement('div'); d.id='v650bar'; d.className='note';
    d.style.cssText='margin:0 0 12px;background:'+(ok?'#f0fdf4':'#fef2f2')+';border-color:'+(ok?'#86efac':'#fca5a5')+';color:'+(ok?'#14532d':'#7f1d1d')+';font-size:13px;line-height:1.7';
-   d.innerHTML='<b>'+msg+'</b>';
+   d.innerHTML='<b>'+esc(msg)+'</b>';
    s.insertBefore(d,s.firstChild);
   }catch(e){warn('مقدرناش نعرض نتيجة الحفظ على الشاشة')}
  }
@@ -27934,7 +27934,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
     var flush=function(){ bar(msg+(bad?('<br><span style="font-weight:600">⚠ '+bad.trim()+'</span>'):''),!bad); say(msg) };
     if(cd&&window.__itemVariantOf){ window.__itemVariantOf(cd,function(vc){ if(vc)msg+=' · كود المتغير '+vc; flush() }) } else flush();
    }
-   function fail(m){if(b){b.__v650busy=0;b.disabled=false;b.__locked=false;b.removeAttribute('aria-busy');b.removeAttribute('data-v650')}bar('مقدرناش نحفظ الصنف: '+m,false);warn('مقدرناش نحفظ الصنف: '+m)}
+   function fail(m){if(b){b.__v650busy=0;b.disabled=false;b.__locked=false;b.removeAttribute('aria-busy');b.removeAttribute('data-v650')}bar('مقدرناش نحفظ الصنف: '+esc(m),false);warn('مقدرناش نحفظ الصنف: '+m)}
    try{
     SB.rpc('rpc_add_product',args).then(function(r){done(r,false)}).catch(function(e){
      var m=errText(e);
@@ -44439,6 +44439,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    (function(){try{return SB.table('settings','select=key,value&key=eq.pos_default_warehouse_id&limit=1').then(function(rows){var _a=Array.isArray(rows)?rows:((rows&&(rows.rows||rows.data))||[]);return !!(_a&&_a[0]&&String(_a[0].value||'').trim())},function(){return null})}catch(e){return Promise.resolve(null)}})()
   ]).then(function(a){
    ST.tre=a[0]; ST.wh=a[1]; ST.prod=a[2]; ST.cus=a[3]; ST.defWh=(a[4]===null?null:(a[4]===true)); ST.loaded=true;
+/* v1286: هروب نص رسالة البار (bar) + نداء الحفظ. */
 /* v1285: هروب قوائم الاختيار الباقية (موظفين/خزائن/مدن/أصناف/أجهزة/فاريانتس) + ماركر النسخة. */
    /* v1282: البانر بيظهر للناقص الحقيقى بس، وبيقول اسمه — مش «البرنامج فاضى» على قاعدة فيها كل حاجة. */
    ST.missing=[];
