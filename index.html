@@ -49744,6 +49744,19 @@ html.dark #setupX:hover{background:rgba(255,255,255,.10) !important}
    الحل: نفس نمط البرنامج — عرض أدنى للجدول والكارت بيعمل تمرير أفقى. مفيش تغيير فى الشكل أو الألوان. */
 #screen #v195inv .tw table{min-width:620px !important}
 </style>
+<style id="v1319css">
+/* v1319 — رأس القسم المطوى: ارتفاعه كان 19px (أقل من مساحة لمس معقولة). بقى 32px قابل للمس.
+   الشكل والترتيب والمحتوى زى ما هو — المسافة الرأسية بس. */
+#screen .fold>button{min-height:32px !important;padding-block:6px !important}
+</style>
+<style id="v1320css">
+/* v1320 — شاشة الأصول: الجدول 12 عمود كان جوه صندوق من غير تمرير وبدون عرض أدنى،
+   فكل خانة بتتقصّر لـ«...» على 390. الحل بنمط البرنامج: صندوق بيمرّر أفقى + عرض أدنى للجدول. */
+#screen #v980body{overflow-x:auto;-webkit-overflow-scrolling:touch}
+#screen #v980body table{min-width:1100px !important}
+</style>
+
+
 
 
 
