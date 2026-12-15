@@ -38730,13 +38730,15 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   var _rpc=window.SB.rpc;
   var w=function(name,args){
    var nm=String(name||'');
-   if(!/(_get|_list|_summary)$/.test(nm))return _rpc.apply(this,arguments);
+   /* v1243: `_get` مفيش كاش خالص — قراءة سجل واحد بالفهرس رخيصة، ومفيش سبب تعرض شاشة تفاصيل نسخة قديمة.
+      `_list` و`_summary` بس، والمدة ٤٠٠ مللى: الغرض منع نفس القايمة تتقرا مرتين فى نفس الرسمة. */
+   if(!/(_list|_summary)$/.test(nm))return _rpc.apply(this,arguments);
    var k=key(nm,args), now=Date.now(), hit=cache[k];
-   if(hit&&(now-hit.t)<1500){ try{console.log('[v886] نداء مكرر اتلغى:',nm)}catch(e){} return hit.p; }
+   if(hit&&(now-hit.t)<400){ try{console.log('[v886] نداء مكرر اتلغى:',nm)}catch(e){} return hit.p; }
    var p=_rpc.apply(this,arguments);
    cache[k]={t:now,p:p};
    p.catch(function(){ delete cache[k] });
-   setTimeout(function(){ if(cache[k]&&Date.now()-cache[k].t>=1500) delete cache[k] },1600);
+   setTimeout(function(){ if(cache[k]&&Date.now()-cache[k].t>=400) delete cache[k] },450);
    return p;
   };
   try{w.__v886=1}catch(e){}
@@ -41265,12 +41267,12 @@ window.__rpcErr=window.__rpcErr||function(where,e){
             ['تكلفة المواد',woMoney(o.materialCost)],['تكلفة العمالة',woMoney(o.laborCost)],
             ['المصاريف العامة',woMoney(o.overheadCost)],['تكلفة الوحدة (على الكمية المخططة)',woMoney(o.unitCost)]];
   var h='<div style="margin:14px 0 6px"><b style="font-size:13px">التكاليف</b>'
-   +'<div class="mut" style="font-size:11.5px;margin:2px 0 6px">مقروءة من rpc_work_order_costs — مفيش «إجمالى تكلفة التشغيل» لأن الحقل مش راجع من الدالة.</div>'
+   +'<div class="mut" style="font-size:11.5px;margin:2px 0 6px">التكاليف المسجلة على أمر التشغيل ده</div>'
    +'<table style="width:100%;font-size:12.5px"><tbody>'
    + rows.map(function(r){return '<tr><td style="padding:4px 0;color:#64748b">'+E(r[0])+'</td><td style="padding:4px 0;font-weight:600">'+E(r[1])+'</td></tr>'}).join('')
    +'</tbody></table></div>';
-  h+=woTbl(o.consumptions,'الاستهلاك الفعلى (من رد التكاليف)');
-  h+=woTbl(o.outputs,'الإنتاج الفعلى (من رد التكاليف)');
+  h+=woTbl(o.consumptions,'الاستهلاك الفعلى','مفيش استهلاك مسجل على أمر التشغيل ده');
+  h+=woTbl(o.outputs,'الإنتاج الفعلى','مفيش إنتاج مسجل على أمر التشغيل ده');
   return h;
  }
  function woMatsHtml(m){
@@ -41280,7 +41282,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
      (rpc_work_order_get)، وعرض «مش راجع» جنب رقم معروف تناقض. */
   var h='<div style="margin:14px 0 6px"><b style="font-size:13px">توافر المواد</b>'
    +'<div class="mut" style="font-size:11.5px;margin:2px 0 6px">المطلوب والمصروف والمتبقى لكل صنف</div>';
-  if(!arr.length){ h+='<div class="mut" style="font-size:12.5px;padding:6px 0">مفيش مواد راجعة من الدالة</div></div>'; return h }
+  if(!arr.length){ h+='<div class="mut" style="font-size:12.5px;padding:6px 0">مفيش مواد مخططة على أمر التشغيل ده</div></div>'; return h }
   h+='<div class="tw"><table style="width:100%;font-size:12.5px"><thead><tr>'
    +'<th style="white-space:normal">الصنف</th><th style="white-space:normal">الكود</th><th style="white-space:normal">المطلوب</th>'
    +'<th style="white-space:normal">المصروف</th><th style="white-space:normal">المتبقى</th><th style="white-space:normal">المتاح</th>'
@@ -41317,7 +41319,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   arr.sort(function(a,b){return Number(a&&a.seq||0)-Number(b&&b.seq||0)});
   var h='<div style="margin:14px 0 6px"><b style="font-size:13px">المراحل</b>'
    +'<div class="mut" style="font-size:11.5px;margin:2px 0 6px">الحالة بتتغيّر لواحدة من تلاتة: بانتظار · قيد التنفيذ · منتهية. «شغّل» مقفول لو فيه مرحلة قبلها لسه مخلصتش.</div>';
-  if(!arr.length){ h+='<div class="mut" style="font-size:12.5px;padding:6px 0">رد الدالة مفيهوش مراحل.</div></div>'; return h }
+  if(!arr.length){ h+='<div class="mut" style="font-size:12.5px;padding:6px 0">مفيش مراحل مسجلة على أمر التشغيل ده.</div></div>'; return h }
   h+='<div class="tw"><table style="width:100%;font-size:12.5px;table-layout:fixed"><thead><tr>'
    +'<th style="white-space:normal;width:46px">#</th><th style="white-space:normal">المرحلة</th><th style="white-space:normal">الحالة</th>'
    +'<th style="white-space:normal">بدأت</th><th style="white-space:normal">خلصت</th><th style="white-space:normal">المسؤول</th>'
@@ -41410,13 +41412,13 @@ window.__rpcErr=window.__rpcErr||function(where,e){
      var el=document.getElementById('woReadCosts'); if(el)el.innerHTML=woCostsHtml(c);
    }).catch(function(e){
      var el=document.getElementById('woReadCosts');
-     if(el)el.innerHTML='<div class="mut" style="font-size:12.5px;color:#b91c1c">التكاليف مش راجعة من الداتابيز: '+E(errText(e))+'</div>';
+     if(el)el.innerHTML='<div class="mut" style="font-size:12.5px;color:#b91c1c">مش قادر أقرا التكاليف: '+E(errText(e))+'</div>';
    });
    window.SB.rpc('rpc_work_order_materials',{p_work_order_id:id}).then(function(m){
      var el=document.getElementById('woReadMats'); if(el)el.innerHTML=woMatsHtml(m);
    }).catch(function(e){
      var el=document.getElementById('woReadMats');
-     if(el)el.innerHTML='<div class="mut" style="font-size:12.5px;color:#b91c1c">توافر المواد مش راجع من الداتابيز: '+E(errText(e))+'</div>';
+     if(el)el.innerHTML='<div class="mut" style="font-size:12.5px;color:#b91c1c">مش قادر أقرا توافر المواد: '+E(errText(e))+'</div>';
    });
   },function(e){ say('مقدرناش نقرا أمر التشغيل: '+errText(e)) });
  }
