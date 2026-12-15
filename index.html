@@ -1,4 +1,119 @@
 <!doctype html><html lang="ar" dir="rtl"><head>
+<script id="v1331sess">
+/* v1331 — الجلسة كانت فى sessionStorage بس، فقفل التاب = خروج كل مرة.
+   1) استرجاع فورى من localStorage قبل أى حارس جلسة (من غير لمعة شاشة دخول).
+   2) أى كتابة/مسح للجلسة فى sessionStorage بتتمرّا لـlocalStorage (إلا لو «خلينى مسجل» متشال).
+   3) تجديد صامت لو التوكن منتهى — والشبكة الواقعة مش بتطلّعه بره.
+   4) checkbox «خلينى مسجل دخول» على شاشة الدخول، مفعّل افتراضيًا. */
+(function(){
+ if(window.__v1331)return; window.__v1331='1331';
+ var K='erp_sess_v1', RK='erp_remember';
+ function remember(){ try{ var v=localStorage.getItem(RK); return v===null?true:v==='1'; }catch(e){ return true } }
+ window.__v1331remember=remember;
+ /* 1) استرجاع قبل أول حارس */
+ try{
+  var ss=sessionStorage.getItem(K), ls=localStorage.getItem(K);
+  if((!ss||ss.length<20)&&ls&&ls.length>20){ sessionStorage.setItem(K,ls); window.__v1331restored=1; }
+ }catch(e){}
+ /* 2) مرايا على مستوى الـStorage — بتغطى الدخول والتجديد والخروج */
+ try{
+  var P=Storage.prototype, _si=P.setItem, _ri=P.removeItem;
+  P.setItem=function(k,v){
+   var r=_si.apply(this,arguments);
+   try{ if(this===sessionStorage&&k===K){ if(remember()) localStorage.setItem(K,v); else localStorage.removeItem(K); } }catch(e){}
+   return r;
+  };
+  P.removeItem=function(k){
+   var r=_ri.apply(this,arguments);
+   try{ if(this===sessionStorage&&k===K) localStorage.removeItem(K); }catch(e){}
+   return r;
+  };
+ }catch(e){}
+ /* 3) تجديد صامت لو التوكن منتهى — من غير ما يطلّعه بره */
+ function netErr(e){ var m=String((e&&e.message)||e||''); return !!(e&&e.__net)||/Failed to fetch|NetworkError|Load failed|network|offline|timeout|ERR_/i.test(m) }
+ function refreshIfStale(){
+  try{
+   var raw=sessionStorage.getItem(K); if(!raw) return;
+   var s=JSON.parse(raw); if(!s||!s.access_token) return;
+   var exp=Number(s.expires_at||0); if(!exp||exp>Date.now()+60000) return;
+   try{ if(navigator&&navigator.onLine===false) return }catch(e){}
+   if(!window.SB||typeof SB.refresh!=='function') return;
+   SB.refresh().then(function(){}).catch(function(e){
+    if(netErr(e)) return;
+    try{ if(window.SB&&SB.logout) SB.logout(); }catch(_){}
+   });
+  }catch(e){}
+ }
+ var tries=0;
+ var iv=setInterval(function(){
+  tries++;
+  if(window.SB&&typeof SB.session==='function'){ clearInterval(iv); refreshIfStale(); }
+  if(tries>150) clearInterval(iv);
+ },200);
+ /* 4) checkbox على شاشة الدخول */
+ function addCb(){
+  try{
+   var w=document.getElementById('lgw'); if(!w) return;
+   if(document.getElementById('lg-remember')) return;
+   var btn=document.getElementById('lg-go'); if(!btn) return;
+   var lab=document.createElement('label');
+   lab.id='lg-remember-wrap';
+   lab.style.cssText='display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mut,#6b7280);margin:0 0 10px;cursor:pointer';
+   lab.innerHTML='<input type="checkbox" id="lg-remember" style="width:16px;height:16px;margin:0;accent-color:var(--pri,#2563eb)"><span>خلينى مسجل دخول على الجهاز ده</span>';
+   btn.parentNode.insertBefore(lab,btn);
+   var cb=document.getElementById('lg-remember');
+   cb.checked=remember();
+   cb.addEventListener('change',function(){ try{ localStorage.setItem(RK, cb.checked?'1':'0'); }catch(e){} });
+  }catch(e){}
+ }
+ function watch(){ try{ new MutationObserver(addCb).observe(document.body,{childList:true}); }catch(e){} addCb(); }
+ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',watch); else watch();
+})();
+</script>
+<script id="v1332cleanlogin">
+/* v1332 — شاشة الدخول كانت بتطلع وعليها شريط أحمر «تعذّر تحميل الشاشة».
+   السبب: معالج أخطاء v1301 بيرسم الشريط لأى خطأ/رفض promise، وأول ما البرنامج يفتح
+   من غير جلسة بتحصل محاولات تحميل بتفشل — فالمستخدم أول حاجة يشوفها إن البرنامج باظ.
+   الحل: وهو مفيش جلسة، مفيش شريط أخطاء خالص (وبنشيل أى واحد ظهر). بعد الدخول زى ما هو. */
+(function(){
+ if(window.__v1332)return; window.__v1332='1332';
+ function hasSess(){
+  try{
+   if(typeof window.__v1259hasSess==='function') return !!window.__v1259hasSess();
+   var raw=sessionStorage.getItem('erp_sess_v1'); if(!raw) return false;
+   var s=JSON.parse(raw); return !!(s&&s.access_token);
+  }catch(e){ return false }
+ }
+ function sweep(){
+  try{
+   if(hasSess()) return;
+   var b=document.getElementById('v1301bar'); if(b&&b.parentNode) b.parentNode.removeChild(b);
+   var lg=document.getElementById('lgw');
+   if(lg){ var tb=lg.querySelector('#v1301bar'); if(tb&&tb.parentNode) tb.parentNode.removeChild(tb); }
+  }catch(e){}
+ }
+ try{
+  var cur=window.__v1301err;
+  Object.defineProperty(window,'__v1301err',{configurable:true,enumerable:true,
+   get:function(){ return cur },
+   set:function(fn){
+    if(typeof fn!=='function'){ cur=fn; return }
+    if(fn.__v1332w){ cur=fn; return }
+    var w=function(){ try{ if(!hasSess()) return }catch(e){} return fn.apply(this,arguments) };
+    try{ w.__v1332w=1 }catch(e){}
+    cur=w;
+   }});
+  if(typeof cur==='function') window.__v1301err=cur;
+ }catch(e){}
+ /* لو النت واقع فعلاً: نشيل شاشة التحميل بدل ما تفضل 30 ثانية — البرنامج يفضل مفتوح على آخر شاشة */
+ function dropLoader(){ try{ var d=document.getElementById('v1295loader'); if(d&&d.parentNode) d.parentNode.removeChild(d); }catch(e){} }
+ try{ window.addEventListener('offline',dropLoader); }catch(e){}
+ try{ if(navigator&&navigator.onLine===false) setTimeout(dropLoader,1200); }catch(e){}
+ try{ new MutationObserver(sweep).observe(document.body,{childList:true,subtree:true}); }catch(e){}
+ try{ setInterval(sweep,300); }catch(e){}
+ sweep();
+})();
+</script>
 <script id="v1299boot">
 /* v1299: شاشة التحميل بترسم قبل أول رسم (جوه الـhead) — نفس تصميم سيف بالحرف */
 window.__v1299=1;
@@ -4861,7 +4976,7 @@ return S;
 }
 async function refresh() {
 if (!S || !S.refresh_token) throw new Error('انتهت الجلسة. سجّل الدخول تاني.');
-const r = await post('/auth/v1/token?grant_type=refresh_token', { refresh_token: S.refresh_token });
+const r = await (async function(){ try{ return await post('/auth/v1/token?grant_type=refresh_token', { refresh_token: S.refresh_token }); }catch(e){ var _ne=new Error(String((e&&e.message)||e)); _ne.__net=1; throw _ne; } })();
 if (!r.ok || !r.data || !r.data.access_token) { writeSess(null); throw new Error(arErr(r.data, r.status)); }
 writeSess({
 access_token: r.data.access_token,
@@ -4881,7 +4996,7 @@ try{ var _cr=String(typeof ROUTE!=='undefined'?(ROUTE||''):'');
   return {ok:false,__closed:1,message:'الشاشة دي مش متاحة دلوقتى.',rows:[]};
  } }catch(_){}
 if (!S) throw new Error('محتاج تسجيل دخول.');
-if (S.expires_at && Date.now() > S.expires_at - 30000) { try { await refresh(); } catch (_) { writeSess(null); showLogin('انتهت الجلسة. سجّل الدخول تاني.'); throw new Error('انتهت الجلسة.'); } }
+if (S.expires_at && Date.now() > S.expires_at - 30000) { try { await refresh(); } catch (_e) { if (_e && _e.__net) { throw new Error(arErr(null, 0)); } writeSess(null); showLogin('انتهت الجلسة. سجّل الدخول تاني.'); throw new Error('انتهت الجلسة.'); } }
 const h = { apikey: CFG.key, Authorization: 'Bearer ' + S.access_token };
 if (opt.body) h['Content-Type'] = 'application/json';
 let r;
