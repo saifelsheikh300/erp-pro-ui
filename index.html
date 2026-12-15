@@ -879,7 +879,12 @@ try{
  }
 }catch(_){}
 if(GHOSTROUTE[r]){try{console.warn('[v650] مسار شبح: '+r+' → '+GHOSTROUTE[r])}catch(e){try{window.__swallow&&window.__swallow('L634',e)}catch(_){}}r=GHOSTROUTE[r]}
-closePop();closeModal();ROUTE=r;
+closePop();closeModal();
+/* v1212: طبقات الشاشة اللى بنسيبها بتتشال هنا — جوه تغيير الشاشة نفسه، قبل رسم الجديدة.
+   المؤقّت اللى برّه بقى شبكة أمان بس. لو الطبقة فضلت بعد السطر ده يبقى الإصلاح ناقص. */
+var __v1212prev=''; try{ __v1212prev=String(ROUTE||'') }catch(e){}
+ROUTE=r;
+try{ if(__v1212prev && __v1212prev!==String(r) && typeof window.__clearScreenLayers==='function'){ window.__clearScreenLayers(__v1212prev) } }catch(e){try{window.__swallow&&window.__swallow('L872c',e)}catch(_){}}
 if(r==='dashboard'||r==='home'||r==='overview'){ try{ var _h=document.getElementById('home'),_s=document.getElementById('screen'); if(_h)_h.hidden=false; if(_s)_s.hidden=true; var _t=document.querySelector('header h1'); if(_t)_t.textContent='لوحة التحكم'; ROUTE=''; try{ if(window.__dashLoad) window.__dashLoad() }catch(e){try{window.__swallow&&window.__swallow('L636',e)}catch(_){}} }catch(e){try{window.__swallow&&window.__swallow('L636',e)}catch(_){}} return; }
 if(!LISTS[r]&&!PAGES[r]){
 /* v955: المسارات بتتسجل على مراحل وقت التحميل — مبنحكمش «مش موجودة» من أول لحظة */
