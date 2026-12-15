@@ -441,18 +441,20 @@ out+=p.map(q=>`<circle class="dot" cx="${q[0]}" cy="${q[1]}" r="2.5" fill="#fff"
 });
 labels.forEach((m,i)=>{
 if(i%every===0)out+=`<text x="${x(i)}" y="${h-6}" text-anchor="middle" direction="rtl">${m}</text>`;
-const tip=`<b>${m}</b><br>`+series.map(se=>`${se.name}: ${num(se.v[i])}${unit}`).join('<br>');
-out+=`<rect x="${x(i)-pw/(n-1)/2}" y="0" width="${pw/(n-1)}" height="${h-20}" fill="transparent" data-tip="${tip.replace(/"/g,'&quot;')}"/>`;
+/* v1279: بيانات الداتابيز مابتتحولش لـHTML. العنوان والتفصيل بيتحطوا كـattributes مهروبة، والتولتيب بيتبنى بـtextContent. */
+const sub=series.map(se=>`${se.name}: ${num(se.v[i])}${unit}`).join('\n');
+out+=`<rect x="${x(i)-pw/(n-1)/2}" y="0" width="${pw/(n-1)}" height="${h-20}" fill="transparent" data-tiptitle="${escA(m)}" data-tipsub="${escA(sub)}"/>`;
 });
 el.innerHTML=`<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">${out}</svg>`;
 }
+function escA(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function barChart(el,{items,unit=' ج.م'}){
 const w=el.clientWidth,h=el.clientHeight,s=scale(items.map(i=>i[1]),h),step=(w-66)/items.length,bw=Math.min(22,step*.55);
 let out=gridSvg(s,w,unit);
 items.forEach(([name,v],i)=>{
 const cx=w-66-step*(i+.5),y=Math.min(s.y(v),s.y(0)),bh=Math.abs(s.y(v)-s.y(0));
-out+=`<rect class="bar" style="transform-origin:0 ${s.y(0)}px;animation-delay:${(items.length-1-i)*60}ms" x="${cx-bw/2}" y="${y}" width="${bw}" height="${bh}" rx="2" fill="var(--chart)" data-tip="<b>${name}</b><br>${num(v)}${unit}"/>`;
-out+=`<text x="${cx}" y="${h-6}" text-anchor="middle" direction="rtl">${short(name,step)}</text>`;
+out+=`<rect class="bar" style="transform-origin:0 ${s.y(0)}px;animation-delay:${(items.length-1-i)*60}ms" x="${cx-bw/2}" y="${y}" width="${bw}" height="${bh}" rx="2" fill="var(--chart)" data-tiptitle="${escA(name)}" data-tipsub="${escA(num(v)+unit)}"/>`;
+out+=`<text x="${cx}" y="${h-6}" text-anchor="middle" direction="rtl">${escA(short(name,step))}</text>`;
 });
 el.innerHTML=`<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">${out}</svg>`;
 }
@@ -461,7 +463,7 @@ const w=el.clientWidth,h=el.clientHeight,total=sum(items.map(i=>i[1])),r=68,len=
 let off=0,out='';
 items.forEach(([name,v],k)=>{
 const part=v/total*len;
-out+=`<circle class="arc" cx="${w/2}" cy="${h/2}" r="${r}" fill="none" stroke="${C[k]}" stroke-width="22" stroke-dasharray="${part-2} ${len-part+2}" stroke-dashoffset="${-off}" transform="rotate(-90 ${w/2} ${h/2})" data-tip="<b>${name}</b><br>${(v/total*100).toFixed(1)}%"/>`;
+out+=`<circle class="arc" cx="${w/2}" cy="${h/2}" r="${r}" fill="none" stroke="${C[k]}" stroke-width="22" stroke-dasharray="${part-2} ${len-part+2}" stroke-dashoffset="${-off}" transform="rotate(-90 ${w/2} ${h/2})" data-tiptitle="${escA(name)}" data-tipsub="${escA((v/total*100).toFixed(1)+'%')}"/>`;
 off+=part;
 });
 el.innerHTML=`<svg viewBox="0 0 ${w} ${h}">${out}</svg>`;
@@ -470,7 +472,7 @@ let charts=[];
 function chartCard(title,desc,kind,opts,names){
 const id=charts.push([kind,opts])-1;
 const tag=kind===lineChart?'الاتجاه':kind===donut?'التوزيع':'المقارنة';
-return `<div class="card chart"><span class="tag">${tag}</span><h4>${title}</h4><p class="desc">${desc}</p><div class="plot wait" data-chart="${id}"></div><div class="legend">${names.map((n,k)=>`<span><i style="background:${C[k]}"></i>${n}</span>`).join('')}</div></div>`;
+return `<div class="card chart"><span class="tag">${tag}</span><h4>${title}</h4><p class="desc">${desc}</p><div class="plot wait" data-chart="${id}"></div><div class="legend">${names.map((n,k)=>`<span><i style="background:${C[k]}"></i>${escA(n)}</span>`).join('')}</div></div>`;
 }
 const head=(k,t,d='')=>`<div class="head"><div><p class="kicker">${k}</p><h3>${t}</h3></div><p>${d}</p></div>`;
 const reports=()=>head('ذكاء الأعمال','تقارير الأداء','اتجاهات ومقارنات مستمدة من التقارير للفترة المحددة.');
@@ -636,8 +638,17 @@ if(b.closest('#lgw'))return;
 if(document.querySelector('#screen .card.blank')) toast('هذه الشاشة لم تُبنَ بعد');
 });
 function showTip(e){
-const t=e.target.closest?.('[data-tip]'),tip=$('#tip'); if(!t){tip.hidden=true;return}
-tip.innerHTML=t.dataset.tip;tip.hidden=false;
+const t=e.target.closest?.('[data-tip],[data-tiptitle]'),tip=$('#tip'); if(!t){tip.hidden=true;return}
+/* v1279: أى نص جوه data-tiptitle/data-tipsub جاي من الداتابيز ⇒ textContent، ممنوع innerHTML. */
+if(t.hasAttribute('data-tiptitle')){
+  tip.textContent='';
+  const bt=document.createElement('b'); bt.textContent=t.getAttribute('data-tiptitle')||''; tip.appendChild(bt);
+  const sub=t.getAttribute('data-tipsub');
+  if(sub!=null){ String(sub).split('\n').forEach(function(line){ tip.appendChild(document.createElement('br')); tip.appendChild(document.createTextNode(line)) }) }
+}else{
+  tip.innerHTML=t.dataset.tip;
+}
+tip.hidden=false;
 tip.style.left=Math.max(6,Math.min(e.clientX+12,innerWidth-tip.offsetWidth-6))+'px';
 tip.style.top=Math.max(6,e.clientY-tip.offsetHeight-10)+'px';
 }
