@@ -661,8 +661,8 @@ if(e.target.id==='shade')return app.classList.remove('drawer');
 const b=e.target.closest('button'); if(!b)return;
 if(b.closest('#screen'))return;
 if(b.closest('.over'))return; 
-if(b.id==='toggle')return app.classList.toggle('mini');
-if(b.id==='menuBtn')return app.classList.add('drawer');
+if(b.id==='toggle')return narrow.matches?app.classList.remove('drawer'):app.classList.toggle('mini');
+if(b.id==='menuBtn')return app.classList.toggle('drawer');
 if(b.dataset.tab)return show(b.dataset.tab);
 if(b.hasAttribute('aria-expanded')){
 const open=app.classList.contains('mini')&&!narrow.matches ? true : b.getAttribute('aria-expanded')!=='true';
@@ -49775,6 +49775,21 @@ html.dark #setupX:hover{background:rgba(255,255,255,.10) !important}
    رفع تباين النص بس — مفيش تغيير فى الخلفية ولا الحدود ولا المكان ولا الحجم. */
 html.dark #setupBanner, html.dark #setupBanner b, html.dark #setupBanner span, html.dark #setupBanner div{color:#ffd7a8 !important}
 </style>
+<style id="v1326css">
+/* v1326 — زر «القائمة» كان بيفتح السايدبار ومش بيقفله تانى (add من غير toggle)، فالمستخدم بيتحبس
+   والقائمة مغطية الشاشة. دلوقتى بيبدّل. وزر طى القائمة اللى تحت السايدبار كان 0×0 على الموبايل —
+   بقى ليه مساحة لمس، وعلى الموبايل بيقفل القائمة. */
+@media (max-width:760px){#toggle{width:30px;height:30px;display:inline-flex!important;align-items:center;justify-content:center;position:static;margin-inline-start:auto}#toggle svg{width:16px;height:16px}}
+</style>
+<style id="v1327css">
+/* v1327 — على الموبايل، طبقة التعتيم (#shade) كانت مخفية والسايدبار مفتوح، فمفيش طريقة تقفل القائمة
+   بالضغط برّه. بقت ظاهرة لما الدراور يفتح (من غير أى تغيير فى شكلها أو لونها). */
+@media (max-width:760px){.app.drawer #shade{display:block!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}}
+</style>
+<script id="v1327mark">window.__v1327='1327';</script>
+
+<script id="v1326mark">window.__v1326='1326';</script>
+
 
 
 
