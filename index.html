@@ -9155,7 +9155,10 @@ w.style.cssText = 'font-size:11px;min-height:14px';
 const paint = function () {
 const v = /^\d{4}-\d{2}-\d{2}$/.test(String(t.value||'').trim()) ? String(t.value).trim() : iso(t);
 if (/^\d{4}-\d{2}-\d{2}$/.test(String(t.value||'').trim())) t.value = textFromISO(v);
-w.textContent = v ? words(v) : (String(t.value || '').trim() === '' ? '' : 'تاريخ غير صالح، اكتبه يوم/شهر/سنة');
+/* v1222: التلميح اللى كان تحت خانة التاريخ («١٥ ديسمبر ٢٠٢٦») كان بيكرر نفس التاريخ
+   اللى الخانة بتقوله، وبيتقلب بصريًا فى RTL فيبان «٢٠٢٦ ديسمبر ١٥». اتشال لما التاريخ صحيح،
+   وفضل بس لما التاريخ غلط، عشان التحذير يبان. */
+w.innerHTML = v ? '' : (String(t.value || '').trim() === '' ? '' : 'تاريخ غير صالح، اكتبه يوم/شهر/سنة');
 w.style.color = v || String(t.value || '').trim() === '' ? '' : '#b91c1c';
 t.setAttribute('data-iso', v);
 if (v) nat.value = v;
@@ -46688,6 +46691,10 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
           t.textContent='(مش مفعّل لسه)';lab.appendChild(t);
         }
       });
+      /* v1222: خانة «البحث في الإعدادات» بتاعة هيكل شاشات الإعدادات، والشاشة دى مفيهاش
+         إعدادات تتبحث (مفتاح واحد) — بتتشال هنا بدل ما تقف فى الهيدر بلا لازمة. */
+      var sbox=scr.querySelector('.setnav .sbox');
+      if(sbox&&sbox.style.display!=='none'){sbox.style.display='none';}
       var cards=scr.querySelectorAll('.card.sec');
       for(var k=0;k<cards.length;k++){
         var c=cards[k];
