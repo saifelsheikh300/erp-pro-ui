@@ -49864,6 +49864,80 @@ html.dark #setupBanner, html.dark #setupBanner b, html.dark #setupBanner span, h
 })();
 
 </script>
+<script id="v1329settings">
+/* v1329 — إعدادات الموديولات مش مكانها شاشة الإعدادات العامة.
+   شاشة الإعدادات بقت فيها «عام» بس (معلومات الشركة · المستخدمون).
+   كل موديول بيفتح إعداداته من بند «إعدادات …» اللى جوه قسمه (موجود أصلاً فى القائمة).
+   بنود «قوالب الضرائب» و«إعدادات حسابات الشركة» بقى لها لينك جوه إعدادات المحاسبة،
+   و«إعدادات الفاتورة» لينك جوه إعدادات المبيعات. الصفحات نفسها زى ما هى — مفيش مسار اتحذف. */
+(function(){
+ if(window.__v1329)return; window.__v1329='1329';
+ var HIDDEN=['قوالب الضرائب','إعدادات الفاتورة','إعدادات حسابات الشركة'];
+ function openSection(name){
+  try{
+   openRoute('settings-company');
+   var tries=0;
+   var iv=setInterval(function(){
+    tries++;
+    var b=[].slice.call(document.querySelectorAll('#screen .setnav button')).filter(function(x){return (x.textContent||'').trim()===name})[0];
+    if(b){ b.click(); clearInterval(iv) }
+    if(tries>25) clearInterval(iv);
+   },120);
+  }catch(e){}
+ }
+ window.__openSettingsSection=openSection;
+ function tidyHub(){
+  try{
+   if(typeof ROUTE==='undefined'||ROUTE!=='settings-company')return;
+   var nav=document.querySelector('#screen .setnav');
+   if(!nav)return;
+   /* 1) مجموعة إعدادات الموديولات بالكامل */
+   [].slice.call(nav.querySelectorAll('.setgrp')).forEach(function(g){
+    if(/إعدادات الموديولات/.test(g.textContent||'')){ g.style.display='none'; g.setAttribute('data-v1329','hidden') }
+   });
+   [].slice.call(nav.querySelectorAll('button[data-mod]')).forEach(function(b){ b.style.display='none'; b.setAttribute('data-v1329','hidden') });
+   /* 2) بنود الموديولات التلاتة — بتتنقل كلينكات جوه موديولاتها */
+   [].slice.call(nav.querySelectorAll('button[data-set]')).forEach(function(b){
+    var t=(b.textContent||'').trim();
+    if(HIDDEN.indexOf(t)>=0){ b.style.display='none'; b.setAttribute('data-v1329','hidden') }
+   });
+  }catch(e){}
+ }
+ function links(){
+  try{
+   var r=String(typeof ROUTE!=='undefined'?(ROUTE||''):'');
+   if(r==='acc-settings'||r==='settings'){
+    var host=document.getElementById('screen');
+    if(!host||document.getElementById('v1329links'))return;
+    var items = r==='acc-settings'
+      ? [['قوالب الضرائب','قوالب الضرائب'],['إعدادات حسابات الشركة','إعدادات حسابات الشركة']]
+      : [['إعدادات الفاتورة','إعدادات الفاتورة']];
+    var d=document.createElement('div');
+    d.id='v1329links';
+    d.className='card sec';
+    d.style.cssText='margin-bottom:14px';
+    d.innerHTML='<h4>إعدادات مرتبطة</h4><div class="acts" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">'+
+      items.map(function(it){return '<button class="b" type="button" data-v1329-open="'+it[1]+'">'+it[0]+'</button>'}).join('')+'</div>';
+    var first=host.querySelector('.card.sec');
+    if(first&&first.parentNode)first.parentNode.insertBefore(d,first); else host.appendChild(d);
+   }
+  }catch(e){}
+ }
+ document.addEventListener('click',function(e){
+  var b=e.target&&e.target.closest&&e.target.closest('[data-v1329-open]');
+  if(b){ e.preventDefault(); e.stopPropagation(); openSection(b.getAttribute('data-v1329-open')) }
+ },true);
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__v1329){
+  window.openRoute=function(r){ var ret=_o.apply(this,arguments); setTimeout(tidyHub,120); setTimeout(tidyHub,600); setTimeout(links,200); setTimeout(links,700); return ret };
+  window.openRoute.__v1329=1;
+ }
+ setInterval(function(){ tidyHub(); links() }, 900);
+ setTimeout(function(){ tidyHub(); links() }, 400);
+})();
+
+</script>
+
 
 
 
