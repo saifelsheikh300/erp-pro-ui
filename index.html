@@ -9605,6 +9605,44 @@ try { const c = await SB.rpc('rpc_company_get', {}); const v = (c && (c.vat_enab
 catch (e) { VAT = null; }
 renderCart();
 }
+/* v1214: سطر ثابت تحت شريط الوردية يقول آخر بيعة على أى طريقة وخزنة راحت.
+   لو الطريقة مش نقدية، الشريط يقولها صريح إن الدرج ماتحركش. */
+function posLastSaleLine() {
+ try {
+  var ls = window.__lastPosSale; if (!ls) return;
+  var bar = document.getElementById('posShiftBar') || document.getElementById('screen');
+  if (!bar) return;
+  var old = document.getElementById('posLastSaleLine'); if (old) old.remove();
+  var d = document.createElement('div'); d.id = 'posLastSaleLine';
+  d.style.cssText = 'margin:8px 0 0;padding:8px 11px;border-radius:8px;font-size:12.5px;line-height:1.7;border:1px solid ' + (ls.isCash ? '#bbf7d0' : '#f59e0b') + ';background:' + (ls.isCash ? '#f0fdf4' : '#fffbeb') + ';color:' + (ls.isCash ? '#166534' : '#92400e');
+  d.textContent = 'آخر بيعة: ' + money(ls.total) + ' · ' + String(ls.method || 'غير محدد') + (ls.no ? (' · ' + ls.no) : '') +
+   (ls.isCash ? ' — الدرج بيتحرك بالبيعة دى.' : ' — مش نقدى: الدرج ماتحركش، الفلوس على ' + String(ls.method || 'طريقة غير نقدية') + '.');
+  bar.appendChild(d);
+ } catch (e) {}
+}
+/* v1214: نافذة تأكيد قبل ترحيل البيعة — إجمالى + طريقة بالكلام + الخزنة اللى هتستلم. */
+function posConfirm(onOk) {
+ var ov = document.createElement('div');
+ ov.id = 'posConfirmOv';
+ ov.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;z-index:10000;padding:16px';
+ var meth = (window.__posPMName ? window.__posPMName() : '') || 'غير محدد';
+ var tre = '';
+ try { tre = String((SHIFT && (SHIFT.treasuryName || SHIFT.treasury_name)) || (SHIFT && SHIFT.treasuryAccountId) || '') } catch (e) {}
+ if (!tre) { try { tre = String(window.__posTreasuryName || '') } catch (e) {} }
+ ov.innerHTML = '<div class="card sec" style="background:#fff;border-radius:14px;padding:18px 20px;width:min(460px,96vw)">' +
+  '<b style="font-size:16px">تأكيد البيعة</b>' +
+  '<div style="margin-top:12px;display:flex;flex-direction:column;gap:8px;font-size:14px">' +
+  '<div>الإجمالى: <b style="font-size:18px">' + money(cartTotal()) + '</b></div>' +
+  '<div>طريقة الدفع: <b>' + esc(meth) + '</b></div>' +
+  '<div>الخزنة: <b>' + (tre ? esc(tre) : 'الخزنة الافتراضية للوردية') + '</b></div>' +
+  '<div>عدد السطور: <b>' + CART.length + '</b></div></div>' +
+  '<div class="mut" style="font-size:12px;margin-top:10px">البيعة بتترحّل لما تدوس «تأكيد».</div>' +
+  '<div style="display:flex;gap:8px;margin-top:14px"><button class="b p" id="posConfirmOk" type="button">تأكيد</button>' +
+  '<button class="b" id="posConfirmNo" type="button">رجوع</button></div></div>';
+ document.body.appendChild(ov);
+ document.getElementById('posConfirmOk').addEventListener('click', function () { ov.remove(); try { onOk() } catch (e) {} });
+ document.getElementById('posConfirmNo').addEventListener('click', function () { ov.remove() });
+}
 async function pay() {
 if (BUSY) return;
 window.__saleErrMsg = null;
@@ -9613,6 +9651,14 @@ if (err) err.textContent = '';
 if (!CART.length) { if (err) err.textContent = 'السلة فاضية. ضيف صنف الأول.'; return; }
 if (!SHIFT) { if (err) err.textContent = 'مفيش وردية مفتوحة. افتح وردية الأول.'; return; }
 if (!window.__posWh) { if (err) err.textContent = 'مفيش مستودع افتراضي مضبوط لنقطة البيع. اضبطه من «إعدادات نقاط البيع» الأول.'; return; }
+/* v1214: مفيش بيع من غير طريقة دفع متختارة — لو القايمة مفيهاش نقدى بتبقى فاضية،
+   والبيع يقف ويقول بدل ما ياخد أول صف. */
+if (!window.__posPMID || !window.__posPMID()) { if (err) err.textContent = 'اختار طريقة الدفع الأول — مفيش طريقة متختارة.'; return }
+/* v1214: قبل ما الفلوس تترحّل، الكاشير يشوف الإجمالى والطريقة بالكلام والخزنة ويأكد. */
+if (!window.__posPayConfirmed) {
+ posConfirm(function () { window.__posPayConfirmed = true; try { pay(); } finally { window.__posPayConfirmed = false } });
+ return;
+}
 BUSY = true; renderCart();
 const btn = document.getElementById('posPay'); if (btn) btn.disabled = true;
 try {
@@ -9625,7 +9671,10 @@ const res = await SB.rpc('rpc_pos_sale', params);
 const row = (Array.isArray(res) ? res[0] : res) || {};
 const no = row.saleNumber || row.sale_number || row.invoiceNumber || row.invoice_number || row.invoiceNo || row.number || null;
 const tot = row.total != null ? row.total : cartTotal();
-try{window.__lastPosSale={id:String(row.saleId||row.sale_id||row.id||''),no:no?String(no):'',total:tot,at:Date.now()}}catch(_ls){try{window.__swallow&&window.__swallow('L8257',_ls)}catch(_){}}
+try{window.__lastPosSale={id:String(row.saleId||row.sale_id||row.id||''),no:no?String(no):'',total:tot,at:Date.now(),
+ method:(window.__posPMName?window.__posPMName():'كاش'),
+ isCash:(function(){try{var id=window.__posPMID?window.__posPMID():null;if(!id)return false;var sel=document.getElementById('posPayMethod');var o=sel?sel.options[sel.selectedIndex]:null;var k=o?String(o.getAttribute('data-kind')||''):'';return k==='نقدى'}catch(e){return false}})()}}catch(_ls){try{window.__swallow&&window.__swallow('L8257',_ls)}catch(_){}}
+try{ posLastSaleLine() }catch(_lsl){}
 const paid = cartTotal();
 const out = document.getElementById('posOut');
 if (out) out.innerHTML = '<div class="card sec" style="border:1px solid #bbf7d0;margin-top:12px">' +
@@ -18532,8 +18581,16 @@ window.__dbMsg=function(s){
   var html=optsHTML();
   if(!html){ sel.innerHTML='<option value="">مفيش طرق دفع نشطة</option>'; return }
   sel.innerHTML=html;
-  var cash=[].slice.call(sel.options).filter(function(o){return /كاش/.test(String(o.textContent||''))})[0];
-  if(cash) sel.value=cash.value;
+  /* v1214: «/كاش/» بتطابق «فودافون كاش» كمان، فلو المحفظة أول القايمة بقت هى الافتراضى
+     والبيعة النقدية تتسجل على المحفظة. الأولوية للنوع «نقدى»، وبعدين نص نقدى صريح
+     من غير أى كلمة محفظة/بنك. ولو مفيش نقدى خالص: مفيش اختيار. */
+  var opts=[].slice.call(sel.options);
+  var cash=opts.filter(function(o){return String(o.getAttribute('data-kind')||'').trim()==='نقدى'})[0]
+        || opts.filter(function(o){
+             var t=String(o.textContent||'');
+             return /كاش|نقدى|نقدي/.test(t) && !/محفظة|محفظه|فودافون|اتصالات|بنك|بنكى|بنكي|فيزا|انستا|فورى/i.test(t);
+           })[0];
+  if(cash){ sel.value=cash.value } else { sel.value='' }
  }
  function syncSel(sel){
   var o=sel&&sel.options[sel.selectedIndex];
