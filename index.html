@@ -4943,7 +4943,7 @@ setTimeout(sched, 1200);
 (function(){
   if(window.__dd)return;
   var inflight=Object.create(null), okCache=Object.create(null);
-  var WRITE=/(create|save|update|delete|insert|upsert|post|approve|reject|void|cancel|close|open|issue|apply|submit|bulk|reset|login|logout|import|send|pay|receive|transfer|adjust|record|return|add|set)/i;
+  var WRITE=/(create|save|update|delete|insert|upsert|post|approve|reject|void|cancel|close|open|issue|apply|submit|bulk|reset|login|logout|import|send|pay|receive|transfer|adjust|record|return|add|set|pos_sale|voucher|refund|amend|distribute|stocktake|reconcile|merge|allocate|rename|convert|decide|enroll|eo_|restore|revoke|unlink|disconnect|sync_now|backup)/i;
   window.__netStat={dedupe:0,cache:0,miss:0,writeClears:0};
   /* v1271: قايمة واحدة مشتركة — نفس القايمة كانت بتتحمّل 3 مرات بأحجام مختلفة.
      نداء واحد بحجم 500 بيتشارك بين التحميل المسبق والشاشة والقوايم المنسدلة، وكل طالب بياخد أول p_size بتاعه.
@@ -4994,7 +4994,8 @@ setTimeout(sched, 1200);
     if(window.__noDedupeFor&&String(window.__noDedupeFor)===nm){ window.__noDedupeFor=null; return fn() }
     /* v1277: شركة/إعدادات مش بتتشارك — لو نداء واحد علّق، التانى بيطلع نداء جديد بدل ما يورّث التعليق. */
     if(nm==='rpc_company_get'||nm==='rpc_enums'||nm==='rpc_me'){ return fn() }
-    if(WRITE.test(nm)){
+    /* v1356 (قاعدة سيف): كاش القيم للقوايم الأربعة المعروفة بس — أى حاجة تانية بتتنفّذ كل مرة */
+    if(WRITE.test(nm)||!LISTS[nm]){
       var w=fn(); try{ w.then(function(){ okCache=Object.create(null); window.__netStat.writeClears++ },function(){}) }catch(e){}
       return w;
     }
@@ -49028,7 +49029,7 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
   if(window.__v1261)return; window.__v1261=1;
   var TTL=45000;
   var C={};
-  var WRITE=/^rpc_.*(save|add|delete|update|set|void|approve|post|confirm|cancel|apply|move|consume|restore|export|import|reset|create|record|return|issue|register|reject|submit|insert|upsert|settle|transfer|receive|pay)/i;
+  var WRITE=/^rpc_.*(save|add|delete|update|set|void|approve|post|confirm|cancel|apply|move|consume|restore|export|import|reset|create|record|return|issue|register|reject|submit|insert|upsert|settle|transfer|receive|pay|pos_sale|voucher|refund|amend|distribute|stocktake|reconcile|merge|allocate|rename|convert|decide|enroll|eo_|restore|revoke|unlink|disconnect|sync_now|backup)/i;
   var SKIP=/^rpc_(me|enums)$/i;
   function inflight(d){ try{ window.__v1261if=Math.max(0,(window.__v1261if||0)+d); placeholders() }catch(e){} }
   function jsonRes(obj){ return new Response(JSON.stringify(obj),{status:200,headers:{'content-type':'application/json'}}) }
@@ -49044,7 +49045,7 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
         var name=m[1];
         var body=null; try{ body=o&&o.body?JSON.parse(o.body):null }catch(e){ body=null }
         if(!body||typeof body!=='object')return of.call(this,u,o);
-        if(WRITE.test(name)||SKIP.test(name))return of.call(this,u,o);
+        /* v1356 (قاعدة سيف): مفيش كاش لأى طلب مش GET — كل POST/PUT/PATCH/DELETE بيعدّى للشبكة */ if(String((o&&o.method)||'GET').toUpperCase()!=='GET')return of.call(this,u,o);
         /* v1265: ترتيب المفاتيح مش مهم — لو بنى النداء بمفاتيح بترتيب مختلف كان الكاش ما بيطابقش */
         var ks=Object.keys(body).sort().map(function(kk){return kk+'='+JSON.stringify(body[kk])}).join('&');
         var k=name+'|'+ks;
@@ -49706,17 +49707,15 @@ body.pos-full #app>main{flex:1 1 auto;min-width:0!important;width:auto!important
   if(window.__v1270net)return; window.__v1270net=1;
   var OF=window.fetch; if(typeof OF!=='function')return;
   var inflight=Object.create(null), okCache=Object.create(null);
-  var WRITE=/(create|save|update|delete|insert|upsert|post|approve|reject|void|cancel|close|open|issue|apply|submit|bulk|reset|login|logout|import|send|pay|receive|transfer|adjust|record|return|add|set)/i;
+  var WRITE=/(create|save|update|delete|insert|upsert|post|approve|reject|void|cancel|close|open|issue|apply|submit|bulk|reset|login|logout|import|send|pay|receive|transfer|adjust|record|return|add|set|pos_sale|voucher|refund|amend|distribute|stocktake|reconcile|merge|allocate|rename|convert|decide|enroll|eo_|restore|revoke|unlink|disconnect|sync_now|backup)/i;
   window.__netStat={dedupe:0,cache:0,miss:0,writeClears:0};
   function urlOf(u){ try{ return String(u&&u.url?u.url:u) }catch(e){ return '' } }
   function keyOf(url,o){ var m='GET'; try{ m=String((o&&o.method)||'GET').toUpperCase() }catch(e){} var b=''; try{ if(o&&typeof o.body==='string')b=o.body }catch(e){} return m+' '+url+' '+b }
   function isRead(url,o){
     if(url.indexOf('/rest/v1/')<0)return false;
     var m='GET'; try{ m=String((o&&o.method)||'GET').toUpperCase() }catch(e){}
-    if(m==='GET')return true;
-    var mm=url.match(/\/rest\/v1\/rpc\/([A-Za-z0-9_]+)/);
-    if(!mm)return false;
-    return !WRITE.test(mm[1]);
+    /* v1356: القراءة = GET بس. أى POST مش بيتكاش (قاعدة سيف) */
+    return m==='GET';
   }
   function mk(txt,status,headers){
     try{ return new Response(txt,{status:status||200,headers:headers||{'content-type':'application/json'}}) }
@@ -50480,6 +50479,7 @@ html.dark #setupBanner, html.dark #setupBanner b, html.dark #setupBanner span, h
 })();
 </script>
 <script id="v1355mark">window.__v1355='1355';</script>
+<script id="v1356mark">window.__v1356='1356';</script>
 
 
 
