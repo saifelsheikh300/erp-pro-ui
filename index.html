@@ -476,7 +476,7 @@ let charts=[];
 function chartCard(title,desc,kind,opts,names){
 const id=charts.push([kind,opts])-1;
 const tag=kind===lineChart?'الاتجاه':kind===donut?'التوزيع':'المقارنة';
-return `<div class="card chart"><span class="tag">${tag}</span><h4>${title}</h4><p class="desc">${desc}</p><div class="plot wait" data-chart="${id}"></div><div class="legend">${names.map((n,k)=>`<span><i style="background:${C[k]}"></i>${escA(n)}</span>`).join('')}</div></div>`;
+return `<div class="card chart"><span class="tag">${tag}</span><h4>${window.__esc(title)}</h4><p class="desc">${desc}</p><div class="plot wait" data-chart="${id}"></div><div class="legend">${names.map((n,k)=>`<span><i style="background:${C[k]}"></i>${escA(n)}</span>`).join('')}</div></div>`;
 }
 const head=(k,t,d='')=>`<div class="head"><div><p class="kicker">${k}</p><h3>${t}</h3></div><p>${d}</p></div>`;
 const reports=()=>head('ذكاء الأعمال','تقارير الأداء','اتجاهات ومقارنات مستمدة من التقارير للفترة المحددة.');
@@ -741,7 +741,7 @@ window.closeModal=closeModal;
 function modal(title,body,ok,cb){
 closeModal();
 const o=document.createElement('div');o.className='over';
-o.innerHTML=`<div class="modal" role="dialog" aria-modal="true" aria-label="${title}"><header><h4>${title}</h4><button data-x aria-label="إغلاق">${icon('x')}</button></header><div class="mb">${body}</div>${ok?`<div class="mf">${btn(ok,'save','p','data-ok')}${btn('إلغاء','','','data-x')}</div>`:''}</div>`;
+o.innerHTML=`<div class="modal" role="dialog" aria-modal="true" aria-label="${window.__esc(title)}"><header><h4>${window.__esc(title)}</h4><button data-x aria-label="إغلاق">${icon('x')}</button></header><div class="mb">${body}</div>${ok?`<div class="mf">${btn(ok,'save','p','data-ok')}${btn('إلغاء','','','data-x')}</div>`:''}</div>`;
 document.body.append(o);
 try{window.__regModal&&window.__regModal(o,function(){try{o.remove()}catch(e){}})}catch(e){}
 o.addEventListener('click',e=>{
@@ -1407,14 +1407,14 @@ window.ceFill=function(){
    SB.rpc('rpc_expense_categories_list',{p_search:null,p_include_inactive:false,p_page:1,p_size:200}).then(function(r){
     var rows=(r&&(r.rows||r.data))||[];
     if(!rows.length){c.innerHTML='<option value="">مفيش فئات مصروفات مسجّلة — أضفها من إعدادات المصروفات</option>';return;}
-    c.innerHTML='<option value="">اختر الفئة…</option>'+rows.map(function(x){return '<option value="'+x.id+'">'+x.name+(x.accountName?(' — '+x.accountName):'')+'</option>'}).join('');
+    c.innerHTML='<option value="">اختر الفئة…</option>'+rows.map(function(x){return '<option value="'+window.__esc(x.id)+'">'+window.__esc(x.name)+(x.accountName?(' — '+x.accountName):'')+'</option>'}).join('');
    }).catch(function(e){c.innerHTML='<option value="">'+window.__failText(e)+'</option>'});
   }
   if(!t.__w){ t.__w=1;
    SB.rpc('rpc_cash_accounts',{p_search:null,p_page:1,p_size:100}).then(function(r){
     var rows=(r&&(r.rows||r.data))||[];
     if(!rows.length){t.innerHTML='<option value="">مفيش خزائن أو بنوك مسجّلة</option>';return;}
-    t.innerHTML='<option value="">اختر الخزينة…</option>'+rows.map(function(x){return '<option value="'+x.id+'">'+x.name+(x.type?(' — '+x.type):'')+'</option>'}).join('');
+    t.innerHTML='<option value="">اختر الخزينة…</option>'+rows.map(function(x){return '<option value="'+window.__esc(x.id)+'">'+window.__esc(x.name)+(x.type?(' — '+x.type):'')+'</option>'}).join('');
    }).catch(function(e){t.innerHTML='<option value="">'+window.__failText(e)+'</option>'});
   }
  }catch(e){try{window.__swallow&&window.__swallow('L977',e)}catch(_){}}
@@ -37976,7 +37976,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    var sel=document.getElementById('adc'); if(!sel)return;
    if(!list.length){sel.innerHTML='<option value="">مفيش دول مسجّلة في القاعدة</option>';sel.disabled=true;return}
    sel.innerHTML='<option value="">اختر البلد...</option>'+list.map(function(x){
-     return '<option value="'+x.name+'" data-cid="'+String(x.id||'')+'">'+x.name+'</option>'}).join('');
+     return '<option value="'+window.__esc(x.name)+'" data-cid="'+String(x.id||'')+'">'+window.__esc(x.name)+'</option>'}).join('');
    sel.disabled=false;
    sel.addEventListener('change',function(){
      var op=sel.options[sel.selectedIndex];
