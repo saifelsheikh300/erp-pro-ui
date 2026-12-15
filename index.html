@@ -19604,9 +19604,20 @@ window.__posOpenSession=function(opt){
   if(ST.usr)parts.push('actor=eq.'+q(ST.usr));
   return parts.join('&');
  }
- function load(){
-  ST.err='';
-  return SB.table('audit_log',buildQuery()).then(function(r){
+   function load(){
+   ST.err='';
+   /* v1263: بوابة على الشاشة نفسها — الجدول اتقفل، فمن غير البوابة كانت بتظهر فاضية بدل رسالة منع */
+   try{
+     var _m=window.__ME;
+     if(!(_m&&window.__v1263allowAudit&&window.__v1263allowAudit(_m))){
+       var w=document.getElementById('auditWrap')||document.getElementById('screen');
+       if(w){ w.innerHTML='<div style="max-width:640px;margin:60px auto;padding:24px;border:1px solid #e5e7eb;border-radius:14px;background:#fff;text-align:center">'
+         +'<div style="font-size:15px;font-weight:700;margin-bottom:8px">مالكش صلاحية على سجل التعديلات</div>'
+         +'<div class="mut" style="font-size:13px;line-height:1.8">الشاشة دى محتاجة صلاحية «عرض» على الإعدادات أو على التقارير. كلّم الأدمن يزوّدهالك.</div></div>' }
+       return Promise.resolve([]);
+     }
+   }catch(e){}
+   return SB.table('audit_log',buildQuery()).then(function(r){
    ST.rows=Array.isArray(r)?r:((r&&(r.rows||r.data))||[]); paint();
   }).catch(function(e){
    ST.rows=[]; ST.err=String((e&&(e.message||e.details))||e||''); paint();
@@ -47919,7 +47930,7 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
    السلم: مخفي < عرض < إضافة < تعديل < حذف < ترحيل. */
 (function(){
   if(window.__v1248perm)return; window.__v1248perm=1;
-  var ROUTE2SEC=window.__ROUTE2SEC={"customers":"المبيعات","contacts":"إدارة العملاء","quotations":"المبيعات","orders":"المبيعات","delivery-notes":"المبيعات","invoices":"المبيعات","credit-notes":"المبيعات","cash-invoice":"المبيعات","sales-persons":"المبيعات","sales-teams":"المبيعات","rep-expenses":"المبيعات","settings":"المبيعات","suppliers":"المشتريات","purchase-orders":"المشتريات","receipts":"المشتريات","purchase-invoices":"المشتريات","debit-notes":"المشتريات","cash-expense":"المشتريات","buy-config":"المشتريات","items":"المخزون","opening-inventory":"المخزون","material-request-new":"المخزون","stock-entries":"المخزون","stock-count":"المخزون","driver-load":"المخزون","custody-settle":"المخزون","reconciliation":"المخزون","warehouses":"المخزون","serials":"المخزون","lots":"المخزون","stock-alerts":"المخزون","inv-config":"المخزون","drivers":"إدارة الأسطول","vehicles":"إدارة الأسطول","trip-new":"إدارة الأسطول","veh-stock-load":"إدارة الأسطول","carrier-settle":"إدارة الأسطول","fleet-config":"إدارة الأسطول","pos-screen":"نقاط البيع","pos-opening-new":"نقاط البيع","pos-closing-new":"نقاط البيع","pos-invoices":"نقاط البيع","pos-merge":"نقاط البيع","pos-config":"نقاط البيع","opening-balances":"المالية","payment-new":"المالية","bank-accounts":"المالية","beneficiaries":"المالية","payment-orders":"المالية","employee-custody":"المالية","custody-cash":"المالية","bank-recon":"المالية","payment-recon":"المالية","equity-dist":"المالية","fin-settings":"المالية","journal-entries":"المحاسبة","chart-of-accounts":"المحاسبة","cost-centers":"المحاسبة","dunning":"المحاسبة","acc-settings":"المحاسبة","crm-dashboard":"إدارة العملاء","leads":"إدارة العملاء","deals":"إدارة العملاء","addresses":"إدارة العملاء","crm-team":"إدارة العملاء","accounts":"إدارة العملاء","crm-tasks":"إدارة العملاء","crm-calls":"إدارة العملاء","crm-calendar":"إدارة العملاء","crm-settings":"إدارة العملاء","employees":"الموارد البشرية","employee-custody":"الموارد البشرية","employee-custodies":"الموارد البشرية","leave-hub":"الموارد البشرية","salary-slips":"الموارد البشرية","payroll":"الموارد البشرية","deductions":"الموارد البشرية","emp-requests":"الموارد البشرية","applicants":"الموارد البشرية","offers":"الموارد البشرية","onboarding":"الموارد البشرية","onboarding-tpl":"الموارد البشرية","transfers":"الموارد البشرية","promotions":"الموارد البشرية","exits":"الموارد البشرية","appraisals":"الموارد البشرية","trainings":"الموارد البشرية","hr-config":"الموارد البشرية","item-costs":"التصنيع","start-production":"التصنيع","work-orders":"التصنيع","prod-orders":"التصنيع","workshop":"التصنيع","bom":"التصنيع","prod-plans":"التصنيع","job-cards":"التصنيع","maint-sched":"التصنيع","maint-logs":"التصنيع","rework":"التصنيع","downtime":"التصنيع","mfg-config":"التصنيع","projects":"المشاريع","tasks":"المشاريع","timesheets":"المشاريع","budgets":"المشاريع","prj-config":"المشاريع","assets":"الأصول","asset-moves":"الأصول","asset-repairs":"الأصول","asset-reval":"الأصول","asset-cap":"الأصول","assets-config":"الأصول","countries":"بيانات رئيسية","job-titles":"الموارد البشرية","customers/new":"المبيعات","item-new":"المخزون","item-add":"المخزون","item-categories":"المخزون","invoice-view":"المبيعات","purchase-invoices-new":"المشتريات","import":"المبيعات","cost-center-new":"المحاسبة","pos-opening":"نقاط البيع","pos-profile-new":"نقاط البيع","vehicle-view":"إدارة الأسطول","att-calendar":"الموارد البشرية","tax-new":"المحاسبة","carrier-settle-new":"إدارة الأسطول","maint-sched-new":"التصنيع","dunning-new":"المحاسبة","bom-new":"التصنيع","downtime-new":"التصنيع","asset-reval-new":"الأصول","suppliers-new":"المشتريات","quotations-new":"المبيعات","payroll-new":"الموارد البشرية","receipts-new":"المشتريات","customers-new":"المبيعات","custody-settle-new":"المخزون","invoices-new":"المبيعات","driver-load-new":"المخزون","crm-team-new":"إدارة العملاء","custody-cash-new":"المالية","rework-new":"التصنيع"};
+  var ROUTE2SEC=window.__ROUTE2SEC={"customers":"المبيعات","contacts":"إدارة العملاء","quotations":"المبيعات","orders":"المبيعات","delivery-notes":"المبيعات","invoices":"المبيعات","credit-notes":"المبيعات","cash-invoice":"المبيعات","sales-persons":"المبيعات","sales-teams":"المبيعات","rep-expenses":"المبيعات","settings":"المبيعات","suppliers":"المشتريات","purchase-orders":"المشتريات","receipts":"المشتريات","purchase-invoices":"المشتريات","debit-notes":"المشتريات","cash-expense":"المشتريات","buy-config":"المشتريات","items":"المخزون","opening-inventory":"المخزون","material-request-new":"المخزون","stock-entries":"المخزون","stock-count":"المخزون","driver-load":"المخزون","custody-settle":"المخزون","reconciliation":"المخزون","warehouses":"المخزون","serials":"المخزون","lots":"المخزون","stock-alerts":"المخزون","inv-config":"المخزون","drivers":"إدارة الأسطول","vehicles":"إدارة الأسطول","trip-new":"إدارة الأسطول","veh-stock-load":"إدارة الأسطول","carrier-settle":"إدارة الأسطول","fleet-config":"إدارة الأسطول","pos-screen":"نقاط البيع","pos-opening-new":"نقاط البيع","pos-closing-new":"نقاط البيع","pos-invoices":"نقاط البيع","pos-merge":"نقاط البيع","pos-config":"نقاط البيع","opening-balances":"المالية","payment-new":"المالية","bank-accounts":"المالية","beneficiaries":"المالية","payment-orders":"المالية","employee-custody":"المالية","custody-cash":"المالية","bank-recon":"المالية","payment-recon":"المالية","equity-dist":"المالية","fin-settings":"المالية","journal-entries":"المحاسبة","chart-of-accounts":"المحاسبة","cost-centers":"المحاسبة","dunning":"المحاسبة","acc-settings":"المحاسبة","crm-dashboard":"إدارة العملاء","leads":"إدارة العملاء","deals":"إدارة العملاء","addresses":"إدارة العملاء","crm-team":"إدارة العملاء","accounts":"إدارة العملاء","crm-tasks":"إدارة العملاء","crm-calls":"إدارة العملاء","crm-calendar":"إدارة العملاء","crm-settings":"إدارة العملاء","employees":"الموارد البشرية","audit":"بيانات رئيسية","employee-custody":"الموارد البشرية","employee-custodies":"الموارد البشرية","leave-hub":"الموارد البشرية","salary-slips":"الموارد البشرية","payroll":"الموارد البشرية","deductions":"الموارد البشرية","emp-requests":"الموارد البشرية","applicants":"الموارد البشرية","offers":"الموارد البشرية","onboarding":"الموارد البشرية","onboarding-tpl":"الموارد البشرية","transfers":"الموارد البشرية","promotions":"الموارد البشرية","exits":"الموارد البشرية","appraisals":"الموارد البشرية","trainings":"الموارد البشرية","hr-config":"الموارد البشرية","item-costs":"التصنيع","start-production":"التصنيع","work-orders":"التصنيع","prod-orders":"التصنيع","workshop":"التصنيع","bom":"التصنيع","prod-plans":"التصنيع","job-cards":"التصنيع","maint-sched":"التصنيع","maint-logs":"التصنيع","rework":"التصنيع","downtime":"التصنيع","mfg-config":"التصنيع","projects":"المشاريع","tasks":"المشاريع","timesheets":"المشاريع","budgets":"المشاريع","prj-config":"المشاريع","assets":"الأصول","asset-moves":"الأصول","asset-repairs":"الأصول","asset-reval":"الأصول","asset-cap":"الأصول","assets-config":"الأصول","countries":"بيانات رئيسية","job-titles":"الموارد البشرية","customers/new":"المبيعات","item-new":"المخزون","item-add":"المخزون","item-categories":"المخزون","invoice-view":"المبيعات","purchase-invoices-new":"المشتريات","import":"المبيعات","cost-center-new":"المحاسبة","pos-opening":"نقاط البيع","pos-profile-new":"نقاط البيع","vehicle-view":"إدارة الأسطول","att-calendar":"الموارد البشرية","tax-new":"المحاسبة","carrier-settle-new":"إدارة الأسطول","maint-sched-new":"التصنيع","dunning-new":"المحاسبة","bom-new":"التصنيع","downtime-new":"التصنيع","asset-reval-new":"الأصول","suppliers-new":"المشتريات","quotations-new":"المبيعات","payroll-new":"الموارد البشرية","receipts-new":"المشتريات","customers-new":"المبيعات","custody-settle-new":"المخزون","invoices-new":"المبيعات","driver-load-new":"المخزون","crm-team-new":"إدارة العملاء","custody-cash-new":"المالية","rework-new":"التصنيع"};
   /* v1250: ربط الأقسام بالوحدات من جدول الدوال. المشاريع والأصول بيحتاجوا وحدتين مع بعض. */
   var SECMOD={'المبيعات':['Sales'],'المشتريات':['Suppliers'],'المخزون':['Inventory'],'نقاط البيع':['POS'],
     'المالية':['Expenses'],'المحاسبة':['Capital'],'الموارد البشرية':['HR'],'الجودة':['Quality'],
@@ -48060,8 +48071,16 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
     }catch(e){}
     return '';
   }
+  /* v1263: «سجلات التدقيق» هى الشاشة الوحيدة اللى بتقرا جدول مباشرة (audit_log) — صلاحيتها
+     Settings: عرض أو Reports: عرض (أو واحد منهم)، مش الاتنين مع بعض. */
+  function canAudit(m){
+    if(isAdmin(m))return true;
+    return (lvl(m,'Settings')>=1)||(lvl(m,'Reports')>=1);
+  }
+  try{ window.__v1263allowAudit=canAudit }catch(e){}
   function canRead(m,r){
     if(isAdmin(m))return true;
+    if(String(r)==='audit')return canAudit(m);
     var sec=secOf(r);
     var mods=SECMOD[sec]||null;
     if(!mods||!mods.length)return false;
@@ -48177,11 +48196,25 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
   }
   function pendingClear(){ try{ var d=document.getElementById('v1255pend'); if(d&&d.parentNode)d.parentNode.removeChild(d) }catch(e){} }
   try{ window.__v1255hide=hideAllNav }catch(e){}
+  /* v1263: رسالة خاصة بشاشة سجل التعديلات */
+  function denyAudit(){
+    try{
+      var sc=document.getElementById('screen'); if(!sc)return;
+      if(document.getElementById('v1249deny'))return;
+      var d=document.createElement('div'); d.id='v1249deny';
+      d.style.cssText='max-width:640px;margin:60px auto;padding:24px;border:1px solid #e5e7eb;border-radius:14px;background:#fff;text-align:center';
+      d.innerHTML='<div style="font-size:15px;font-weight:700;margin-bottom:8px">مالكش صلاحية على سجل التعديلات</div>'
+        +'<div class="mut" style="font-size:13px;line-height:1.8">الشاشة دى محتاجة صلاحية «عرض» على الإعدادات أو على التقارير. كلّم الأدمن يزوّدهالك.</div>';
+      sc.innerHTML=''; sc.appendChild(d);
+    }catch(e){}
+  }
   function guard(m,r){
     if(!r)return true;
     if(!m){ pendingBanner(); try{window.__v1257blocked={r:String(r),why:'pending'}}catch(e){}; return false }
     if(canRead(m,r)){ clearDeny(); pendingClear(); try{window.__v1257blocked=null}catch(e){}; return true }
-    setDeny(r); denyMsg(); try{window.__v1257blocked={r:String(r),why:'deny'}}catch(e){}; return false;
+    setDeny(r);
+    if(String(r)==='audit')denyAudit(); else denyMsg();
+    try{window.__v1257blocked={r:String(r),why:'deny'}}catch(e){}; return false;
   }
   function tick(){
     try{
