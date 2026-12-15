@@ -8981,6 +8981,16 @@ function _done(code){
    var tr=document.createElement('tr'); tr.setAttribute('data-v1305new','1');
    tr.innerHTML='<td></td><td><b>'+String(name||'').replace(/[<>&"]/g,'')+'</b></td><td>'+(String(phone||'').replace(/[<>&"]/g,'')||'لم يُسجَّل')+'</td><td>لم يُسجَّل</td><td>0.00</td><td>0</td><td>0</td><td>0.00</td><td>0.00</td><td></td>';
    tb.insertBefore(tr, tb.firstChild);
+   /* v1307: العدّاد يكبر مع الصف المتفائل */
+   try{
+    var pg=document.querySelector('#screen .pager');
+    if(pg){
+     var m=String(pg.innerText||'').match(/عرض\s*(\d+)[–-](\d+)\s*من\s*(\d+)/);
+     if(m){ var a1=Number(m[1]),b1=Number(m[2])+1,c1=Number(m[3])+1;
+      pg.innerHTML=String(pg.innerHTML).replace(/\d+[–-]\d+/, a1+'–'+b1).replace(/من\s*\d+/, 'من '+c1);
+     }
+    }
+   }catch(e){}
   }catch(e){}
  }
  function _refetch(tag){
@@ -49008,8 +49018,10 @@ window.__v1305=1;
   if(!/^(تحديث|تحديث البيانات|تحديث الكل)$/.test(t))return;
   toastBefore=ttext(); armedAt=Date.now(); said=false;
  },true);
- var OR=(window.SB&&SB.rpc);
- if(typeof OR==='function'&&!OR.__v1306){
+ function arm(){
+  var OR=(window.SB&&SB.rpc);
+  if(typeof OR!=='function'){ setTimeout(arm,250); return }
+  if(OR.__v1306)return;
   SB.rpc=function(n,a){
    var p=OR.apply(SB,arguments);
    try{
@@ -49027,9 +49039,12 @@ window.__v1305=1;
   };
   SB.rpc.__v1306=1;
  }
+ arm();
 })();
 /* v1306: رسالة تم التحديث */
 window.__v1306=1;
+/* v1307: رسالة التحديث بقت تشتغل (SB.rpc بيتركّب بعد التحميل) + عدّاد القائمة بيكبر */
+window.__v1307=1;
 window.__loaderReady=function(){
  try{
   if(!document.getElementById('nav')&&document.querySelector('input[type="password"]')) return true;
