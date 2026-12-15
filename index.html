@@ -39834,23 +39834,48 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   for(var i=0;i<trs.length;i++){
    var tr=trs[i]; if(tr.getAttribute('data-v895'))continue; tr.setAttribute('data-v895','1');
    var cells=tr.cells; if(!cells||!cells.length)continue;
+   /* v1365: زرار الحذف الأحمر كان ظاهر جنب الحالة فى كل صف — ضغطة غلط على الموبايل بتمسح مستند.
+      بقى جوه قائمة ⋮ فى الصف. */
+   var wrap=document.createElement('span');
+   wrap.style.cssText='position:relative;display:inline-block;margin-inline-start:6px;vertical-align:middle';
+   var dots=document.createElement('button');
+   dots.type='button'; dots.className='b'; dots.textContent='⋮';
+   dots.setAttribute('aria-label','خيارات الصف'); dots.setAttribute('data-v1365-menu','1');
+   dots.style.cssText='height:24px;font-size:14px;line-height:1;padding:0 8px';
+   var menu=document.createElement('div');
+   menu.setAttribute('data-v1365-pop','1');
+   menu.style.cssText='position:absolute;inset-inline-end:0;top:28px;z-index:60;background:var(--card,#fff);border:1px solid var(--line,#e5e7eb);border-radius:10px;padding:6px;display:none;box-shadow:0 8px 24px rgba(0,0,0,.18)';
    var b=document.createElement('button');
    b.type='button'; b.className='b d'; b.textContent='حذف';
-   b.style.cssText='height:24px;font-size:10.5px;margin-inline-start:8px;padding:0 10px;white-space:nowrap';
+   b.style.cssText='height:26px;font-size:11.5px;padding:0 12px;white-space:nowrap';
    b.setAttribute('data-v895-del','1');
-   b.addEventListener('click',function(ev){ev.stopPropagation();ev.preventDefault();ask(this,d)});
-   cells[cells.length-1].appendChild(b);
+   dots.addEventListener('click',function(ev){ev.stopPropagation();ev.preventDefault();menu.style.display=(menu.style.display==='none'||!menu.style.display)?'block':'none'});
+   b.addEventListener('click',function(ev){ev.stopPropagation();ev.preventDefault();menu.style.display='none';ask(this,d)});
+   menu.appendChild(b); wrap.appendChild(dots); wrap.appendChild(menu);
+   cells[cells.length-1].appendChild(wrap);
+   if(!document.__v1365outside){ document.__v1365outside=1; document.addEventListener('click',function(){ var ps=document.querySelectorAll('[data-v1365-pop]'); for(var k=0;k<ps.length;k++) ps[k].style.display='none' },true) }
   }
  }
  function ask(btn,d){
   var tr=btn.closest('tr'); if(!tr)return;
-  var no='';for(var i=0;i<tr.cells.length;i++){var t=String(tr.cells[i].textContent||'').trim();if(t&&t!=='حذف'){no=t;break}}
+  /* v1366: استخراج رقم المستند بقى يختار الخلية اللى شكلها رقم مستند (فيه أرقام)، ويتجاهل
+     الحالة وزرار ⋮/حذف — قبل كده كان بياخد أول خلية غير فاضية فيطلع «لم يُسجَّل» أو «⋮حذف». */
+  var no='';
+  var SKIP=/^(معتمد|مسودة|ملغي|مرحّل|مرحل|مدفوعة|مسدد|مرتجع|لم يُسجَّل|-|⋮|حذف|⋮حذف)$/;
+  for(var i=0;i<tr.cells.length;i++){
+   var t=String(tr.cells[i].textContent||'').replace(/⋮|حذف/g,'').trim();
+   if(!t||SKIP.test(t))continue;
+   if(/\d/.test(t)){ no=t; break }
+   if(!no)no=t;
+  }
   if(!no||/^لم يُسجَّل$|^-$/.test(no)){say('مش قادر أقرا رقم المستند من الصف — حدّث الشاشة وجرّب تانى');return}
-  var danger=!!d.danger;
+  /* v1365: أى حذف لمستند مرحّل/معتمد = خطر، ولازم المستخدم يكتب رقم المستند بنفسه */
+  var posted=/(معتمد|مرحّل|مرحل|مدفوعة|مسدد|مرتجع)/.test(String(tr.textContent||''));
+  var danger=!!d.danger||posted;
   var ov=document.createElement('div'); ov.className='over';
   ov.innerHTML='<div class="modal"><header><b>'+(danger?'حذف نهائى':'حذف')+' '+E(d.lab)+' '+E(no)+'</b></header><div class="mb">'
    +'<div class="warn">'+(danger?'حذف نهائى بيأثر على الدفاتر. مفيش رجوع بعد التأكيد.':'الحذف نهائى. لو العنصر عليه حركات، القاعدة هترفضه وهنقولك السبب.')+'</div>'
-   +(danger?'<div class="field2"><label>اكتب «'+E(no)+'» للتأكيد *</label><input class="ctl" id="v895type" dir="ltr" placeholder="'+E(no)+'"><div class="err">النص مش مطابق</div></div>':'')
+   +'<div class="field2"><label>اكتب «'+E(no)+'» للتأكيد *</label><input class="ctl" id="v895type" dir="ltr" placeholder="'+E(no)+'"><div class="err">النص مش مطابق</div></div>'
    +'<div id="v895msg" style="display:none"></div></div>'
    +'<div class="mf"><button class="b g" id="v895no" type="button">رجوع</button><button class="b d" id="v895yes" type="button">تأكيد الحذف</button></div></div>';
   document.body.appendChild(ov);
@@ -39858,11 +39883,9 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   ov.querySelector('#v895no').addEventListener('click',close);
   ov.addEventListener('click',function(e){if(e.target===ov)close()});
   ov.querySelector('#v895yes').addEventListener('click',function(){
-   if(danger){
-    var inp=ov.querySelector('#v895type');
-    if(String(inp.value||'').trim()!==String(no).trim()){inp.closest('.field2').classList.add('bad');inp.focus();return}
-    inp.closest('.field2').classList.remove('bad');
-   }
+   var inp=ov.querySelector('#v895type');
+   if(!inp||String(inp.value||'').trim()!==String(no).trim()){ if(inp){inp.closest('.field2').classList.add('bad');inp.focus()} return }
+   inp.closest('.field2').classList.remove('bad');
    close(); run(d,no);
   });
  }
@@ -50721,3 +50744,5 @@ html.dark #setupBanner, html.dark #setupBanner b, html.dark #setupBanner span, h
 })();
 </script>
 <script id="v1364mark">window.__v1364='1364';</script>
+<script id="v1365mark">window.__v1365='1365';</script>
+<script id="v1366mark">window.__v1366='1366';</script>
