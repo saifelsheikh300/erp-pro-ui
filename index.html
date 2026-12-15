@@ -19218,11 +19218,15 @@ window.__dbMsg=function(s){
      فبيعة نقدية اتسجلت على المحفظة والخزنة ماتحركتش. مفيش استحقاق ضمنى تانى:
      بنختار النقدى بالنص، ولو مش موجود بنسيبها فاضية والبيع يتوقف لحد ما الكاشير يختار. */
   if(sel&&!sel.getAttribute('data-defaulted')){
-   var cashIdx=-1;
+   /* v1363: كان /كاش/ بيطابق «فودافون كاش» (أول عنصر) فالنقدى مكنش هو الافتراضى.
+      الأولوية: data-kind=نقدى، وبعدها نص مطابق بالظبط «كاش» — مش أى نص فيه كلمة كاش. */
+   var cashIdx=-1, byExact=-1;
    for(var i=0;i<sel.options.length;i++){
-    var o=sel.options[i], txt=String(o.textContent||''), kind=String(o.getAttribute('data-kind')||'');
-    if(kind==='نقدى'||/كاش|نقدى|نقدي/.test(txt)){ cashIdx=i; break }
+    var o=sel.options[i], txt=String(o.textContent||'').trim(), kind=String(o.getAttribute('data-kind')||'');
+    if(cashIdx<0&&(kind==='نقدى'||kind==='نقدي'))cashIdx=i;
+    if(byExact<0&&(txt==='كاش'||txt==='نقدى'||txt==='نقدي'))byExact=i;
    }
+   if(cashIdx<0)cashIdx=byExact;
    sel.value = cashIdx>=0 ? sel.options[cashIdx].value : '';
    sel.setAttribute('data-defaulted','1');
    sel.setAttribute('data-orig',sel.value||'');
@@ -29843,15 +29847,20 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   }catch(e){console.warn('[v675] user',e);return ''}
  }
  /* بيانات الإيصال: من rpc_get_invoice_details لو قدرنا نلاقي رقم الفاتورة، وإلا من بايلود البيع */
- function invoiceIdBySale(saleNo){
+ function invoiceIdBySale(saleNo,_try){
   if(!saleNo)return Promise.resolve(null);
+  _try=Number(_try||0);
   return SB.rpc('rpc_invoices_list',{p_search:String(saleNo),p_page:1,p_size:10}).then(function(r){
    var rows=rowsOf(r);
    for(var i=0;i<rows.length;i++){
     var sn=String(rows[i].sale_number||rows[i].saleNumber||'');
     if(sn&&sn===String(saleNo))return String(rows[i].id);
    }
-   return rows.length&&String(rows[0].sale_number||'')===String(saleNo)?String(rows[0].id):null;
+   if(rows.length&&String(rows[0].sale_number||'')===String(saleNo))return String(rows[0].id);
+   /* v1363: البيعة لسه ممكن ماتكونش ظاهرة فى القايمة فى نفس اللحظة — بنعيد المحاولة قبل
+      ما نقول للكاشير «الإيصال مش جاهز»، عشان الرسالة ماتبقاش كذب وهو الإيصال موجود. */
+   if(_try<3)return new Promise(function(res){setTimeout(res,600)}).then(function(){return invoiceIdBySale(saleNo,_try+1)});
+   return null;
   }).catch(function(e){
    var m=(window.__normErr?window.__normErr(e):errText(e));
    try{window.__errClaim&&window.__errClaim('rpc_invoices_list',e)}catch(_){}
@@ -46894,7 +46903,7 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
  body.pos-full .pos-cart:not(.open) #posTotals{display:none}
  body.pos-sheet-open #posBar{display:none}
  #posSheetClose{display:none;position:absolute;top:8px;inset-inline-start:10px;z-index:3;border:1px solid var(--line,#e5e7eb);
-  background:#fff;border-radius:999px;padding:4px 12px;font-size:12.5px;cursor:pointer}
+  background:var(--card,#fff);color:var(--ink,#18202f);border-radius:999px;padding:4px 12px;font-size:12.5px;cursor:pointer}
  body.pos-full .pos-cart.open #posSheetClose{display:inline-flex;align-items:center}
 }
 #posBar{display:none}
@@ -48784,8 +48793,15 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
       if(window.__v1259hasSess&&!window.__v1259hasSess())return;
       if(document.getElementById('v1255pend'))return;
       var d=document.createElement('div'); d.id='v1255pend';
-      d.style.cssText='position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:99999;background:#111827;color:#fff;padding:8px 14px;border-radius:10px;font-size:12.5px';
+      /* v1362: الشريط ده كان بيتعمل فاضى ويفضل ظاهر كمستطيل أسود فى نص الهيدر (28×16 من غير أى نص).
+         بقى مخفى لحد ما يبقى فيه كلام فعلى. */
+      d.style.cssText='position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:99999;background:#111827;color:#fff;padding:8px 14px;border-radius:10px;font-size:12.5px;display:none';
       document.body.appendChild(d);
+      try{
+        var sync=function(){ try{ var t=String(d.textContent||'').trim(); d.style.display=t?('block'):('none') }catch(e){} };
+        new MutationObserver(sync).observe(d,{childList:true,characterData:true,subtree:true});
+        sync();
+      }catch(e){}
     }catch(e){}
   }
   function pendingClear(){ try{ var d=document.getElementById('v1255pend'); if(d&&d.parentNode)d.parentNode.removeChild(d) }catch(e){} }
@@ -50485,20 +50501,157 @@ html.dark #setupBanner, html.dark #setupBanner b, html.dark #setupBanner span, h
 <script id="v1355mark">window.__v1355='1355';</script>
 <script id="v1356mark">window.__v1356='1356';</script>
 <script id="v1357mark">window.__v1357='1357';</script>
+<script id="v1360dn">
+/* v1360: شاشة إنشاء الإشعار المدين — تخطيط موبايل (390px) بصفوف مش جدول، وربط مباشر بالأزرار.
+   التوقيع: rpc_create_debit_note(p_customer_id, p_note_date, p_lines, p_invoice_id, p_reason, p_notes, p_idempotency_key)
+   p_lines = [{variant_id, description, qty, unit_price, discount}] — مفيش ضريبة ولا total من عندنا. */
+(function(){
+ if(window.__v1360)return; window.__v1360='1360';
+ function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+ function rowsOf(r){return Array.isArray(r)?r:((r&&(r.rows||r.data||r.items))||[])}
+ function today(){var d=new Date(),p=function(x){return ('0'+x).slice(-2)};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
+ function el(id){return document.getElementById(id)}
+ function sayErr(m){var e=el('dnErr'); if(e)e.textContent=String(m||'')}
+ var ITEMS=null;
 
+ PAGES['debit-note-new']={t:'إشعار مدين جديد',up:'debit-notes',sec:'المشتريات',html:function(){
+  return '<div class="phead"><div class="ptitle"><div><h2>إشعار مدين جديد</h2><small>مستند مدين — الضريبة والإجمالى بيتحسبوا فى السيرفر</small></div></div></div>'
+  +'<div class="card sec" data-dn="1">'
+  +'<div class="field2"><label>العميل *</label><select class="ctl" id="dnParty"><option value="">بيتم تحميل العملاء…</option></select></div>'
+  +'<div class="cols" style="--n:2;margin-top:10px">'
+  +'<div class="field2"><label>تاريخ الإشعار</label><input class="ctl" type="date" id="dnDate" lang="en-GB" value="'+today()+'"></div>'
+  +'<div class="field2"><label>فاتورة المبيعات (اختيارى)</label><select class="ctl" id="dnInv"><option value="">بدون فاتورة</option></select></div>'
+  +'</div>'
+  +'<div class="field2" style="margin-top:10px"><label>السبب</label><input class="ctl" id="dnReason" placeholder="مثلاً: فرق سعر / مصاريف إضافية"></div>'
+  +'<div class="field2" style="margin-top:10px"><label>ملاحظات</label><input class="ctl" id="dnNotes" placeholder="اختيارى"></div>'
+  +'<div style="margin-top:14px"><label style="font-size:12.5px;color:#475569">البنود</label><div id="dnLines" style="margin-top:6px"></div>'
+  +'<button class="b" type="button" id="dnAdd" onclick="window.__dnAdd&&window.__dnAdd()">+ بند</button>'
+  +'<div class="mut" style="font-size:11.5px;margin-top:6px">الضريبة والإجمالى مش بيتحسبوا هنا — بييجوا من رد القاعدة بعد الحفظ.</div></div>'
+  +'<div id="dnErr" style="color:#b91c1c;font-size:12.5px;margin-top:8px;min-height:16px"></div>'
+  +'<div class="mut" style="font-size:11.5px;margin-top:8px">الحفظ بينفّذ على القاعدة ويكتب القيود — مش مسودة.</div>'
+  +'<div id="dnOut" style="margin-top:12px"></div>'
+  +'</div>'
+  /* v1361: شريط الأزرار بره الكارت وثابت تحت — كان بيختفى لما الكارت يتعاد بناؤه */
+  +'<div id="dnActions" style="position:sticky;bottom:0;z-index:5;background:#fff;border-top:1px solid #e2e8f0;padding:10px 0;margin-top:12px;display:flex;gap:8px;align-items:center">'
+  +'<button class="b p" type="button" id="dnGo" onclick="window.__dnSave&&window.__dnSave()">حفظ الإشعار</button>'
+  +'<button class="b g" type="button" id="dnCancel" onclick="window.__dnCancel&&window.__dnCancel()">إلغاء والرجوع</button></div>';
+ }};
 
+ function itemOpts(){
+  if(!ITEMS)return '<option value="">بيتم تحميل الأصناف…</option>';
+  var h='<option value="">اختار الصنف</option>';
+  for(var i=0;i<ITEMS.length;i++){ var x=ITEMS[i]||{}; var v=x.variant_id||x.variantId||x.id||''; if(!v)continue;
+   var nm=x.product_name||x.name||x.variant_label||''; var cd=x.variant_code||x.code||x.product_code||'';
+   h+='<option value="'+esc(v)+'">'+esc(nm||cd||String(v).slice(0,8))+(cd?(' · '+esc(cd)):'')+'</option>' }
+  return h;
+ }
+ function fillItems(){
+  if(ITEMS)return;
+  SB.rpc('rpc_items_for_picker',{p_search:null,p_limit:300}).then(function(res){ ITEMS=rowsOf(res)||[];
+   var bs=document.querySelectorAll('#dnLines select.dnIt'); for(var i=0;i<bs.length;i++){ var cur=bs[i].value; bs[i].innerHTML=itemOpts(); if(cur)bs[i].value=cur }
+  },function(){ ITEMS=[] });
+ }
+ window.__dnAdd=function addRow(){
+  var host=el('dnLines'); if(!host)return;
+  var d=document.createElement('div');
+  d.className='dnRow';
+  d.style.cssText='border:1px solid #e2e8f0;border-radius:10px;padding:8px;margin-bottom:8px;background:#fbfdff';
+  d.innerHTML='<select class="ctl dnIt" style="width:100%">'+itemOpts()+'</select>'
+   +'<div style="display:grid;grid-template-columns:1fr 1fr 1fr 36px;gap:6px;margin-top:6px">'
+   +'<input class="ctl dnQ" type="number" min="0" step="1" value="1" title="الكمية" placeholder="كمية">'
+   +'<input class="ctl dnP" type="number" min="0" step="0.01" placeholder="سعر" title="سعر الوحدة">'
+   +'<input class="ctl dnD" type="number" min="0" step="0.01" value="0" title="خصم" placeholder="خصم">'
+   +'<button class="b" type="button" title="احذف البند" onclick="this.parentNode.parentNode.remove()">×</button></div>'
+   +'<input class="ctl dnDs" placeholder="الوصف (اختيارى)" style="width:100%;margin-top:6px">';
+  host.appendChild(d);
+  fillItems();
+ };
+ window.__dnCancel=function(){ try{ openRoute('debit-notes') }catch(e){} };
+ function lines(){
+  var out=[], rs=document.querySelectorAll('#dnLines .dnRow');
+  for(var i=0;i<rs.length;i++){ var r=rs[i];
+   var v=r.querySelector('.dnIt')?String(r.querySelector('.dnIt').value||''):'';
+   var ds=r.querySelector('.dnDs')?String(r.querySelector('.dnDs').value||''):'';
+   var q=Number(r.querySelector('.dnQ')?r.querySelector('.dnQ').value:1);
+   var p=Number(r.querySelector('.dnP')?r.querySelector('.dnP').value:0);
+   var d=Number(r.querySelector('.dnD')?r.querySelector('.dnD').value:0);
+   if(!v&&!p)continue;
+   out.push({variant_id:v||null,description:ds||'',qty:(isFinite(q)&&q>0?q:1),unit_price:(isFinite(p)?p:0),discount:(isFinite(d)?d:0)});
+  }
+  return out;
+ }
+ window.__dnSave=function save(){
+  var btn=el('dnGo'); if(btn&&btn.disabled)return;
+  sayErr(''); var out=el('dnOut'); if(out)out.innerHTML='';
+  var party=el('dnParty'); var pid=party?String(party.value||''):'';
+  if(!pid){ sayErr('اختار العميل الأول'); return }
+  var ls=lines();
+  if(!ls.length){ sayErr('الإشعار لازم يكون فيه بند واحد على الأقل'); return }
+  for(var i=0;i<ls.length;i++){
+   if(!(Number(ls[i].unit_price)>0)){ sayErr('البند '+(i+1)+': سعر الوحدة لازم يكون أكبر من صفر'); return }
+   if(!ls[i].variant_id){ sayErr('البند '+(i+1)+': اختار الصنف — من غير variant_id البند بياخد ضريبة 0% ومش مربوط بصنف'); return }
+  }
+  var inv=el('dnInv'); var invId=inv?String(inv.value||''):'';
+  var args={p_customer_id:pid,p_note_date:(el('dnDate')?String(el('dnDate').value||''):'')||null,p_lines:ls,
+            p_invoice_id:(invId||null),p_reason:(el('dnReason')?String(el('dnReason').value||''):''),p_notes:(el('dnNotes')?String(el('dnNotes').value||''):'')};
+  if(btn)btn.disabled=true;
+  SB.rpc('rpc_create_debit_note',args).then(function(res){
+   if(btn)btn.disabled=false;
+   var o=res||{}; if(Array.isArray(o))o=o[0]||{};
+   var h='<div style="border:1px solid #86efac;background:#f0fdf4;border-radius:10px;padding:10px 12px"><b>اتعمل الإشعار المدين</b>';
+   var no=o.doc_no||o.debitNoteNo||o.note_no||'';
+   if(no)h+=' · رقم المستند <bdi dir="ltr">'+esc(no)+'</bdi>';
+   var parts=[];
+   if(o.tax!=null)parts.push('ضريبة: <bdi dir="ltr">'+esc(o.tax)+'</bdi>');
+   if(o.total!=null)parts.push('إجمالى: <bdi dir="ltr">'+esc(o.total)+'</bdi>');
+   if(o.net!=null)parts.push('صافى: <bdi dir="ltr">'+esc(o.net)+'</bdi>');
+   if(parts.length)h+='<div style="margin-top:6px;font-size:12.5px">'+parts.join(' · ')+'</div>';
+   h+='<div class="mut" style="font-size:12px;margin-top:6px">الأرقام دى جاية من رد القاعدة نفسه.</div></div>';
+   if(out)out.innerHTML=h;
+   try{ if(window.toast)window.toast('اتعمل الإشعار المدين'+(no?(' · '+no):'')) }catch(_){}
+   var host=el('dnLines'); if(host)host.innerHTML='';
+  },function(err){
+   if(btn)btn.disabled=false;
+   sayErr(String((err&&(err.raw||err.message||err.details))||err||'مرفوض'));
+  });
+ };
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+ function fillParties(){
+  var sel=el('dnParty'); if(!sel||sel.__dnfilled)return;
+  SB.rpc('rpc_customers_list',{p_search:null,p_page:1,p_size:200}).then(function(res){
+   var rows=rowsOf(res); var h='<option value="">اختار العميل</option>';
+   for(var i=0;i<rows.length;i++){ var r=rows[i]||{}; var id=r.id||r.customer_id||''; if(!id)continue;
+    h+='<option value="'+esc(id)+'">'+esc(r.name||r.customer_name||r.full_name||String(id).slice(0,8))+'</option>' }
+   sel.innerHTML=h; sel.__dnfilled=1;
+  },function(err){ sel.innerHTML='<option value="">مقدرتش أحمّل العملاء</option>'; sel.__dnfilled=1; sayErr('تحميل العملاء: '+String((err&&(err.message||err.raw))||err)) });
+ }
+ function fillInvoices(){
+  var sel=el('dnInv'); if(!sel||sel.__dnfilled)return;
+  SB.rpc('rpc_invoices_list',{p_search:null,p_page:1,p_size:100}).then(function(res){
+   var rows=rowsOf(res); var h='<option value="">بدون فاتورة</option>';
+   for(var i=0;i<rows.length;i++){ var r=rows[i]||{}; var id=r.id||''; if(!id)continue;
+    h+='<option value="'+esc(id)+'">'+esc(r.doc_no||r.invoice_no||r.number||String(id).slice(0,8))+(r.customer_name?(' · '+esc(r.customer_name)):'')+'</option>' }
+   sel.innerHTML=h; sel.__dnfilled=1;
+  },function(){ sel.innerHTML='<option value="">بدون فاتورة</option>'; sel.__dnfilled=1 });
+ }
+ function init(){
+  try{
+   var go=el('dnGo'); if(!go)return;
+   /* v1360b: ربط مباشر — onclick المضمّن بيتلغى لو فيه CSP، فالربط هنا بـaddEventListener */
+   if(!go.__dnb){ go.__dnb=1; go.addEventListener('click',function(ev){ ev.preventDefault(); ev.stopPropagation(); window.__dnSave() }) }
+   var ad=el('dnAdd'); if(ad&&!ad.__dnb){ ad.__dnb=1; ad.addEventListener('click',function(ev){ ev.preventDefault(); ev.stopPropagation(); window.__dnAdd() }) }
+   var cx=el('dnCancel'); if(cx&&!cx.__dnb){ cx.__dnb=1; cx.addEventListener('click',function(ev){ ev.preventDefault(); ev.stopPropagation(); window.__dnCancel() }) }
+   fillParties(); fillInvoices();
+   var host=el('dnLines');
+   if(host&&!host.children.length) window.__dnAdd();
+  }catch(e){}
+ }
+ setInterval(init,500); setTimeout(init,300);
+})();
+</script>
+<script id="v1360mark">window.__v1360='1360';</script>
+<script id="v1361mark">window.__v1361='1361';</script>
+<script id="v1362mark">window.__v1362='1362';</script>
+<script id="v1363mark">window.__v1363='1363';</script>
+<script id="v1358mark">window.__v1358='1358';</script>
+<script id="v1359mark">window.__v1359='1359';</script>
