@@ -49602,5 +49602,120 @@ body.pos-full #app>main{flex:1 1 auto;min-width:0!important;width:auto!important
 })();
 
 </script>
+<script id="v1311fleet">
+/* v1311: شاشة «الأسطول» بدل «إعدادات الأسطول» — قائمة وإضافة/تعديل/حذف مركبة وتعيين سائق */
+(function(){
+ if(window.__v1311)return; window.__v1311=1;
+ var NA='لم يُسجَّل';
+ function E(v){try{return (window.__esc||function(x){return String(x==null?'':x)})(v==null?'':v)}catch(e){return String(v==null?'':v)}}
+ var ROWS={}, DRIVERS=[];
+ function money(v){ if(v==null||v===''||!isFinite(Number(v))) return NA; return '<bdi dir="ltr">'+Number(v).toLocaleString('en-US')+'</bdi>' }
+ function renameNav(){
+  try{
+   [].slice.call(document.querySelectorAll('#nav button, #nav a')).forEach(function(b){
+    var t=String(b.textContent||'').trim();
+    if(t==='إعدادات الأسطول'){ b.textContent='الأسطول'; b.setAttribute('data-go','fleet-config'); b.setAttribute('data-v1311nav','1') }
+   });
+  }catch(e){}
+ }
+ function shell(){
+  return '<div class="phead"><div class="ptitle"><h2>الأسطول</h2><small id="v1311cnt">جاري التحميل…</small></div>'+
+   '<div class="acts"><button class="b p" type="button" data-v1311-add>مركبة جديدة</button></div></div>'+
+   '<div class="note">المركبات والسائقون. الإضافة والتعديل والحذف بيتسجلوا على القاعدة مباشرة.</div>'+
+   '<div class="card sec"><div class="tw"><table style="min-width:720px"><thead><tr><th>الكود</th><th>اللوحة</th><th>النوع</th><th>السائق</th><th>الحالة</th><th>آخر صيانة</th><th>إجراءات</th></tr></thead><tbody id="v1311body"><tr><td colspan="7" style="text-align:center;padding:18px">جاري التحميل…</td></tr></tbody></table></div></div>';
+ }
+ function rowsHtml(rows){
+  if(!rows.length) return '<tr><td colspan="7" style="text-align:center;padding:24px"><div class="empty2"><b>مفيش مركبات مسجّلة</b><div class="mut" style="margin-top:6px">ابدأ بإضافة مركبة.</div></div></td></tr>';
+  return rows.map(function(r){
+   ROWS[String(r.id)]=r;
+   return '<tr data-veh-id="'+E(r.id)+'"><td class="k">'+E(r.code||NA)+'</td><td>'+(r.plate?'<bdi dir="ltr">'+E(r.plate)+'</bdi>':NA)+'</td>'+
+    '<td>'+E([r.type,r.make,r.model].filter(function(x){return x}).join(' ')||NA)+'</td>'+
+    '<td>'+(r.driverName?E(r.driverName):'<span class="mut">لا يوجد سائق</span>')+'</td>'+
+    '<td>'+E(r.status||NA)+'</td><td>'+(r.lastMaintenanceOn?E(String(r.lastMaintenanceOn).slice(0,10)):NA)+'</td>'+
+    '<td style="white-space:nowrap"><button class="b" type="button" data-v1311-edit>تعديل</button> <button class="b" type="button" data-v1311-drv>تعيين سائق</button> <button class="b" type="button" data-v1311-del>حذف</button></td></tr>';
+  }).join('');
+ }
+ function load(){
+  var host=document.getElementById('v1311body'); if(!host)return;
+  host.innerHTML='<tr><td colspan="7" style="text-align:center;padding:18px">جاري التحميل…</td></tr>';
+  SB.rpc('rpc_vehicles_list',{p_search:null,p_page:1,p_size:200}).then(function(res){
+   var rows=(res&&res.rows)||[];
+   var h2=document.getElementById('v1311body'); if(!h2)return;
+   h2.innerHTML=rowsHtml(rows);
+   try{
+    var tot=(res&&res.totals)||{}, c=document.getElementById('v1311cnt');
+    if(c){ var parts=[]; if(tot.vehicles!=null)parts.push('المركبات: '+tot.vehicles); if(tot.available!=null)parts.push('متاحة: '+tot.available); if(tot.onTrip!=null)parts.push('فى رحلة: '+tot.onTrip); if(tot.maintenance!=null)parts.push('صيانة: '+tot.maintenance); if(tot.stopped!=null)parts.push('موقوفة: '+tot.stopped); c.textContent=parts.join(' · ')||('عدد المركبات: '+rows.length) }
+   }catch(e){}
+  }).catch(function(e){
+   var h3=document.getElementById('v1311body'); if(h3)h3.innerHTML='<tr><td colspan="7" style="text-align:center;padding:18px">تعذّر تحميل المركبات: '+E((e&&e.message)||'خطأ')+'</td></tr>';
+  });
+  try{ SB.rpc('rpc_vehicle_driver_candidates',{}).then(function(res){ DRIVERS=(Array.isArray(res)?res:((res&&res.rows)||[]))||[] }).catch(function(){}) }catch(e){}
+ }
+ function openForm(row){
+  var isEdit=!!row;
+  var v=row||{};
+  var html=
+   '<div class="cols" style="--n:2">'+
+   '<div class="field2"><label>الكود</label><input class="ctl" id="v1311code" value="'+E(v.code||'')+'"></div>'+
+   '<div class="field2"><label>اللوحة</label><input class="ctl" id="v1311plate" value="'+E(v.plate||'')+'"></div>'+
+   '<div class="field2"><label>النوع</label><input class="ctl" id="v1311type" value="'+E(v.type||'')+'"></div>'+
+   '<div class="field2"><label>الماركة</label><input class="ctl" id="v1311make" value="'+E(v.make||'')+'"></div>'+
+   '<div class="field2"><label>الموديل</label><input class="ctl" id="v1311model" value="'+E(v.model||'')+'"></div>'+
+   '<div class="field2"><label>سنة الصنع</label><input class="ctl" id="v1311year" value="'+E(v.year||'')+'" inputmode="numeric"></div>'+
+   '<div class="field2"><label>الحمولة (طن)</label><input class="ctl" id="v1311cap" value="'+E(v.capacityTons!=null?v.capacityTons:'')+'" inputmode="decimal"></div>'+
+   '<div class="field2"><label>الحالة</label><input class="ctl" id="v1311status" value="'+E(v.status||'متاحة')+'"></div>'+
+   '<div class="field2"><label>آخر صيانة</label><input class="ctl" id="v1311maint" type="date" value="'+E(v.lastMaintenanceOn?String(v.lastMaintenanceOn).slice(0,10):'')+'"></div>'+
+   '</div>'+
+   '<div class="field2" style="margin-top:8px"><label>ملاحظات</label><textarea class="ctl" id="v1311notes" rows="2">'+E(v.notes||'')+'</textarea></div>';
+  modal(isEdit?'تعديل مركبة':'مركبة جديدة', html, 'حفظ', function(){
+   function g(id){var el=document.getElementById(id);return el?String(el.value||'').trim():''}
+   var code=g('v1311code'), plate=g('v1311plate');
+   if(!code&&!plate){ try{toast('لازم كود أو لوحة للمركبة')}catch(e){} return }
+   var args={p_id:(isEdit?v.id:null),p_code:code||null,p_plate:plate||null,p_vehicle_type:g('v1311type')||'',p_make:g('v1311make')||'',p_model:g('v1311model')||'',
+    p_model_year:(g('v1311year')?Number(g('v1311year')):null),p_capacity_tons:(g('v1311cap')?Number(g('v1311cap')):null),
+    p_driver_id:(v.driverId||null),p_status:g('v1311status')||'متاحة',p_last_maintenance_on:(g('v1311maint')||null),p_notes:g('v1311notes')||''};
+   SB.rpc('rpc_vehicle_save',args).then(function(){ try{toast(isEdit?'اتحفظ تعديل المركبة':'اتضافت المركبة: '+(code||plate))}catch(e){} load() })
+    .catch(function(e){ var m=String((e&&e.message)||e||'خطأ'); try{toast('مش قادر أحفظ المركبة: '+m.slice(0,80))}catch(x){} });
+  });
+ }
+ function openDriver(row){
+  var opts=DRIVERS.map(function(d){ var id=d.id||d.employee_id||d.employeeId; var nm=d.name||d.full_name||d.employee_name||('#'+String(id).slice(0,6)); return '<option value="'+E(id)+'"'+(String(id)===String(row.driverId)?' selected':'')+'>'+E(nm)+'</option>' }).join('');
+  var html='<div class="field2"><label>السائق</label><select class="ctl" id="v1311drv"><option value="">بدون سائق</option>'+opts+'</select></div>'+(opts?'':'<div class="mut" style="margin-top:8px">مفيش سائقين مؤهلين متاحين من القاعدة.</div>');
+  modal('تعيين سائق — '+E(row.code||row.plate||''), html, 'حفظ', function(){
+   var el=document.getElementById('v1311drv'); var id=el?String(el.value||''):'';
+   SB.rpc('rpc_vehicle_save',{p_id:row.id,p_code:row.code||null,p_plate:row.plate||null,p_vehicle_type:row.type||'',p_make:row.make||'',p_model:row.model||'',p_model_year:(row.year!=null?Number(row.year):null),p_capacity_tons:(row.capacityTons!=null?Number(row.capacityTons):null),p_driver_id:(id||null),p_status:row.status||'متاحة',p_last_maintenance_on:(row.lastMaintenanceOn?String(row.lastMaintenanceOn).slice(0,10):null),p_notes:row.notes||''})
+    .then(function(){ try{toast(id?'اتعين السائق':'اتشال السائق')}catch(e){} load() })
+    .catch(function(e){ var m=String((e&&e.message)||e||'خطأ'); try{toast('مش قادر أعين السائق: '+m.slice(0,80))}catch(x){} });
+  });
+ }
+ function render(){
+  var sc=document.getElementById('screen'); if(!sc)return;
+  sc.innerHTML=shell();
+  renameNav();
+  load();
+ }
+ document.addEventListener('click',function(e){
+  var t=e.target; if(!t||!t.closest)return;
+  if(t.closest('[data-v1311-add]')){ e.preventDefault(); openForm(null); return }
+  var ed=t.closest('[data-v1311-edit]'); if(ed){ e.preventDefault(); var tr=ed.closest('tr[data-veh-id]'); openForm(ROWS[tr.getAttribute('data-veh-id')]); return }
+  var dr=t.closest('[data-v1311-drv]'); if(dr){ e.preventDefault(); var tr2=dr.closest('tr[data-veh-id]'); openDriver(ROWS[tr2.getAttribute('data-veh-id')]); return }
+  var dl=t.closest('[data-v1311-del]'); if(dl){ e.preventDefault(); var tr3=dl.closest('tr[data-veh-id]'); var row=ROWS[tr3.getAttribute('data-veh-id')]; if(!row)return;
+   modal('حذف مركبة','<div>هتحذف المركبة <b>'+E(row.code||row.plate||'')+'</b>؟</div>','تأكيد الحذف',function(){
+    SB.rpc('rpc_vehicle_delete',{p_id:row.id,p_reason:null}).then(function(){ try{toast('اتحذفت المركبة')}catch(e){} load() })
+     .catch(function(e){ var m=String((e&&e.message)||e||'خطأ'); try{toast('مش قادر أحذف المركبة: '+m.slice(0,90))}catch(x){} });
+   });
+   return }
+ },true);
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__v1311){
+  window.openRoute=function(r){ if(r==='fleet-config'){ var ret=_o.call(this,'fleet-config'); setTimeout(render,60); return ret } return _o.apply(this,arguments) };
+  window.openRoute.__v1311=1;
+ }
+ setTimeout(renameNav,800); setTimeout(renameNav,2500);
+ if(typeof ROUTE!=='undefined'&&ROUTE==='fleet-config') setTimeout(render,200);
+})();
+
+</script>
+
 
 
