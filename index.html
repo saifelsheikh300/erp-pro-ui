@@ -38731,14 +38731,14 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   var w=function(name,args){
    var nm=String(name||'');
    /* v1243: `_get` مفيش كاش خالص — قراءة سجل واحد بالفهرس رخيصة، ومفيش سبب تعرض شاشة تفاصيل نسخة قديمة.
-      `_list` و`_summary` بس، والمدة ٤٠٠ مللى: الغرض منع نفس القايمة تتقرا مرتين فى نفس الرسمة. */
+      `_list` و`_summary` بس، والمدة ٦٠٠ مللى: الغرض منع نفس القايمة تتقرا مرتين فى نفس الرسمة. */
    if(!/(_list|_summary)$/.test(nm))return _rpc.apply(this,arguments);
    var k=key(nm,args), now=Date.now(), hit=cache[k];
-   if(hit&&(now-hit.t)<400){ try{console.log('[v886] نداء مكرر اتلغى:',nm)}catch(e){} return hit.p; }
+   if(hit&&(now-hit.t)<600){ try{console.log('[v886] نداء مكرر اتلغى:',nm)}catch(e){} return hit.p; }
    var p=_rpc.apply(this,arguments);
    cache[k]={t:now,p:p};
    p.catch(function(){ delete cache[k] });
-   setTimeout(function(){ if(cache[k]&&Date.now()-cache[k].t>=400) delete cache[k] },450);
+   setTimeout(function(){ if(cache[k]&&Date.now()-cache[k].t>=600) delete cache[k] },650);
    return p;
   };
   try{w.__v886=1}catch(e){}
@@ -41263,6 +41263,15 @@ window.__rpcErr=window.__rpcErr||function(where,e){
  function woNum(v){ return (v==null||v==='')?'مش راجع':Number(v).toLocaleString('en-US',{maximumFractionDigits:2}) }
  function woCostsHtml(c){
   var o=c||{};
+  /* v1244: تلات حالات منفصلة — النداء فشل (بيتعالج فى الـcatch برسالة «مش قادر أقرا التكاليف»)،
+     النداء نجح والرد مفيهوش الحقول (دى الحالة اللى تحت)، والنداء نجح والقيمة صفر (بتتعرض صفر). */
+  var _known=['qtyPlanned','qtyProduced','materialCost','laborCost','overheadCost','unitCost'];
+  var _has=false;
+  for(var _i=0;_i<_known.length;_i++){ if(Object.prototype.hasOwnProperty.call(o,_known[_i])){_has=true;break} }
+  if(!_has){
+    return '<div style="margin:14px 0 6px"><b style="font-size:13px">التكاليف</b>'
+     +'<div class="mut" style="font-size:12.5px;margin-top:4px">الرد رجع من غير أى حقل تكاليف — مفيش قيمة واحدة منهم. مش صفر، ومش «مش راجع»: الرد نفسه ناقص.</div></div>';
+  }
   var rows=[['الكمية المخططة',woNum(o.qtyPlanned)],['الكمية المنتجة',woNum(o.qtyProduced)],
             ['تكلفة المواد',woMoney(o.materialCost)],['تكلفة العمالة',woMoney(o.laborCost)],
             ['المصاريف العامة',woMoney(o.overheadCost)],['تكلفة الوحدة (على الكمية المخططة)',woMoney(o.unitCost)]];
