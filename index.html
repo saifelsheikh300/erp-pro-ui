@@ -4943,7 +4943,7 @@ setTimeout(sched, 1200);
 (function(){
   if(window.__dd)return;
   var inflight=Object.create(null), okCache=Object.create(null);
-  var WRITE=/_(create|save|update|delete|insert|upsert|post|approve|reject|void|cancel|close|open|issue|apply|submit|bulk|reset|login|logout|import|send|pay|receive|transfer|adjust)/i;
+  var WRITE=/(create|save|update|delete|insert|upsert|post|approve|reject|void|cancel|close|open|issue|apply|submit|bulk|reset|login|logout|import|send|pay|receive|transfer|adjust|record|return|add|set)/i;
   window.__netStat={dedupe:0,cache:0,miss:0,writeClears:0};
   /* v1271: قايمة واحدة مشتركة — نفس القايمة كانت بتتحمّل 3 مرات بأحجام مختلفة.
      نداء واحد بحجم 500 بيتشارك بين التحميل المسبق والشاشة والقوايم المنسدلة، وكل طالب بياخد أول p_size بتاعه.
@@ -19804,6 +19804,9 @@ function install(){
  var orig=SB.rpc.bind(SB);
  var w=function(n,a){
   var nm=String(n||'');
+  /* v1353: تعطيل المفتاح بقى لكل دالة لوحدها (مش للبرنامج كله) — قبل كده أى دالة مش بتقبل
+     p_idempotency_key كانت بتوقف المفاتيح عن كل البرنامج، فالإشعار المدين يتبعت من غير مفتاح. */
+  try{ if(window.__idemNoKey&&window.__idemNoKey[nm]) return orig(n,a) }catch(_e){}
   var isCreate=/^rpc_(create|add|record|save)_/.test(nm);
   if(!(ON&&isCreate))return orig(n,a);
   var args={}; for(var k in (a||{})) args[k]=a[k];
@@ -19817,7 +19820,8 @@ function install(){
   }).catch(function(e){
    var m=String((e&&(e.message||e.details||e.hint))||'');
    if(/Could not find the function|p_idempotency_key|schema cache/i.test(m)){
-    ON=false;
+    /* v1353: بنعطّل المفتاح للدالة دى بس، مش لكل البرنامج */
+    try{ (window.__idemNoKey=window.__idemNoKey||{})[nm]=1 }catch(_e){}
     return orig(nm,a);
    }
    throw e;
@@ -49024,7 +49028,7 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
   if(window.__v1261)return; window.__v1261=1;
   var TTL=45000;
   var C={};
-  var WRITE=/^rpc_.*(_save|_add|_delete|_update|_set|_void|_approve|_post|_confirm|_cancel|_apply|_move|_consume|_restore|_export|_import|_reset)/i;
+  var WRITE=/^rpc_.*(save|add|delete|update|set|void|approve|post|confirm|cancel|apply|move|consume|restore|export|import|reset|create|record|return|issue|register|reject|submit|insert|upsert|settle|transfer|receive|pay)/i;
   var SKIP=/^rpc_(me|enums)$/i;
   function inflight(d){ try{ window.__v1261if=Math.max(0,(window.__v1261if||0)+d); placeholders() }catch(e){} }
   function jsonRes(obj){ return new Response(JSON.stringify(obj),{status:200,headers:{'content-type':'application/json'}}) }
@@ -49702,7 +49706,7 @@ body.pos-full #app>main{flex:1 1 auto;min-width:0!important;width:auto!important
   if(window.__v1270net)return; window.__v1270net=1;
   var OF=window.fetch; if(typeof OF!=='function')return;
   var inflight=Object.create(null), okCache=Object.create(null);
-  var WRITE=/_(create|save|update|delete|insert|upsert|post|approve|reject|void|cancel|close|open|issue|apply|submit|bulk|reset|login|logout|import|send|pay|receive|transfer|adjust)/i;
+  var WRITE=/(create|save|update|delete|insert|upsert|post|approve|reject|void|cancel|close|open|issue|apply|submit|bulk|reset|login|logout|import|send|pay|receive|transfer|adjust|record|return|add|set)/i;
   window.__netStat={dedupe:0,cache:0,miss:0,writeClears:0};
   function urlOf(u){ try{ return String(u&&u.url?u.url:u) }catch(e){ return '' } }
   function keyOf(url,o){ var m='GET'; try{ m=String((o&&o.method)||'GET').toUpperCase() }catch(e){} var b=''; try{ if(o&&typeof o.body==='string')b=o.body }catch(e){} return m+' '+url+' '+b }
@@ -50410,6 +50414,73 @@ html.dark #setupBanner, html.dark #setupBanner b, html.dark #setupBanner span, h
 <script id="v1350mark">window.__v1350='1350';/* v1350: أعمدة المرتجع كاملة على 390px (مباع/السعر/المرتجع) */</script>
 <script id="v1351mark">window.__v1351='1351';/* v1351: عناوين أعمدة المرتجع بحشو أصغر — كلها كاملة */</script>
 <script id="v1352mark">window.__v1352='1352';/* v1352: بانر «ناقص للبدء» بيتحدّث بعد ما البيانات تستقر */</script>
+<script id="v1353mark">window.__v1353='1353';/* v1353: p_idempotency_key لكل دالة على حدة — الإشعار المدين بياخد مفتاح */</script>
+<script id="v1355idem">
+/* v1355 — المفتاح بيوصل فعلًا:
+   (1) كاش v1261 كان بيحسب دوال الإنشاء والتسجيل والمرتجع "قراءة"، فيخزّن ردّها 45 ثانية
+       ويرجّع الردّ المخزّن للنداء التانى من غير ما يبعته — اتصلح فوق (زودت أسماء الكتابة).
+   (2) الحقن عند آخر نقطة: window.fetch. أى POST لـrpc_(create|add|record|save)_ من غير p_idempotency_key
+       بياخد مفتاح؛ نفس النداء خلال 3 ثوانى = نفس المفتاح؛ بعدها = مفتاح جديد.
+   (3) لو الدالة مش بتقبل p_idempotency_key (خطأ من القاعدة) → إعادة إرسال مرة واحدة من غير المفتاح،
+       والدالة دى تتسجّل "من غير مفتاح" ومش هتاخده تانى. */
+(function(){
+ if(window.__v1355)return; window.__v1355='1355';
+ var last={}; var noKey={};
+ function uuid(){ try{ if(window.crypto&&crypto.randomUUID) return crypto.randomUUID() }catch(e){} return 'k-'+Date.now()+'-'+Math.random().toString(36).slice(2) }
+ function badSig(txt){ return /Could not find the function|p_idempotency_key|schema cache/i.test(String(txt||'')) }
+ function install(){
+  try{
+   if(!window.fetch||window.fetch.__v1355) return !!window.fetch;
+   var orig=window.fetch;
+   var w=function(u,o){
+    var nm=null, bodyStr=null;
+    try{
+     var url=String(u&&u.url?u.url:u);
+     var m=url.match(/\/rest\/v1\/rpc\/([A-Za-z0-9_]+)/);
+     if(m&&o&&String(o.method||'').toUpperCase()==='POST'&&o.body&&typeof o.body==='string'){
+      nm=m[1];
+      if(/^rpc_(create|add|record|save)_/.test(nm)&&!noKey[nm]){
+       var body=null; try{ body=JSON.parse(o.body) }catch(e){ body=null }
+       if(body&&typeof body==='object'&&!('p_idempotency_key' in body)){
+        var sig=nm+'|'+o.body, now=Date.now(), hit=last[sig];
+        var key=(hit&&(now-hit.at)<3000)?hit.k:uuid();
+        last[sig]={k:key,at:now};
+        body.p_idempotency_key=key;
+        bodyStr=JSON.stringify(body);
+        o=Object.assign({},o,{body:bodyStr});
+        try{ window.__idemSent=(window.__idemSent||0)+1 }catch(e){}
+       }
+      }
+     }
+    }catch(e){}
+    var pr=orig.call(this,u,o);
+    if(nm&&bodyStr){
+      return pr.then(function(r){
+        if(r&&r.ok) return r;
+        return r.clone().text().then(function(t){
+          if(badSig(t)){
+            noKey[nm]=1;
+            try{ window.__idemNoKey=(window.__idemNoKey||0)+1 }catch(e){}
+            var b2={}; try{ b2=JSON.parse(bodyStr) }catch(e){}
+            delete b2.p_idempotency_key;
+            return orig.call(this,u,Object.assign({},o,{body:JSON.stringify(b2)}));
+          }
+          return r;
+        },function(){ return r });
+      });
+    }
+    return pr;
+   };
+   w.__v1355=1;
+   window.fetch=w;
+   return true;
+  }catch(e){ return false }
+ }
+ install(); setInterval(install,700);
+})();
+</script>
+<script id="v1355mark">window.__v1355='1355';</script>
+
 
 
 
