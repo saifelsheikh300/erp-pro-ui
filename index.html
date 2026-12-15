@@ -1570,7 +1570,7 @@ stats:[['banknote','violet',egp(sum(pi,2,va,x=>!['مسودة','ملغي'].includ
 cols:[['رقم الفاتورة',180],['المورد',200],['الحالة',120],['رقم فاتورة المورد',130],['التاريخ',130],['تاريخ الاستحقاق',130],['المبلغ',130],['المتبقي',120]]},pi);
 const na=many(8,i=>amount(i+5));
 const dn=many(8,(i,n)=>[code('ACC-PINV',300+n,i),pick(vendors,i+3),code('ACC-PINV',100+n,i),st(i%3===2?'مسودة':'مرتجع'),day(8,i),red(-na[i])]);
-list('debit-notes',{t:'إشعارات مدينة',date:1,pills:['مسودة','مرتجع','ملغي'],pillCol:3,
+list('debit-notes',{t:'إشعارات مدينة',add:'إشعار مدين جديد',addTo:'debit-note-new',date:1,pills:['مسودة','مرتجع','ملغي'],pillCol:3,
 stats:[['banknote','violet',egp(na.reduce((a,b)=>a+b,0)),'إجمالي الإشعارات المدينة'],['file-text','orange',count(dn,3,'مسودة'),'مسودة'],['circle-check','green',count(dn,3,'مرتجع'),'معتمد']],
 cols:[['رقم الإشعار',180],['المورد',200],['مرتجع مقابل',180],['الحالة',100],['التاريخ',130],['المبلغ',130]]},dn);
 PAGES['suppliers/new']={t:'مورد جديد',up:'suppliers',sec:SEC,html:()=>`${formHead('مورد جديد',btn('حفظ','save','p','data-act="save"'))}
@@ -19619,10 +19619,10 @@ window.__dbMsg=function(s){
    CE_KEY=ceNewKey(); /* المستند اللى بعده مستند جديد */
    var num='';
    try{ if(id&&typeof id==='object'){ num=String(id.expenseNo||id.expense_no||id.number||id.doc_no||'') } }catch(e){}
-   var ref=num||(id?String(id).slice(0,8):'');
+   var ref=num||''; /* v1370: ممنوع عرض UUID كرقم مستند */
    var out=document.getElementById('ceOut');
    if(out) out.innerHTML='<div class="card sec" style="margin-top:10px;border:1px solid #bbf7d0"><b>اتسجل المصروف</b>'+
-     (ref?(' · رقم المستند: <bdi dir="ltr">'+esc(ref)+'</bdi>'):'')+
+     (ref?(' · رقم المستند: <bdi dir="ltr">'+esc(ref)+'</bdi>'):' · رقم المستند: بدون رقم')+
      '<div class="mut" style="font-size:12px;margin-top:6px">المبلغ '+esc(String(args.p_amount))+' · '+esc(String(args.p_main_category||''))+(args.p_description?(' · '+esc(String(args.p_description))):'')+'</div></div>';
    try{ var a1=document.getElementById('ceAmount'); if(a1)a1.value=''; var d1=document.getElementById('ceDesc'); if(d1)d1.value=''; }catch(e){}
    /* v1202: توست واحد، ومش بنقوله «اتسجل» قبل ما نعرف رقم المستند (أو نتأكد إنه مش راجع) */
@@ -22462,18 +22462,21 @@ function cell(header,row){
  var low=h.toLowerCase();
  var v=null;
  if(/رقم|كود/.test(h)) v=pick(row,['doc_no','note_number','order_number','number','code']);
+ else if(/تليفون|هاتف|موبايل|جوال|phone/i.test(h)) v=pick(row,['party_phone','customer_phone','phone','mobile']);
  else if(/عميل|طرف/.test(h)) v=pick(row,['party_name','customer_name','name']);
  else if(/حالة/.test(h)) v=pick(row,['status','doc_status']);
  else if(/صالح/.test(h)) v=pick(row,['valid_till','valid_until']);
  else if(/تاريخ/.test(h)) v=pick(row,['date']);
- else if(/مبلغ|إجمال|قيمة/.test(h)) v=pick(row,['total_net','total']);
+ else if(/صاف/.test(h)) v=pick(row,['total_net','net','subtotal']);
+ else if(/ضريب/.test(h)) v=pick(row,['total_tax','tax','vat']);
+ else if(/مبلغ|إجمال|قيمة/.test(h)) v=pick(row,['total','grand_total','total_net','subtotal']);
  else if(/عنوان/.test(h)) v=pick(row,['address']);
  else if(/أصناف/.test(h)) v=pick(row,['items_count']);
  else if(/متبق/.test(h)) v=pick(row,['remaining_qty']);
  else if(/خصم/.test(h)) v=pick(row,['discount']);
  else v=pick(row,[low.replace(/\s+/g,'_')]);
  if(v==null)return '<td>لم يُسجَّل</td>';
- if(/مبلغ|إجمال|قيمة|خصم/.test(h))return '<td><bdi dir="ltr">'+money(v)+'</bdi></td>';
+ if(/مبلغ|إجمال|قيمة|خصم|صاف|ضريب/.test(h))return '<td><bdi dir="ltr">'+money(v)+'</bdi></td>';
  if(/تاريخ|صالح/.test(h))return '<td><bdi dir="ltr">'+esc(dt(v))+'</bdi></td>';
  return '<td>'+esc(v)+'</td>';
 }
@@ -50866,3 +50869,47 @@ html.dark #setupBanner, html.dark #setupBanner b, html.dark #setupBanner span, h
 })();
 </script>
 <script id="v1369mark">window.__v1369='1369';</script>
+<script id="v1370mark">window.__v1370='1370';</script>
+<script id="v1370wire">
+/* v1370 (دفعة ربط + أرقام):
+   (1) «فاتورة جديدة» → مسار invoices-new الموجود.
+   (2) «إشعار مدين جديد» → debit-note-new.
+   (3) إذونات التسليم: الشاشة الفاضية بتقول إن الإذن بيتولّد من أمر بيع.
+   (4) مفيش UUID كرقم مستند.
+*/
+(function(){
+ if(window.__v1370)return; window.__v1370='1370';
+ function L(k){ try{ return (typeof LISTS==='object'&&LISTS)?LISTS[k]:null }catch(e){ return null } }
+ function wire(){
+  try{
+   var inv=L('invoices');
+   if(inv){
+    inv.onAdd=function(){ try{ openRoute('invoices-new') }catch(e){ try{ toast('مش قادر أفتح فاتورة جديدة') }catch(x){} } };
+    inv.addTo='invoices-new';
+   }
+   var dbt=L('debit-notes');
+   if(dbt){ dbt.add='إشعار مدين جديد'; dbt.addTo='debit-note-new' }
+  }catch(e){}
+ }
+ wire(); setTimeout(wire,700); setTimeout(wire,2000); setTimeout(wire,4000);
+ var DNTXT='مفيش إذونات تسليم — إذن التسليم بيتولّد من أمر بيع.';
+ function dnEmpty(){
+  try{
+   if(typeof ROUTE==='undefined'||ROUTE!=='delivery-notes')return;
+   var s=document.getElementById('screen'); if(!s)return;
+   if(s.querySelectorAll('table tbody tr').length>0)return;
+   if(s.querySelector('[data-dnempty]'))return;
+   var em=s.querySelector('.empty2')||s.querySelector('.empty')||s.querySelector('.card');
+   if(!em)return;
+   var d=document.createElement('div');
+   d.setAttribute('data-dnempty','1');
+   d.className='mut'; d.style.cssText='padding:14px 16px;font-size:12.5px;line-height:1.7';
+   d.textContent=DNTXT;
+   em.appendChild(d);
+  }catch(e){}
+ }
+ try{ new MutationObserver(function(){ setTimeout(dnEmpty,80) }).observe(document.body,{childList:true,subtree:true}) }catch(e){}
+ setTimeout(dnEmpty,700); setTimeout(dnEmpty,1600);
+})();
+</script>
+
