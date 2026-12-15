@@ -38740,6 +38740,9 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    return p;
   };
   try{w.__v886=1}catch(e){}
+  /* v1242: كاش القراءة ده ١٥٠٠ مللى — لازم يتفضّى بعد أى كتابة ناجحة،
+     وإلا الشاشة بتقرا نتيجة قديمة بعد ما غيّرت نفسها. */
+  try{ window.__rpcReadCache=cache; window.__rpcReadCacheClear=function(){ for(var q in cache){ try{delete cache[q]}catch(e){} } } }catch(e){}
   window.SB.rpc=w;
   return true;
  }
@@ -41315,10 +41318,10 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   var h='<div style="margin:14px 0 6px"><b style="font-size:13px">المراحل</b>'
    +'<div class="mut" style="font-size:11.5px;margin:2px 0 6px">الحالة بتتغيّر لواحدة من تلاتة: بانتظار · قيد التنفيذ · منتهية. «شغّل» مقفول لو فيه مرحلة قبلها لسه مخلصتش.</div>';
   if(!arr.length){ h+='<div class="mut" style="font-size:12.5px;padding:6px 0">رد الدالة مفيهوش مراحل.</div></div>'; return h }
-  h+='<div class="tw"><table style="width:100%;font-size:12.5px"><thead><tr>'
-   +'<th style="white-space:normal">#</th><th style="white-space:normal">المرحلة</th><th style="white-space:normal">الحالة</th>'
+  h+='<div class="tw"><table style="width:100%;font-size:12.5px;table-layout:fixed"><thead><tr>'
+   +'<th style="white-space:normal;width:46px">#</th><th style="white-space:normal">المرحلة</th><th style="white-space:normal">الحالة</th>'
    +'<th style="white-space:normal">بدأت</th><th style="white-space:normal">خلصت</th><th style="white-space:normal">المسؤول</th>'
-   +'<th style="white-space:normal">الحركة</th></tr></thead><tbody>';
+   +'<th style="white-space:normal;width:190px">الحركة</th></tr></thead><tbody>';
   var blocker=null;
   for(var i=0;i<arr.length;i++){
    var st=arr[i]||{}; var stt=String(st.status||'');
@@ -41329,14 +41332,14 @@ window.__rpcErr=window.__rpcErr||function(where,e){
      act='<button class="b p" type="button" data-stg="'+E(st.id||'')+'" data-to="منتهية" style="height:26px;font-size:11px;white-space:nowrap">خلّصها</button>';
    }else if(blocker){
      act='<button class="b" type="button" disabled style="height:26px;font-size:11px;white-space:nowrap">شغّل</button>'
-       +'<div class="mut" style="font-size:10.5px;margin-top:3px;max-width:150px">مقفول: «'+E(blocker)+'» قبلها لسه مخلصتش</div>';
+       +'<div class="mut" style="font-size:10.5px;margin-top:3px;white-space:normal;line-height:1.5">مقفول: «'+E(blocker)+'» قبلها لسه مخلصتش</div>';
    }else{
      act='<button class="b p" type="button" data-stg="'+E(st.id||'')+'" data-to="قيد التنفيذ" style="height:26px;font-size:11px;white-space:nowrap">شغّل</button>';
    }
    h+='<tr><td>'+E(String(st.seq==null?'—':st.seq))+'</td>'
     +'<td>'+E(st.name||'لم يُسجَّل')+'</td><td>'+stgChip(stt)+'</td>'
     +'<td>'+E(stgWhen(st.startedAt))+'</td><td>'+E(stgWhen(st.finishedAt))+'</td>'
-    +'<td><input class="ctl" data-stg-asg="'+E(st.id||'')+'" value="'+E(st.assignedTo||'')+'" placeholder="نص حر" style="height:26px;font-size:11px;min-width:110px"></td>'
+    +'<td><input class="ctl" data-stg-asg="'+E(st.id||'')+'" value="'+E(st.assignedTo||'')+'" placeholder="نص حر" style="height:26px;font-size:11px;width:100%"></td>'
     +'<td>'+act+'</td></tr>';
    if(stt!=='منتهية'&&!blocker)blocker=String(st.name||('#'+st.seq));
   }
@@ -41359,27 +41362,17 @@ window.__rpcErr=window.__rpcErr||function(where,e){
      if(o&&o.ok===false){ var m=String(o.message||o.reason||'مرفوض'); if(errEl){errEl.style.color='#b91c1c';errEl.textContent='الداتابيز رفضت: '+m;} btn.disabled=false; return }
      var nst=String(o.status||to);
      say('المرحلة بقت «'+nst+'»');
-     /* v1241: إعادة القراءة مش مضمونة — طبقة الـdedupe فى SB.rpc بتبلع نفس النداء بنفس المعاملات،
-        فبنحدّث الصف من الرد نفسه. الأوقات اللى بتكتبها الداتابيز بتظهر لما يتفتح المودال تانى. */
-     try{
-       var ov=btn.closest?btn.closest('.over'):null;
-       var arr=ov&&ov.__stages;
-       if(arr){
-         for(var i2=0;i2<arr.length;i2++){
-           if(String(arr[i2].id)===String(sid)){
-             arr[i2].status=nst;
-             if(nst==='قيد التنفيذ'&&!arr[i2].startedAt)arr[i2].startedAt=new Date().toISOString();
-             if(nst==='منتهية')arr[i2].finishedAt=new Date().toISOString();
-             if(asg)arr[i2].assignedTo=asg;
-             break;
-           }
-         }
-         var host=document.getElementById('woStages');
-         if(host)host.innerHTML=woStagesHtml(arr);
-         if(errEl){ errEl.style.color='#64748b'; errEl.textContent='اتغيّرت. أوقات البداية والنهاية اللى بتسجلها الداتابيز بتظهر لما تقفل التفاصيل وتفتحها تانى.'; }
-       }
-     }catch(e){try{window.__swallow&&window.__swallow('L1241s',e)}catch(_){}}
-     return;
+     /* v1242: كاش القراءة بقى بيتفضّى بعد أى كتابة ناجحة (v1242invalidate)، فإعادة القراءة بتروح للداتابيز فعلاً. */
+     return window.SB.rpc('rpc_work_order_get',{p_work_order_id:woId}).then(function(g){
+       var gg=(Array.isArray(g)?g[0]:g)||{};
+       var ov2=btn.closest?btn.closest('.over'):null;
+       try{ if(ov2)ov2.__stages=(gg.stages||[]).slice() }catch(e){}
+       var host=document.getElementById('woStages');
+       if(host)host.innerHTML=woStagesHtml(gg.stages||[]);
+       if(errEl){ errEl.style.color='#b91c1c'; errEl.textContent='' }
+     },function(e){
+       if(errEl){ errEl.style.color='#b91c1c'; errEl.textContent='اتغيّرت، بس مش قادر أقرا الأمر تانى: '+errText(e) }
+     });
    })
    .catch(function(e){
      btn.disabled=false;
@@ -47037,6 +47030,15 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
   /* v1239: «الكود» فى الفورم ده بيتولد فى الداتابيز (rpc_fin_carrier_save: p_code DEFAULT NULL)،
      فالخانة اللى مكتوب عليها «مطلوب» بتكدب على المستخدم. بتفضل موجودة لو حب يكتب كود بنفسه،
      بس من غير نجمة ولا «هذا الحقل مطلوب»، والـplaceholder بيقول الحقيقة. */
+  /* v1242: «التاريخ» بيفتح على تاريخ اليوم زى باقى البرنامج — والأسوأ إن المستخدم ينساه ويفضل فاضي. */
+  function todayDate(){
+    var el=ctlOf('التاريخ'); if(!el)return;
+    if(String(el.value||'').trim()||String(el.getAttribute('data-iso')||'').trim())return;
+    var d=new Date();
+    var iso=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);
+    el.setAttribute('data-iso',iso);
+    el.value=('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2)+'/'+d.getFullYear();
+  }
   function optionalCode(){
     var s=document.getElementById('screen'); if(!s)return;
     var fs=s.querySelectorAll('.field2');
@@ -47241,6 +47243,7 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
     if(r===SAVE){
       fillCarriers();
       try{ optionalCode(); }catch(e){sw_(e)}
+      try{ todayDate(); }catch(e){sw_(e)}
       var scr=document.getElementById('screen');
       if(scr&&scr.getAttribute('data-v1230')!=='1'){
         scr.setAttribute('data-v1230','1');
@@ -47642,5 +47645,39 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
     window.openRoute=function(){ var r=_o.apply(this,arguments); setTimeout(run,250); return r };
     try{_o.__v1241=1}catch(e){}
   }
+})();
+</script>
+
+<script id="v1242invalidate">
+/* v1242: أى نداء كتابة ناجح بيلغى كاش القراءة (v886 · ١٥٠٠ مللى) —
+   القاعدة: بعد الكتابة، أى قراءة لنفس الكيان لازم تروح للداتابيز تانى. */
+(function(){
+  if(window.__v1242inv)return; window.__v1242inv=1;
+  var WRITE=/(save|create|add|set|apply|post|delete|void|confirm|start|produce|consume|cancel|update|amend|receive|issue|close|open|merge|adjust|transfer|pay|return|approve|recalc|settle|print|send)/i;
+  var READONLY=/_(list|get|details|status|search|tree|report|breakdown|summary)$/i;
+  function clear(){ try{ if(typeof window.__rpcReadCacheClear==='function')window.__rpcReadCacheClear() }catch(e){} }
+  function install(){
+    if(!window.SB||typeof SB.rpc!=='function')return false;
+    if(SB.rpc.__v1242)return true;
+    var orig=SB.rpc;
+    var w=function(n,a){
+      var nm=String(n||'');
+      var p=orig.apply(SB,arguments);
+      if(WRITE.test(nm)&&!READONLY.test(nm)&&p&&typeof p.then==='function'){
+        return p.then(function(r){
+          /* ok:false معناه مفيش تغيير — الكاش بيفضل زى ما هو */
+          var rejected=false;
+          try{ var o=Array.isArray(r)?r[0]:(r||{}); rejected=!!(o&&o.ok===false) }catch(e){}
+          if(!rejected)clear();
+          return r;
+        },function(e){ throw e });
+      }
+      return p;
+    };
+    w.__v1242=1; SB.rpc=w;
+    return true;
+  }
+  if(!install()){ var t=0,iv=setInterval(function(){ t++; if(install()||t>80)clearInterval(iv) },250) }
+  setTimeout(install,0); setTimeout(install,400); setTimeout(install,1200); setTimeout(install,3000);
 })();
 </script>
