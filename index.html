@@ -9687,6 +9687,7 @@ try{window.__lastPosSale={id:String(row.saleId||row.sale_id||row.id||''),no:no?S
  method:(window.__posPMName?window.__posPMName():'كاش'),
  isCash:(function(){try{var id=window.__posPMID?window.__posPMID():null;if(!id)return false;var sel=document.getElementById('posPayMethod');var o=sel?sel.options[sel.selectedIndex]:null;var k=o?String(o.getAttribute('data-kind')||''):'';return k==='نقدى'}catch(e){return false}})()}}catch(_ls){try{window.__swallow&&window.__swallow('L8257',_ls)}catch(_){}}
 try{ posLastSaleLine() }catch(_lsl){}
+
 const paid = cartTotal();
 const out = document.getElementById('posOut');
 if (out) out.innerHTML = '<div class="card sec" style="border:1px solid #bbf7d0;margin-top:12px">' +
@@ -29374,7 +29375,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    var det=(a&&a[1])||null;
    /* v1023: رد البيع نفسه بقى بيرجّع items/invoiceNumber — نبني الإيصال منه بدل ما نفشل */
    if(!det && res && res.items && res.items.length){ det={items:res.items,invoiceNumber:res.invoiceNumber,invoiceId:res.invoiceId,saleNumber:res.saleNumber}; }
-   if(!det){ say('مش هنطبع إيصال — تفاصيل الفاتورة مجتش من القاعدة'); return }
+   if(!det){ say('مفيش تفاصيل للفاتورة دي، فمفيش إيصال يتطبع. الفاتورة نفسها مسجلة.'); return }
    showPreview(buildModel(det,payload,res));
   }).catch(function(e){
    console.warn('[v675] openReceipt',e);
@@ -29440,7 +29441,9 @@ window.__svSAVE['bom-new'].pre=function(L,a){
       if(!row||row.ok===false)return;
       var saleNo=String(row.saleNumber||'');
       invoiceIdBySale(saleNo).then(function(id){
-       if(!id){ say('اتسجلت الفاتورة — بس مش هيتطبع إيصال: رقم الفاتورة مجاش من (rpc_invoices_list)'); return }
+       /* v1216: رسالة مطوّر فيها أقواس فاضية وتناقض الرقم اللى على الشاشة. الكاشير
+          يقراها فيفتكر إن البيعة نصها فشل ويضغط تانى — والضغطة التانية هى مصدر التكرار. */
+       if(!id){ window.__rcptSaid=1; say('البيعة اتسجلت'+(saleNo?(' · رقم '+saleNo):'')+' — الإيصال مش جاهز دلوقتي. تقدر تطبعه من «فواتير نقاط البيع».'); return }
        var pr=SB.rpc('rpc_get_invoice_details',{p_invoice_id:id}).catch(function(e){
         var m=(window.__normErr?window.__normErr(e):errText(e));
         try{window.__errClaim&&window.__errClaim('rpc_get_invoice_details',e)}catch(_){}
@@ -29451,7 +29454,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
        return Promise.all([company(),pr]);
       }).then(function(a){
        /* v1039: الحماية كانت بتقرا a[1] قبل ما تتأكد إن a موجود — فبترمى قبل ما تحمى */
-       if(!a || !a[1] || typeof a[1] !== 'object'){ say('اتسجلت الفاتورة — بس مش هيتطبع إيصال: تفاصيل الفاتورة مجتش'); return }
+       if(!a || !a[1] || typeof a[1] !== 'object'){ if(!window.__rcptSaid){ window.__rcptSaid=1; say('البيعة اتسجلت'+(saleNo?(' · رقم '+saleNo):'')+' — تفاصيل الإيصال ماجاتش من الخادم. تقدر تطبعه من «فواتير نقاط البيع».') } return }
        LAST=buildModel(a[1],body,row);
        setTimeout(function(){
         upgradeOverlay();
