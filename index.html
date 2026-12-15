@@ -41293,6 +41293,100 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    +'</tbody></table></div></div>';
   return h;
  }
+ /* v1241: المراحل — rpc_work_order_stage_set(p_stage_id uuid, p_status text, p_assigned_to text, p_notes text).
+    p_stage_id معرّف صف من stages[] فى رد rpc_work_order_get، والحالة واحدة من تلاتة بس.
+    القاعدة المعروضة: «شغّل» بيقفل لو فيه مرحلة قبلها (seq أقل) لسه مش منتهية، وبيقول اسم المرحلة اللى قافلة —
+    بدل ما يتبعت الطلب ويترفض برسالة من الداتابيز. */
+ function stgChip(s){
+  var t=String(s||'');
+  var bg = (t==='منتهية')?'#dcfce7':((t==='قيد التنفيذ')?'#dbeafe':'#f1f5f9');
+  var fg = (t==='منتهية')?'#166534':((t==='قيد التنفيذ')?'#1e40af':'#475569');
+  return '<span style="background:'+bg+';color:'+fg+';border-radius:8px;padding:2px 8px;font-size:11.5px;white-space:nowrap">'+E(t||'لم يُسجَّل')+'</span>';
+ }
+ function stgWhen(v){
+  if(!v)return '—';
+  var d=new Date(v);
+  if(isNaN(d.getTime()))return String(v);
+  try{ return d.toLocaleString('en-GB',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}) }catch(e){ return String(v) }
+ }
+ function woStagesHtml(stages){
+  var arr=Array.isArray(stages)?stages.slice():[];
+  arr.sort(function(a,b){return Number(a&&a.seq||0)-Number(b&&b.seq||0)});
+  var h='<div style="margin:14px 0 6px"><b style="font-size:13px">المراحل</b>'
+   +'<div class="mut" style="font-size:11.5px;margin:2px 0 6px">الحالة بتتغيّر لواحدة من تلاتة: بانتظار · قيد التنفيذ · منتهية. «شغّل» مقفول لو فيه مرحلة قبلها لسه مخلصتش.</div>';
+  if(!arr.length){ h+='<div class="mut" style="font-size:12.5px;padding:6px 0">رد الدالة مفيهوش مراحل.</div></div>'; return h }
+  h+='<div class="tw"><table style="width:100%;font-size:12.5px"><thead><tr>'
+   +'<th style="white-space:normal">#</th><th style="white-space:normal">المرحلة</th><th style="white-space:normal">الحالة</th>'
+   +'<th style="white-space:normal">بدأت</th><th style="white-space:normal">خلصت</th><th style="white-space:normal">المسؤول</th>'
+   +'<th style="white-space:normal">الحركة</th></tr></thead><tbody>';
+  var blocker=null;
+  for(var i=0;i<arr.length;i++){
+   var st=arr[i]||{}; var stt=String(st.status||'');
+   var act='';
+   if(stt==='منتهية'){
+     act='<span class="mut" style="font-size:11.5px">خلصت</span>';
+   }else if(stt==='قيد التنفيذ'){
+     act='<button class="b p" type="button" data-stg="'+E(st.id||'')+'" data-to="منتهية" style="height:26px;font-size:11px;white-space:nowrap">خلّصها</button>';
+   }else if(blocker){
+     act='<button class="b" type="button" disabled style="height:26px;font-size:11px;white-space:nowrap">شغّل</button>'
+       +'<div class="mut" style="font-size:10.5px;margin-top:3px;max-width:150px">مقفول: «'+E(blocker)+'» قبلها لسه مخلصتش</div>';
+   }else{
+     act='<button class="b p" type="button" data-stg="'+E(st.id||'')+'" data-to="قيد التنفيذ" style="height:26px;font-size:11px;white-space:nowrap">شغّل</button>';
+   }
+   h+='<tr><td>'+E(String(st.seq==null?'—':st.seq))+'</td>'
+    +'<td>'+E(st.name||'لم يُسجَّل')+'</td><td>'+stgChip(stt)+'</td>'
+    +'<td>'+E(stgWhen(st.startedAt))+'</td><td>'+E(stgWhen(st.finishedAt))+'</td>'
+    +'<td><input class="ctl" data-stg-asg="'+E(st.id||'')+'" value="'+E(st.assignedTo||'')+'" placeholder="نص حر" style="height:26px;font-size:11px;min-width:110px"></td>'
+    +'<td>'+act+'</td></tr>';
+   if(stt!=='منتهية'&&!blocker)blocker=String(st.name||('#'+st.seq));
+  }
+  h+='</tbody></table></div></div>';
+  return h;
+ }
+ function setStage(btn,woId){
+  var sid=btn.getAttribute('data-stg'), to=btn.getAttribute('data-to');
+  if(!sid||!to){ return }
+  var asgEl=null;
+  try{ asgEl=document.querySelector('[data-stg-asg="'+sid+'"]') }catch(e){}
+  var asg=asgEl?String(asgEl.value||'').trim():'';
+  var errEl=document.getElementById('woStgErr');
+  if(errEl)errEl.textContent='';
+  btn.disabled=true;
+  window.SB.rpc('rpc_work_order_stage_set',{p_stage_id:sid,p_status:to,p_assigned_to:(asg||null),p_notes:null})
+   .then(function(res){
+     var o=(Array.isArray(res)?res[0]:res)||{};
+     /* v1241: الرفض بيظهر مرة واحدة جوه المودال — مفيش توست بيقول نفس الخبر */
+     if(o&&o.ok===false){ var m=String(o.message||o.reason||'مرفوض'); if(errEl){errEl.style.color='#b91c1c';errEl.textContent='الداتابيز رفضت: '+m;} btn.disabled=false; return }
+     var nst=String(o.status||to);
+     say('المرحلة بقت «'+nst+'»');
+     /* v1241: إعادة القراءة مش مضمونة — طبقة الـdedupe فى SB.rpc بتبلع نفس النداء بنفس المعاملات،
+        فبنحدّث الصف من الرد نفسه. الأوقات اللى بتكتبها الداتابيز بتظهر لما يتفتح المودال تانى. */
+     try{
+       var ov=btn.closest?btn.closest('.over'):null;
+       var arr=ov&&ov.__stages;
+       if(arr){
+         for(var i2=0;i2<arr.length;i2++){
+           if(String(arr[i2].id)===String(sid)){
+             arr[i2].status=nst;
+             if(nst==='قيد التنفيذ'&&!arr[i2].startedAt)arr[i2].startedAt=new Date().toISOString();
+             if(nst==='منتهية')arr[i2].finishedAt=new Date().toISOString();
+             if(asg)arr[i2].assignedTo=asg;
+             break;
+           }
+         }
+         var host=document.getElementById('woStages');
+         if(host)host.innerHTML=woStagesHtml(arr);
+         if(errEl){ errEl.style.color='#64748b'; errEl.textContent='اتغيّرت. أوقات البداية والنهاية اللى بتسجلها الداتابيز بتظهر لما تقفل التفاصيل وتفتحها تانى.'; }
+       }
+     }catch(e){try{window.__swallow&&window.__swallow('L1241s',e)}catch(_){}}
+     return;
+   })
+   .catch(function(e){
+     btn.disabled=false;
+     var m=errText(e);
+     if(errEl){errEl.style.color='#b91c1c';errEl.textContent='الداتابيز رفضت: '+m;}
+   });
+ }
  function woDetails(id,numTxt){
   window.SB.rpc('rpc_work_order_get',{p_work_order_id:id}).then(function(g){
    var o=(Array.isArray(g)?g[0]:g)||{};
@@ -41301,14 +41395,24 @@ window.__rpcErr=window.__rpcErr||function(where,e){
     +'<div class="mut" style="font-size:12.5px;margin-bottom:6px">الحالة: '+E(nm(o.status))+' · الكمية المخططة: '+E(o.qtyPlanned==null?'مش راجع':String(o.qtyPlanned))+'</div>'
     /* v1236: الاستهلاك والإنتاج بيتعرضوا مرة واحدة تحت (من رد التكاليف). فوق بنعرض
        البلوكات اللى فيها سطور فعلاً — عشان مفيش «مفيش سطور مسجلة» فوق وجدول مليان تحت. */
-    + ((o.stages&&o.stages.length)?woTbl(o.stages,'المراحل'):'')
+    /* v1241: جدول المراحل العام اتشال — بقى قسم بيتحكم فى الحالة (rpc_work_order_stage_set). */
+    + '<div id="woStages">'+woStagesHtml(o.stages||[])+'</div>'
+    + '<div id="woStgErr" style="color:#b91c1c;font-size:12px;margin-top:6px"></div>'
     + ((o.materials&&o.materials.length)?woTbl(o.materials,'المواد المخططة'):'')
     +'<div id="woReadCosts" style="margin-top:10px"><div class="mut" style="font-size:12.5px">بيتم قراءة التكاليف…</div></div>'
     +'<div id="woReadMats" style="margin-top:10px"><div class="mut" style="font-size:12.5px">بيتم قراءة توافر المواد…</div></div>'
     +'</div><div class="mf"><button class="b g" type="button" id="v985x">إغلاق</button></div></div>';
    document.body.appendChild(ov);
+   try{ ov.__stages=(o.stages||[]).slice() }catch(e){}
    ov.querySelector('#v985x').addEventListener('click',function(){ ov.remove() });
    ov.addEventListener('click',function(e){ if(e.target===ov)ov.remove() });
+   /* v1241: أزرار المراحل — مفوّضة على المودال نفسه عشان تعيش بعد إعادة الرسم. */
+   ov.addEventListener('click',function(e){
+     var b=(e.target&&e.target.closest)?e.target.closest('[data-stg]'):null;
+     if(!b||b.disabled)return;
+     e.preventDefault(); e.stopPropagation();
+     setStage(b,id);
+   });
    window.SB.rpc('rpc_work_order_costs',{p_work_order_id:id}).then(function(c){
      var el=document.getElementById('woReadCosts'); if(el)el.innerHTML=woCostsHtml(c);
    }).catch(function(e){
@@ -46967,6 +47071,9 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
     if(!carrierName){say('الناقل مطلوب — اختار ناقل مسجل');return}
     if(trips===''){say('عدد الرحلات مطلوب');return}
     if(amt===''){say('المبلغ مطلوب');return}
+    /* v1241: صفر مش قيمة — الدالة بتقبل 0 وتعمل مستند بلا معنى، والشاشة كانت بتسيبه يعدى. */
+    if(!(Number(String(trips).replace(/,/g,''))>0)){say('عدد الرحلات لازم يكون أكبر من صفر');return}
+    if(!(Number(String(amt).replace(/,/g,''))>0)){say('المبلغ لازم يكون أكبر من صفر');return}
     if(!d){say('التاريخ مطلوب أو مش مقروء');return}
     var args={p_id:null,p_code:(code||null),p_carrier_name:carrierName,p_supplier_id:null,
               p_trips_count:Number(trips),p_amount:Number(String(amt).replace(/,/g,'')),
@@ -46991,7 +47098,10 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
           var c=ctlOf(lab);
           if(!c)return;
           if(c.tagName==='SELECT'){c.selectedIndex=0}
-          else{c.value=''}
+          else{ /* v1241: الصفر اللى كان ظاهر بعد الحفظ كان placeholder مش قيمة — بيتشال مع القيمة */
+            c.value='';
+            if(c.getAttribute('placeholder')==='0')c.setAttribute('placeholder','');
+          }
         });
       }catch(e){sw_(e)}
       setTimeout(function(){try{openRoute('carrier-settle')}catch(e){sw_(e)}},900);
@@ -47500,5 +47610,37 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
   }
   setTimeout(tick,1000);
   try{window.__jc1237={form:form,mount:mount};}catch(e){sw_(e)}
+})();
+</script>
+
+<script id="v1241pos">
+/* v1241: «ملف نقطة بيع جديد» — زرار «حفظ» العام كان بيقول «الحفظ مش مدعوم: مفيش كيان بروفايل نقاط بيع»،
+   والحفظ الحقيقى موجود فى لوحة المحطة (rpc_pos_terminal_save). الزرار الميت بيتشال، والملاحظة تقول فين الحفظ. */
+(function(){
+  if(window.__v1241pos)return; window.__v1241pos=1;
+  function route(){try{return String(ROUTE||'')}catch(e){return ''}}
+  function run(){
+    try{
+      if(route()!=='pos-profile-new')return;
+      var s=document.getElementById('screen'); if(!s)return;
+      var bs=s.querySelectorAll('.acts button[data-act="save"]');
+      for(var i=0;i<bs.length;i++){ bs[i].style.display='none'; bs[i].setAttribute('data-v1241hide','1') }
+      if(!document.getElementById('v1241posNote')){
+        var acts=s.querySelector('.acts');
+        if(acts&&acts.parentNode){
+          var n=document.createElement('div'); n.id='v1241posNote';
+          n.className='mut'; n.style.cssText='font-size:12px;margin-top:8px';
+          n.textContent='الحفظ هنا من «حفظ الملف» تحت (rpc_pos_terminal_save) — مفيش كيان اسمه «بروفايل نقاط بيع» فى الداتابيز.';
+          acts.parentNode.insertBefore(n,acts.nextSibling);
+        }
+      }
+    }catch(e){try{window.__swallow&&window.__swallow('L1241',e)}catch(_){}}
+  }
+  setInterval(run,700);
+  var _o=window.openRoute;
+  if(typeof _o==='function'&&!_o.__v1241){
+    window.openRoute=function(){ var r=_o.apply(this,arguments); setTimeout(run,250); return r };
+    try{_o.__v1241=1}catch(e){}
+  }
 })();
 </script>
