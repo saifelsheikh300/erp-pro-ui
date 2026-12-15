@@ -47692,3 +47692,94 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
   setTimeout(install,0); setTimeout(install,400); setTimeout(install,1200); setTimeout(install,3000);
 })();
 </script>
+
+<script id="v1245optcode">
+/* v1245: ميجريشن 960 نزل — الحداشر شاشة اللى الداتابيز بتولّد كودها بـfn_next_code
+   (locations · onboarding · onboarding template · overtime · benefits · production plan · rework · budget · dunning · carrier · carrier settle).
+   الكود بقى اختيارى: الخانة بتفضل موجودة لو المستخدم حب يكتبه، بس من غير نجمة ولا «مطلوب» ولا شرط فى need.
+   (grade · job title · bom لسه بتطلب الكود — القاعدة بترفض من غيره.) */
+(function(){
+  if(window.__v1245)return; window.__v1245=1;
+  var ROUTES=['location-new','join-new','template-new','overtime-new','benefits-new','plan-new','rework-new','budget-new','dunning-new','carrier-new','carrier-settle-new'];
+  var LABELS=['الكود','كود الموقع'];
+  function route(){try{return String(ROUTE||'')}catch(e){return ''}}
+  function patchNeed(){
+    try{
+      var S=window.__svSAVE; if(!S)return;
+      for(var i=0;i<ROUTES.length;i++){
+        var c=S[ROUTES[i]]; if(!c||!c.need)continue;
+        c.need=c.need.filter(function(x){ return LABELS.indexOf(String(x).trim())<0 });
+      }
+    }catch(e){try{window.__swallow&&window.__swallow('L1245a',e)}catch(_){}}
+  }
+  function patchField(){
+    try{
+      if(ROUTES.indexOf(route())<0)return;
+      var s=document.getElementById('screen'); if(!s)return;
+      var fs=s.querySelectorAll('.field2');
+      for(var i=0;i<fs.length;i++){
+        var lb=fs[i].querySelector('label'); if(!lb)continue;
+        var t=String(lb.textContent||'');
+        var bare=t.replace(/\*/g,'').trim();
+        if(LABELS.indexOf(bare)<0)continue;
+        if(fs[i].getAttribute('data-v1245')==='1')return;
+        fs[i].setAttribute('data-v1245','1');
+        fs[i].removeAttribute('data-req');
+        var inp=fs[i].querySelector('input');
+        lb.textContent=(bare.indexOf('كود الموقع')>=0?'كود الموقع':'الكود')+' (اختيارى — الداتابيز بتعمله)';
+        if(inp)inp.setAttribute('placeholder','اتسيبه فاضى — الداتابيز بتعمله');
+        var er=fs[i].querySelector('.err'); if(er){er.textContent='';er.style.display='none'}
+        return;
+      }
+    }catch(e){try{window.__swallow&&window.__swallow('L1245b',e)}catch(_){}}
+  }
+  /* v1245: الكود بقى من الداتابيز — لازم يظهر للمستخدم فى رسالة النجاح، مش يفضل حبيس الرد. */
+  var SAVERS={rpc_locations_save:1,rpc_hr_onboarding_save:1,rpc_hr_onboard_tpl_save:1,rpc_hr_overtime_save:1,
+              rpc_hr_benefits_save:1,rpc_mfg_prod_plan_save:1,rpc_mfg_rework_save:1,rpc_fin_budget_save:1,
+              rpc_fin_dunning_save:1,rpc_carrier_save:1,rpc_fin_carrier_save:1};
+  var lastCode=null;
+  function hookRpc(){
+    try{
+      if(!window.SB||typeof SB.rpc!=='function'||SB.rpc.__v1245)return;
+      var o=SB.rpc;
+      var w=function(n,a){
+        if(SAVERS[String(n)])lastCode=null;
+        var p=o.apply(SB,arguments);
+        if(SAVERS[String(n)]&&p&&typeof p.then==='function'){
+          return p.then(function(r){
+            try{ var x=Array.isArray(r)?r[0]:(r||{}); lastCode=(x&&x.code)?String(x.code):null }catch(e){ lastCode=null }
+            return r;
+          },function(e){ throw e });
+        }
+        return p;
+      };
+      w.__v1245=1; SB.rpc=w;
+    }catch(e){}
+  }
+  function patchMsg(){
+    try{
+      var S=window.__svSAVE; if(!S)return;
+      for(var i=0;i<ROUTES.length;i++){
+        var c=S[ROUTES[i]];
+        if(!c||typeof c.msg!=='function'||c.msg.__v1245)continue;
+        (function(cfg){
+          var om=cfg.msg;
+          var nm=function(){
+            var t=om.apply(this,arguments);
+            var code=lastCode;
+            return code?(String(t==null?'':t)+' — الكود: '+code):t;
+          };
+          nm.__v1245=1; cfg.msg=nm;
+        })(c);
+      }
+    }catch(e){}
+  }
+  function run(){ patchNeed(); patchField(); hookRpc(); patchMsg(); }
+  run(); setInterval(run,700);
+  var _o=window.openRoute;
+  if(typeof _o==='function'&&!_o.__v1245){
+    window.openRoute=function(){ var r=_o.apply(this,arguments); setTimeout(run,250); return r };
+    try{_o.__v1245=1}catch(e){}
+  }
+})();
+</script>
