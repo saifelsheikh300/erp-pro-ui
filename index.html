@@ -46500,7 +46500,8 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
         V.note=d;V.loaded=true;
         renderLines(d);
         renderRemaining(d,r);
-        state('مقروء من الداتابيز · '+new Date().toLocaleTimeString('en-GB')+' · معرف الإشعار '+String(x.id).slice(0,8)+'…',false);
+        state('مقروء من الداتابيز · '+new Date().toLocaleTimeString('en-GB'),false);
+        try{console.debug('[cnv] note id',x.id)}catch(e){}   /* v1225: الـuuid للتصحيح بس، مش على الشاشة */
         loadBalance();paintRefund();
       }).catch(function(e){
         V.loaded=false;paintRefund();
