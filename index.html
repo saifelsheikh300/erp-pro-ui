@@ -39845,6 +39845,19 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    var menu=document.createElement('div');
    menu.setAttribute('data-v1365-pop','1');
    menu.style.cssText='position:absolute;inset-inline-end:0;top:28px;z-index:60;background:var(--card,#fff);border:1px solid var(--line,#e5e7eb);border-radius:10px;padding:6px;display:none;box-shadow:0 8px 24px rgba(0,0,0,.18)';
+   /* v1367 (قرار سيف): القيد المعتمد/المرحّل مبيتعرضش له «حذف» خالص — بيتلغى مش بيتمسح.
+      القيد المسودة بس هو اللى بياخد «حذف» بتأكيد مكتوب. */
+   var isJournal=/قيود اليومية/.test(String((document.querySelector('#screen .ptitle h2')||{}).textContent||''));
+   var rowTxt=String(tr.textContent||'');
+   var isPosted=/(معتمد|مرحّل|مرحل)/.test(rowTxt);
+   if(isJournal&&isPosted){
+    var note=document.createElement('span');
+    note.style.cssText='font-size:11px;color:var(--mut,#64748b);margin-inline-start:6px;white-space:nowrap';
+    note.textContent='بيتلغى مش بيتمسح';
+    note.setAttribute('data-v1367-nodel','1');
+    cells[cells.length-1].appendChild(note);
+    continue;
+   }
    var b=document.createElement('button');
    b.type='button'; b.className='b d'; b.textContent='حذف';
    b.style.cssText='height:26px;font-size:11.5px;padding:0 12px;white-space:nowrap';
@@ -49323,6 +49336,9 @@ window.__v1301err=function(ev){
   var b=document.createElement('div'); b.id='v1301bar';
   b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99998;background:#fef2f2;color:#b91c1c;border-bottom:1px solid #fca5a5;padding:6px 12px;font-size:12px;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap';
   var sp=document.createElement('span'); sp.textContent='تعذّر تحميل الشاشة';
+  /* v1367: الشريط كان بيقول «تعذّر تحميل الشاشة» من غير ما يقول إيه اللى فشل، وبيفضل بعد ما الشاشة تحمّل.
+     بقى بيحط نص الخطأ، وبيتشال مع أى تنقّل جديد. */
+  try{ var det=document.createElement('span'); det.style.cssText='opacity:.8;font-size:11.5px;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'; det.textContent='· '+String(msg).slice(0,140); sp.appendChild(det) }catch(e){}
   var x=document.createElement('button'); x.type='button'; x.textContent='إخفاء';
   x.style.cssText='border:1px solid #fca5a5;background:#fff;border-radius:8px;padding:2px 10px;font-size:12px;cursor:pointer';
   x.addEventListener('click',function(){try{b.remove()}catch(e){}});
@@ -50746,3 +50762,32 @@ html.dark #setupBanner, html.dark #setupBanner b, html.dark #setupBanner span, h
 <script id="v1364mark">window.__v1364='1364';</script>
 <script id="v1365mark">window.__v1365='1365';</script>
 <script id="v1366mark">window.__v1366='1366';</script>
+<script id="v1367fix">
+/* v1367: (1) شريط «تعذّر تحميل الشاشة» بيتشال مع أى تنقّل ناجح.
+   (2) شريط سلة نقطة البيع كان بيظهر على كل الشاشات على الموبايل — بقى على شاشة البيع بس. */
+(function(){
+ if(window.__v1367)return; window.__v1367='1367';
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__v1367){
+  window.openRoute=function(){
+   var r=_o.apply(this,arguments);
+   try{ var b=document.getElementById('v1301bar'); if(b&&b.parentNode)b.parentNode.removeChild(b) }catch(e){}
+   setTimeout(syncBar,300); setTimeout(syncBar,1200);
+   return r;
+  };
+  try{window.openRoute.__v1367=1}catch(e){}
+ }
+ function syncBar(){
+  try{
+   var b=document.getElementById('posBar'); if(!b)return;
+   var on=(typeof ROUTE!=='undefined'&&String(ROUTE)==='pos-screen');
+   var narrow=window.matchMedia('(max-width:699px)').matches;
+   b.style.display=(on&&narrow)?'flex':'none';
+  }catch(e){}
+ }
+ setInterval(syncBar,900);
+ try{ window.addEventListener('resize',function(){ setTimeout(syncBar,120) }) }catch(e){}
+ setTimeout(syncBar,800);
+})();
+</script>
+<script id="v1367mark">window.__v1367='1367';</script>
