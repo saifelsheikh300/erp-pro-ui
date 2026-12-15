@@ -25407,6 +25407,13 @@ window.__svSAVE['bom-new'].pre=function(L,a){
 (function(){
  if(window.__v632)return; window.__v632=1;
  var SUP=null, CUS=null, TRE=null, PM=null, BUSY=false;
+ /* v1217: مفتاح السند — بيتولد مرة عند بناء الفورم، وبيتبعت مع كل محاولة حفظ لنفس السند.
+    الداتابيز كانت بتحمينا بالمفتاح اللى هى بتعمله، والصفحة كانت بتبعت null. */
+ var DOCKEY='';
+ function newDocKey(){
+  try{ if(window.crypto&&window.crypto.randomUUID) return window.crypto.randomUUID() }catch(e){}
+  return 'v-'+Date.now()+'-'+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2);
+ }
  function route(){try{return String(ROUTE||'')}catch(e){return ''}}
  function scr(){return document.getElementById('screen')}
  function say(m){try{toast(m)}catch(e){try{window.__swallow&&window.__swallow('L22550',e)}catch(_){}}}
@@ -25499,6 +25506,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
  function paint(){
   try{
    if(route()!=='payment-new')return;
+   if(!DOCKEY) DOCKEY=newDocKey();
    loadLists();
    var dir=selOf('نوع الدفع'), pt=selOf('نوع الطرف');
    if(dir&&dir.getAttribute('data-v632')!=='1'){
@@ -25701,13 +25709,14 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    var args, fn;
    if(dir==='قبض'){
     fn='rpc_receipt_voucher';
-    args={p_amount:amt,p_treasury_account_id:tre,p_payment_method:method,p_customer_id:partyId,p_customer_name:partyName||null,p_customer_phone:null,p_invoice_id:(invId||null),p_sale_id:null,p_entry_date:date,p_notes:'',p_offset_account:'',p_idempotency_key:null};
+    args={p_amount:amt,p_treasury_account_id:tre,p_payment_method:method,p_customer_id:partyId,p_customer_name:partyName||null,p_customer_phone:null,p_invoice_id:(invId||null),p_sale_id:null,p_entry_date:date,p_notes:'',p_offset_account:'',p_idempotency_key:(DOCKEY||(DOCKEY=newDocKey()))};
    }else{
     fn='rpc_payment_voucher';
-    args={p_amount:amt,p_treasury_account_id:tre,p_payment_method:method,p_supplier_id:partyId,p_supplier_name:partyName||null,p_purchase_order_id:null,p_expense_account:'',p_entry_date:date,p_notes:'',p_idempotency_key:null};
+    args={p_amount:amt,p_treasury_account_id:tre,p_payment_method:method,p_supplier_id:partyId,p_supplier_name:partyName||null,p_purchase_order_id:null,p_expense_account:'',p_entry_date:date,p_notes:'',p_idempotency_key:(DOCKEY||(DOCKEY=newDocKey()))};
    }
    SB.rpc(fn,args).then(function(r){
     BUSY=false;
+    DOCKEY=''; /* v1217: المستند اللى بعده مفتاح جديد */
     var o=Array.isArray(r)?r[0]:(r||{});
     if(o&&o.ok===false){ say('القاعدة رفضت: '+String(o.message||o.error||'مرفوض')); return }
     var num=o.voucherNo||o.voucher_no||o.number||o.voucher_number||o.entry_number||'';
