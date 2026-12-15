@@ -9003,7 +9003,10 @@ function _done(code){
   _refetch('nav');
   setTimeout(function(){ _refetch('retry1') },250);
   setTimeout(function(){ _refetch('retry2') },600);
-  setTimeout(function(){ _optimistic(); _snap('optimistic') },800);
+  /* v1309: الصف المتفائل ثابت 6 ثوانى — أى إعادة رسم للجدول بترجّعه لو الاسم لسه مش من السيرفر */
+  setTimeout(function(){ _optimistic(); _snap('optimistic'); },400);
+  var _ka=setInterval(function(){ try{_optimistic()}catch(e){} },300);
+  setTimeout(function(){ try{clearInterval(_ka)}catch(e){} },6000);
  },750);
 }
 if(_code){ _done(_code) }
@@ -49047,6 +49050,8 @@ window.__v1306=1;
 window.__v1307=1;
 /* v1308: وقفة تأكيد الحفظ بقت 750ms بدل 2200ms */
 window.__v1308=1;
+/* v1309: صف العميل الجديد ثابت 6 ثوانى (مفيش اختفاء بين الإعادات) */
+window.__v1309=1;
 window.__loaderReady=function(){
  try{
   if(!document.getElementById('nav')&&document.querySelector('input[type="password"]')) return true;
