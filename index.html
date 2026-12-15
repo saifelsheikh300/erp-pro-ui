@@ -48794,3 +48794,83 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
 /* v1267: السايدبار كان بيختفى تمامًا جوه شاشة البيع ومش بيرجع (زرار «لوحة التحكم» مابيغيّرش المسار). */
 body.pos-full #app>aside{display:block!important;visibility:visible!important}
 </style>
+<script id="v1268perf">
+/* v1268: الإعدادات وrpc_me كانوا بيتنادوا فى كل تنقّل (278-566 مللى للنداء). كاش بعد أول نجاح،
+   وبيتمسح بعد أى كتابة على settings أو عند إعادة الدخول. */
+(function(){
+  if(window.__v1268perf)return; window.__v1268perf=1;
+  var SB=window.SB; if(!SB||typeof SB.table!=='function')return;
+  var ot=SB.table.bind(SB), orpc=(typeof SB.rpc==='function')?SB.rpc.bind(SB):null;
+  var tcache=Object.create(null), meP=null;
+  window.__perfStat={settingsHit:0,settingsMiss:0,meHit:0,meMiss:0};
+  function copy(v){ return Array.isArray(v)?v.slice():v }
+  SB.table=function(t,q){
+    if(String(t)!=='settings'||typeof q!=='string'||q.indexOf('select=')!==0) return ot(t,q);
+    if(q in tcache){ window.__perfStat.settingsHit++; return tcache[q].then(copy); }
+    window.__perfStat.settingsMiss++;
+    var p=ot(t,q).then(function(v){ return v },function(e){ delete tcache[q]; throw e });
+    tcache[q]=p;
+    return p.then(copy);
+  };
+  if(orpc){
+    SB.rpc=function(fn,args){
+      if(String(fn)==='rpc_me'){
+        if(meP){ window.__perfStat.meHit++; return meP.then(copy); }
+        window.__perfStat.meMiss++;
+        meP=orpc(fn,args).then(function(v){ return v },function(e){ meP=null; throw e });
+        return meP.then(copy);
+      }
+      return orpc(fn,args);
+    };
+  }
+  window.__settingsCacheClear=function(){ tcache=Object.create(null) };
+  window.__meCacheClear=function(){ meP=null };
+  try{
+    var ow=SB.write?SB.write.bind(SB):null;
+    if(ow){ SB.write=function(t){ var r=ow.apply(null,arguments); if(String(t)==='settings'){ setTimeout(function(){ try{window.__settingsCacheClear()}catch(e){} },400) } return r } }
+  }catch(e){}
+})();
+</script>
+<script id="v1268home">
+/* v1268: «لوحة التحكم» كانت بتعرض اللوحة من غير ما تغيّر المسار — فالريفريش والرجوع كانوا غلط. */
+(function(){
+  if(window.__v1268home)return; window.__v1268home=1;
+  window.addEventListener('click',function(e){
+    var t=e.target; if(!t||!t.closest)return;
+    var b=t.closest('#nav button[data-home]'); if(!b)return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    try{ document.body.classList.remove('pos-full','pos-sheet-open') }catch(_){}
+    try{ if(typeof openRoute==='function') openRoute('overview') }catch(_){}
+    try{ if(typeof select==='function') select(b) }catch(_){}
+  },true);
+})();
+</script>
+<style id="v1268poscss">
+/* v1268: لما الشل يبقى ظاهر جوه شاشة البيع، #app لازم يفضل flex — display:block كان بيحط main تحت السايدبار. */
+body.pos-full #app{display:flex!important}
+body.pos-full #app>main{flex:1 1 auto;min-width:0!important;width:auto!important}
+</style>
+<script id="v1268posfull">
+/* v1268: كلاس pos-full بيتظبط مع المسار فى كل تغيير، ويتشال أول ما تخرج من شاشة البيع. */
+(function(){
+  if(window.__v1268pf)return; window.__v1268pf=1;
+  function sync(){
+    try{
+      var r=String(typeof ROUTE!=='undefined'?(ROUTE||''):'');
+      var on=(r==='pos-screen');
+      var b=document.body;
+      if(b.classList.contains('pos-full')!==on)b.classList.toggle('pos-full',on);
+      if(!on)b.classList.remove('pos-sheet-open');
+    }catch(e){}
+  }
+  window.__posSync=sync;
+  var _o=window.openRoute;
+  if(typeof _o==='function'&&!_o.__v1268pf){
+    window.openRoute=function(){ var ret=_o.apply(this,arguments); sync(); setTimeout(sync,60); setTimeout(sync,300); return ret };
+    try{_o.__v1268pf=1}catch(e){}
+  }
+  document.addEventListener('click',function(){ setTimeout(sync,0); setTimeout(sync,150) },true);
+  setInterval(sync,600);
+  setTimeout(sync,0);
+})();
+</script>
