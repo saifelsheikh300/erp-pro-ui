@@ -1,4 +1,25 @@
-<!doctype html><html lang="ar" dir="rtl"><head><script id="v1259early">
+<!doctype html><html lang="ar" dir="rtl"><head>
+<script id="v1274net">
+/* v1274: مراقبة من أول لحظة تحميل — بتسجّل أى نداء /rest/v1 فشل (كود + آخر 80 حرف من المسار + الوقت).
+   تشخيص بس، مابتغيّرش أى سلوك. __bootFails بتتشال مع الصفحة. */
+(function(){
+  if(window.__v1274net)return; window.__v1274net=1;
+  window.__bootFails=[];
+  var OF=window.fetch; if(typeof OF!=='function')return;
+  window.fetch=function(u,o){
+    var url=String(u&&u.url?u.url:u);
+    if(url.indexOf('/rest/v1/')<0) return OF.apply(this,arguments);
+    return OF.apply(this,arguments).then(function(r){
+      if(!r.ok){ try{ window.__bootFails.push({u:url.split('/rest/v1/')[1].slice(0,90), s:r.status, at:Date.now()}) }catch(e){} }
+      return r;
+    },function(e){
+      try{ window.__bootFails.push({u:url.split('/rest/v1/')[1].slice(0,90), s:'NETERR', m:String((e&&e.message)||e).slice(0,60), at:Date.now()}) }catch(_){}
+      throw e;
+    });
+  };
+})();
+</script>
+<script id="v1259early">
 /* v1259: على شاشة الدخول مفيش جلسة، فنداءات «محتاج تسجيل دخول» مش أخطاء حقيقية.
    بنلفّ toast/say من أول لحظة (accessor) قبل أى سكربت تانى، ونسكت الرسايل دى بس وهى من غير جلسة. */
 (function(){
@@ -4690,6 +4711,7 @@ const arErr = (j, status) => {
 const m = (j && (j.error_description || j.msg || j.message)) || '';
 if (/Invalid login credentials/i.test(m)) return 'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
 if (/Email not confirmed/i.test(m)) return 'لازم تأكيد البريد الإلكتروني الأول.';
+if (/user is banned|user_banned|banned/i.test(m)) return 'الحساب ده متوقف — كلّم المدير.';
 if (/permission denied/i.test(m)) return 'الحساب ده مالوش صلاحية على البيانات دي.';
 if (status === 0) return 'مش قادر أوصل للسيرفر. اتأكد من الإنترنت وجرّب تاني.';
 return m || ('خطأ من السيرفر (' + status + ').');
@@ -48749,10 +48771,24 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
       try{ args=(typeof jobs[i][1]==='function')?jobs[i][1](R):jobs[i][1] }catch(e){ args={} }
       var p=null;
       try{ p=window.SB.rpc(name,args||{}) }catch(e){ p=null }
-      var to=setTimeout(function(){ if(settled)return; done++; fails.push(LABEL[name]||name); progress(done,total); step(i+1) },9000);
-      if(!p||typeof p.then!=='function'){ clearTimeout(to); done++; fails.push(LABEL[name]||name); progress(done,total); step(i+1); return }
-      p.then(function(){ clearTimeout(to); if(settled)return; done++; progress(done,total); step(i+1) },
-             function(){ clearTimeout(to); if(settled)return; done++; fails.push(LABEL[name]||name); progress(done,total); step(i+1) });
+      /* v1274: محاولة تانية قبل إعلان الفشل — النداء الأول ساعات بيسبق الجلسة/التوكن ويرجع 401.
+         البانر ما يظهرش غير لو المحاولتين فشلوا. */
+      var tried=0;
+      function attempt(){
+        tried++;
+        var pp=null;
+        try{ pp=window.SB.rpc(name,args||{}) }catch(e){ pp=null }
+        var to=setTimeout(function(){ if(settled)return; onFail() },9000);
+        if(!pp||typeof pp.then!=='function'){ clearTimeout(to); onFail(); return }
+        pp.then(function(){ clearTimeout(to); if(settled)return; done++; progress(done,total); step(i+1) },
+                function(){ clearTimeout(to); if(settled)return; onFail() });
+      }
+      function onFail(){
+        if(settled)return;
+        if(tried<2){ setTimeout(function(){ if(!settled) attempt() },700); return }
+        done++; fails.push(LABEL[name]||name); progress(done,total); step(i+1);
+      }
+      attempt();
     }
     setTimeout(function(){ if(settled)return; settled=true; running=false; finish(fails.concat(['(تجاوزنا 30 ثانية)'])) },30000);
     progress(0,total);
