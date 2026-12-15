@@ -6128,7 +6128,7 @@ if(!(window.SB&&typeof SB.rpc==='function'))return;
 SB.rpc('rpc_tax_definitions_list',{}).then(function(d){
 var rows=Array.isArray(d)?d:((d&&d.rows)||[]);
 if(!rows.length){box.innerHTML='';return}
-var h='<div class="tw"><table><thead><tr><th>الكود</th><th>الاسم</th><th>النسبة</th><th>النوع</th><th>الحالة</th></tr></thead><tbody>';
+var h='<div class="tw"><table style="min-width:760px"><thead><tr><th>الكود</th><th>الاسم</th><th>النسبة</th><th>النوع</th><th>الحالة</th></tr></thead><tbody>';
 rows.forEach(function(r){
 h+='<tr><td dir="ltr">'+esc(r.code||'')+'</td><td>'+esc(r.label_ar||'')+'</td><td dir="ltr">'+(r.rate==null?'لم يُسجَّل':esc(r.rate)+'%')+'</td><td>'+esc(r.tax_type||'لم يُسجَّل')+'</td><td>'+(r.is_active?'مفعّل':'معطّل')+(r.is_default?' · افتراضي':'')+'</td></tr>';
 });
@@ -7884,7 +7884,7 @@ function dash(){return '<bdi dir="ltr">لم يُسجَّل</bdi>'}
 function invHead(){
  if(!INV){
   var why=INV_ERR?('<div class="mut" style="margin-top:6px;font-size:12px">'+esc(INV_ERR)+'</div>'):'<div class="mut" style="margin-top:6px;font-size:12px">البيعة دي مالهاش فاتورة، فمفيش أرقام فاتورة تتعرض.</div>';
-  return '<div class="card sec"><h4>الفاتورة</h4><div class="tw"><table><thead><tr><th>الحالة</th><th>إجمالي الفاتورة</th><th>المدفوع</th><th>المتبقي على العميل</th><th>مرتجعات مسجّلة</th><th>صافي المتبقي</th></tr></thead><tbody><tr>'+
+  return '<div class="card sec"><h4>الفاتورة</h4><div class="tw"><table style="min-width:620px"><thead><tr><th>الحالة</th><th>الإجمالى</th><th>المدفوع</th><th>المتبقى</th><th>المرتجع</th><th>الصافى</th></tr></thead><tbody><tr>'+
    '<td>'+dash()+'</td><td>'+dash()+'</td><td>'+dash()+'</td><td>'+dash()+'</td><td>'+dash()+'</td><td>'+dash()+'</td></tr></tbody></table></div>'+why+'</div>';
  }
  var inv=INV.invoice||{};
@@ -7894,7 +7894,7 @@ function invHead(){
   note='<div class="mut" style="margin-top:6px;font-size:12px">الفاتورة «'+esc(window.__arStatus?window.__arStatus(inv.status):inv.status)+'» ومسددة بالكامل، والفلوس رجعت للعميل من الخزنة. مبلغ المرتجعات المسجّل على الفاتورة <bdi dir="ltr">'+money(rets)+'</bdi> '+esc(inv.currency_code||'EGP')+'.</div>';
  }
  return '<div class="card sec"><h4>فاتورة '+esc(inv.invoice_number||'لم يُسجَّل')+' · '+esc(inv.customer_name||'لم يُسجَّل')+'</h4>'+
-  '<div class="tw"><table><thead><tr><th>الحالة</th><th>إجمالي الفاتورة</th><th>المدفوع</th><th>المتبقي على العميل</th><th>مرتجعات مسجّلة</th><th>صافي المتبقي</th></tr></thead><tbody><tr>'+
+  '<div class="tw"><table style="min-width:620px"><thead><tr><th>الحالة</th><th>الإجمالى</th><th>المدفوع</th><th>المتبقى</th><th>المرتجع</th><th>الصافى</th></tr></thead><tbody><tr>'+
   '<td>'+esc((window.__arStatus?window.__arStatus(inv.status):inv.status)||'لم يُسجَّل')+'</td><td dir="ltr">'+money(inv.total)+'</td><td dir="ltr">'+money(inv.paid)+'</td><td dir="ltr">'+money(inv.remaining)+'</td><td dir="ltr">'+((INV.returns_total!=null)?money(INV.returns_total):'لم يُسجَّل')+'</td><td dir="ltr">'+money(inv.net_remaining)+'</td>'+
   '</tr></tbody></table></div>'+note+'</div>';
 }
@@ -7906,7 +7906,7 @@ function linesTable(){
  }).join('');
  if(!LINES.length)return invHead()+'<div class="card blank"><h3>مفيش سطور على البيعة دي</h3></div>';
  return invHead()+'<div class="card sec"><h4>سطور البيعة '+esc((SALE&&SALE.sale_number)||'')+'</h4>'+
-  '<div class="tw"><table><thead><tr><th>الكود</th><th>الصنف</th><th style="white-space:normal">المباع (بالوحدة الأساسية)</th><th style="white-space:normal">المرتجع (بالوحدة الأساسية)</th><th style="white-space:normal">المتبقي للإرجاع (بالوحدة الأساسية)</th><th>سعر الوحدة الصافي</th><th>كمية الإرجاع</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+  '<div class="tw"><table style="min-width:760px"><thead><tr><th>الكود</th><th>الصنف</th><th>المباع</th><th>المرتجع</th><th>القابل للإرجاع</th><th>سعر الوحدة</th><th>كمية الإرجاع</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
   '<div class="acts" style="margin-top:12px">'+btn('تنفيذ المرتجع','rotate-ccw','p','data-ret-submit="1"')+btn('رجوع للبيعـات','arrow-right','','data-ret-cancel="1"')+'</div>'+
   '<div class="mut" style="margin-top:8px;font-size:12px">المتبقي لكل سطر جاي من الحي (<bdi dir="ltr">returnable_qty</bdi>)، مفيش حساب هنا. الأرقام كلها بالوحدة الأساسية حتى لو البيعة اتكتبت بكرتونة، والكمية بتتبعت للحي من غير <bdi dir="ltr">uom</bdi>.</div></div>';
 }
@@ -30115,9 +30115,12 @@ window.__svSAVE['bom-new'].pre=function(L,a){
     var modeEl=document.getElementById('v675mode');
     var mode=modeEl?String(modeEl.value||'full'):'full';
     if(mode!=='full'){
-      var e=document.getElementById('v675rerr');
-      if(e){ e.textContent='المرتجع الجزئي محتاج تحديد البنود — لسه مش متاح'; }
-      say('المرتجع الجزئي محتاج تحديد البنود — لسه مش متاح');
+      /* v1340: المرتجع الجزئي بيتم فى شاشة «مرتجع نقطة البيع» اللى بتعرض سطور البيعة بكمياتها
+         (من rpc_sale_returnable) وتسمح بتحديد كمية لكل بند، وتبعت p_items + p_is_full:false. */
+      try{ window.__v1340ret=String(invId) }catch(_e){}
+      try{ var ov0=document.getElementById('v675mode'); if(ov0){ var _m=ov0.closest('.modal,.over,[role=dialog]'); if(_m&&_m.parentNode) _m.parentNode.removeChild(_m); } }catch(_e){}
+      say('اختار كميات المرتجع من سطور البيعة');
+      try{ if(typeof openRoute==='function') openRoute('pos-return') }catch(_e){}
       return;
     }
     SB.rpc('rpc_invoice_return',{p_invoice_id:invId,p_items:[],p_is_full:true,p_entry_date:null,p_reason:r,p_notes:''})
@@ -50257,6 +50260,116 @@ html.dark #setupBanner, html.dark #setupBanner b, html.dark #setupBanner span, h
 </script>
 <script id="v1338mark">window.__v1338='1338';/* v1338: بند الفاتورة لازم variant_code قبل أى نداء · أرقام الفاتورة بتتعرض من رد القاعدة بالحرف */</script>
 <script id="v1339mark">window.__v1339='1339';/* v1339: المرتجع الجزئي مقفول برسالة واضحة — مفيش p_is_full=true غير للمرتجع الكامل */</script>
+<script id="v1340retpick">
+/* v1340 — لما المستخدم يختار «مرتجع جزئي» من فواتير نقطة البيع، بنروح لشاشة مرتجع نقطة البيع
+   وبنختار نفس البيعة تلقائيًا، فبتظهر سطورها بكمياتها القابلة للإرجاع. */
+(function(){
+ if(window.__v1340)return; window.__v1340='1340';
+ var tries=0;
+ function tick(){
+  try{
+   var id=window.__v1340ret; if(!id) return;
+   if((typeof ROUTE!=='undefined'?ROUTE:'')!=='pos-return'){ return }
+   var b=document.querySelector('[data-ret-pick="'+String(id).replace(/"/g,'')+'"]');
+   if(b){ b.click(); window.__v1340ret=null; return }
+   tries++;
+   if(tries>40){ window.__v1340ret=null; try{ if(typeof toast==='function') toast('اختار البيعة من القائمة، وبعدها حدد كميات المرتجع') }catch(e){} }
+  }catch(e){}
+ }
+ setInterval(tick,150);
+})();
+</script>
+<script id="v1341loader">
+/* v1341 — شاشة التحميل «جاري تحميل بيانات الشركة» كانت بتفضل فوق شاشة مرسومة بالكامل
+   لحد سقف الـ30 ثانية (شاشة مرتجع نقطة البيع مثال). القاعدة الجديدة:
+   لو الشاشة فيها محتوى حقيقى مرسوم، اللودر بيتشال بعد 1.5 ثانية مهما كان.
+   ولو الشاشة فاضية فعلاً، بيفضل زى ما هو (سقفه القديم). */
+(function(){
+ if(window.__v1341)return; window.__v1341='1341';
+ var shownAt=0;
+ function loaderEl(){ return document.getElementById('v1295loader') }
+ function contentReady(){
+  try{
+   var sc=document.getElementById('screen'); if(!sc) return false;
+   if(sc.offsetHeight===0) return false;
+   var t=(sc.innerText||'').replace(/\s+/g,' ').trim();
+   if(t.length<120) return false;
+   if(/جاري تحميل|جارى التحميل|بيتم التحميل|بتجهّز/.test(t) && t.length<400) return false;
+   return true;
+  }catch(e){ return false }
+ }
+ function tick(){
+  try{
+   var el=loaderEl(); if(!el){ shownAt=0; return }
+   if(!shownAt) shownAt=Date.now();
+   if(Date.now()-shownAt>1500 && contentReady()){
+    try{ el.parentNode&&el.parentNode.removeChild(el) }catch(e){}
+    shownAt=0;
+   }
+  }catch(e){}
+ }
+ setInterval(tick,300);
+})();
+</script>
+<script id="v1341idem">
+/* v1341 — حماية من الدبل كليك على أزرار الكتابة: نفس النداء بنفس الوسائط خلال 2.5 ثانية
+   بيرجّع نفس الـpromise بدل ما يتبعت مرتين (زى «ترحيل» اللى كان بيعمل بيعتين). */
+(function(){
+ if(window.__v1341i)return; window.__v1341i='1341';
+ var inflight={};
+ var WRITE=/_(create|save|update|delete|insert|upsert|post|approve|reject|void|cancel|close|open|issue|apply|submit|bulk|reset|login|import|send|pay|receive|transfer|adjust|return|merge)/i;
+ function install(){
+  try{
+   if(!window.SB||typeof SB.rpc!=='function'||SB.rpc.__v1341) return false;
+   var orig=SB.rpc;
+   var wrapped=function(name,args){
+    try{
+     if(WRITE.test(String(name||''))){
+      var key=name+'|'+JSON.stringify(args||{});
+      var now=Date.now();
+      var hit=inflight[key];
+      if(hit&&now-hit.at<2500){ window.__v1341dupes=(window.__v1341dupes||0)+1; return hit.p }
+      var p=orig.apply(this,arguments);
+      inflight[key]={at:now,p:p};
+      try{ p.catch(function(){ try{delete inflight[key]}catch(e){} }) }catch(e){}
+      return p;
+     }
+    }catch(e){}
+    return orig.apply(this,arguments);
+   };
+   wrapped.__v1341=1;
+   SB.rpc=wrapped;
+   return true;
+  }catch(e){ return false }
+ }
+ if(!install()){ var iv=setInterval(function(){ if(install()) clearInterval(iv) },200); }
+})();
+</script>
+<script id="v1343mark">window.__v1343='1343';/* v1343: جدول سطور البيعة min-width:760 · قفل أزرار الحفظ/الترحيل ضد الدبل كليك */</script>
+<script id="v1343lock">
+/* v1343 — قفل زرار الحفظ/الترحيل لحد ما الرد يرجع، ومنع النداء التانى من نفس الزرار.
+   بيمسك أى زرار نصه: حفظ/ترحيل/تسجيل/تنفيذ/اعتماد/إرسال/إلغاء/صرف/قبض/مرتجع. */
+(function(){
+ if(window.__v1343)return; window.__v1343='1343';
+ var RX=/^(حفظ|ترحيل|تسجيل|تنفيذ|اعتماد|إرسال|إلغاء|صرف|قبض|مرتجع|حفظ وترحيل)/;
+ function label(b){ return String((b&&(b.innerText||b.textContent))||'').replace(/\s+/g,' ').trim() }
+ document.addEventListener('click',function(ev){
+  try{
+   var b=ev.target&&ev.target.closest?ev.target.closest('button,[role=button],a.b'):null;
+   if(!b) return;
+   if(!RX.test(label(b))) return;
+   if(b.getAttribute('data-v1343busy')==='1'){ ev.preventDefault(); ev.stopPropagation(); ev.stopImmediatePropagation(); return }
+   b.setAttribute('data-v1343busy','1');
+   var was=b.disabled; try{ b.disabled=true }catch(e){}
+   setTimeout(function(){ try{ b.removeAttribute('data-v1343busy'); b.disabled=was }catch(e){} },4000);
+  }catch(e){}
+ },true);
+})();
+</script>
+<script id="v1344mark">window.__v1344='1344';/* v1344: جداول شاشة المرتجع كلها min-width + عناوين مقصورة مفهومة */</script>
+
+
+
 
 
 
