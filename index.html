@@ -48773,19 +48773,30 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
       try{ p=window.SB.rpc(name,args||{}) }catch(e){ p=null }
       /* v1274: محاولة تانية قبل إعلان الفشل — النداء الأول ساعات بيسبق الجلسة/التوكن ويرجع 401.
          البانر ما يظهرش غير لو المحاولتين فشلوا. */
+      /* v1275: إعادة المحاولة للفشل السريع بس (401/403/شبكة). المهلة (نداء معلّق) مابتتعادش —
+         إعادتها كانت بتضاعف وقت التحميل من 9 لـ18 ثانية فى الحالة البطيئة. */
       var tried=0;
       function attempt(){
         tried++;
         var pp=null;
         try{ pp=window.SB.rpc(name,args||{}) }catch(e){ pp=null }
-        var to=setTimeout(function(){ if(settled)return; onFail() },9000);
-        if(!pp||typeof pp.then!=='function'){ clearTimeout(to); onFail(); return }
+        var to=setTimeout(function(){ if(settled)return; onFail(false) },6000);
+        if(!pp||typeof pp.then!=='function'){ clearTimeout(to); onFail(false); return }
         pp.then(function(){ clearTimeout(to); if(settled)return; done++; progress(done,total); step(i+1) },
-                function(){ clearTimeout(to); if(settled)return; onFail() });
+                function(e){ clearTimeout(to); if(settled)return; onFail(retryable(e)) });
       }
-      function onFail(){
+      function retryable(e){
+        try{
+          var st=Number((e&&(e.status||e.statusCode))||((e&&e.context&&e.context.status)||0))||0;
+          if(st===401||st===403)return true;
+          if(st===0)return true;              /* شبكة */
+          if(st>=500)return true;
+          return false;                        /* 4xx غير المصادقة = رفض حقيقى */
+        }catch(x){ return false }
+      }
+      function onFail(canRetry){
         if(settled)return;
-        if(tried<2){ setTimeout(function(){ if(!settled) attempt() },700); return }
+        if(canRetry&&tried<2){ setTimeout(function(){ if(!settled) attempt() },700); return }
         done++; fails.push(LABEL[name]||name); progress(done,total); step(i+1);
       }
       attempt();
