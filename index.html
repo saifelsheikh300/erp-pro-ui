@@ -2442,7 +2442,7 @@ const btn = document.getElementById('piSave');
 if (btn) btn.disabled = true;
 try {
 if(!window.__piKey){ window.__piKey=(window.crypto&&window.crypto.randomUUID)?window.crypto.randomUUID():('k-'+Date.now()+'-'+Math.random().toString(36).slice(2)) }
-const res = await SB.rpc('rpc_purchase_invoice_create', {
+const res = await SB.rpc('rpc_create_purchase_invoice', {
 p_order_id: poId,
 p_lines: lines,
 p_invoice_date: date,
@@ -50186,6 +50186,7 @@ html.dark #setupBanner, html.dark #setupBanner b, html.dark #setupBanner span, h
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot); else boot();
 })();
 </script>
+<script id="v1336mark">window.__v1336='1336';/* v1336: فاتورة المشتريات بقت تنادى الـwrapper rpc_create_purchase_invoice (نقطة دخول واحدة) */</script>
 
 
 
