@@ -1,4 +1,8 @@
 <!doctype html><html lang="ar" dir="rtl"><head>
+<script id="v1280esc">
+/* v1280: دالة escaping واحدة متاحة لكل السكربتات — بتعالج & < > " ' */
+window.__esc=window.__esc||function(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+</script>
 <script id="v1274net">
 /* v1274: مراقبة من أول لحظة تحميل — بتسجّل أى نداء /rest/v1 فشل (كود + آخر 80 حرف من المسار + الوقت).
    تشخيص بس، مابتغيّرش أى سلوك. __bootFails بتتشال مع الصفحة. */
@@ -1501,7 +1505,7 @@ imp(S.pos,'pos-opening');
 let cart=[];
 const posTot=()=>cart.reduce((s,x)=>s+x.p*x.q,0);
 P(S.pos,'pos-screen','شاشة البيع',()=>{cart=[];return `<div class="phead"><div class="ptitle"><button class="b sq g" data-go="pos-opening" aria-label="رجوع">${icon('arrow-right',14)}</button><h2>شاشة البيع</h2></div><div class="acts"></div></div><div class="posg"><div><div class="bar2" style="margin:12px 0"><div class="sbox">${icon('search',14)}<input id="posq" placeholder="ابحث عن الأصناف..." aria-label="بحث"></div><div style="flex:1;max-width:240px">${sel('اختر العميل')}</div></div><div class="mut" style="margin-bottom:6px">التصنيفات</div><div class="pills" style="margin-bottom:12px"><button class="on">الكل</button></div><div class="pgrid" id="pgrid">${pr.map((x,i)=>`<button class="pcard" data-add="${i}">${x[3]!=null?`<span class="stock">${x[3]}</span>`:''}<span class="pic">${icon('package',20)}</span><span>${x[1]}</span><b>${egp(x[2])}</b></button>`).join('')}</div></div><aside class="card cartp"><h4>السلة</h4><div id="cartl" class="mut" style="padding:28px 0;text-align:center">أضف أصنافاً لبدء البيع</div><div class="cfoot"><div class="kv"><span>المجموع الفرعي</span><b id="csub">0.00 ج.م</b></div><div class="kv"><span>المجموع الإجمالي</span><b id="ctot" style="font-size:15px">0.00 ج.م</b></div>${btn('الدفع','banknote','p','data-act="pay" style="width:100%;justify-content:center;margin-top:8px"')}</div></aside></div>`});
-const drawCart=()=>{$('#cartl').innerHTML=cart.length?cart.map((x,i)=>`<div class="citem"><button data-rm="${i}" aria-label="حذف">✕</button><div><b>${x.n}</b><small>${egp(x.p)}</small></div><span class="qty"><button data-q="${i}|-1">−</button>${x.q}<button data-q="${i}|1">+</button></span></div>`).join(''):'أضف أصنافاً لبدء البيع';const t=egp(posTot());$('#csub').innerHTML=t;$('#ctot').innerHTML=t};
+const drawCart=()=>{$('#cartl').innerHTML=cart.length?cart.map((x,i)=>`<div class="citem"><button data-rm="${i}" aria-label="حذف">✕</button><div><b>${window.__esc(x.n)}</b><small>${egp(x.p)}</small></div><span class="qty"><button data-q="${i}|-1">−</button>${x.q}<button data-q="${i}|1">+</button></span></div>`).join(''):'أضف أصنافاً لبدء البيع';const t=egp(posTot());$('#csub').innerHTML=t;$('#ctot').innerHTML=t};
 document.addEventListener('click',e=>{const a=e.target.closest('[data-add]'),r=e.target.closest('[data-rm]'),q=e.target.closest('[data-q]');
 if(a){const x=pr[+a.dataset.add],f=cart.find(c=>c.n===x[1]);f?f.q++:cart.push({n:x[1],p:x[2],q:1});drawCart()}
 if(r){cart.splice(+r.dataset.rm,1);drawCart()}
@@ -2717,7 +2721,7 @@ ACT.pickItem=()=>{
 modal('تحديد الصنف',`<div class="pk"><div><div class="sbox" style="max-width:none;margin:0 0 12px">${icon('search',14)}<input id="pkq" placeholder="ابحث برمز الصنف، الاسم، الوصف، أو الباركود..." aria-label="بحث"></div><div class="grid3" id="pkg"></div><div class="foot2"><span class="acts">${btn('السابق','chevron-right','','disabled')}<span>الصفحة <b>1 من 1</b></span>${btn('التالي','chevron-left','','disabled')}</span><span id="pkc"></span></div></div><div class="cats"><small>مجموعات الأصناف</small>${CATS.map((c,i)=>`<button class="${i?'':'on'}" data-cat>${icon('folder',13)}${c}</button>`).join('')}</div></div>`);
 const o=$('.over');o.querySelector('.modal').classList.add('xl');o.querySelector('header h4').insertAdjacentHTML('afterbegin',icon('package',15)+' ');
 const draw=()=>{const q=$('#pkq').value.trim(),r=ITEMS.filter(x=>!q||x[0].includes(q)||x[1].includes(q));
-$('#pkg').innerHTML=r.map(x=>`<div class="it ${PICK&&PICK[0]===x[0]?'on':''}"><div class="im">${icon('image',20)}</div><div class="tx"><code>${x[0]}</code><b>${x[1]}</b><div class="pr"><span>${egp(x[2]).replace(' ج.م',' ج.م.')}</span>${x[3]?`<span class="st">● ${x[3]}</span>`:''}</div></div><button class="b ${PICK&&PICK[0]===x[0]?'p':''}" data-pk="${x[0]}">اختر...</button></div>`).join('');
+$('#pkg').innerHTML=r.map(x=>`<div class="it ${PICK&&PICK[0]===x[0]?'on':''}"><div class="im">${icon('image',20)}</div><div class="tx"><code>${window.__esc(x[0])}</code><b>${window.__esc(x[1])}</b><div class="pr"><span>${egp(x[2]).replace(' ج.م',' ج.م.')}</span>${x[3]?`<span class="st">● ${x[3]}</span>`:''}</div></div><button class="b ${PICK&&PICK[0]===x[0]?'p':''}" data-pk="${window.__esc(x[0])}">اختر...</button></div>`).join('');
 $('#pkc').textContent=`عرض ${r.length?`1–${r.length}`:0} من أصل ${r.length} أصناف`};
 draw();
 o.addEventListener('input',e=>{if(e.target.id==='pkq')draw()});
@@ -2986,9 +2990,9 @@ let CART=[],PQ='';
 const money=n=>egp(n).replace(' ج.م',' ج.م.');
 const lineT=x=>x.p*x.q*(1-x.d/100);
 const totals=()=>({sub:CART.reduce((s,x)=>s+x.p*x.q,0),tot:CART.reduce((s,x)=>s+lineT(x),0)});
-const drawProds=()=>{const _pg=$('#pg2');if(!_pg)return;const q=PQ.trim();_pg.innerHTML=POS_ITEMS.filter(x=>!q||x[1].includes(q)||x[0].includes(q)).map(x=>`<button class="pc ${CART.some(c=>c.id===x[0])?'on':''}" data-padd="${x[0]}"><span class="sk ${x[3]===0?'z':x[3]<20?'lo':''}">${x[3]}</span><span class="pic">${icon('package',22)}</span><span class="n">${x[1]}</span><b>${money(x[2])}</b></button>`).join('')};
+const drawProds=()=>{const _pg=$('#pg2');if(!_pg)return;const q=PQ.trim();_pg.innerHTML=POS_ITEMS.filter(x=>!q||x[1].includes(q)||x[0].includes(q)).map(x=>`<button class="pc ${CART.some(c=>c.id===x[0])?'on':''}" data-padd="${window.__esc(x[0])}"><span class="sk ${x[3]===0?'z':x[3]<20?'lo':''}">${x[3]}</span><span class="pic">${icon('package',22)}</span><span class="n">${window.__esc(x[1])}</span><b>${money(x[2])}</b></button>`).join('')};
 const drawCart=()=>{const t=totals(),dis=t.sub-t.tot;
-$('#cl2').innerHTML=CART.length?CART.map((x,i)=>`<div class="cit"><div class="r1"><button class="x" data-prm="${i}" aria-label="حذف">${icon('x',12)}</button><b>${x.n}</b><span>${money(lineT(x))}</span></div><div class="r2"><span class="dc"><input value="${x.d}" inputmode="decimal" data-pd="${i}" aria-label="خصم"><span>%</span></span><span class="qty"><button data-pq="${i}|1" aria-label="زيادة">+</button><b style="min-width:14px;text-align:center">${x.q}</b><button data-pq="${i}|-1" aria-label="إنقاص">−</button></span><span class="u">${money(x.p)}</span></div></div>`).join(''):'<div class="empty">أضف أصنافاً لبدء البيع</div>';
+$('#cl2').innerHTML=CART.length?CART.map((x,i)=>`<div class="cit"><div class="r1"><button class="x" data-prm="${i}" aria-label="حذف">${icon('x',12)}</button><b>${window.__esc(x.n)}</b><span>${money(lineT(x))}</span></div><div class="r2"><span class="dc"><input value="${x.d}" inputmode="decimal" data-pd="${i}" aria-label="خصم"><span>%</span></span><span class="qty"><button data-pq="${i}|1" aria-label="زيادة">+</button><b style="min-width:14px;text-align:center">${x.q}</b><button data-pq="${i}|-1" aria-label="إنقاص">−</button></span><span class="u">${money(x.p)}</span></div></div>`).join(''):'<div class="empty">أضف أصنافاً لبدء البيع</div>';
 $('#psub').innerHTML=money(t.sub);$('#ptot').innerHTML=money(t.tot);$('#pdis').innerHTML=dis>0?`<span>خصومات الأصناف</span><b style="color:var(--green)">-${money(dis)}</b>`:'';
 $('#ppay').disabled=!CART.length;$('#ppay').style.opacity=CART.length?1:.5;drawProds()};
 window.__pos={get PRODS(){return POS_ITEMS},get CART(){return CART},redraw:drawProds,clear:function(){CART.length=0;drawCart()},totals:totals};
@@ -4301,8 +4305,8 @@ const isGrp = r => !!(r[3] && String(r[3])[0] === 'r');
 const grpName = {};
 COA.forEach(r => { if (isGrp(r)) grpName[r[0]] = r[1]; });
 const opts = COA.map(r => isGrp(r)
-? `<option value="${r[0]}" data-grp="1">${r[0]}، ${r[1]} (مجموعة، ممنوع الترحيل)</option>`
-: `<option value="${r[0]}">${r[0]}، ${r[1]}</option>`).join('');
+? `<option value="${window.__esc(r[0])}" data-grp="1">${window.__esc(r[0])}، ${window.__esc(r[1])} (مجموعة، ممنوع الترحيل)</option>`
+: `<option value="${window.__esc(r[0])}">${window.__esc(r[0])}، ${window.__esc(r[1])}</option>`).join('');
 const fill = () => {
 document.querySelectorAll('#screen select').forEach(sl => {
 if (sl.dataset.coaFilled) return;
