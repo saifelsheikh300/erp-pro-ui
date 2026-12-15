@@ -50791,3 +50791,22 @@ html.dark #setupBanner, html.dark #setupBanner b, html.dark #setupBanner span, h
 })();
 </script>
 <script id="v1367mark">window.__v1367='1367';</script>
+<script id="v1368posbar">
+/* v1368: إخفاء شريط السلة برّه نقطة البيع — بالقاعدة (CSS) مش بالتايمر.
+   v1367 كانت بتعتمد على setInterval + ROUTE، والقياس على المنشور قال إن الشريط فضل ظاهر
+   على شاشة القيود والعملاء. القاعدة هنا: مفيش شريط إلا لو فيه شبكة أصناف نقطة بيع فى الشاشة. */
+(function(){
+ if(window.__v1368)return; window.__v1368='1368';
+ var CSS='@media (max-width:699px){ #posBar{display:none !important} body.pos-on #posBar{display:flex !important} }';
+ try{ var st=document.createElement('style'); st.id='v1368css'; st.textContent=CSS; (document.head||document.documentElement).appendChild(st) }catch(e){}
+ function sync(){
+  try{
+   var on=!!document.querySelector('#screen .pos-products, #screen #posGrid, #screen .posgridc');
+   document.body.classList.toggle('pos-on',on);
+  }catch(e){}
+ }
+ try{ new MutationObserver(function(){ sync() }).observe(document.body,{childList:true,subtree:true}) }catch(e){}
+ setInterval(sync,700); setTimeout(sync,400);
+})();
+</script>
+<script id="v1368mark">window.__v1368='1368';</script>
