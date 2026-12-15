@@ -5565,7 +5565,7 @@ window.__dashLoad=async function(kind){
   __dashBusy=true;__dashKey=key;__dashAt=nowT;
   segSync();
   /* v1262: كل نداء ليه timeout، والـbusy بيتفكّ فى finally دايماً — قبل كده أى نداء فاشل كان يقفل الشاشة للأبد */
-  var TW=function(pr,ms){ return Promise.race([pr,new Promise(function(res){setTimeout(function(){res({__timeout:1})},ms||9000)})]) };
+  var TW=function(pr,ms){ try{ pr.catch(function(){}) }catch(e){}; return Promise.race([pr,new Promise(function(res){setTimeout(function(){res({__timeout:1})},ms||9000)})]) };
   var qq=function(n,bb){ return TW(q(n,bb),9000) };
   var res=await Promise.all([
     qq('rpc_dashboard_summary',{p_from:r.p_from,p_to:r.p_to,p_warehouse_id:null}),
@@ -44082,7 +44082,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    var m=(r&&(r.message||r.details||r.hint))||r||'وعد مرفوض';
    var f=where(r&&r.stack);
    var _known=!!(r&&(r.__printed||r.status||r.raw)); /* v1075/v1078: نفس الكود اللى طبع هو اللى علّم — مفيش استنتاج من شكل الخطأ */
-   window.__jsErrs.push({msg:String(m),frame:f,known:_known,at:new Date().toISOString()});
+   try{ if(r&&(r.__timeout||r.name==='AbortError'||/abort|cancel|timeout|مهلة|اتلغى/i.test(String(m))))return }catch(_){} window.__jsErrs.push({msg:String(m),frame:f,known:_known,at:new Date().toISOString()});
    if(preLogin()){ window.__preLoginErrs=(window.__preLoginErrs||0)+1; return }
    if(!_known)show(m);
   }catch(e){}
@@ -48646,16 +48646,10 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
     d.innerHTML='<div style="text-align:center;max-width:420px;padding:24px">'
       +'<div style="width:34px;height:34px;margin:0 auto 16px;border:3px solid rgba(231,237,247,.25);border-top-color:#e7edf7;border-radius:50%;animation:v1265sp .9s linear infinite"></div>'
       +'<div style="font-size:15px;font-weight:600">جارى تحميل بيانات الشركة…</div>'
-      +'<div id="v1265cnt" style="font-size:12px;opacity:.7;margin-top:8px">0 من '+total+'</div>'
-      +'<div style="height:4px;background:rgba(231,237,247,.15);border-radius:99px;margin-top:12px;overflow:hidden"><div id="v1265bar" style="height:100%;width:0%;background:#7fa8d6;transition:width .25s"></div></div>'
       +'</div><style>@keyframes v1265sp{to{transform:rotate(360deg)}}</style>';
     document.body.appendChild(d);
   }
-  function progress(done,total){
-    var c=el('v1265cnt'), b=el('v1265bar');
-    if(c)c.textContent=done+' من '+total;
-    if(b)b.style.width=Math.round(done*100/total)+'%';
-  }
+  function progress(done,total){ /* v1266: مفيش عدّاد على الشاشة */ }
   function finish(fails){
     var d=el('v1265ov'); if(d&&d.parentNode)d.parentNode.removeChild(d);
     try{ window.__v1265done=1 }catch(e){}
@@ -48699,5 +48693,37 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
   }
   window.__v1265run=run;
   var iv=setInterval(function(){ if(window.__ME){ clearInterval(iv); setTimeout(function(){ run(false) },60) } },300);
+})();
+</script>
+
+<script id="v1266one">
+(function(){
+  if(window.__v1266)return; window.__v1266=1;
+  function bootOn(){ return !!document.getElementById('v1265ov') }
+  function restyle(el){ try{ el.style.background='#0b1119'; el.style.color='#e7edf7'; el.style.zIndex='99998' }catch(e){} }
+  function kill(){ try{ var sp=document.getElementById('v874splash'); if(sp){ sp.remove() } }catch(e){} }
+  try{ new MutationObserver(kill).observe(document.documentElement,{childList:true,subtree:true}); setInterval(kill,300) }catch(e){}
+  function loading(){ return bootOn() || (window.__v1261if||0)>0 || window.__dashBusy===true || !window.__v1265done }
+  function sweep(){
+    try{
+      var on=loading();
+      var roots=[document.getElementById('screen'),document.getElementById('home'),document.body];
+      var seen=[];
+      for(var r=0;r<roots.length;r++){
+        var root=roots[r]; if(!root)continue;
+        var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null,false), n;
+        while((n=w.nextNode())){
+          var t=String(n.nodeValue||'').trim();
+          if(t!=='غير متاح'&&t!=='جارى التحميل…')continue;
+          var pe=n.parentElement; if(!pe)continue;
+          if(seen.indexOf(pe)>=0)continue; seen.push(pe);
+          if(on&&t==='غير متاح'){ pe.setAttribute('data-v1266ph','1'); n.nodeValue='جارى التحميل…' }
+          else if(!on&&t==='جارى التحميل…'&&pe.getAttribute('data-v1266ph')==='1'){ pe.removeAttribute('data-v1266ph'); n.nodeValue='غير متاح' }
+        }
+      }
+    }catch(e){}
+  }
+  window.__v1266sweep=sweep;
+  try{ new MutationObserver(sweep).observe(document.documentElement,{childList:true,subtree:true}); setInterval(sweep,400) }catch(e){}
 })();
 </script>
