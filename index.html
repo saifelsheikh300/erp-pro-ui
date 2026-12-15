@@ -46181,7 +46181,7 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
     var out=null;
     document.querySelectorAll('#screen label.sw').forEach(function(l){
       if(out)return;
-      if(norm(l.textContent)===norm(lab))out=l.querySelector('input[type=checkbox]');
+      if(norm(l.textContent).indexOf(norm(lab))===0)out=l.querySelector('input[type=checkbox]');
     });
     return out;
   }
@@ -46222,6 +46222,7 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
     });
     if(!n)return;
     card.setAttribute('data-sales-painted',stamp);
+    markVerify(card);
     var b=saveBtn();
     if(state.failed){
       if(b)b.disabled=true;
@@ -46231,11 +46232,41 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
       var st=[];
       LABELS.forEach(function(pair){
         var inp=swInput(pair[0]); if(!inp)return;
+        if(pair[1]==='sales_verify_sale_price'){st.push(pair[0]+': شغال دايماً فى الداتابيز (المفتاح مش بيفعّل حاجة)');return}
         var has=(state.raw[pair[1]]!=null);
         st.push(pair[0]+': '+(inp.checked?'مفتوح':'مقفول')+(has?'':' (مش متسجل — الافتراضى)'));
       });
       setStatus('المقروء من الداتابيز: '+st.join(' · '),false);
     }
+  }
+  /* v1226: «التحقق من سعر البيع» مش بيفعّل حاجة — التحقق شغال دايماً فى الداتابيز
+     (fn_line_guard بيرفض أى سطر سعره أقل من تكلفة الوحدات الخارجة FIFO، على الفاتورة
+     ونقطة البيع عن طريق rpc_record_sale). فالمفتاح بيتعطّل ويتكتب جنبه الحقيقة،
+     ومفيش أى منطق جديد فى الشاشة بيمنع أو يسمح بسعر. */
+  function markVerify(card){
+    try{
+      var inp=swInput('التحقق من سعر البيع');
+      if(!inp)return;
+      inp.disabled=true;
+      inp.setAttribute('aria-disabled','true');
+      var lab=inp.closest('label.sw');
+      if(lab&&!lab.querySelector('[data-v1226-tag]')){
+        var t=document.createElement('span');
+        t.setAttribute('data-v1226-tag','1');
+        t.style.cssText='font-size:11px;color:#92400e;margin-inline-start:6px';
+        t.textContent='(شغال دايماً — المفتاح مش بيفعّل حاجة)';
+        lab.appendChild(t);
+      }
+      var acts=card.querySelector('.acts');
+      if(acts&&!card.querySelector('[data-v1226-note]')){
+        var d=document.createElement('div');
+        d.setAttribute('data-v1226-note','1');
+        d.style.cssText='margin-top:10px;border:1px solid #fde68a;background:#fffbeb;border-radius:10px;padding:10px;font-size:12.5px;line-height:1.7';
+        d.innerHTML='<b>التحقق من سعر البيع شغال دايماً.</b> الداتابيز بترفض أى سطر سعره أقل من تكلفة الوحدات اللى بتخرج من المخزون فعلاً (FIFO)، وبترجع رسالة فيها اسم الصنف والسعر والتكلفة — على الفاتورة ونقطة البيع الاتنين. '
+          +'المفتاح ده مش بيفعّل التحقق ولا بيوقفه: لو قفلته البيع هيترفض برضه. والتجاوز صلاحية على الخصم، مش إعداد فى الشاشة.';
+        acts.parentNode.insertBefore(d,acts.nextSibling);
+      }
+    }catch(e){sw_(e)}
   }
   function rejectReason(res){
     if(!res||typeof res!=='object')return null;
@@ -46247,7 +46278,7 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
   var saving=false;
   async function saveSwitches(btn){
     if(saving)return;
-    var inputs=[].slice.call(document.querySelectorAll('#screen [data-sales-key]'));
+    var inputs=[].slice.call(document.querySelectorAll('#screen [data-sales-key]')).filter(function(i){return !i.disabled});
     if(!inputs.length)return;
     if(state.failed||!state.loaded){
       setStatus('مش هحفظ على قيمة مش متأكد منها: القراءة من الداتابيز فشلت. حدّث الصفحة وجرّب.',true);
