@@ -9568,6 +9568,7 @@ if(avRaw!==null&&avRaw!==''&&isFinite(Number(avRaw))&&q>Number(avRaw)){
 bad='السطر '+(i+1)+': الكمية '+q+' أكبر من المتاح '+Number(avRaw);return;
 }
 var _code=String(opt.getAttribute('data-code')||'').trim();
+if(!_code){bad='السطر '+(i+1)+': الصنف ملوش كود (variant_code) — اختار الصنف من القائمة تانى أو راجع كارت الصنف';return;}
 var line={qty:q,price:p,unit_price:p,discount:d,variant_code:_code};
 if(ukey.indexOf('variant')>=0)line.variant_id=uid;else line.product_id=uid;
 lines.push(line);
@@ -9582,12 +9583,13 @@ var inv=(res&&res.invoice)||{};
 var sale=(res&&res.sale)||{};
 var num=inv.invoice_number||sale.sale_number||'';
 var money=function(v){return (v==null||v==='')?NA:Number(v).toFixed(2);};
+function pick2(a,b,keys){for(var i=0;i<keys.length;i++){var k=keys[i];if(a&&a[k]!=null&&a[k]!=='')return a[k];if(b&&b[k]!=null&&b[k]!=='')return b[k];}return null;}
 w.querySelector('#v195res').innerHTML='<div class="card sec" style="margin-top:10px;border:1px solid #bbf7d0"><b>تم إنشاء الفاتورة ' + tx(num) + '</b>'+
 '<div style="display:flex;gap:16px;margin-top:8px;flex-wrap:wrap;font-size:13px">'+
-'<span>الصافي: <b>'+money(sale.subtotal)+'</b></span>'+
-'<span>الخصم: <b>'+money(sale.discount)+'</b></span>'+
-((Number(sale.total_tax||0)>0)?('<span>الضريبة: <b>'+money(sale.total_tax)+'</b></span>'):'')+
-'<span>الإجمالي: <b>'+money(sale.total)+'</b></span></div></div>';
+'<span>الصافي: <b>'+money(pick2(sale,inv,['subtotal','net','net_total','sub_total']))+'</b></span>'+
+'<span>الخصم: <b>'+money(pick2(sale,inv,['discount','total_discount']))+'</b></span>'+
+'<span>الضريبة: <b>'+money(pick2(sale,inv,['total_tax','tax','vat']))+'</b></span>'+
+'<span>الإجمالي: <b>'+money(pick2(sale,inv,['total','grand_total','total_amount']))+'</b></span></div></div>';
 try{toast('تم إنشاء الفاتورة '+num);}catch(e){try{window.__swallow&&window.__swallow('L7705',e)}catch(_){}}
 try{if(window.__LST&&window.__LST.invoices)window.__LST.invoices.done=false;}catch(e){try{window.__swallow&&window.__swallow('L7706',e)}catch(_){}}
 setTimeout(function(){w.remove();try{openRoute('invoices')}catch(e){try{window.__swallow&&window.__swallow('L7707',e)}catch(_){}}},900);
@@ -50246,6 +50248,7 @@ html.dark #setupBanner, html.dark #setupBanner b, html.dark #setupBanner span, h
  try{ new MutationObserver(function(){ clearTimeout(tm); tm=setTimeout(scan,120) }).observe(document.body,{subtree:true,childList:true,characterData:true}); }catch(e){}
 })();
 </script>
+<script id="v1338mark">window.__v1338='1338';/* v1338: بند الفاتورة لازم variant_code قبل أى نداء · أرقام الفاتورة بتتعرض من رد القاعدة بالحرف */</script>
 
 
 
