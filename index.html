@@ -30102,6 +30102,9 @@ window.__svSAVE['bom-new'].pre=function(L,a){
 
  /* زرار «مرتجع» على صفوف فواتير نقاط البيع */
  function returnModal(invId,label){
+  /* v1346: المودال القديم ده كان بيبعت p_items فاضى وبيتجاهل الاختيار.
+     بقى يحوّل على التنفيذ الصح (v677) اللى بيعرض سطور الفاتورة ويبعت p_items بكود الصنف. */
+  try{ if(typeof window.__v677return==='function'){ window.__v677return(String(invId),String(label||''),'',''); return } }catch(_e){}
   var REASON='';
   var body='<p>مرتجع على '+esc(label||'')+'</p>'
    +'<div class="field2" style="margin-top:10px"><label>نوع المرتجع</label><select class="ctl" id="v675mode"><option value="full">مرتجع كامل</option><option value="part">مرتجع جزئي</option></select></div>'
@@ -30361,6 +30364,23 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   var o=document.createElement('div'); o.className='over'; o.id='v677box';
   o.innerHTML='<div class="modal" role="dialog" aria-modal="true" style="max-width:760px">'+html+'</div>';
   document.body.appendChild(o);
+  /* v1347: المودال بقى فيه زرار قفل بتاع البرنامج + الزرار بتاعنا = اتنين × . بنسيب واحد. */
+  try{
+   var _fixH=function(){
+    try{
+     var _hb=[].slice.call(o.querySelectorAll('header button'));
+     if(_hb.length<2) return;
+     /* نسيب الزرار الكبير (بتاع البرنامج) ونخفى الصغير (بتاعنا) */
+     var _big=_hb[0], _sz=function(b){var r=b.getBoundingClientRect();return r.width*r.height};
+     for(var _k=1;_k<_hb.length;_k++){ if(_sz(_hb[_k])>_sz(_big)) _big=_hb[_k] }
+     _big.setAttribute('data-x','');
+     _big.style.display='';
+     _hb.forEach(function(b){ if(b!==_big) b.style.display='none' });
+    }catch(_e){}
+   };
+   _fixH(); setTimeout(_fixH,80); setTimeout(_fixH,400);
+   try{ new MutationObserver(_fixH).observe(o,{childList:true,subtree:true}) }catch(_e){}
+  }catch(_e){}
   o.addEventListener('click',function(e){
    if(e.target===o||(e.target.closest&&e.target.closest('[data-x]'))){ e.stopPropagation(); o.remove(); return }
    if(onClick)onClick(e,o);
@@ -30420,13 +30440,13 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    if(!items.length){ overlay('<header><h4>مرتجع — '+esc(no||id)+'</h4><button data-x aria-label="إغلاق">×</button></header><div class="mb"><div class="mut">الفاتورة مالهاش سطور.</div></div>'); return }
    var h='<header><h4>مرتجع — '+esc(no||id)+'</h4><button data-x aria-label="إغلاق">×</button></header><div class="mb">';
    h+='<div class="field2"><label><input type="checkbox" id="v677full" checked> مرتجع كامل للفاتورة</label><small class="mut">لو شيلت العلامة، اختار الكميات في الجدول.</small></div>';
-   h+='<div class="tw" style="margin-top:10px"><table style="width:100%"><thead><tr><th>الصنف</th><th>الكمية</th><th>سعر الوحدة</th><th>كمية المرتجع</th></tr></thead><tbody>';
+   h+='<div class="tw" style="margin-top:10px"><table style="width:100%;table-layout:fixed"><colgroup><col style="width:34%"><col style="width:17%"><col style="width:21%"><col style="width:28%"></colgroup><thead><tr><th style="white-space:normal;font-size:11px;padding:3px 2px;line-height:1.25">الصنف</th><th style="white-space:normal;font-size:11px;padding:3px 2px;line-height:1.25">الكمية</th><th style="white-space:normal;font-size:11px;padding:3px 2px;line-height:1.25">السعر</th><th style="white-space:normal;font-size:11px;padding:3px 2px;line-height:1.25">المرتجع</th></tr></thead><tbody>';
    items.forEach(function(x,i){
     var nm=String(x.productName||x.name||x.variantCode||x.variant_code||'');
     var q=Number(x.quantity!=null?x.quantity:x.qty||0);
     var pr=Number(x.unitPrice!=null?x.unitPrice:(x.price!=null?x.price:0));
     h+='<tr><td>'+esc(nm)+'</td><td dir="ltr">'+q+'</td><td dir="ltr">'+money(pr)+'</td>'
-     +'<td><input class="ctl" data-v677q="'+i+'" inputmode="decimal" value="'+q+'" style="width:90px" aria-label="كمية المرتجع"></td></tr>';
+     +'<td><input class="ctl" data-v677q="'+i+'" inputmode="decimal" value="'+q+'" style="width:100%;max-width:64px" aria-label="كمية المرتجع"></td></tr>';
    });
    h+='</tbody></table></div>';
    h+='<div class="field2" id="v677trWrap" style="margin-top:10px" hidden><label id="v677trLbl">الخزنة اللي هترجع منها الفلوس</label><select class="ctl" id="v677tr"><option value="">بيتم التحميل…</option></select><small class="mut" id="v677trHint"></small></div>';
@@ -44882,7 +44902,13 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    if(!window.__needSetup){ if(old)old.remove(); return }
    var r=String(typeof ROUTE!=='undefined'?(ROUTE||''):'');
    if(r==='first-setup'){ if(old)old.remove(); return }
-   if(old)return;
+   /* v1352: البانر كان بيترسم مرة واحدة ومش بيتصحح لو البيانات وصلت بعده — بقى بيتحدّث. */
+   if(old){
+    var _want='ناقص للبدء: '+(ST.missing&&ST.missing.length?ST.missing.join(' · '):'بيانات التهيئة');
+    var _b=old.querySelector('b');
+    if(_b){ if(String(_b.textContent||'').trim()!==_want) _b.textContent=_want; }
+    return;
+   }
    var d=document.createElement('div'); d.id='setupBanner';
    /* v1198: كان fixed عند top:56px وبيدفن أزرار الهيدر. بقى بانر فى أول المحتوى. */
    d.style.cssText='background:#fff7ed;border:1px solid #fdba74;color:#7c2d12;border-radius:12px;padding:9px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 12px;font-size:12.5px';
@@ -45069,6 +45095,16 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   }
  }catch(e){}
  setTimeout(function(){ loadState().then(function(){ setTimeout(paint,300) }) },1500);
+ /* v1352: إعادة قراءة الحالة بعد ما البيانات تستقر + مع كل تنقل، عشان البانر مايفضلش على قراءة ناقصة */
+ setTimeout(function(){ loadState().then(function(){ try{paintBanner()}catch(e){} }) },4500);
+ setTimeout(function(){ loadState().then(function(){ try{paintBanner()}catch(e){} }) },9000);
+ try{
+  var _or2=window.openRoute;
+  if(typeof _or2==='function'&&!_or2.__v1352){
+   window.openRoute=function(){ var ret=_or2.apply(this,arguments); setTimeout(function(){ loadState().then(function(){ try{paintBanner()}catch(e){} }) },900); return ret };
+   _or2.__v1352=1;
+  }
+ }catch(e){}
 })();
 </script>
 
@@ -50367,6 +50403,13 @@ html.dark #setupBanner, html.dark #setupBanner b, html.dark #setupBanner span, h
 })();
 </script>
 <script id="v1344mark">window.__v1344='1344';/* v1344: جداول شاشة المرتجع كلها min-width + عناوين مقصورة مفهومة */</script>
+<script id="v1346mark">window.__v1346='1346';/* v1346: زرار المرتجع فى صفوف فواتير نقطة البيع بقى يستخدم v677 (سطور + p_items) */</script>
+<script id="v1347mark">window.__v1347='1347';/* v1347: مودال المرتجع — زرار قفل واحد + عمود «كمية المرتجع» كامل */</script>
+<script id="v1348mark">window.__v1348='1348';/* v1348: زرار قفل واحد فى مودال المرتجع (بيتصلح بعد ما البرنامج يضيف زرّه) */</script>
+<script id="v1349mark">window.__v1349='1349';/* v1349: جدول سطور المرتجع بيوصل كامل على 390px من غير تمرير */</script>
+<script id="v1350mark">window.__v1350='1350';/* v1350: أعمدة المرتجع كاملة على 390px (مباع/السعر/المرتجع) */</script>
+<script id="v1351mark">window.__v1351='1351';/* v1351: عناوين أعمدة المرتجع بحشو أصغر — كلها كاملة */</script>
+<script id="v1352mark">window.__v1352='1352';/* v1352: بانر «ناقص للبدء» بيتحدّث بعد ما البيانات تستقر */</script>
 
 
 
