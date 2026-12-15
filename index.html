@@ -8978,6 +8978,11 @@ function _fillSel(sel,rpc,txtEmpty){
   /* v1186: مابنستعملش data-filled — فيه ملىء عام بيعلم كل الـselects بيه،
      فكان بيرجع من غير ما يملأ. علامة خاصة بينا. */
   if(!sel||sel.getAttribute('data-custfill'))return;
+  /* v1302: esc محلى — نجاح النداء كان بيرمى «esc is not defined» فالكومبو يبان كأنه فشل */
+  var esc=(window.__esc||function(x){return String(x==null?'':x)});
+  var tries=0;
+  function go(){
+  tries++;
   SB.rpc(rpc,{p_search:null,p_page:1,p_size:200}).then(function(res){
     var rows=Array.isArray(res)?res:((res&&(res.rows||res.data))||[]);
     sel.setAttribute('data-custfill','1');
@@ -8986,7 +8991,19 @@ function _fillSel(sel,rpc,txtEmpty){
       var nm=String(x.name||x.name_ar||x.code||'');
       return '<option value="'+esc(String(x.id||''))+'">'+esc(nm)+'</option>';
     }).join('');
-  }).catch(function(){ sel.innerHTML='<option value="">مش قادر أجيب القايمة</option>' });
+  }).catch(function(err){
+    /* v1302: مافيش «مش قادر أجيب القايمة» تانى — بنعيد المحاولة مرة، ولو فشلت بنقول السبب الحقيقى */
+    var _m=''; try{ _m=String((err&&(err.message||err.error_description||err.hint||err.details))||err||'').slice(0,140) }catch(e){}
+    if(tries<2){ setTimeout(go,700); return }
+    try{ sel.removeAttribute('data-custfill') }catch(e){}
+    try{
+      var o=document.createElement('option'); o.value=''; o.textContent='تعذّر تحميل القائمة — '+(_m||('نداء '+rpc+' فشل'));
+      sel.innerHTML=''; sel.appendChild(o);
+    }catch(e){}
+    try{ if(window.__loadFail) window.__loadFail('fill:'+rpc,'تعذّر تحميل قائمة ('+rpc+'): '+(_m||'خطأ غير معروف'), (sel.closest&&sel.closest('.field2'))||null) }catch(e){}
+  });
+  }
+  go();
 }
 window.__fillCust=function(){try{fillCustomerLists();window.__fillCustErr=null}catch(e){window.__fillCustErr=String((e&&e.message)||e)}};
 function fillCustomerLists(){
@@ -48927,6 +48944,8 @@ try{ window.addEventListener('unhandledrejection',function(e){ try{ window.__v13
 window.__v1301=1;
 /* v1300: إصلاح esc is not defined فى إعدادات نقطة البيع */
 window.__v1300=1;
+/* v1302: قوايم النماذج بتعيد المحاولة وبتقول السبب الحقيقى */
+window.__v1302=1;
 window.__loaderReady=function(){
  try{
   if(!document.getElementById('nav')&&document.querySelector('input[type="password"]')) return true;
