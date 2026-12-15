@@ -48177,7 +48177,7 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
   function say(m){try{ if(typeof window.toast==='function')window.toast(m); else console.log('[v1247]',m) }catch(e){sw_(e)}}
   function route(){try{return String(ROUTE||'')}catch(e){return ''}}
   function errText(e){var p=[e&&e.raw,e&&e.message,e&&e.details,e&&e.hint].filter(function(x){return x&&String(x).trim()});return p.length?String(p[0]):'مرفوض'}
-  var ROUTE='rework-new';
+  var RWROUTE='rework-new';
   function box(prefix){
     var s=document.getElementById('screen'); if(!s)return null;
     var fs=s.querySelectorAll('.field2');
@@ -48214,7 +48214,7 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
   }
   document.addEventListener('click',function(ev){
     try{
-      if(route()!==ROUTE)return;
+      if(route()!==RWROUTE)return;
       var b=ev.target&&ev.target.closest?ev.target.closest('button'):null;
       if(!b)return;
       var act=b.getAttribute('data-act')||'';
@@ -49522,4 +49522,85 @@ body.pos-full #app>main{flex:1 1 auto;min-width:0!important;width:auto!important
 
 
 </script>
+<script id="v1310teams">
+/* v1310: شاشة فرق المبيعات — إضافة/تعديل/حذف حقيقى على rpc_*_sales_team */
+(function(){
+ if(window.__v1310)return; window.__v1310=1;
+ var NA='لم يُسجَّل';
+ function E(v){try{return (window.__esc||function(x){return String(x==null?'':x)})(v==null?'':v)}catch(e){return String(v==null?'':v)}}
+ var ROWS={};
+ function money(v){ if(v==null||v===''||!isFinite(Number(v))) return NA; return '<bdi dir="ltr">'+Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+'</bdi> ج.م' }
+ function body(rows){
+  if(!rows.length) return '<tr><td colspan="5" style="text-align:center;padding:24px"><div class="empty2"><b>مفيش فرق مبيعات</b><div class="mut" style="margin-top:6px">ابدأ بفريق واحد وحدّد قائده وهدفه.</div></div></td></tr>';
+  return rows.map(function(r){
+   ROWS[String(r.id)]=r;
+   var lead=r.leader_name?E(r.leader_name):'<span class="mut">لا يوجد قائد</span>';
+   return '<tr data-team-id="'+E(r.id)+'"><td class="k">'+E(r.name||NA)+(r.active===false?' <span class="chip">موقوف</span>':'')+'</td>'+
+    '<td>'+lead+'</td><td>'+(r.reps_count==null?NA:E(r.reps_count))+'</td><td>'+money(r.target_amount)+'</td>'+
+    '<td style="white-space:nowrap"><button class="b" data-modal="team" type="button">تعديل</button> <button class="b" data-v1310-del type="button">حذف</button></td></tr>';
+  }).join('');
+ }
+ function load(){
+  var tb=document.querySelector('#screen table tbody'); if(!tb)return;
+  tb.setAttribute('data-teams','1');
+  tb.innerHTML='<tr><td colspan="5" style="text-align:center;padding:18px">جاري التحميل…</td></tr>';
+  SB.rpc('rpc_sales_teams_list',{p_search:null,p_include_inactive:true,p_page:1,p_size:50}).then(function(res){
+   var rows=(res&&res.rows)||[];
+   var tb2=document.querySelector('#screen table tbody'); if(!tb2)return;
+   tb2.innerHTML=body(rows);
+   try{
+    var tot=(res&&res.totals)||{};
+    var note=document.querySelector('#screen .note');
+    if(note&&tot.count!=null){ if(!note.querySelector('[data-v1310cnt]')){ var s=document.createElement('span'); s.setAttribute('data-v1310cnt','1'); s.style.cssText='display:block;margin-top:6px;font-weight:600'; note.appendChild(s) } note.querySelector('[data-v1310cnt]').textContent='عدد الفرق: '+tot.count+(tot.target_amount!=null?(' · إجمالى الأهداف: '+Number(tot.target_amount).toLocaleString('en-US')+' ج.م'):'') }
+   }catch(e){}
+  }).catch(function(e){
+   var tb3=document.querySelector('#screen table tbody'); if(tb3)tb3.innerHTML='<tr><td colspan="5" style="text-align:center;padding:18px">تعذّر تحميل فرق المبيعات: '+E((e&&e.message)||'خطأ')+'</td></tr>';
+  });
+ }
+ function openForm(row){
+  var isEdit=!!row;
+  var nm=isEdit?(row.name||''):'';
+  var tg=isEdit&&row.target_amount!=null?String(row.target_amount):'';
+  var nt=isEdit?(row.notes||''):'';
+  var html=
+   '<div class="field2"><label>اسم الفريق *</label><input class="ctl" id="v1310name" value="'+E(nm)+'" placeholder="اسم الفريق"></div>'+
+   '<div class="field2" style="margin-top:8px"><label>هدف الفريق</label><input class="ctl" id="v1310target" value="'+E(tg)+'" placeholder="0" inputmode="decimal"></div>'+
+   '<div class="field2" style="margin-top:8px"><label>ملاحظات</label><textarea class="ctl" id="v1310notes" rows="2" placeholder="اختياري">'+E(nt)+'</textarea></div>';
+  modal(isEdit?'تعديل فريق مبيعات':'فريق مبيعات', html, 'حفظ', function(){
+   var n=(document.getElementById('v1310name')||{}).value||'';
+   n=String(n).trim();
+   if(!n){ try{toast('اسم الفريق مطلوب')}catch(e){} return }
+   var t=String((document.getElementById('v1310target')||{}).value||'').trim();
+   var num=(t===''?0:Number(t)); if(!isFinite(num))num=0;
+   var notes=String((document.getElementById('v1310notes')||{}).value||'').trim();
+   var p = isEdit
+    ? SB.rpc('rpc_update_sales_team',{p_id:row.id,p_name:n,p_leader_rep_id:(row.leader_rep_id||null),p_target_amount:num,p_active:(row.active===false?false:true),p_notes:notes||null})
+    : SB.rpc('rpc_add_sales_team',{p_name:n,p_target_amount:num,p_notes:notes||null});
+   p.then(function(){ try{toast(isEdit?'اتحفظ تعديل الفريق':'اتضاف الفريق: '+n)}catch(e){} load() })
+    .catch(function(e){ var m=String((e&&e.message)||e||'خطأ'); try{toast('مش قادر أحفظ الفريق: '+m.slice(0,80))}catch(x){} });
+  });
+ }
+ document.addEventListener('click',function(e){
+  var t=e.target;
+  if(!t||!t.closest)return;
+  var add=t.closest('#screen [data-modal="team"]');
+  if(add){ e.preventDefault(); e.stopPropagation(); var tr=add.closest('tr[data-team-id]'); openForm(tr?ROWS[tr.getAttribute('data-team-id')]:null); return }
+  var del=t.closest('#screen [data-v1310-del]');
+  if(del){ e.preventDefault(); e.stopPropagation(); var tr2=del.closest('tr[data-team-id]'); var row=tr2?ROWS[tr2.getAttribute('data-team-id')]:null; if(!row)return;
+   modal('حذف فريق', '<div>هتحذف فريق <b>'+E(row.name||'')+'</b>؟ الحذف نهائى.</div>', 'تأكيد الحذف', function(){
+    SB.rpc('rpc_delete_sales_team',{p_id:row.id}).then(function(){ try{toast('اتحذف الفريق: '+(row.name||''))}catch(e){} load() })
+     .catch(function(e){ var m=String((e&&e.message)||e||'خطأ'); try{toast('مش قادر أحذف الفريق: '+m.slice(0,90))}catch(x){} });
+   });
+  }
+ },true);
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__v1310){
+  window.openRoute=function(r){ var ret=_o.apply(this,arguments); if(r==='sales-teams') setTimeout(load,120); return ret };
+  window.openRoute.__v1310=1;
+ }
+ if(typeof ROUTE!=='undefined'&&ROUTE==='sales-teams') setTimeout(load,200);
+})();
+
+</script>
+
 
