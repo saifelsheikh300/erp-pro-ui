@@ -50655,3 +50655,69 @@ html.dark #setupBanner, html.dark #setupBanner b, html.dark #setupBanner span, h
 <script id="v1363mark">window.__v1363='1363';</script>
 <script id="v1358mark">window.__v1358='1358';</script>
 <script id="v1359mark">window.__v1359='1359';</script>
+<script id="v1364tables">
+/* v1364: (1) قيم إنجليزى خام فى خلايا الجداول (sales_invoice, opening_balance…) بتتحوّل لعربى.
+   (2) على العرض الضيق (≤699px) الجداول المالية بتتحوّل صفوف كارت: كل خلية بتاخد عنوانها من رأس الجدول،
+       فالمبلغ والطرف بيبانوا من غير سحب أفقى. */
+(function(){
+ if(window.__v1364)return; window.__v1364='1364';
+ var ENUMS={
+  sales_invoice:'فاتورة بيع', purchase_invoice:'فاتورة شراء', invoice:'فاتورة',
+  opening_balance:'رصيد افتتاحي', closing_balance:'رصيد إقفال',
+  payment:'سند دفع', receipt:'سند قبض', payment_voucher:'سند دفع', receipt_voucher:'سند قبض',
+  journal:'قيد يومية', journal_entry:'قيد يومية', manual:'يدوي',
+  adjustment:'تسوية', stock_adjustment:'تسوية مخزون', inventory_adjustment:'تسوية مخزون',
+  expense:'مصروف', salary:'راتب', payroll:'رواتب', transfer:'تحويل',
+  return:'مرتجع', sales_return:'مرتجع بيع', purchase_return:'مرتجع شراء',
+  credit_note:'إشعار دائن', debit_note:'إشعار مدين', pos_sale:'بيع نقطة بيع',
+  depreciation:'إهلاك', tax:'ضريبة', discount:'خصم', opening:'رصيد افتتاحي'
+ };
+ function fixEnums(root){
+  try{
+   var tds=root.querySelectorAll('td');
+   for(var i=0;i<tds.length;i++){
+    var td=tds[i]; if(td.getAttribute('data-v1364e')==='1')continue;
+    var t=String(td.textContent||'').trim();
+    if(/^[a-z][a-z_]*$/.test(t)&&ENUMS[t]){ td.textContent=ENUMS[t]; td.setAttribute('data-v1364e','1') }
+   }
+  }catch(e){}
+ }
+ function cards(root){
+  try{
+   var narrow=window.matchMedia('(max-width:699px)').matches;
+   var tables=root.querySelectorAll('.tw table, table.tw');
+   for(var i=0;i<tables.length;i++){
+    var tb=tables[i];
+    if(!narrow){ tb.classList.remove('rcards'); continue }
+    var ths=tb.querySelectorAll('thead th');
+    if(ths.length<4){ tb.classList.remove('rcards'); continue }
+    tb.classList.add('rcards');
+    var trs=tb.querySelectorAll('tbody tr');
+    for(var r=0;r<trs.length;r++){
+     var tds=trs[r].children;
+     for(var c=0;c<tds.length;c++){
+      var lab=ths[c]?String(ths[c].textContent||'').trim():'';
+      if(lab) tds[c].setAttribute('data-label',lab); else tds[c].removeAttribute('data-label');
+     }
+    }
+   }
+  }catch(e){}
+ }
+ var CSS=''
+ +'@media (max-width:699px){'
+ +' .tw{overflow-x:hidden}'
+ +' table.rcards{display:block;width:100%!important;min-width:0!important;table-layout:auto!important;border:0}'
+ +' table.rcards thead{display:none}'
+ +' table.rcards tbody{display:block}'
+ +' table.rcards tr{display:block;border:1px solid var(--line,#e5e7eb);border-radius:12px;padding:8px 10px;margin:0 0 10px;background:var(--card,#fff)}'
+ +' table.rcards td{display:flex;justify-content:space-between;align-items:center;gap:10px;width:auto!important;min-width:0!important;border:0!important;padding:4px 0!important;text-align:start!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important}'
+ +' table.rcards td[data-label]::before{content:attr(data-label);color:var(--mut,#64748b);font-size:12px;flex:0 0 auto}'
+ +' table.rcards td[data-label]:first-child{font-weight:700;border-bottom:1px dashed var(--line,#e5e7eb)!important;padding-bottom:6px!important;margin-bottom:4px}'
+ +'}';
+ try{ var st=document.createElement('style'); st.id='v1364css'; st.textContent=CSS; (document.head||document.documentElement).appendChild(st) }catch(e){}
+ function run(){ try{ var s=document.getElementById('screen'); if(!s)return; fixEnums(s); cards(s) }catch(e){} }
+ try{ new MutationObserver(function(){ setTimeout(run,60) }).observe(document.body,{childList:true,subtree:true}) }catch(e){}
+ setInterval(run,900); setTimeout(run,500);
+})();
+</script>
+<script id="v1364mark">window.__v1364='1364';</script>
