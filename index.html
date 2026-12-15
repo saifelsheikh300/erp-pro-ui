@@ -48125,10 +48125,9 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
   try{ window.__v1255hide=hideAllNav }catch(e){}
   function guard(m,r){
     if(!r)return true;
-    if(!m){ pendingBanner(); return false }
-    if(canRead(m,r)){ clearDeny(); return true }
-    setDeny(r); denyMsg();
-    return false;
+    if(!m){ pendingBanner(); try{window.__v1257blocked={r:String(r),why:'pending'}}catch(e){}; return false }
+    if(canRead(m,r)){ clearDeny(); pendingClear(); try{window.__v1257blocked=null}catch(e){}; return true }
+    setDeny(r); denyMsg(); try{window.__v1257blocked={r:String(r),why:'deny'}}catch(e){}; return false;
   }
   function tick(){
     try{
@@ -48136,6 +48135,20 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
       if(!m){ hideAllNav(); pendingBanner(); return }
       pendingClear();
       filterNav(m);
+      /* v1257: المسار المباشر بيتقيّم قبل ما __ME يوصل (فشل مقفول صح) — لازم يتقيّم تانى لما يوصل،
+         وإلا صندوق المنع يفضل ثابت على شاشة مسموحة. */
+      try{
+        var bl=window.__v1257blocked;
+        if(bl&&bl.r){
+          if(canRead(m,bl.r)){
+            window.__v1257blocked=null; clearDeny(); pendingClear();
+            try{ window.openRoute(bl.r) }catch(e){}
+          } else if(bl.why==='pending'){
+            window.__v1257blocked={r:bl.r,why:'deny'};
+            setDeny(bl.r); denyMsg();
+          }
+        }
+      }catch(e){try{window.__swallow&&window.__swallow('L1257',e)}catch(_){}}
       var pend=String(window.__v1253deny||'');
       if(!pend)return;
       if(canRead(m,pend)){ clearDeny(); return }
@@ -48164,7 +48177,8 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
   var _o=window.openRoute;
   if(typeof _o==='function'&&!_o.__v1249){
     window.openRoute=function(r){
-      try{ var m=window.__ME; if(m&&!guard(m,String(r||'')))return null }catch(e){}
+      /* v1258: البوابة بتتنادى دايماً — حتى و__ME لسه مجهول (تفشل مقفولة) */
+      try{ if(!guard(window.__ME,String(r||'')))return null }catch(e){}
       var ret=_o.apply(this,arguments);
       setTimeout(tick,250);
       return ret;
