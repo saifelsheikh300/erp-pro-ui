@@ -41234,6 +41234,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   qtyPlanned:'الكمية المخططة',qtyConsumed:'الكمية المصروفة',qtyProduced:'الكمية المنتجة',qtyOutput:'الكمية المنتجة',
   unitCost:'تكلفة الوحدة',cost:'التكلفة',totalCost:'إجمالي التكلفة',warehouseName:'المستودع',warehouse:'المستودع',
   status:'الحالة',name:'الاسم',seq:'#',notes:'ملاحظات',createdAt:'التاريخ',created_at:'التاريخ',source:'المصدر',
+  amount:'المبلغ',issueDate:'تاريخ الصرف',produceDate:'تاريخ الإنتاج',reversed:'معكوس',hourRate:'المعدل',minutes:'الدقائق',operatingCost:'تكلفة التشغيل',
   reference:'المرجع',unit:'الوحدة',scrapQty:'الهالك'};
  function woLbl(k){ return WOLBL[k]||k }
  function woTbl(rows,title,emptyMsg){
@@ -41249,20 +41250,73 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   }
   return h+'</tbody></table></div></div>';
  }
+ /* v1234: تاب القراءة — تكاليف الأمر (rpc_work_order_costs) وتوافر المواد
+    (rpc_work_order_materials) جوه تفاصيل أمر التشغيل. قراءة بس، مفيش كتابة ولا حساب فى الواجهة.
+    ملاحظات ملزمة من شكل الرد: مفيش operatingCost فى الرد (فمفيش «إجمالى تكلفة التشغيل»)،
+    و qtyPlanned مش موجود فى رد المواد لما الأمر مش مربوط ببوم (فتظهر «مش راجع» مش صفر). */
+ function woMoney(v){ return (v==null||v==='')?'مش راجع':Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}) }
+ function woNum(v){ return (v==null||v==='')?'مش راجع':Number(v).toLocaleString('en-US',{maximumFractionDigits:2}) }
+ function woCostsHtml(c){
+  var o=c||{};
+  var rows=[['الكمية المخططة',woNum(o.qtyPlanned)],['الكمية المنتجة',woNum(o.qtyProduced)],
+            ['تكلفة المواد',woMoney(o.materialCost)],['تكلفة العمالة',woMoney(o.laborCost)],
+            ['المصاريف العامة',woMoney(o.overheadCost)],['تكلفة الوحدة',woMoney(o.unitCost)]];
+  var h='<div style="margin:14px 0 6px"><b style="font-size:13px">التكاليف</b>'
+   +'<div class="mut" style="font-size:11.5px;margin:2px 0 6px">مقروءة من rpc_work_order_costs — مفيش «إجمالى تكلفة التشغيل» لأن الحقل مش راجع من الدالة.</div>'
+   +'<table style="width:100%;font-size:12.5px"><tbody>'
+   + rows.map(function(r){return '<tr><td style="padding:4px 0;color:#64748b">'+E(r[0])+'</td><td style="padding:4px 0;font-weight:600">'+E(r[1])+'</td></tr>'}).join('')
+   +'</tbody></table></div>';
+  h+=woTbl(o.consumptions,'الاستهلاك الفعلى (من رد التكاليف)');
+  h+=woTbl(o.outputs,'الإنتاج الفعلى (من رد التكاليف)');
+  return h;
+ }
+ function woMatsHtml(m){
+  var o=m||{};
+  var arr=Array.isArray(o.materials)?o.materials:[];
+  var h='<div style="margin:14px 0 6px"><b style="font-size:13px">توافر المواد</b>'
+   +'<div class="mut" style="font-size:11.5px;margin:2px 0 6px">الكمية المخططة: '+E(woNum(o.qtyPlanned))+'</div>';
+  if(!arr.length){ h+='<div class="mut" style="font-size:12.5px;padding:6px 0">مفيش مواد راجعة من الدالة</div></div>'; return h }
+  h+='<div class="tw"><table style="width:100%;font-size:12.5px"><thead><tr>'
+   +'<th>الصنف</th><th>الكود</th><th>المطلوب</th><th>المصروف</th><th>المتبقى</th><th>المتاح</th><th>تكلفة الوحدة</th>'
+   +'</tr></thead><tbody>'
+   + arr.map(function(r){
+      return '<tr><td>'+E(r.productName||'لم يُسجَّل')+'</td>'
+       +'<td><bdi dir="ltr">'+E(r.variantCode||'لم يُسجَّل')+'</bdi></td>'
+       +'<td>'+E(woNum(r.requiredQty))+'</td><td>'+E(woNum(r.consumedQty))+'</td>'
+       +'<td>'+E(woNum(r.remainingQty))+'</td><td>'+E(woNum(r.available))+'</td>'
+       +'<td>'+E(woMoney(r.unitCost))+'</td></tr>';
+    }).join('')
+   +'</tbody></table></div></div>';
+  return h;
+ }
  function woDetails(id,numTxt){
   window.SB.rpc('rpc_work_order_get',{p_work_order_id:id}).then(function(g){
    var o=(Array.isArray(g)?g[0]:g)||{};
    var ov=document.createElement('div'); ov.className='over';
-   ov.innerHTML='<div class="modal" style="max-width:860px"><header><b>تفاصيل أمر التشغيل '+E(numTxt)+'</b></header><div class="mb">'
-    +'<div class="mut" style="font-size:12.5px;margin-bottom:6px">الحالة: '+E(nm(o.status))+' · الكمية المخططة: '+E(o.qtyPlanned==null?'—':String(o.qtyPlanned))+'</div>'
+   ov.innerHTML='<div class="modal" style="max-width:900px"><header><b>تفاصيل أمر التشغيل '+E(numTxt)+'</b></header><div class="mb">'
+    +'<div class="mut" style="font-size:12.5px;margin-bottom:6px">الحالة: '+E(nm(o.status))+' · الكمية المخططة: '+E(o.qtyPlanned==null?'مش راجع':String(o.qtyPlanned))+'</div>'
     + woTbl(o.stages,'المراحل')
     + woTbl(o.materials,'المواد المخططة')
     + woTbl(o.consumptions,'الاستهلاك الفعلى')
     + woTbl(o.outputs,'الإنتاج الفعلى')
+    +'<div id="woReadCosts" style="margin-top:10px"><div class="mut" style="font-size:12.5px">بيتم قراءة التكاليف…</div></div>'
+    +'<div id="woReadMats" style="margin-top:10px"><div class="mut" style="font-size:12.5px">بيتم قراءة توافر المواد…</div></div>'
     +'</div><div class="mf"><button class="b g" type="button" id="v985x">إغلاق</button></div></div>';
    document.body.appendChild(ov);
    ov.querySelector('#v985x').addEventListener('click',function(){ ov.remove() });
    ov.addEventListener('click',function(e){ if(e.target===ov)ov.remove() });
+   window.SB.rpc('rpc_work_order_costs',{p_work_order_id:id}).then(function(c){
+     var el=document.getElementById('woReadCosts'); if(el)el.innerHTML=woCostsHtml(c);
+   }).catch(function(e){
+     var el=document.getElementById('woReadCosts');
+     if(el)el.innerHTML='<div class="mut" style="font-size:12.5px;color:#b91c1c">التكاليف مش راجعة من الداتابيز: '+E(errText(e))+'</div>';
+   });
+   window.SB.rpc('rpc_work_order_materials',{p_work_order_id:id}).then(function(m){
+     var el=document.getElementById('woReadMats'); if(el)el.innerHTML=woMatsHtml(m);
+   }).catch(function(e){
+     var el=document.getElementById('woReadMats');
+     if(el)el.innerHTML='<div class="mut" style="font-size:12.5px;color:#b91c1c">توافر المواد مش راجع من الداتابيز: '+E(errText(e))+'</div>';
+   });
   },function(e){ say('مقدرناش نقرا أمر التشغيل: '+errText(e)) });
  }
  function run(kind,id,numTxt){
@@ -46910,9 +46964,11 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
   /* ---------------- الحذف: تسوية الناقل + إشعار المطالبة ---------------- */
   var DEL={
     'carrier-settle':{list:'rpc_fin_carrier_list',listArgs:{p_search:null,p_page:1,p_size:500,p_status:null,p_from:null,p_to:null},
-      del:'rpc_fin_carrier_delete',lab:'تسوية الناقل',keyCols:['code','doc_no','name','carrier_name'],nameCols:['carrier_name','name']},
+      del:'rpc_fin_carrier_delete',lab:'تسوية الناقل',keyCols:['code','doc_no','name','carrier_name'],nameCols:['carrier_name','name'],
+      delIf:/مسودة|draft/i},
     'dunning':{list:'rpc_fin_dunning_list',listArgs:{p_search:null,p_page:1,p_size:500,p_customer_id:null,p_status:null,p_from:null,p_to:null},
-      del:'rpc_fin_dunning_delete',lab:'إشعار المطالبة',keyCols:['code','doc_no','name','letter_no'],nameCols:['name','letter_name','title']}
+      del:'rpc_fin_dunning_delete',lab:'إشعار المطالبة',keyCols:['code','doc_no','name','letter_no'],nameCols:['name','letter_name','title'],
+      delIf:/مسودة|ملغي|ملغى|draft|cancel/i}
   };
   var CACHE={};
   function cacheFor(r){
@@ -46957,22 +47013,32 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
   /* v1231: عمود «المعرف» كان بيعرض UUID خام على شاشة محاسب. بيتشال بالكامل
      (الرأس والخلايا) لما يكون فعلاً uuid — الكود موجود فى عموده. */
   var UUIDRE=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-  /* الجدول بيتملى تانى بعد الحقن، فالخبى بيتعاد كل دورة (رخيص ومأمون) بدل ما يتعلّم مرة واحدة. */
+  /* v1233: عمود «المعرف» اللى فيه uuid خام بيتشال من أى جدول فى أى شاشة.
+     بنلاقى العمود برأس «المعرف» ونتأكد إن خلاياه uuid فعلاً، عشان مفيش عمود يختفى بالغلط.
+     الخبى بيتعاد كل دورة لأن الجدول بيتملى تانى بعد الحقن. */
   function hideUuidCol(){
     document.querySelectorAll('#screen table').forEach(function(t){
-      var th=t.querySelector('thead tr th');
-      var td=t.querySelector('tbody tr td');
-      if(!th||!td)return;
-      if(!UUIDRE.test(norm(td.textContent)))return;     /* العمود الأول مش uuid → سيب الجدول */
-      if(th.style.display!=='none')th.style.display='none';
-      [].slice.call(t.querySelectorAll('tbody tr')).forEach(function(tr){
-        if(tr.cells[0]&&tr.cells[0].style.display!=='none')tr.cells[0].style.display='none';
+      var ths=[].slice.call(t.querySelectorAll('thead tr th'));
+      if(!ths.length)return;
+      var rows=[].slice.call(t.querySelectorAll('tbody tr'));
+      if(!rows.length)return;
+      ths.forEach(function(th,ci){
+        if(norm(th.textContent)!=='المعرف')return;
+        /* uuid كامل، أو بادئة ٨ حروف hex اللى بيطبعها id8() — الاتنين تفصيل داخلى */
+        var any=rows.some(function(tr){
+          var v=tr.cells[ci]?norm(tr.cells[ci].textContent):'';
+          return UUIDRE.test(v)||/^[0-9a-f]{8}$/i.test(v);
+        });
+        if(!any)return;
+        if(th.style.display!=='none')th.style.display='none';
+        rows.forEach(function(tr){
+          if(tr.cells[ci]&&tr.cells[ci].style.display!=='none')tr.cells[ci].style.display='none';
+        });
       });
     });
   }
   function injectDeletes(){
     var r=route(); var cfg=DEL[r]; if(!cfg)return;
-    hideUuidCol();
     if(!CACHE[r])cacheFor(r);
     var trs=document.querySelectorAll('#screen table tbody tr');
     for(var i=0;i<trs.length;i++){
@@ -46981,7 +47047,20 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
       tr.setAttribute('data-v1230d','1');
       var cells=tr.cells; if(!cells||!cells.length)continue;
       var all=''; for(var c=0;c<cells.length;c++)all+=' '+String(cells[c].textContent||'').trim();
-      if(isApproved(all))continue;            /* المعتمد مينفعش يتحذف */
+      /* v1235: الحذف بيظهر بس حيث الداتابيز بتقبله، وكل حالة ممنوعة بيتقال سببها.
+         إشعار المطالبة «مرسل» زى «معتمد» — خرج للعميل ومينفعش يتحذف. */
+      var allowed=cfg.delIf?cfg.delIf.test(all):!isApproved(all);
+      if(!allowed){
+        var why='مينفعش يتحذف';
+        if(isApproved(all))why='معتمد — مينفعش يتحذف';
+        else if(/مرسل|sent/i.test(all))why='مرسل للعميل — مينفعش يتحذف';
+        var tg=document.createElement('span');
+        tg.setAttribute('data-v1235-why','1');
+        tg.style.cssText='font-size:11px;color:#92400e;margin-inline-start:8px;white-space:nowrap';
+        tg.textContent=why;
+        cells[cells.length-1].appendChild(tg);
+        continue;
+      }
       var b=document.createElement('button');
       b.type='button'; b.className='b d'; b.textContent='حذف';
       b.style.cssText='height:24px;font-size:10.5px;margin-inline-start:8px;padding:0 10px;white-space:nowrap';
@@ -47027,14 +47106,192 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
     }
     if(DEL[r])injectDeletes();
   }
+  /* v1233: عمود الـuuid الخام بيتشال من كل الشاشات، مش شاشة شاشة. */
+  function sweep(){
+    try{ hideUuidCol(); }catch(e){sw_(e)}
+  }
   var last=null;
   function tick(){
     var r=route();
     if(r!==last){last=r;CACHE={}}
     try{run()}catch(e){sw_(e)}
+    try{sweep()}catch(e){sw_(e)}
     setTimeout(tick,700);
   }
   setTimeout(tick,1000);
   try{window.__fin1230={run:run,doSave:doSave};}catch(e){sw_(e)}
+})();
+</script>
+
+<script id="v1232transfer">
+/* v1232: اعتماد نقل الموظف — rpc_hr_transfer_apply(p_id uuid) على شاشة التنقلات.
+   الزرار بيظهر للنقل المسودة/المعلّق بس؛ المعتمد بيقول «اتعمد» مش زرار معطّل بلا سبب. */
+(function(){
+  if(window.__v1232)return; window.__v1232=1;
+  function sw_(e){try{window.__swallow&&window.__swallow('L1232',e)}catch(_){}}
+  function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+  function say(m){try{ if(typeof window.toast==='function')window.toast(m); else console.log('[v1232]',m) }catch(e){sw_(e)}}
+  function norm(t){return String(t||'').replace(/\s+/g,' ').trim()}
+  function route(){try{return String(typeof ROUTE!=='undefined'?ROUTE:'')}catch(e){return ''}}
+  function errText(e){
+    var p=[e&&e.raw,e&&e.message,e&&e.details,e&&e.hint].filter(function(x){return x&&String(x).trim()});
+    return p.length?String(p[0]):'مرفوض';
+  }
+  var CACHE=null;
+  function loadRows(){
+    CACHE=null;
+    SB.rpc('rpc_hr_transfers_list',{p_search:null,p_page:1,p_size:500,p_from:null,p_to:null,p_employee_id:null,p_department_id:null,p_status:null})
+      .then(function(res){
+        var rows=(res&&(res.rows||res.data||res.items))||(Array.isArray(res)?res:[]);
+        CACHE=rows;
+      }).catch(function(){CACHE=[]});
+  }
+  function idForRow(tr){
+    if(!CACHE)return {id:null,why:'لسه بقرا قايمة التنقلات'};
+    var trs=document.querySelectorAll('#screen table tbody tr');
+    var idx=-1;for(var i=0;i<trs.length;i++){if(trs[i]===tr){idx=i;break}}
+    if(idx>=0&&CACHE.length===trs.length&&CACHE[idx]&&CACHE[idx].id)return {id:CACHE[idx].id};
+    var cells=tr.cells; if(!cells||cells.length<5)return {id:null,why:'مش قادر أحدد الصف'};
+    var emp=norm(cells[1].textContent), to=norm(cells[3].textContent), dtv=norm(cells[4].textContent);
+    var hit=null;
+    CACHE.forEach(function(r){
+      if(hit)return;
+      if(norm(r.employeeName)===emp&&norm(r.toDepartmentName)===to&&norm(r.employeeName)!=='')hit=r;
+    });
+    if(hit&&hit.id)return {id:hit.id};
+    return {id:null,why:'مش قادر أحدد الصف فى القايمة'};
+  }
+  function ask(tr,id){
+    var cells=[].slice.call(tr.cells).map(function(c){return norm(String(c.textContent||'').replace(/حذف|اعتماد|اتعمد/g,''))}).filter(Boolean).join(' · ');
+    var ov=document.createElement('div'); ov.className='over';
+    ov.innerHTML='<div class="modal"><header><b>اعتماد النقل</b></header><div class="mb">'
+      +'<div class="note">'+esc(cells)+'</div>'
+      +'<div class="note" style="margin-top:8px">الاعتماد بيطبّق النقل على الموظف.</div></div>'
+      +'<div class="mf"><button class="b g" type="button" id="v1232no">رجوع</button>'
+      +'<button class="b p" type="button" id="v1232yes">اعتماد</button></div></div>';
+    document.body.appendChild(ov);
+    function close(){try{ov.remove()}catch(e){}}
+    ov.querySelector('#v1232no').addEventListener('click',close);
+    ov.addEventListener('click',function(e){if(e.target===ov)close()});
+    ov.querySelector('#v1232yes').addEventListener('click',function(){
+      var b=this;b.disabled=true;b.textContent='بيتنفّذ…';
+      SB.rpc('rpc_hr_transfer_apply',{p_id:id}).then(function(res){
+        close();
+        var o=res||{};
+        /* الرسالة بعد إعادة رسم الشاشة، وإلا الرسم بيمسحها */
+        try{openRoute('transfers')}catch(e){sw_(e)}
+        setTimeout(function(){
+          var c=tr.cells, emp='',from='',to='';
+          try{
+            var idx={};
+            [].slice.call(document.querySelectorAll('#screen table thead th')).forEach(function(th,i){idx[norm(th.textContent)]=i});
+            if(idx['الموظف']!=null&&c[idx['الموظف']])emp=norm(c[idx['الموظف']].textContent);
+            if(idx['من قسم']!=null&&c[idx['من قسم']])from=norm(c[idx['من قسم']].textContent);
+            if(idx['إلى قسم']!=null&&c[idx['إلى قسم']])to=norm(c[idx['إلى قسم']].textContent);
+          }catch(e){sw_(e)}
+          var line='اتعمد النقل '+(o.transferNo||'');
+          if(emp)line+=' — '+emp+' انتقل من '+from+' لـ '+to;
+          say(line);
+          showResult(o,{emp:emp,from:from,to:to});
+        },450);
+      }).catch(function(e){
+        b.disabled=false;b.textContent='اعتماد';
+        var m=errText(e);
+        close();
+        try{ if(typeof window.banner==='function')window.banner('الداتابيز رفضت الاعتماد: '+m,'err'); }catch(x){sw_(x)}
+        setTimeout(function(){say('الداتابيز رفضت الاعتماد: '+m)},250);
+      });
+    });
+  }
+  /* نتيجة الاعتماد من رد الدالة — بالكلام مش بالـuuid.
+     departmentId/gradeId = null معناها «مفيش تغيير» مش «اتمسح». */
+  function showResult(o,ctx){
+    var scr=document.getElementById('screen'); if(!scr)return;
+    var oldEl=document.getElementById('v1232res'); if(oldEl)oldEl.remove();
+    var c=ctx||{};
+    var grade=(o&&o.gradeId)?'الدرجة اتغيرت':'من غير تغيير فى الدرجة';
+    var dept=(o&&o.departmentId)?'الإدارة اتغيرت':'من غير تغيير فى الإدارة';
+    var d=document.createElement('div');
+    d.id='v1232res';
+    d.style.cssText='margin:0 0 12px;border:1px solid #bbf7d0;background:#f0fdf4;border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.8';
+    d.innerHTML='<b>اتعمد النقل '+(o&&o.transferNo?esc(o.transferNo):'')+'</b>'
+      +((c.emp)?(' — <b>'+esc(c.emp)+'</b> انتقل من '+esc(c.from)+' لـ '+esc(c.to)):'')
+      +'<div class="mut" style="font-size:11.5px;margin-top:4px">الحالة: '+esc((o&&o.status)||'')+' · '+esc(dept)+' · '+esc(grade)+'</div>';
+    var head=scr.querySelector('.phead')||scr.firstChild;
+    if(head&&head.parentNode)head.parentNode.insertBefore(d,head.nextSibling);
+    else scr.insertBefore(d,scr.firstChild);
+  }
+  function inject(){
+    var scr=document.getElementById('screen'); if(!scr)return;
+    if(!CACHE)loadRows();
+    var trs=scr.querySelectorAll('table tbody tr');
+    for(var i=0;i<trs.length;i++){
+      var tr=trs[i];
+      if(tr.getAttribute('data-v1232')==='1')continue;
+      tr.setAttribute('data-v1232','1');
+      var cells=tr.cells; if(!cells||!cells.length)continue;
+      var all='';for(var c=0;c<cells.length;c++)all+=' '+norm(cells[c].textContent);
+      var last=cells[cells.length-1];
+      function mark(txt,color){
+        /* الخلية الأخيرة بتتغير بعد ما نشيل خلية الحذف القديمة، فبنجيبها وقت الاستخدام
+           مش من قيمة محفوظة قبل الحذف — وإلا العلامة بتتحط فى خلية مقطوعة من الصفحة. */
+        var host=cells[cells.length-1]||last;
+        var tag=document.createElement('span');
+        tag.setAttribute('data-v1232-tag','1');
+        tag.style.cssText='font-size:11px;color:'+(color||'#15803d')+';margin-inline-start:8px;white-space:nowrap';
+        tag.textContent=txt;
+        host.appendChild(tag);
+      }
+      /* v1235: الحذف فى الداتابيز على غير المعتمد بس، والنقل المعتمد مفيش له إلغاء أصلاً.
+         فخلية الحذف القديمة بتتشال من الصفوف اللى مش مسودة، ويتقال السبب. */
+      function dropOldDelete(){
+        var td=tr.querySelector('td.v975d');
+        if(td&&td.parentNode)td.parentNode.removeChild(td);
+      }
+      if(/معتمد|approved/i.test(all)){ dropOldDelete(); mark('اتعمد — مفيش حذف ولا إلغاء بعد الاعتماد'); continue; }
+      if(/ملغ|ملغي|cancel|مرفوض|rejected/i.test(all)){ dropOldDelete(); mark('ملغي — مينفعش يتعمد','#b91c1c'); continue; }
+      if(!/مسودة|draft/i.test(all)){ dropOldDelete(); mark('الاعتماد للمسودة بس','#92400e'); continue; }
+      var b=document.createElement('button');
+      b.type='button';b.className='b p';b.textContent='اعتماد';
+      b.style.cssText='height:24px;font-size:10.5px;margin-inline-start:8px;padding:0 10px;white-space:nowrap';
+      b.setAttribute('data-v1232-apply','1');
+      (function(row){
+        b.addEventListener('click',function(ev){
+          ev.stopPropagation();ev.preventDefault();
+          var got=idForRow(row);
+          if(!got.id&&!CACHE){
+            say('لحظة — بقرا القايمة');
+            loadRows();
+            setTimeout(function(){
+              var g2=idForRow(row);
+              if(!g2.id){say(g2.why||'مش قادر أحدد النقل');return}
+              ask(row,g2.id);
+            },600);
+            return;
+          }
+          if(!got.id){say(got.why||'مش قادر أحدد النقل');return}
+          ask(row,got.id);
+        });
+      })(tr);
+      last.appendChild(b);
+    }
+    /* الحقن القديم بيضيف خلية الحذف بعدنا، فبنخفيها كل دورة على الصفوف اللى مش مسودة. */
+    var all2=scr.querySelectorAll('table tbody tr');
+    for(var j=0;j<all2.length;j++){
+      var t2=all2[j];
+      var tx='';for(var q=0;q<t2.cells.length;q++)tx+=' '+norm(t2.cells[q].textContent);
+      var del=t2.querySelector('td.v975d');
+      if(del&&!/مسودة|draft/i.test(tx)&&del.style.display!=='none')del.style.display='none';
+    }
+  }
+  var lastR=null;
+  function tick(){
+    var r=route();
+    if(r!==lastR){lastR=r;CACHE=null}
+    if(r==='transfers'){try{inject()}catch(e){sw_(e)}}
+    setTimeout(tick,700);
+  }
+  setTimeout(tick,1000);
+  try{window.__tr1232={inject:inject};}catch(e){sw_(e)}
 })();
 </script>
