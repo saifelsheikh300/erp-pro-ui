@@ -49789,6 +49789,82 @@ html.dark #setupBanner, html.dark #setupBanner b, html.dark #setupBanner span, h
 <script id="v1327mark">window.__v1327='1327';</script>
 
 <script id="v1326mark">window.__v1326='1326';</script>
+<script id="v1328defaults">
+/* v1328 — سلسلة احتياط للمفاتيح الافتراضية: مستودع / خزنة / طريقة دفع.
+   pos_default_warehouse_id → defaultOnlineWarehouseId → default_warehouse_id → defaultWarehouseId
+   ولو مفيش أى مفتاح وفيه عنصر نشط واحد بس، بيستخدمه هو. نفس المعالجة للخزنة وطريقة الدفع. */
+(function(){
+ if(window.__v1328)return; window.__v1328='1328';
+ var CH={
+  wh:['pos_default_warehouse_id','defaultOnlineWarehouseId','default_warehouse_id','defaultWarehouseId'],
+  tr:['pos_default_treasury_id','defaultTreasuryId','default_treasury_id'],
+  pm:['pos_default_payment_method_id','defaultPaymentMethodId','pos_default_payment_method']
+ };
+ function readKey(k){
+  try{
+   return SB.table('settings','select=key,value&key=eq.'+encodeURIComponent(k)+'&limit=5').then(function(rows){
+    var a=Array.isArray(rows)?rows:((rows&&(rows.rows||rows.data))||[]);
+    for(var i=0;i<a.length;i++){ if(a[i]&&String(a[i].key)===k)return a[i].value }
+    return null;
+   }).catch(function(){return null});
+  }catch(e){ return Promise.resolve(null) }
+ }
+ async function firstOf(list){
+  for(var i=0;i<list.length;i++){ var v=await readKey(list[i]); if(v!=null&&String(v).trim()!=='')return String(v).trim() }
+  return null;
+ }
+ async function resolveWh(){
+  var v=await firstOf(CH.wh); if(v)return v;
+  try{
+   var r=await SB.rpc('rpc_warehouses_list',{p_search:null,p_page:1,p_size:50});
+   var rows=Array.isArray(r)?r:((r&&(r.rows||r.data))||[]);
+   var act=rows.filter(function(x){return x&&x.active!==false&&x.is_active!==false&&x.deleted_at==null});
+   if(act.length===1)return act[0].id;
+  }catch(e){}
+  return null;
+ }
+ async function resolveTr(){
+  var v=await firstOf(CH.tr); if(v)return v;
+  try{
+   var r=await SB.rpc('rpc_treasury_accounts_list',{p_include_inactive:false});
+   var rows=Array.isArray(r)?r:((r&&(r.rows||r.data))||[]);
+   if(rows.length===1)return rows[0].id;
+  }catch(e){}
+  return null;
+ }
+ var busy=false;
+ async function apply(){
+  if(busy)return; busy=true;
+  try{
+   var r=''; try{ r=String(typeof ROUTE!=='undefined'?(ROUTE||''):'') }catch(e){}
+   if(r!=='pos-screen'){ busy=false; return }
+   if(!window.__posWh){
+    var v=await resolveWh();
+    if(v){
+     window.__posWh=v;
+     try{ window.__posWhResolve&&window.__posWhResolve() }catch(e){}
+     try{ var w=document.getElementById('posWhWarn'); if(w&&w.parentNode)w.parentNode.removeChild(w) }catch(e){}
+    }
+   }
+   if(!window.__posTre){
+    var t=await resolveTr();
+    if(t){ window.__posTre=t; try{ window.__posTreResolve&&window.__posTreResolve() }catch(e){} }
+   }
+  }catch(e){}
+  busy=false;
+ }
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__v1328){
+  window.openRoute=function(r){ var ret=_o.apply(this,arguments); if(r==='pos-screen'){ setTimeout(apply,200); setTimeout(apply,900); setTimeout(apply,1800) } return ret };
+  window.openRoute.__v1328=1;
+ }
+ setInterval(apply,900);
+ setTimeout(apply,400);
+ window.__v1328apply=apply;
+})();
+
+</script>
+
 
 
 
