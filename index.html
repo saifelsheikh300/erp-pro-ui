@@ -1823,7 +1823,7 @@ else sel.innerHTML = '<option value="">اختر أمر الشراء</option>' + 
 return '<option value="' + esc(x[MAP.orderId]) + '">' + esc((x[MAP.orderNumber] || 'بدون رقم') + ' · ' + (x[MAP.supplier] || 'بدون مورد')) + '</option>';
 }).join('');
 if (whErr) whSel.innerHTML = '<option value="">تعذّر تحميل المستودعات</option>';
-else if (!WH.length) whSel.innerHTML = '<option value="">مفيش مستودعات مسجّلة — أضفها من «المستودعات»</option>';
+else if (!WH.length) whSel.innerHTML = '<option value="">مفيش مستودعات — أضفها من الإعدادات</option>';
 else whSel.innerHTML = '<option value="">المستودع الافتراضي</option>' + WH.map(function (x, i) { return '<option value="' + esc(String(x.id || '')) + '" data-i="' + i + '">' + esc(x.name || 'بدون اسم') + '</option>'; }).join('');
 const head = document.getElementById('prHead');
 let msgs = '';
@@ -3514,7 +3514,7 @@ else supSel.innerHTML = '<option value="">اختر المورد</option>' + SUP.
 return '<option value="' + esc(String(x.id || '')) + '" data-i="' + i + '">' + esc(x.name) + '</option>';
 }).join('');
 if (whErr) whSel.innerHTML = '<option value="">تعذّر تحميل المستودعات</option>';
-else if (!WH.length) whSel.innerHTML = '<option value="">مفيش مستودعات مسجّلة — أضفها من «المستودعات»</option>';
+else if (!WH.length) whSel.innerHTML = '<option value="">مفيش مستودعات — أضفها من الإعدادات</option>';
 else whSel.innerHTML = '<option value="">المستودع الافتراضي</option>' + WH.map(function (x, i) {
 return '<option value="' + esc(String(x.id || '')) + '" data-i="' + i + '">' + esc(x.name || 'بدون اسم') + '</option>';
 }).join('');
@@ -16358,7 +16358,7 @@ function loadSubs(){
   SB.rpc('rpc_item_groups_list',{p_search:null,p_type:'فرعية',p_page:1,p_size:1000}).then(function(res){
     var rows=rowsOf(res),sel=document.getElementById('iaSub');
     if(!sel)return;
-    if(!rows.length){sel.innerHTML='<option value="">مفيش فئات فرعية. اعملها من «تصنيفات الأصناف» الأول</option>';return}
+    if(!rows.length){sel.innerHTML='<option value="">مفيش فئات فرعية — اعملها من الإعدادات</option>';return}
     sel.innerHTML='<option value="">اختر الفئة الفرعية…</option>'+rows.map(function(g){
       var c=String(g.code||g.group_code||''),n=String(g.name||g.group_name||'');
       return '<option value="'+esc(c)+'">'+esc(c+' — '+n)+'</option>';
@@ -25853,7 +25853,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    var treSel=document.getElementById('v632tre');
    if(treSel){
     if(TRE&&TRE.length) fillSelect(treSel,TRE,function(r){return String(r.name||'')},function(r){return String(r.id||'')},'اختر الخزنة…');
-    else if(TRE) treSel.innerHTML='<option value="">مفيش خزائن مسجّلة — أضف خزنة من «الحسابات البنكية والخزائن»</option>';
+    else if(TRE) treSel.innerHTML='<option value="">مفيش خزائن — أضفها من الإعدادات</option>';
    }
   }catch(e){try{window.__swallow&&window.__swallow('L1186fp',e)}catch(_){}}
  }
@@ -26193,7 +26193,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   try{
    var sel=getSel('المستودع'); if(!sel||sel.getAttribute('data-v633')==='1')return;
    sel.setAttribute('data-v633','1');
-   if(!WH||!WH.length){ sel.innerHTML='<option value="">مفيش مستودعات مسجّلة — أضفها من «المستودعات»</option>'; return }
+   if(!WH||!WH.length){ sel.innerHTML='<option value="">مفيش مستودعات — أضفها من الإعدادات</option>'; return }
    sel.innerHTML='<option value="">اختر المستودع…</option>'+WH.map(function(w){
     return '<option value="'+esc(w.id)+'">'+esc(w.name)+'</option>';
    }).join('');
@@ -28055,7 +28055,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    SB.rpc('rpc_item_groups_list',{p_search:null,p_type:null,p_page:1,p_size:300}).then(function(res){
     var rows=(res&&(res.rows||res.data||res.items))||[];
     el.innerHTML='<option value="">اختر...</option>';
-    if(!rows.length){el.innerHTML='<option value="">مفيش مجموعات مسجلة — اعملها من «تصنيفات الأصناف»</option>';return}
+    if(!rows.length){el.innerHTML='<option value="">مفيش مجموعات — اعملها من الإعدادات</option>';return}
     rows.forEach(function(r){
      var code=r.code||r.group_code||r.sub_category_code||r.id||'';
      var o=document.createElement('option'); o.value=code;
@@ -45545,7 +45545,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
  var TRROWS=null;
  function paintTreas(tr,rows){
    if(!tr)return;
-   if(!rows.length){ tr.innerHTML='<option value="">مفيش خزائن مسجّلة — أضفها من شاشة الخزائن</option>';
+   if(!rows.length){ tr.innerHTML='<option value="">مفيش خزائن — أضفها من الإعدادات</option>';
      var n=document.getElementById('prTreasNote'); if(n)n.textContent='مفيش خزائن — أضف خزنة من شاشة الخزائن/البنوك الأول.'; return }
    var keep=String(tr.value||'');
    tr.innerHTML='<option value="">اختر الخزنة…</option>'+rows.map(function(x){
@@ -45825,7 +45825,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    if(tr.options.length>1)return;
    if(TR){
     var keep=String(tr.value||'');
-    if(!TR.length){ tr.innerHTML='<option value="">مفيش خزائن مسجّلة — أضفها من شاشة الخزائن</option>'; return }
+    if(!TR.length){ tr.innerHTML='<option value="">مفيش خزائن — أضفها من الإعدادات</option>'; return }
     tr.innerHTML='<option value="">اختر الخزنة…</option>'+TR.map(function(x){
       var id=String(x.id||x.account_id||'');
       var nm=String(x.name||x.account_name||x.label||x.code||id);
@@ -49648,7 +49648,7 @@ body.pos-full #app>main{flex:1 1 auto;min-width:0!important;width:auto!important
    try{
     var tot=(res&&res.totals)||{}, c=document.getElementById('v1316cnt'), nt=document.getElementById('v1316note');
     if(c) c.textContent=String(tot.vehicles!=null?tot.vehicles:rows.length);
-    if(nt){ var p=[]; if(tot.available!=null)p.push('متاحة: '+tot.available); if(tot.onTrip!=null)p.push('في رحلة: '+tot.onTrip); if(tot.maintenance!=null)p.push('صيانة: '+tot.maintenance); if(tot.stopped!=null)p.push('موقوفة: '+tot.stopped);
+    if(nt){ var p=[]; function _n(x){return '<bdi dir="ltr">'+x+'</bdi>'} if(tot.available!=null)p.push('متاحة: '+_n(tot.available)); if(tot.onTrip!=null)p.push('في رحلة: '+_n(tot.onTrip)); if(tot.maintenance!=null)p.push('صيانة: '+_n(tot.maintenance)); if(tot.stopped!=null)p.push('موقوفة: '+_n(tot.stopped));
      nt.textContent=p.length?p.join(' · '):'المركبات والسائقون. الإضافة والتعديل والحذف بيتسجلوا على القاعدة مباشرة.' }
    }catch(e){}
   }).catch(function(e){
@@ -49756,6 +49756,12 @@ html.dark #setupX:hover{background:rgba(255,255,255,.10) !important}
 #screen #v980body{overflow-x:auto;-webkit-overflow-scrolling:touch}
 #screen #v980body table{min-width:1100px !important}
 </style>
+<style id="v1323css">
+/* v1323 — بانر التهيئة فى الوضع الليلى: النص كان بلون فاتح غامق على خلفية داكنة (تباين 1.83:1).
+   رفع تباين النص بس — مفيش تغيير فى الخلفية ولا الحدود ولا المكان ولا الحجم. */
+html.dark #setupBanner, html.dark #setupBanner b, html.dark #setupBanner span, html.dark #setupBanner div{color:#ffd7a8 !important}
+</style>
+
 
 
 
