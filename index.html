@@ -46120,3 +46120,245 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
  setTimeout(apply,900);
 })();
 </script>
+
+<script id="v1219salesSettings">
+/* v1219: إعدادات المبيعات — قراءة حقيقية من جدول settings عند الفتح، حفظ مفتاح مفتاح
+   بـrpc_settings_save للمتغيّر بس، وتأكيد بقراءة من الجدول. + حارس «السماح بأصناف متعددة»
+   فى فاتورة المبيعات (افتراضى مفتوح، وفشل القراءة = افتح). */
+(function(){
+  var DEF={sales_allow_multi_items:true,sales_verify_sale_price:false,sales_keep_sale_price:false};
+  var LABELS=[['السماح بأصناف متعددة','sales_allow_multi_items'],
+              ['التحقق من سعر البيع','sales_verify_sale_price'],
+              ['الحفاظ على نفس سعر البيع','sales_keep_sale_price']];
+  var state={loaded:false,failed:false,values:{},at:0,raw:{}};
+  function sw_(e){try{window.__swallow&&window.__swallow('L1219',e)}catch(_){}}
+  function parseBool(v,dflt){
+    if(v==null)return dflt;
+    var s=String(v).trim().toLowerCase();
+    if(s===''||s==='null'||s==='undefined')return dflt;
+    if(s==='true'||s==='1'||s==='نعم'||s==='مفعّل')return true;
+    if(s==='false'||s==='0'||s==='لا')return false;
+    return dflt;
+  }
+  function norm(t){return String(t||'').replace(/\s+/g,' ').trim()}
+  function setFlags(){
+    try{window.__erpSalesFlags={allowMulti:(state.values.sales_allow_multi_items!==false),loaded:state.loaded,failed:state.failed,at:state.at};}catch(e){sw_(e)}
+  }
+  function readAll(){
+    return SB.table('settings','select=key,value&limit=500').then(function(rows){
+      var m={};(rows||[]).forEach(function(r){if(r&&r.key!=null)m[String(r.key)]=r.value});
+      state.raw=m;state.failed=false;state.loaded=true;state.at=Date.now();
+      state.values={};
+      for(var k in DEF){ if(DEF.hasOwnProperty(k)) state.values[k]=parseBool(m[k],DEF[k]); }
+      setFlags();
+      return state.values;
+    }).catch(function(e){
+      state.failed=true;state.loaded=true;state.at=Date.now();state.raw={};
+      state.values={};
+      for(var k in DEF){ if(DEF.hasOwnProperty(k)) state.values[k]=DEF[k]; }
+      state.values.sales_allow_multi_items=true;   /* فشل القراءة = افتح متقفلش */
+      setFlags();
+      throw e;
+    });
+  }
+  /* ---------- شاشة إعدادات المبيعات ---------- */
+  function swCard(){
+    var card=null;
+    document.querySelectorAll('#screen .card.sec').forEach(function(c){
+      if(card)return;
+      if(c.querySelector('label.sw')&&norm(c.textContent).indexOf('إعدادات المبيعات')>=0)card=c;
+    });
+    return card;
+  }
+  function swInput(lab){
+    var out=null;
+    document.querySelectorAll('#screen label.sw').forEach(function(l){
+      if(out)return;
+      if(norm(l.textContent)===norm(lab))out=l.querySelector('input[type=checkbox]');
+    });
+    return out;
+  }
+  function statusEl(){
+    var card=swCard(); if(!card)return null;
+    var el=document.getElementById('v1219salesState');
+    if(!el){
+      el=document.createElement('div');el.id='v1219salesState';
+      el.style.cssText='margin-top:10px;font-size:12.5px;line-height:1.6';
+      el.textContent='حالة السويتشات: بيتم القراءة…';
+      var acts=card.querySelector('.acts');
+      if(acts&&acts.parentNode)acts.parentNode.insertBefore(el,acts.nextSibling); else card.appendChild(el);
+    }
+    return el;
+  }
+  function setStatus(txt,isErr){
+    var el=statusEl(); if(!el)return;
+    el.textContent=txt;
+    el.style.color=isErr?'var(--red,#b91c1c)':'';
+  }
+  function saveBtn(){
+    var card=swCard(); if(!card)return null;
+    var b=card.querySelector('button[data-act="save"]');
+    if(!b){ [].slice.call(card.querySelectorAll('button')).forEach(function(x){ if(!b&&/حفظ/.test(norm(x.textContent)))b=x; }); }
+    return b;
+  }
+  function paint(){
+    var card=swCard(); if(!card)return;
+    var stamp=String(state.at);
+    if(card.getAttribute('data-sales-painted')===stamp)return;
+    var n=0;
+    LABELS.forEach(function(pair){
+      var inp=swInput(pair[0]); if(!inp)return;
+      inp.setAttribute('data-sales-key',pair[1]);
+      inp.checked=(state.values[pair[1]]!==false);
+      inp.setAttribute('data-sales-orig',inp.checked?'true':'false');
+      n++;
+    });
+    if(!n)return;
+    card.setAttribute('data-sales-painted',stamp);
+    var b=saveBtn();
+    if(state.failed){
+      if(b)b.disabled=true;
+      setStatus('مش قادر أقرا الإعدادات المحفوظة من الداتابيز — السويتشات على الوضع الافتراضى والحفظ مقفول لحد ما القراءة ترجع.',true);
+    }else{
+      if(b)b.disabled=false;
+      var st=[];
+      LABELS.forEach(function(pair){
+        var inp=swInput(pair[0]); if(!inp)return;
+        var has=(state.raw[pair[1]]!=null);
+        st.push(pair[0]+': '+(inp.checked?'مفتوح':'مقفول')+(has?'':' (مش متسجل — الافتراضى)'));
+      });
+      setStatus('المقروء من الداتابيز: '+st.join(' · '),false);
+    }
+  }
+  function rejectReason(res){
+    if(!res||typeof res!=='object')return null;
+    if(res.ok===false||res.success===false||res.saved===false)return String(res.error||res.reason||res.message||'مرفوض');
+    if(res.error)return String((res.error&&res.error.message)||res.error);
+    if(res.rejected||res.status==='rejected')return String(res.reason||res.message||'مرفوض');
+    return null;
+  }
+  var saving=false;
+  async function saveSwitches(btn){
+    if(saving)return;
+    var inputs=[].slice.call(document.querySelectorAll('#screen [data-sales-key]'));
+    if(!inputs.length)return;
+    if(state.failed||!state.loaded){
+      setStatus('مش هحفظ على قيمة مش متأكد منها: القراءة من الداتابيز فشلت. حدّث الصفحة وجرّب.',true);
+      try{toast('مش قادر أقرا الإعدادات المحفوظة — الحفظ مقفول')}catch(e){sw_(e)}
+      return;
+    }
+    var pairs=[];
+    inputs.forEach(function(inp){
+      var k=inp.getAttribute('data-sales-key');
+      var cur=inp.checked?'true':'false';
+      var orig=inp.getAttribute('data-sales-orig');
+      if(orig==null||orig==='')orig=(state.values[k]?'true':'false');
+      if(cur!==orig)pairs.push({k:k,v:cur,el:inp});
+    });
+    if(!pairs.length){
+      var m0='مفيش أي تغيير فى السويتشات — مفيش حاجة اتبعتت للداتابيز.';
+      setStatus(m0,false);try{toast(m0)}catch(e){sw_(e)}
+      return;
+    }
+    saving=true;if(btn)btn.disabled=true;
+    var ok=[],rej=[];
+    for(var i=0;i<pairs.length;i++){
+      var p=pairs[i];
+      try{
+        var res=await SB.rpc('rpc_settings_save',{p_key:p.k,p_value:String(p.v)});
+        var why=rejectReason(res);
+        if(why)rej.push(p.k+' — '+why); else ok.push(p.k);
+      }catch(err){ rej.push(p.k+' — '+((err&&err.message)?String(err.message):String(err))); }
+    }
+    var after=null;
+    try{ after=await readAll(); }catch(e){ after=null; sw_(e); }
+    var unconfirmed=[];
+    if(after){
+      pairs.forEach(function(p){ if(ok.indexOf(p.k)>=0&&String(after[p.k])!==String(p.v))unconfirmed.push(p.k); });
+    }else{
+      ok.forEach(function(k){ unconfirmed.push(k); });
+      ok=[];
+    }
+    pairs.forEach(function(p){
+      if(ok.indexOf(p.k)>=0&&unconfirmed.indexOf(p.k)<0)p.el.setAttribute('data-sales-orig',String(p.v));
+    });
+    var msg='';
+    if(ok.length)msg+='اتحفظ واتأكد بالقراءة: '+ok.join('، ');
+    if(rej.length)msg+=(msg?' · ':'')+'مرفوض: '+rej.join(' · ');
+    if(unconfirmed.length)msg+=(msg?' · ':'')+'اتحفظ بس القراءة مش متأكدة: '+unconfirmed.join('، ');
+    setStatus(msg,(rej.length||unconfirmed.length)?true:false);
+    try{toast(msg)}catch(e){sw_(e)}
+    saving=false;if(btn)btn.disabled=false;
+    paint();
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target&&e.target.closest?e.target.closest('#screen button'):null;
+    if(!b)return;
+    if(typeof ROUTE==='undefined'||ROUTE!=='settings')return;
+    if(!/حفظ/.test(norm(b.textContent)))return;
+    var card=b.closest('.card.sec');
+    if(!card||!card.querySelector('label.sw'))return;      /* زرار قايمة الأسعار ليه معالجه بتاعه */
+    e.preventDefault();e.stopPropagation();
+    saveSwitches(b);
+  },true);
+
+  /* ---------- حارس «السماح بأصناف متعددة» فى فاتورة المبيعات ---------- */
+  function allowMulti(){
+    try{ if(window.__erpSalesFlags&&window.__erpSalesFlags.loaded) return window.__erpSalesFlags.allowMulti!==false; }catch(e){sw_(e)}
+    return true;   /* لسه ما اقرأتش = افتح */
+  }
+  function formErr(txt){
+    var e=document.getElementById('v195err');
+    if(e){e.textContent=txt;return}
+    try{toast(txt)}catch(_){sw_(e2)}
+  }
+  function itemRows(){
+    return [].slice.call(document.querySelectorAll('#v195lines tr')).filter(function(tr){
+      var s=tr.querySelector('[data-f-item]');
+      return !!(s&&s.value!=='');
+    });
+  }
+  var MSG='الإعداد «السماح بأصناف متعددة» مقفول فى إعدادات المبيعات: الفاتورة سطر واحد بس.';
+  document.addEventListener('click',function(e){
+    var b=e.target&&e.target.closest?e.target.closest('#v195add'):null;
+    if(!b)return;
+    if(allowMulti())return;
+    if(!itemRows().length)return;
+    e.preventDefault();e.stopPropagation();
+    formErr(MSG+' (شيل الصنف من السطر التانى أو فعّل الإعداد)');
+  },true);
+  document.addEventListener('click',function(e){
+    var b=e.target&&e.target.closest?e.target.closest('#v195save'):null;
+    if(!b)return;
+    if(allowMulti())return;
+    var rows=itemRows();
+    if(rows.length<=1)return;
+    e.preventDefault();e.stopPropagation();
+    formErr(MSG+' الفاتورة فيها '+rows.length+' سطور بأصناف.');
+  },true);
+  document.addEventListener('change',function(e){
+    var s=e.target&&e.target.closest?e.target.closest('[data-f-item]'):null;
+    if(!s)return;
+    if(allowMulti())return;
+    if(!s.value)return;
+    var tr=s.closest('tr');
+    var others=itemRows().filter(function(x){return x!==tr});
+    if(!others.length)return;
+    s.value='';
+    try{s.dispatchEvent(new Event('input',{bubbles:true}))}catch(_){}
+    formErr(MSG+' السطر التانى اتمنع.');
+  },true);
+
+  /* ---------- تشغيل ---------- */
+  readAll().catch(function(){});
+  var last=null;
+  function tick(){
+    var r=(typeof ROUTE!=='undefined')?ROUTE:'';
+    if(r!==last){last=r;try{readAll().catch(function(){})}catch(e){sw_(e)}}
+    if(r==='settings'){try{paint()}catch(e){sw_(e)}}
+    setTimeout(tick,700);
+  }
+  setTimeout(tick,1000);
+  try{window.__salesSettings={state:state,readAll:readAll,save:saveSwitches,allowMulti:allowMulti};}catch(e){sw_(e)}
+})();
+</script>
