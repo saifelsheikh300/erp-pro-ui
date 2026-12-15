@@ -48455,7 +48455,9 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
         var body=null; try{ body=o&&o.body?JSON.parse(o.body):null }catch(e){ body=null }
         if(!body||typeof body!=='object')return of.call(this,u,o);
         if(WRITE.test(name)||SKIP.test(name))return of.call(this,u,o);
-        var k=name+'|'+JSON.stringify(body);
+        /* v1265: ترتيب المفاتيح مش مهم — لو بنى النداء بمفاتيح بترتيب مختلف كان الكاش ما بيطابقش */
+        var ks=Object.keys(body).sort().map(function(kk){return kk+'='+JSON.stringify(body[kk])}).join('&');
+        var k=name+'|'+ks;
         var hit=C[k], now=Date.now();
         if(hit&&(now-hit.at)<TTL){
           if((now-hit.at)>TTL/2&&!hit.refreshing){
@@ -48498,7 +48500,7 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
 
   var warmed=false;
   function warm(){
-    if(warmed||!window.__ME)return;
+    if(warmed||!window.__ME||window.__v1265)return;
     try{ if(window.__v1259hasSess&&!window.__v1259hasSess())return }catch(e){}
     warmed=true;
     var d=new Date(), pad=function(n){return String(n).padStart(2,'0')};
@@ -48607,5 +48609,95 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
       if(home&&!home.hidden&&typeof window.openRoute==='function')window.openRoute(r);
     }catch(e){}
   },700);
+})();
+</script>
+
+<script id="v1265boot">
+(function(){
+  if(window.__v1265)return; window.__v1265=1;
+  /* v1265: نفس المعاملات بالظبط اللى الشاشات بتبعتها (مقاسة من النداء الحقيقى) — عشان أول فتح يلاقى الكاش */
+  var JOBS=[
+    ['rpc_company_get',function(){return {}}],
+    ['rpc_enums',function(){return {}}],
+    ['rpc_dashboard_summary',function(r){return {p_from:r.f,p_to:r.t,p_warehouse_id:null}}],
+    ['rpc_dashboard_counts_range',function(r){return {p_from:r.f,p_to:r.t}}],
+    ['rpc_inventory_valuation',function(r){return {p_as_of:r.t}}],
+    ['rpc_cash_accounts',function(){return {p_search:null,p_page:1,p_size:100}}],
+    ['rpc_items_list',function(){return {p_search:null,p_category_code:null,p_warehouse_id:null,p_status:'active',p_low_stock:false,p_sort:'code',p_dir:'asc',p_page:1,p_size:20}}],
+    ['rpc_customers_list',function(){return {p_search:null,p_page:1,p_size:20}}],
+    ['rpc_suppliers_list',function(){return {p_search:null,p_page:1,p_size:20}}],
+    ['rpc_invoices_list',function(){return {p_search:null,p_page:1,p_size:20}}],
+    ['rpc_warehouses_select_list',function(){return {}}],
+    ['rpc_treasury_accounts_list',function(){return {p_include_inactive:false}}],
+    ['rpc_accounts_tree',function(){return {}}]
+  ];
+  var LABEL={'rpc_company_get':'بيانات الشركة','rpc_enums':'الإعدادات الأساسية','rpc_dashboard_all':'لوحة التحكم','rpc_items_list':'الأصناف','rpc_customers_list':'العملاء','rpc_suppliers_list':'الموردين','rpc_invoices_list':'الفواتير','rpc_warehouses_select_list':'المخازن','rpc_treasury_accounts_list':'الخزائن والحسابات','rpc_accounts_tree':'شجرة الحسابات'};
+  var pad=function(n){return String(n).padStart(2,'0')};
+  var iso=function(x){return x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate())};
+  function range(){
+    var d=new Date();
+    return {f:iso(new Date(d.getFullYear(),d.getMonth(),1)), t:iso(d)};
+  }
+  function el(id){ return document.getElementById(id) }
+  function build(total){
+    if(el('v1265ov'))return;
+    var d=document.createElement('div'); d.id='v1265ov';
+    d.style.cssText='position:fixed;inset:0;z-index:99998;background:#0b1119;color:#e7edf7;display:grid;place-items:center;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif';
+    d.innerHTML='<div style="text-align:center;max-width:420px;padding:24px">'
+      +'<div style="width:34px;height:34px;margin:0 auto 16px;border:3px solid rgba(231,237,247,.25);border-top-color:#e7edf7;border-radius:50%;animation:v1265sp .9s linear infinite"></div>'
+      +'<div style="font-size:15px;font-weight:600">جارى تحميل بيانات الشركة…</div>'
+      +'<div id="v1265cnt" style="font-size:12px;opacity:.7;margin-top:8px">0 من '+total+'</div>'
+      +'<div style="height:4px;background:rgba(231,237,247,.15);border-radius:99px;margin-top:12px;overflow:hidden"><div id="v1265bar" style="height:100%;width:0%;background:#7fa8d6;transition:width .25s"></div></div>'
+      +'</div><style>@keyframes v1265sp{to{transform:rotate(360deg)}}</style>';
+    document.body.appendChild(d);
+  }
+  function progress(done,total){
+    var c=el('v1265cnt'), b=el('v1265bar');
+    if(c)c.textContent=done+' من '+total;
+    if(b)b.style.width=Math.round(done*100/total)+'%';
+  }
+  function finish(fails){
+    var d=el('v1265ov'); if(d&&d.parentNode)d.parentNode.removeChild(d);
+    try{ window.__v1265done=1 }catch(e){}
+    if(fails&&fails.length){
+      try{
+        var bar=document.createElement('div'); bar.id='v1265fail';
+        bar.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99997;background:#fffbea;color:#7a5b00;border-bottom:1px solid #f0b429;padding:6px 12px;font-size:12px;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap';
+        bar.innerHTML='<span>تعذّر تحميل: '+fails.join('، ')+'</span><button id="v1265retry" style="border:1px solid #f0b429;background:#fff;border-radius:8px;padding:3px 10px;font-size:12px;cursor:pointer">إعادة تحميل البيانات</button>';
+        document.body.appendChild(bar);
+        var rb=el('v1265retry'); if(rb)rb.addEventListener('click',function(){ try{bar.remove()}catch(e){}; run(true) });
+      }catch(e){}
+    }
+  }
+  var running=false;
+  function run(force){
+    if(running)return;
+    if(!force&&window.__v1265done)return;
+    var m=null; try{ m=window.__ME }catch(e){}
+    if(!m)return;
+    try{ if(window.__v1259hasSess&&!window.__v1259hasSess())return }catch(e){}
+    running=true;
+    var jobs=JOBS, total=jobs.length, done=0, fails=[], settled=false;
+    build(total);
+    function step(i){
+      if(settled)return;
+      if(i>=jobs.length){ settled=true; running=false; finish(fails); return }
+      var name=jobs[i][0];
+      var R=range();
+      var args=null;
+      try{ args=(typeof jobs[i][1]==='function')?jobs[i][1](R):jobs[i][1] }catch(e){ args={} }
+      var p=null;
+      try{ p=window.SB.rpc(name,args||{}) }catch(e){ p=null }
+      var to=setTimeout(function(){ if(settled)return; done++; fails.push(LABEL[name]||name); progress(done,total); step(i+1) },9000);
+      if(!p||typeof p.then!=='function'){ clearTimeout(to); done++; fails.push(LABEL[name]||name); progress(done,total); step(i+1); return }
+      p.then(function(){ clearTimeout(to); if(settled)return; done++; progress(done,total); step(i+1) },
+             function(){ clearTimeout(to); if(settled)return; done++; fails.push(LABEL[name]||name); progress(done,total); step(i+1) });
+    }
+    setTimeout(function(){ if(settled)return; settled=true; running=false; finish(fails.concat(['(تجاوزنا 30 ثانية)'])) },30000);
+    progress(0,total);
+    step(0);
+  }
+  window.__v1265run=run;
+  var iv=setInterval(function(){ if(window.__ME){ clearInterval(iv); setTimeout(function(){ run(false) },60) } },300);
 })();
 </script>
