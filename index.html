@@ -20785,10 +20785,14 @@ window.addEventListener('hashchange',function(){try{resetPage()}catch(e){try{win
  function st(v){return esc(SL[String(v||'')]||v||'لم يُسجَّل')}
  function live(k,c){try{if(!LIVE[k])LIVE[k]=c}catch(e){try{window.__swallow&&window.__swallow('L18190',e)}catch(_){}}}
 
+ function pick2(o,ks){for(var i=0;i<ks.length;i++){if(o&&o[ks[i]]!=null&&o[ks[i]]!=='')return o[ks[i]]}return null}
  live('credit-notes',{rpc:'rpc_credit_notes_list',
   args:function(q,pg){return {p_search:q||null,p_from:null,p_to:null,p_customer_id:null,p_include_voided:true,p_page:pg||1,p_size:20}},
-  cols:[['رقم الفاتورة',180],['العميل',180],['مرتجع مقابل',170],['الحالة',120],['التاريخ',130],['المبلغ',130]],
-  map:function(r){return ['<bdi dir="ltr">'+esc(r.invoice_number||r.doc_no||'لم يُسجَّل')+'</bdi>',esc(r.customer_name||'لم يُسجَّل'),esc(r.reason||'لم يُسجَّل'),st(r.status),dt(r.note_date),mny(r.total)]},
+  cols:[['رقم الإشعار',180],['العميل',180],['الفاتورة الأصلية',170],['الحالة',120],['التاريخ',130],['المبلغ',130]],
+  /* v1224: القايمة كانت بتعرض invoice_number (INV-...) فى خانة «رقم الفاتورة»، ورقم الإشعار
+     الحقيقى doc_no (CRN-...) مكانش بيظهر خالص، فالضغط كان بيدوّر برقم الفاتورة فى جدول
+     الإشعارات فميلاقيش حاجة. دلوقتى العمود الأول doc_no، والفاتورة الأصلية فى عمودها. */
+  map:function(r){return ['<bdi dir="ltr">'+esc(r.doc_no||r.invoice_number||'لم يُسجَّل')+'</bdi>',esc(r.customer_name||'لم يُسجَّل'),'<bdi dir="ltr">'+esc(r.invoice_number||'لم يُسجَّل')+'</bdi>',st(r.status),dt(r.note_date),mny(pick2(r,['total','amount','note_total','grand_total']))]},
   stats:function(t){return {}}});
 
  live('employee-grades',{rpc:'rpc_hr_grades_list',
@@ -46427,12 +46431,15 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
       +'<div id="cnvRefOut" style="margin-top:10px"></div></div></div>';
   },after:function(){var d=document.getElementById('cnvRefDate');if(d&&!d.value)d.value=today();fillTre();load()}};
 
-  function rowOfNumber(rows,no){
+  function rowByDoc(rows,no){
+    var t=String(no||'').trim();
     for(var i=0;i<rows.length;i++){
       var r=rows[i];if(!r||typeof r!=='object')continue;
-      for(var k in r){if(!r.hasOwnProperty(k))continue;var v=r[k];
-        if(typeof v==='string'&&v.trim()===no)return r;
-        if(typeof v==='number'&&String(v)===no)return r;}
+      if(String(r.doc_no||'').trim()===t)return r;
+    }
+    for(var j=0;j<rows.length;j++){
+      var q=rows[j];if(!q||typeof q!=='object')continue;
+      if(String(q.invoice_number||'').trim()===t||String(q.id||'')===t)return q;
     }
     return null;
   }
@@ -46455,38 +46462,58 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
   }
   function load(){
     var no=V.no;
-    if(!no){state('مفيش رقم إشعار — ارجع للقايمة وافتح إشعار.',true);return}
+    if(!no){
+      state('مفيش رقم إشعار — ارجع للقايمة وافتح إشعار.',true);
+      V.loaded=false;paintRefund();setRefMsg('الإشعار ما اتحملش، فمفيش استرداد.',true);
+      return;
+    }
     setT('cnvNo','رقم الإشعار: '+no);
     state('بيتم القراءة من الداتابيز…',false);
-    SB.rpc('rpc_credit_notes_list',{p_search:no,p_from:null,p_to:null,p_customer_id:null,p_include_voided:true,p_page:1,p_size:20})
-    .then(function(res){
-      var rows=(res&&(res.rows||res.data||res.notes))||(Array.isArray(res)?res:[]);
-      var r=rowOfNumber(rows,no);
-      if(!r){state('مفيش إشعار دائن بالرقم '+no+' فى القاعدة.',true);return}
-      V.row=r;
-      var amt=numFmt(pick(r,['amount','total','grand_total','note_total','total_amount']));
+    V.loaded=false;paintRefund();
+    var head;
+    if(V.row&&V.id){
+      head=Promise.resolve({id:V.id,row:V.row});
+    }else{
+      head=SB.rpc('rpc_credit_notes_list',{p_search:no,p_from:null,p_to:null,p_customer_id:null,p_include_voided:true,p_page:1,p_size:50})
+        .then(function(res){
+          var rows=(res&&(res.rows||res.data||res.notes))||(Array.isArray(res)?res:[]);
+          var r=rowByDoc(rows,no);
+          if(!r)throw new Error('مفيش إشعار دائن بالرقم '+no+' فى القاعدة');
+          var id=noteIdOf(r);
+          if(!id)throw new Error('الصف مالوش id — مش هقدر أقرا التفاصيل');
+          return {id:id,row:r};
+        });
+    }
+    return head.then(function(x){
+      V.row=x.row||V.row||{};
+      V.id=x.id;
+      var r=V.row;
+      var amt=numFmt(pick(r,['total','amount','grand_total','note_total','total_amount']));
       setT('cnvCust',pick(r,['customer_name','customer','party_name'])||'لم يُسجَّل');
       setT('cnvDate',pick(r,['note_date','date','created_at','invoice_date'])||'لم يُسجَّل');
       setT('cnvStatus',stTxt(pick(r,['status','doc_status','state'])));
       setT('cnvAmt',amt==null?'مش متاح':amt);
+      var inv=pick(r,['invoice_number']);
       var reason=pick(r,['reason','notes','note_reason']);
-      setT('cnvReason',reason?('السبب: '+reason):'مفيش سبب مسجل');
-      var id=noteIdOf(r);
-      if(!id){state('مقدرتش أجيب معرف الإشعار من صف القايمة — التفاصيل مش هتتقري.',true);return}
-      return SB.rpc('rpc_credit_note_get',{p_note_id:id}).then(function(d){
-        V.note=d;
+      setT('cnvReason',(reason?('السبب: '+reason):'مفيش سبب مسجل')+(inv?(' · الفاتورة الأصلية: '+inv):''));
+      return SB.rpc('rpc_credit_note_get',{p_note_id:x.id}).then(function(d){
+        V.note=d;V.loaded=true;
         renderLines(d);
         renderRemaining(d,r);
-        state('مقروء من الداتابيز · '+new Date().toLocaleTimeString('en-GB'),false);
-        loadBalance();
+        state('مقروء من الداتابيز · '+new Date().toLocaleTimeString('en-GB')+' · معرف الإشعار '+String(x.id).slice(0,8)+'…',false);
+        loadBalance();paintRefund();
       }).catch(function(e){
+        V.loaded=false;paintRefund();
         setH('cnvLines','<tr><td colspan="5" class="mut" style="text-align:center">التفاصيل مش متاحة — الداتابيز رفضت قراءة الإشعار</td></tr>');
         setT('cnvRem','مش متاح');
         state('الرأس مقروء من قايمة الإشعارات، لكن تفاصيل السطور مش راجعة من الداتابيز: '+((e&&e.message)?e.message:'خطأ غير معروف'),true);
       });
-    })
-    .catch(function(e){
-      state('مش قادر أقرا القايمة: '+((e&&e.message)?e.message:'خطأ غير معروف'),true);
+    }).catch(function(e){
+      V.loaded=false;paintRefund();
+      setT('cnvCust','—');setT('cnvDate','—');setT('cnvStatus','—');setT('cnvAmt','—');
+      setH('cnvLines','<tr><td colspan="5" class="mut" style="text-align:center">الإشعار ما اتحملش</td></tr>');
+      setH('cnvRem','مش متاح');
+      state('الإشعار ما اتحملش: '+((e&&e.message)?e.message:'خطأ غير معروف'),true);
     });
   }
   function renderLines(d){
@@ -46533,7 +46560,9 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
     var no='';
     for(var i=0;i<tr.cells.length;i++){var tx=String(tr.cells[i].textContent||'').trim();if(tx&&tx!=='إلغاء'){no=tx.split('\n')[0].trim();break}}
     if(!no)return;
-    V.no=no;V.row=null;V.note=null;
+    var rec=null;
+    try{ rec=(window.__cnRows||{})[no]||null; }catch(e){sw_(e)}
+    V.no=no;V.row=rec?rec.row:null;V.id=rec?rec.id:null;V.note=null;V.loaded=false;
     e.preventDefault();e.stopPropagation();
     try{openRoute('credit-note-view')}catch(err){sw_(err)}
   },true);
@@ -46562,6 +46591,12 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
     }
     return null;
   }
+  function paintRefund(){
+    var b=document.getElementById('cnvRefundBtn');if(!b)return;
+    if(!V.loaded){b.disabled=true;b.textContent='رد المبلغ للعميل (الإشعار ما اتحملش)';return}
+    if(!custIdOf()){b.disabled=true;b.textContent='رد المبلغ للعميل (مش متاح لعميل نقدى)';return}
+    b.disabled=false;b.textContent='رد المبلغ للعميل';
+  }
   function setRefMsg(t,err){var e=document.getElementById('cnvRefMsg');if(!e)return;e.textContent=t||'';e.style.color=err?'#b91c1c':''}
   function fillTre(){
     var sel=document.getElementById('cnvRefTre');if(!sel||sel.__f)return;sel.__f=1;
@@ -46581,8 +46616,7 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
     var cid=custIdOf();
     if(!cid){
       el.textContent='إشعار من عميل نقدى — مفيش حساب عميل، والرد بيتم من الخزنة. مش عيب فى الشاشة ولا فى الإشعار.';
-      var rb=document.getElementById('cnvRefundBtn');
-      if(rb){rb.disabled=true;rb.textContent='رد المبلغ للعميل (مش متاح لعميل نقدى)';}
+      paintRefund();
       var note=document.getElementById('cnvRefMsg');
       if(note&&!note.textContent)note.textContent='الإشعار ده مش مربوط بحساب عميل، فمفيش استرداد من هنا.';
       return;
@@ -46594,6 +46628,7 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
       var b=pick(hit,['balance','current_balance','balance_due']);
       var bf=numFmt(b);
       var nm=pick(hit,['name','customer_name'])||'';
+      paintRefund();
       var bnum=(b==null||!isFinite(Number(String(b).replace(/,/g,''))))?null:Number(String(b).replace(/,/g,''));
       var avail=(bnum==null)?null:Math.max(0,-bnum);
       var availF=numFmt(avail);
@@ -46607,6 +46642,7 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
   }
   function refund(){
     var btn=document.getElementById('cnvRefundBtn');
+    if(!V.loaded){setRefMsg('الإشعار ما اتحملش من الداتابيز، فمفيش استرداد. حدّث الصفحة أو افتح الإشعار من القايمة تانى.',true);return}
     var amtEl=document.getElementById('cnvRefAmt');
     var raw=String((amtEl&&amtEl.value)||'').replace(/,/g,'').trim();
     var amt=Number(raw);
@@ -46654,6 +46690,23 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
     e.preventDefault();e.stopPropagation();
     refund();
   },true);
+  /* كاش صفوف القايمة: رقم الإشعار → {id, row}. الضغط بياخد الـuuid من هنا مش بالبحث النصى. */
+  try{
+    window.__cnRows=window.__cnRows||{};
+    var LC=(typeof LIVE!=='undefined')?LIVE['credit-notes']:null;
+    if(LC&&typeof LC.map==='function'&&!LC.map.__v1224){
+      var om=LC.map;
+      var wm=function(r){
+        var out=om.apply(this,arguments);
+        try{
+          var id=r&&r.id, dn=r&&(r.doc_no||r.invoice_number);
+          if(id&&dn)window.__cnRows[String(dn).trim()]={id:String(id),row:r};
+        }catch(e){sw_(e)}
+        return out;
+      };
+      wm.__v1224=1;LC.map=wm;
+    }
+  }catch(e){sw_(e)}
   var rendered=null;
   function tick(){
     var r=(typeof ROUTE!=='undefined')?ROUTE:'';
@@ -46667,7 +46720,7 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
     setTimeout(tick,600);
   }
   setTimeout(tick,1200);
-  try{window.__cnView={open:function(no){V.no=no;rendered=null;try{openRoute('credit-note-view')}catch(e){sw_(e)}},state:V,refund:refund};}catch(e){sw_(e)}
+  try{window.__cnView={open:function(no,id,row){V.no=no;V.id=id||null;V.row=row||null;V.loaded=false;rendered=null;try{openRoute('credit-note-view')}catch(e){sw_(e)}},state:V,refund:refund,paintRefund:paintRefund};}catch(e){sw_(e)}
 })();
 </script>
 
