@@ -50187,6 +50187,66 @@ html.dark #setupBanner, html.dark #setupBanner b, html.dark #setupBanner span, h
 })();
 </script>
 <script id="v1336mark">window.__v1336='1336';/* v1336: فاتورة المشتريات بقت تنادى الـwrapper rpc_create_purchase_invoice (نقطة دخول واحدة) */</script>
+<script id="v1337valid">
+/* v1337 — رسالة التحقق كانت سطر صغير مدفون تحت النموذج، فالمستخدم يحس إن الزرار مش شغال.
+   دلوقتى: أى رسالة تحقق (عنصر خطأ ظاهر) → تطلع كـtoast قصير، والصفحة تروح لمكانها،
+   والتركيز يروح على أول حقل ناقص. مفيش تغيير فى أى قاعدة أو نص. */
+(function(){
+ if(window.__v1337)return; window.__v1337='1337';
+ var lastTxt='', lastAt=0;
+ function isErrEl(el){
+  try{
+   var id=String(el.id||'').toLowerCase(), cl=String(el.className||'').toLowerCase();
+   if(/err|alert/.test(id)||/err|alert/.test(cl)) return true;
+   var c=getComputedStyle(el).color||'';
+   var m=c.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+   if(m){ var r=+m[1],g=+m[2],b=+m[3]; if(r>130 && r>g*1.5 && r>b*1.5) return true }
+  }catch(e){}
+  return false;
+ }
+ function firstMissing(){
+  try{
+   var sc=document.getElementById('screen')||document;
+   var els=[].slice.call(sc.querySelectorAll('input,select,textarea')).filter(function(e){
+    return e.offsetHeight>0 && !e.disabled && !e.readOnly && e.type!=='hidden' && e.getAttribute('aria-hidden')!=='true';
+   });
+   for(var i=0;i<els.length;i++){
+    var e=els[i];
+    if(e.tagName==='SELECT'){ if(!e.value||e.selectedIndex<=0) return e; }
+    else if(e.type==='checkbox'||e.type==='radio'){ if(!e.checked) return e; }
+    else if(!String(e.value||'').trim()) return e;
+   }
+  }catch(e){}
+  return null;
+ }
+ function show(el,txt){
+  try{ if(typeof window.toast==='function') window.toast(txt); else if(typeof window.say==='function') window.say(txt); }catch(e){}
+  try{ el.scrollIntoView({block:'center',behavior:'smooth'}) }catch(e){ try{ el.scrollIntoView() }catch(_){} }
+  var f=firstMissing();
+  if(f){ try{ f.focus({preventScroll:true}); f.scrollIntoView({block:'center',behavior:'smooth'}) }catch(e){ try{f.focus()}catch(_){} } }
+  window.__v1337last={msg:txt, focused:f?(f.id||f.name||f.tagName):null, at:Date.now()};
+ }
+ function scan(){
+  try{
+   var sc=document.getElementById('screen'); if(!sc) return;
+   var cands=[].slice.call(sc.querySelectorAll('[id*=err],[id*=Err],[class*=err],[class*=Err],[role=alert]'));
+   for(var i=0;i<cands.length;i++){
+    var el=cands[i];
+    if(el.offsetHeight===0) continue;
+    var t=(el.textContent||'').trim();
+    if(!t) continue;
+    if(!isErrEl(el)) continue;
+    var now=Date.now();
+    if(t===lastTxt && now-lastAt<2500) return;
+    lastTxt=t; lastAt=now; show(el,t); return;
+   }
+  }catch(e){}
+ }
+ var tm=null;
+ try{ new MutationObserver(function(){ clearTimeout(tm); tm=setTimeout(scan,120) }).observe(document.body,{subtree:true,childList:true,characterData:true}); }catch(e){}
+})();
+</script>
+
 
 
 
