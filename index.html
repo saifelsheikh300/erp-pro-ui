@@ -5672,6 +5672,28 @@ function dashVisible(){
 }
 var __dashBusy=false,__dashKey='',__dashAt=0;
 
+
+/* v1290: شاشة التحميل بنفس تصميم سيف الأصلى تظهر فى كل تنقّل/ريفريش جوه البرنامج (بحد أدنى ١.٨ ثانية) */
+window.__routeLoadShow=function(){
+ try{
+  if(document.getElementById('v1265ov')) return null;
+  var d=document.createElement('div'); d.id='v1265ov';
+  d.style.cssText='position:fixed;inset:0;z-index:99998;background:#0b1119;color:#e7edf7;display:grid;place-items:center;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif';
+  d.innerHTML='<div style="text-align:center;max-width:420px;padding:24px">'
+    +'<div style="width:34px;height:34px;margin:0 auto 16px;border:3px solid rgba(231,237,247,.25);border-top-color:#e7edf7;border-radius:50%;animation:v1265sp .9s linear infinite"></div>'
+    +'<div style="font-size:15px;font-weight:600">جارى تحميل بيانات الشركة…</div>'
+    +'</div><style>@keyframes v1265sp{to{transform:rotate(360deg)}}</style>';
+  document.body.appendChild(d);
+  return Date.now();
+ }catch(e){ return null }
+};
+window.__routeLoadHide=function(t0){
+ try{
+  var d=document.getElementById('v1265ov'); if(!d)return;
+  var wait=Math.max(0,1800-((Date.now())-(t0||Date.now())));
+  setTimeout(function(){ try{ var x=document.getElementById('v1265ov'); if(x&&x.parentNode)x.parentNode.removeChild(x) }catch(e){} }, wait);
+ }catch(e){}
+};
 /* v1289: ثلاث حالات صريحة لكروت لوحة التحكم — بيتم التحميل / القيمة / تعذّر التحميل */
 window.__dashStatePaint=function(st){
  try{
@@ -49176,6 +49198,23 @@ body.pos-full #app>main{flex:1 1 auto;min-width:0!important;width:auto!important
     inflight[k]=p;
     return p.then(function(r){ return r.clone() });
   };
+})();
+
+/* v1290: كل تنقّل جوه البرنامج يمر على شاشة التحميل (بعد ما كل الأغلفة تتركب) */
+(function(){
+ try{
+  if(window.__v1290wrap)return; window.__v1290wrap=1;
+  var _o=window.openRoute;
+  if(typeof _o!=='function')return;
+  var w=function(){
+    var t0=null; try{ t0=window.__routeLoadShow?window.__routeLoadShow():null }catch(e){}
+    var ret=_o.apply(this,arguments);
+    try{ if(t0)window.__routeLoadHide(t0) }catch(e){}
+    return ret;
+  };
+  w.__v1290=1;
+  window.openRoute=w;
+ }catch(e){}
 })();
 </script>
 
