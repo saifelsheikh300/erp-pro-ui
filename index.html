@@ -1,7 +1,38 @@
 <!doctype html><html lang="ar" dir="rtl"><head>
-<script id="v1297boot">/* v1297: علامة الريفريش + استرجاع آخر صفحة */
-(function(){try{ window.__erpIsRefresh=!!sessionStorage.getItem('erp_seen'); sessionStorage.setItem('erp_seen','1'); }catch(e){}
-try{ var _s=localStorage.getItem('erp.lastRoute'); if(_s&&String(_s).length&&String(_s)!=='login') window.__lastRoute=String(_s); }catch(e){}})();</script>
+<script id="v1299boot">
+/* v1299: شاشة التحميل بترسم قبل أول رسم (جوه الـhead) — نفس تصميم سيف بالحرف */
+window.__v1299=1;
+/* v1299: الشاشة تظهر قبل أول رسم + علامة الريفريش + استرجاع آخر صفحة */
+(function(){
+try{ window.__erpIsRefresh=!!sessionStorage.getItem('erp_seen'); sessionStorage.setItem('erp_seen','1'); }catch(e){}
+try{ var _s=localStorage.getItem('erp.lastRoute'); if(_s&&String(_s).length&&String(_s)!=='login') window.__lastRoute=String(_s); }catch(e){}
+try{
+ var _hs=false;
+ try{ var _r=sessionStorage.getItem('erp_sess_v1'); _hs=!!(_r&&_r.length>20); }catch(e){}
+ if(!_hs){ try{ var _r2=localStorage.getItem('erp_sess_v1'); _hs=!!(_r2&&_r2.length>20); }catch(e){} }
+ if(_hs&&!document.getElementById('v1295loader')){
+  var st=document.createElement('style'); st.id='v1299css';
+  st.textContent='#v1295loader{position:fixed;inset:0;z-index:99999;background:var(--card,#fff);color:var(--ink,#18202f);'
+   +'font-family:"IBM Plex Sans Arabic","Segoe UI",Tahoma,system-ui,sans-serif;display:flex;align-items:center;justify-content:center;'
+   +'padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom);-webkit-font-smoothing:antialiased;direction:rtl}'
+   +'#v1295loader .loader{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}'
+   +'#v1295loader .label{font-size:16px;font-weight:400;letter-spacing:0}'
+   +'#v1295loader .bar{position:relative;width:140px;height:4px;border-radius:999px;background:var(--line,#e9edf3);overflow:hidden;direction:ltr}'
+   +'#v1295loader .bar::before{content:"";position:absolute;top:0;bottom:0;left:0;width:60%;border-radius:999px;'
+   +'background:var(--pri,#2f7bf0);animation:v1295slide .7s cubic-bezier(.45,.05,.55,.95) infinite alternate}'
+   +'@keyframes v1295slide{from{transform:translateX(0)}to{transform:translateX(66.7%)}}'
+   +'@media (prefers-reduced-motion:reduce){#v1295loader .bar::before{animation-duration:3s}}'
+   +'html.dark #v1295loader{background:var(--card,#141c27);color:var(--ink,#e7edf7)}'
+   +'html.dark #v1295loader .bar{background:var(--line,#28323f)}';
+  (document.head||document.documentElement).appendChild(st);
+  var d=document.createElement('div'); d.id='v1295loader';
+  d.innerHTML='<div class="loader" role="status" aria-live="polite"><div class="label">جاري تحميل بيانات الشركة</div><div class="bar" aria-hidden="true"></div></div>';
+  (document.body||document.documentElement).appendChild(d);
+  window.__loaderShownAt=Date.now();
+  setTimeout(function(){ try{ var x=document.getElementById('v1295loader'); if(x&&x.parentNode)x.parentNode.removeChild(x) }catch(e){} },30000);
+ }
+}catch(e){}
+})();</script>
 <script id="v1280esc">
 /* v1280: دالة escaping واحدة متاحة لكل السكربتات — بتعالج & < > " ' */
 window.__esc=window.__esc||function(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
@@ -48870,8 +48901,11 @@ window.__bootLoaderShow=function(){
 };
 
 /* v1295: الشاشة تفضل لحد ما البيانات المهمة تجهز فعلاً (سقف 30 ثانية) */
+/* v1298: الجاهزية مقصورة على شاشة لوحة التحكم — صفحة تانية مابتستناش نص تحميل بتاعها، والـ«غير متاح» مابيتقاسش على الصفحة كلها */
+window.__v1298=1;
 window.__loaderReady=function(){
  try{
+  if(!document.getElementById('nav')&&document.querySelector('input[type="password"]')) return true;
   var g=document.getElementById('greetH'); var gt=g?String(g.textContent||'').trim():'';
   if(!/،/.test(gt)) return false;
   var co=document.querySelector('[data-var="user.company"]');
@@ -48879,7 +48913,7 @@ window.__loaderReady=function(){
   if(!coTxt && g && g.parentElement){ var pt=String(g.parentElement.textContent||'').trim(); coTxt=pt.replace(gt,'').replace('مركز إدارة الأعمال','').trim() }
   if(!coTxt) return false;
   var _bi=''; try{ _bi=String(document.body.innerText||'') }catch(e){}
-  if(_bi.indexOf('غير متاح')>=0) return false;
+  var _hm=document.getElementById('home'); var _hmt=_hm?String(_hm.innerText||''):''; if(_hm&&_hmt.indexOf('غير متاح')>=0) return false;
   var cards=[].slice.call(document.querySelectorAll('#home .kpi b, #home .stat b'));
   var _bad=0;
   for(var i=0;i<cards.length;i++){
@@ -48887,7 +48921,13 @@ window.__loaderReady=function(){
    var _ts=t.replace(/[\u064B-\u0652\u0670\u0640\u06D6-\u06ED]/g,'').replace(/\s+/g,' ').trim(); var _loading=(!t||t==='…'||_ts.indexOf('بيتم التحميل')>=0||/جار[\u0649\u064A] التحميل/.test(_ts)||_ts.indexOf('غير متاح')>=0); var _uns=(_ts==='لم يسجل'); if(_uns){ try{ if(typeof DASH!=='undefined'&&DASH&&DASH.smOk) _uns=false; }catch(e){} } if(_loading||_uns) _bad++;
   }
   if(cards.length){ return _bad===0 }
-  if(_bi.indexOf('بيتم التحميل')>=0||/جار[\u0649\u064A] التحميل/.test(_bi)) return false;
+  var _home=document.getElementById('home'); var _hv=false;
+  try{ if(_home){ var _r=_home.getBoundingClientRect(); var _cs=window.getComputedStyle(_home); _hv=(_r.width>1&&_r.height>1&&_cs.display!=='none'&&_cs.visibility!=='hidden'); } }catch(e){}
+  if(_hv){
+   var _ht=''; try{ _ht=String(_home.innerText||'') }catch(e){}
+   var _hts=_ht.replace(/[\u064B-\u0652\u0670\u0640\u06D6-\u06ED]/g,'');
+   if(/بيتم التحميل|جار[\u0649\u064A] التحميل|لم يسجل/.test(_hts)) return false;
+  }
   return true;
  }catch(e){ return true }
 };
@@ -48918,7 +48958,7 @@ window.__bootLoaderHide=function(){ try{ var d=document.getElementById('v1295loa
  }
  var _s=window.__bootLoaderShow;
  if(typeof _s==='function'&&!_s.__v1297s){
-  window.__bootLoaderShow=function(){ window.__loaderShownAt=Date.now(); return _s.apply(this,arguments); };
+  window.__bootLoaderShow=function(){ window.__loaderShownAt=window.__loaderShownAt||Date.now(); return _s.apply(this,arguments); };
   window.__bootLoaderShow.__v1297s=1;
  }
  var _h=window.__bootLoaderHide;
