@@ -166,6 +166,60 @@
  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',ui); else ui();
 })();
 </script>
+<script id="v1334envgate">
+/* v1334 — تقوية بوابة البيئة:
+   1) اللافتة بتعرض الـURL الكامل بالحرف + الـhost.
+   2) البوابة بتركب فورًا (قبل أى رسم وقبل أى تفاعل) — مش مستنية DOMContentLoaded،
+      ومفيش زرار مفعّل افتراضيًا ولا focus تلقائى.
+   3) مفيش أى بيانات دخول بتتبعت قبل الموافقة: البوابة بتمنع الوصول للشاشة،
+      ونداءات الدخول نفسها بتتحسب وتتبلوك قبل الموافقة. */
+(function(){
+ if(window.__v1334)return; window.__v1334='1334';
+ var P=window.__erpCfgPending;
+ if(!P) return;
+ window.__v1334blocked=1;
+ var authTries=0;
+ try{
+  var _f=window.fetch;
+  window.fetch=function(u,o){
+   var url=String(u&&u.url?u.url:u);
+   if(url.indexOf('/auth/v1/')>=0){
+    authTries++; window.__v1334authTries=authTries;
+    return Promise.reject(new Error('محجوب: لازم توافق على قاعدة البيانات الأول'));
+   }
+   return _f.apply(this,arguments);
+  };
+ }catch(e){}
+ function full(u){ try{ return new URL(u).href }catch(e){ return String(u||'') } }
+ function host(u){ try{ return new URL(u).host }catch(e){ return String(u||'') } }
+ function build(){
+  try{
+   if(document.getElementById('v1334gate')) return;
+   var g=document.createElement('div'); g.id='v1334gate'; g.setAttribute('dir','rtl');
+   g.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#0b1220f2;display:flex;align-items:center;justify-content:center;padding:16px;pointer-events:auto';
+   var urlTxt=full(P.url), hostTxt=host(P.url);
+   g.innerHTML='<div style="background:#fff;border-radius:14px;padding:18px;max-width:460px;width:100%;font:14px system-ui;direction:rtl">'+
+     '<b style="display:block;margin-bottom:8px;font-size:15px">تشغيل على قاعدة بيانات تانية</b>'+
+     '<div style="color:#334155;font-size:12.5px;line-height:1.8;margin-bottom:8px">اللينك ده بيوجّه البرنامج على قاعدة <b>مش قاعدة الإنتاج</b>. راجع العنوان بالحرف قبل أى موافقة:</div>'+
+     '<div style="background:#f1f5f9;border:1px solid #e2e8f0;border-radius:10px;padding:8px;margin-bottom:10px;direction:ltr;text-align:left;font:600 12px ui-monospace,monospace;word-break:break-all">'+urlTxt+'</div>'+
+     '<div style="color:#334155;font-size:12.5px;margin-bottom:12px">القاعدة: <b dir="ltr" style="display:inline-block;direction:ltr;unicode-bidi:isolate">'+hostTxt+'</b></div>'+
+     '<div style="display:flex;flex-direction:column;gap:8px">'+
+     '<button type="button" id="v1334ok" style="width:100%;min-height:44px;padding:0 14px;border:0;border-radius:10px;background:#2563eb;color:#fff;font:600 14px system-ui;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">موافق</button>'+
+     '<button type="button" id="v1334no" style="width:100%;min-height:44px;padding:0 14px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#0f172a;font:600 14px system-ui;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">إلغاء — رجوع للإنتاج</button>'+
+     '</div>'+
+     '<div style="color:#94a3b8;font-size:11px;margin-top:10px">مفيش أى بيانات دخول بتتبعت قبل ما توافق.</div>'+
+     '</div>';
+   (document.body||document.documentElement).appendChild(g);
+   var ok=document.getElementById('v1334ok'), no=document.getElementById('v1334no');
+   if(ok) ok.onclick=function(){ try{ sessionStorage.setItem('erp_cfg_ok','1') }catch(e){}; try{ location.reload() }catch(e){} };
+   if(no) no.onclick=function(){ try{ sessionStorage.removeItem('erp_cfg_ok') }catch(e){}; try{ location.replace(location.href.split('?')[0]) }catch(e){ location.reload() } };
+  }catch(e){}
+ }
+ if(document.body) build(); else document.addEventListener('DOMContentLoaded',build);
+ if(!document.body){ var iv=setInterval(function(){ if(document.body){ clearInterval(iv); build(); } },20); }
+})();
+</script>
+
 <script id="v1299boot">
 /* v1299: شاشة التحميل بترسم قبل أول رسم (جوه الـhead) — نفس تصميم سيف بالحرف */
 window.__v1299=1;
