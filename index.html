@@ -48996,6 +48996,40 @@ window.__v1302=1;
 window.__v1304=1;
 /* v1305: العميل الجديد يظهر فى القائمة فورًا + إعادة تحميل مرتين */
 window.__v1305=1;
+/* v1306: أى «تحديث» بينجح من غير ما الشاشة تقول حاجة → رسالة «تم التحديث» قصيرة */
+(function(){
+ if(window.__v1306)return; window.__v1306=1;
+ var armedAt=0, said=false, toastBefore='';
+ function ttext(){try{return String((document.getElementById('toast')||{}).textContent||'')}catch(e){return ''}}
+ document.addEventListener('click',function(e){
+  var b=e.target&&e.target.closest?e.target.closest('#screen button'):null;
+  if(!b)return;
+  var t=String(b.textContent||'').trim();
+  if(!/^(تحديث|تحديث البيانات|تحديث الكل)$/.test(t))return;
+  toastBefore=ttext(); armedAt=Date.now(); said=false;
+ },true);
+ var OR=(window.SB&&SB.rpc);
+ if(typeof OR==='function'&&!OR.__v1306){
+  SB.rpc=function(n,a){
+   var p=OR.apply(SB,arguments);
+   try{
+    p.then(function(r){
+     try{
+      if(armedAt&&Date.now()-armedAt<2500&&!said){
+       said=true;
+       if(ttext()===toastBefore){ try{ toast('تم التحديث') }catch(e){} }
+      }
+     }catch(e){}
+     return r;
+    },function(e){ return Promise.reject(e) });
+   }catch(e){}
+   return p;
+  };
+  SB.rpc.__v1306=1;
+ }
+})();
+/* v1306: رسالة تم التحديث */
+window.__v1306=1;
 window.__loaderReady=function(){
  try{
   if(!document.getElementById('nav')&&document.querySelector('input[type="password"]')) return true;
