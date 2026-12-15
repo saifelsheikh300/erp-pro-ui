@@ -46979,6 +46979,21 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
       var t='اتسجلت تسوية الناقل '+c+(stt?(' — الحالة: '+stt):'')+(o.carrierName?(' — '+o.carrierName):'');
       say(t);
       try{ if(typeof window.banner==='function')window.banner(t,'ok'); }catch(e){sw_(e)}
+      /* v1240: بعد نجاح الحفظ الشاشة كانت لسه بتقول «تغييرات غير محفوظة» وخانة «الناقل» راجعة فاضية.
+         الشارة بتتشال، وزرار الحفظ بيتقفل (مايتعملش مستند تانى بنفس القيم)، والحقول بتتفضّى. */
+      try{
+        var us=document.querySelectorAll('#screen .unsaved');
+        for(var iu=0;iu<us.length;iu++){ us[iu].hidden=true; us[iu].style.display='none' }
+      }catch(e){sw_(e)}
+      try{
+        if(btn)btn.disabled=true;
+        ['الناقل','عدد الرحلات','المبلغ'].forEach(function(lab){
+          var c=ctlOf(lab);
+          if(!c)return;
+          if(c.tagName==='SELECT'){c.selectedIndex=0}
+          else{c.value=''}
+        });
+      }catch(e){sw_(e)}
       setTimeout(function(){try{openRoute('carrier-settle')}catch(e){sw_(e)}},900);
     }).catch(function(e){
       saving=false; if(btn)btn.disabled=false;
@@ -47123,6 +47138,9 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
           var b=ev.target&&ev.target.closest?ev.target.closest('button'):null;
           if(!b)return;
           var act=b.getAttribute('data-act')||'';
+          /* v1240: المستمع ده على #screen كله، فلازم يتأكد إننا على شاشة تسوية الناقل نفسها —
+             قبل كده كان بيمسك زرار «حفظ» فى أى شاشة تانية ويقوله «الناقل مطلوب» ويمنع حفظها. */
+          if(route()!==SAVE)return;
           if(act!=='sv-carrier-settle-new'&&norm(b.textContent)!=='حفظ')return;
           ev.preventDefault(); ev.stopPropagation();
           doSave(b);
