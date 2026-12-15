@@ -863,7 +863,17 @@ _ls[key]=0;_rest();
 if(!L||L.key!==key)return;
 var rows=(typeof A==='function'?A(res):((res&&(res.rows||res.returns||res.data))||[]));
 if(cfg.cols){L.d.cols=cfg.cols;L.d.pills=null;widths[key]=null}
-L.rows=rows.map(cfg.map);L.raw=rows;L.page=0;
+L.rows=rows.map(function(_r){
+  var _c=cfg.map(_r)||[];
+  /* v1281: نقطة واحدة لكل الجداول — أى خلية نص من الداتابيز بتتهرّب، واللى إحنا مولدينها HTML بتفضل.
+     HTML مقصود = يبدأ بـ<bdi>/<span>/<b>/<i>/<code>/<div>/<button>/<a>/<small>/<em>/<br>. */
+  return _c.map(function(_v){
+    if(_v==null)return _v;
+    var _s=String(_v);
+    if(/^\s*<(bdi|span|b|i|code|div|button|a|small|em|br)\b/i.test(_s))return _s;
+    return window.__esc(_s);
+  });
+});L.raw=rows;L.page=0;
 window.__lp=window.__lp||{};
 window.__lp[key]={page:(res&&res.page)||pg||1,size:(res&&res.size)||20,total:(res&&res.total!=null?res.total:rows.length),q:q||''};
 var c=document.querySelector('#screen .ptitle .count');if(c)c.textContent=(window.__lp[key].total!=null?window.__lp[key].total:rows.length);
@@ -8061,11 +8071,13 @@ try{
   if(!has())return;
   var NA='لم يُسجَّل';
   function pick(r,keys){for(var i=0;i<keys.length;i++){var v=r?r[keys[i]]:null;if(v!==null&&v!==undefined&&String(v).trim()!=='')return v}return null}
-  function T(v){v=pick({v:v},['v']);return v==null?NA:String(v)}
+  function T(v){v=pick({v:v},['v']);return v==null?NA:window.__esc(String(v))}
+  /* v1281: TH = خلية HTML مقصودة (شارة/أيقونة/رابط) — مابتعديش من التهريب، وممنوع تاخد نص داتابيز خام. */
+  function TH(h){return h==null?NA:String(h)}
   function MNY(v){if(v==null||v===''||!isFinite(Number(v)))return NA;return '<bdi dir="ltr">'+Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+'</bdi>'}
   function DTX(v){if(!v)return NA;var d=new Date(v);if(isNaN(d.getTime()))return NA;return '<bdi dir="ltr">'+d.toLocaleDateString('en-GB')+'</bdi>'}
   var DOC={'draft':'مسودة','approved':'معتمد','partially_depreciated':'مهلك جزئياً','fully_depreciated':'مهلك كلياً','sold':'مباع','scrapped':'خردة','posted':'مرحّلة','voided':'ملغاة','active':'نشط','inactive':'موقوف'};
-  function LBL(v){if(v==null||v==='')return NA;return DOC[String(v).toLowerCase()]||String(v)}
+  function LBL(v){if(v==null||v==='')return NA;return DOC[String(v).toLowerCase()]||window.__esc(String(v))}
 
   /* v858: نفس أعمدة الجدول بالظبط (٦) وبمفاتيح الرد الحقيقية */
   if(LIVE['assets']){
@@ -8135,7 +8147,7 @@ try{
       T(r.name),
       T(r.leader_name),
       T(r.reps_count),
-      T(r.target_amount==null?null:('<bdi dir="ltr">'+Number(r.target_amount).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+'</bdi>')),
+      TH(r.target_amount==null?null:('<bdi dir="ltr">'+Number(r.target_amount).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+'</bdi>')),
       T(r.active===false?'موقوف':'نشط')
     ]}};
 
