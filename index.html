@@ -4670,17 +4670,32 @@ setTimeout(sched, 1200);
     var want=Number(a.p_size||0)||20, k='L:'+nm;
     function slice(v){ return shape(v, rowsOf(v).slice(0,want)) }
     if(LCACHE[k]){ window.__listStat.hit++; return Promise.resolve(slice(LCACHE[k])) }
-    if(LINFLIGHT[k]){ window.__listStat.shared++; return LINFLIGHT[k].then(slice) }
     window.__listStat.miss++;
     var big={}; for(var kk in a)big[kk]=a[kk]; big.p_page=1; big.p_size=LMAX;
+    /* v1278: مفيش مشاركة وعد شغّال هنا كمان. */
     var p=window.__dd?window.__dd('rpc:'+nm+':'+JSON.stringify(big),nm,function(){return run(big)}):run(big);
-    p=p.then(function(v){ delete LINFLIGHT[k]; LCACHE[k]=v; return v },function(e){ delete LINFLIGHT[k]; throw e });
-    LINFLIGHT[k]=p;
-    try{ setTimeout(function(){ if(LINFLIGHT[k]===p)delete LINFLIGHT[k] },12000) }catch(e){}
-    return p.then(slice);
+    return p.then(function(v){ LCACHE[k]=v; return slice(v) });
   };
   window.__dd=function(key,name,fn){
     var nm=String(name||'');
+    /* v1278: تشخيص — أول نداء لكل دالة مراقبة: بدأ إمتى، خلص إمتى، جه من التحميل المسبق ولا من الشاشة. */
+    try{
+      var WATCH={'rpc_invoices_list':1,'rpc_company_get':1,'rpc_enums':1};
+      if(WATCH[nm]){
+        window.__rpcTrace=window.__rpcTrace||{};
+        if(!window.__rpcTrace[nm]){
+          var st=null; try{ st=String((new Error()).stack||'').split('\n').slice(2,4).join(' | ').slice(0,140) }catch(e){}
+          var rec={name:nm,start:Math.round(performance.now()),boot:!!window.__bootPhase,caller:st,end:null,ms:null,ok:null};
+          window.__rpcTrace[nm]=rec;
+          var _r=fn();
+          if(_r&&typeof _r.then==='function'){
+            return _r.then(function(v){ rec.end=Math.round(performance.now()); rec.ms=rec.end-rec.start; rec.ok=true; return v },
+                           function(e){ rec.end=Math.round(performance.now()); rec.ms=rec.end-rec.start; rec.ok=false; throw e });
+          }
+          rec.end=Math.round(performance.now()); rec.ms=0; rec.ok=true; return _r;
+        }
+      }
+    }catch(e){}
     if(window.__noDedupeFor&&String(window.__noDedupeFor)===nm){ window.__noDedupeFor=null; return fn() }
     /* v1277: شركة/إعدادات مش بتتشارك — لو نداء واحد علّق، التانى بيطلع نداء جديد بدل ما يورّث التعليق. */
     if(nm==='rpc_company_get'||nm==='rpc_enums'||nm==='rpc_me'){ return fn() }
@@ -4690,13 +4705,9 @@ setTimeout(sched, 1200);
     }
     var now=Date.now(), c=okCache[key];
     if(c&&now-c.t<3000){ window.__netStat.cache++; return Promise.resolve(c.v) }
-    if(inflight[key]){ window.__netStat.dedupe++; return inflight[key] }
     window.__netStat.miss++;
-    var p=fn().then(function(v){ delete inflight[key]; try{ okCache[key]={t:Date.now(),v:v} }catch(e){} return v },
-                    function(e){ delete inflight[key]; throw e });
-    inflight[key]=p;
-    try{ setTimeout(function(){ if(inflight[key]===p)delete inflight[key] },4000) }catch(e){}
-    return p;
+    /* v1278: مفيش مشاركة وعد شغّال — ده كان بينقل التعليق من نداء للى بعده. كاش القيم اللى خلصت بس. */
+    return fn().then(function(v){ try{ okCache[key]={t:Date.now(),v:v} }catch(e){} return v });
   };
 })();
 </script>
@@ -48731,7 +48742,7 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
   }
   function progress(done,total){ /* v1266: مفيش عدّاد على الشاشة */ }
   function finish(fails){
-    try{ window.__bootDoneAt=Math.round(performance.now()); window.__bootFails2=(fails||[]).slice() }catch(e){}
+    try{ window.__bootDoneAt=Math.round(performance.now()); window.__bootFails2=(fails||[]).slice(); window.__bootPhase=0 }catch(e){}
     var d=el('v1265ov'); if(d&&d.parentNode)d.parentNode.removeChild(d);
     try{ window.__v1265done=1 }catch(e){}
     if(fails&&fails.length){
@@ -48752,6 +48763,7 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
     if(!m)return;
     try{ if(window.__v1259hasSess&&!window.__v1259hasSess())return }catch(e){}
     running=true;
+    try{ window.__bootPhase=1 }catch(e){}
     build(JOBS.length);
     /* v1267: مفيش تحميل مسبق قبل ما الجلسة تبقى حيّة فعلاً */
     var probeTries=0;
