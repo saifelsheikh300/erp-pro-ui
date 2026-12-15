@@ -41273,8 +41273,10 @@ window.__rpcErr=window.__rpcErr||function(where,e){
  function woMatsHtml(m){
   var o=m||{};
   var arr=Array.isArray(o.materials)?o.materials:[];
+  /* v1237: سطر «الكمية المخططة» اتشال من هنا — الكمية معروفة من رأس المودال
+     (rpc_work_order_get)، وعرض «مش راجع» جنب رقم معروف تناقض. */
   var h='<div style="margin:14px 0 6px"><b style="font-size:13px">توافر المواد</b>'
-   +'<div class="mut" style="font-size:11.5px;margin:2px 0 6px">الكمية المخططة: '+E(woNum(o.qtyPlanned))+'</div>';
+   +'<div class="mut" style="font-size:11.5px;margin:2px 0 6px">المطلوب والمصروف والمتبقى لكل صنف</div>';
   if(!arr.length){ h+='<div class="mut" style="font-size:12.5px;padding:6px 0">مفيش مواد راجعة من الدالة</div></div>'; return h }
   h+='<div class="tw"><table style="width:100%;font-size:12.5px"><thead><tr>'
    +'<th style="white-space:normal">الصنف</th><th style="white-space:normal">الكود</th><th style="white-space:normal">المطلوب</th>'
@@ -47295,5 +47297,146 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
   }
   setTimeout(tick,1000);
   try{window.__tr1232={inject:inject};}catch(e){sw_(e)}
+})();
+</script>
+
+<script id="v1237jobcard">
+/* v1237: إضافة بطاقة عمل — rpc_job_card_add على قايمة كروت الشغل.
+   الفورم لأمر «قيد التنفيذ» بس (الدالة بترفض غير كده)، والنتيجة من الرد نفسه. */
+(function(){
+  if(window.__v1237)return; window.__v1237=1;
+  function sw_(e){try{window.__swallow&&window.__swallow('L1237',e)}catch(_){}}
+  function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+  function say(m){try{ if(typeof window.toast==='function')window.toast(m); else console.log('[v1237]',m) }catch(e){sw_(e)}}
+  function route(){try{return String(typeof ROUTE!=='undefined'?ROUTE:'')}catch(e){return ''}}
+  function errText(e){
+    var p=[e&&e.raw,e&&e.message,e&&e.details,e&&e.hint].filter(function(x){return x&&String(x).trim()});
+    return p.length?String(p[0]):'مرفوض';
+  }
+  var WO=null, OPS=null, WS=null;
+
+  function loadLists(){
+    WO=null;
+    SB.rpc('rpc_work_orders_list',{p_status:null,p_from:null,p_to:null,p_page:1,p_size:200}).then(function(res){
+      var rows=(res&&(res.rows||res.data||res.items))||(Array.isArray(res)?res:[]);
+      WO=rows;
+      refreshBtn();
+    }).catch(function(){WO=[];refreshBtn()});
+    SB.rpc('rpc_operations_list',{p_search:null}).then(function(res){
+      var rows=(res&&(res.rows||res.data||res.items))||(Array.isArray(res)?res:[]);
+      OPS=rows;
+    }).catch(function(){OPS=[]});
+    SB.rpc('rpc_workstations_list',{p_search:null}).then(function(res){
+      var rows=(res&&(res.rows||res.data||res.items))||(Array.isArray(res)?res:[]);
+      WS=rows;
+    }).catch(function(){WS=[]});
+  }
+  function running(){ return (WO||[]).filter(function(r){ return /قيد التنفيذ|in_progress/i.test(String(r.status||'')) }) }
+  function refreshBtn(){
+    var b=document.getElementById('v1237add');
+    if(!b)return;
+    if(WO===null){ b.disabled=true; b.textContent='+ بطاقة عمل (بيتم تحميل أوامر التشغيل…)'; return }
+    var n=running().length;
+    b.disabled=(n===0);
+    b.textContent='+ بطاقة عمل';
+    b.title=n?(''):'مفيش أمر تشغيل قيد التنفيذ — بطاقة العمل بتتسجل لأمر تحت التنفيذ بس';
+    var hint=document.getElementById('v1237hint');
+    if(hint){
+      if(n)hint.textContent='';
+      else hint.textContent='مفيش أمر تشغيل «قيد التنفيذ» دلوقتى — بطاقة العمل بتتسجل لأمر تحت التنفيذ بس. ابدأ تنفيذ أمر الأول.';
+    }
+  }
+  function options(rows,nameKeys,codeKeys){
+    return (rows||[]).map(function(r){
+      var nm=null; for(var i=0;i<nameKeys.length;i++){ if(r[nameKeys[i]]){nm=String(r[nameKeys[i]]);break} }
+      var cd=null; for(var j=0;j<codeKeys.length;j++){ if(r[codeKeys[j]]){cd=String(r[codeKeys[j]]);break} }
+      var name=nm||String(r.id||'');
+      /* لو الاسم هو نفسه الكود متكررش («WO-001 — WO-001») */
+      return {id:String(r.id||''),label:(cd&&cd!==name)?(cd+' — '+name):name};
+    });
+  }
+  function form(){
+    var wos=running();
+    var ov=document.createElement('div'); ov.className='over';
+    var woOpts=options(wos,['orderNo','productName','name'],['orderNo','bomCode']);
+    var opOpts=options(OPS||[],['name','operationName'],['code']);
+    var wsOpts=options(WS||[],['name','workstationName'],['code']);
+    ov.innerHTML='<div class="modal" style="max-width:640px"><header><b>بطاقة عمل جديدة</b></header><div class="mb">'
+      +'<div class="field2" style="margin-bottom:10px"><label>أمر التشغيل *</label><select class="ctl" id="v1237wo">'
+        + woOpts.map(function(o){return '<option value="'+esc(o.id)+'">'+esc(o.label)+'</option>'}).join('')
+      +'</select></div>'
+      +'<div class="field2" style="margin-bottom:10px"><label>العملية</label><select class="ctl" id="v1237op"><option value="">بدون عملية</option>'
+        + opOpts.map(function(o){return '<option value="'+esc(o.id)+'">'+esc(o.label)+'</option>'}).join('')
+      +'</select></div>'
+      +'<div class="field2" style="margin-bottom:10px"><label>مركز العمل *</label><select class="ctl" id="v1237ws">'
+        + (wsOpts.length?wsOpts.map(function(o){return '<option value="'+esc(o.id)+'">'+esc(o.label)+'</option>'}).join('')
+                        :'<option value="">مفيش مراكز عمل مسجّلة — اعمل مركز عمل الأول</option>')
+      +'</select></div>'
+      +'<div class="cols" style="--n:2">'
+      +'<div class="field2"><label>من *</label><input class="ctl" type="datetime-local" id="v1237from"></div>'
+      +'<div class="field2"><label>إلى *</label><input class="ctl" type="datetime-local" id="v1237to"></div>'
+      +'</div>'
+      +'<div class="field2" style="margin-top:10px"><label>ملاحظات</label><input class="ctl" id="v1237notes" placeholder="اختيارى"></div>'
+      +'<div class="err" id="v1237err" style="display:none;color:#b91c1c;font-size:12.5px;margin-top:8px"></div>'
+      +'<div id="v1237out" style="margin-top:10px"></div>'
+      +'</div><div class="mf"><button class="b g" type="button" id="v1237no">رجوع</button>'
+      +'<button class="b p" type="button" id="v1237yes">تسجيل البطاقة</button></div></div>';
+    document.body.appendChild(ov);
+    function close(){try{ov.remove()}catch(e){}}
+    function err(m){var d=ov.querySelector('#v1237err');if(!d)return;if(!m){d.style.display='none';d.textContent='';return}d.style.display='';d.textContent=m}
+    ov.querySelector('#v1237no').addEventListener('click',close);
+    ov.addEventListener('click',function(e){if(e.target===ov)close()});
+    ov.querySelector('#v1237yes').addEventListener('click',function(){
+      var b=this;
+      var wo=ov.querySelector('#v1237wo').value, op=ov.querySelector('#v1237op').value,
+          ws=ov.querySelector('#v1237ws').value, f=ov.querySelector('#v1237from').value,
+          t=ov.querySelector('#v1237to').value, nt=(ov.querySelector('#v1237notes').value||'').trim();
+      if(!wo){err('اختار أمر التشغيل');return}
+      if(!ws){err('مركز العمل مطلوب');return}
+      if(!f||!t){err('وقت البداية والنهاية مطلوبين');return}
+      if(new Date(t)<=new Date(f)){err('وقت النهاية لازم يكون بعد البداية');return}
+      err('');
+      b.disabled=true;b.textContent='بيتنفّذ…';
+      SB.rpc('rpc_job_card_add',{p_work_order_id:wo,p_operation_id:op||null,p_workstation_id:ws,
+        p_from_time:new Date(f).toISOString(),p_to_time:new Date(t).toISOString(),p_notes:nt||null})
+      .then(function(res){
+        b.disabled=false;b.textContent='تسجيل البطاقة';
+        var o=res||{};
+        function n(v){return (v==null||v==='')?'—':Number(v).toLocaleString('en-US',{maximumFractionDigits:2})}
+        ov.querySelector('#v1237out').innerHTML='<div class="note" style="border:1px solid #bbf7d0;background:#f0fdf4;border-radius:10px;padding:10px">'
+          +'<b>اتسجلت البطاقة</b><div class="mut" style="font-size:11.5px;margin-top:4px">'
+          +'الدقايق: <b>'+esc(n(o.minutes))+'</b> · المعدل: <b>'+esc(n(o.hourRate))+'</b> · التكلفة: <b>'+esc(n(o.cost))+'</b>'
+          +(o.operatingCostTotal!=null?(' · إجمالى تشغيل المركز: <b>'+esc(n(o.operatingCostTotal))+'</b>'):'')
+          +'</div></div>';
+        say('اتسجلت بطاقة العمل');
+        setTimeout(function(){close();try{openRoute('job-cards')}catch(e){sw_(e)}},900);
+      }).catch(function(e){
+        b.disabled=false;b.textContent='تسجيل البطاقة';
+        err('الداتابيز رفضت: '+errText(e));
+      });
+    });
+  }
+  function mount(){
+    var scr=document.getElementById('screen'); if(!scr)return;
+    if(document.getElementById('v1237add')){ refreshBtn(); return }
+    var head=scr.querySelector('.phead')||scr.firstChild;
+    var bar=document.createElement('div');
+    bar.style.cssText='display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px';
+    bar.innerHTML='<button class="b p" type="button" id="v1237add" disabled>+ بطاقة عمل</button>'
+      +'<span class="mut" id="v1237hint" style="font-size:11.5px"></span>';
+    if(head&&head.parentNode)head.parentNode.insertBefore(bar,head.nextSibling);
+    else scr.insertBefore(bar,scr.firstChild);
+    bar.querySelector('#v1237add').addEventListener('click',function(){ form() });
+    if(WO===null)loadLists(); else refreshBtn();
+  }
+  var last=null;
+  function tick(){
+    var r=route();
+    if(r!==last){last=r;WO=null}
+    if(r==='job-cards'){try{mount()}catch(e){sw_(e)}}
+    setTimeout(tick,700);
+  }
+  setTimeout(tick,1000);
+  try{window.__jc1237={form:form,mount:mount};}catch(e){sw_(e)}
 })();
 </script>
