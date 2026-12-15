@@ -47372,9 +47372,11 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
         + (wsOpts.length?wsOpts.map(function(o){return '<option value="'+esc(o.id)+'">'+esc(o.label)+'</option>'}).join('')
                         :'<option value="">مفيش مراكز عمل مسجّلة — اعمل مركز عمل الأول</option>')
       +'</select></div>'
-      +'<div class="cols" style="--n:2">'
-      +'<div class="field2"><label>من *</label><input class="ctl" type="datetime-local" id="v1237from"></div>'
-      +'<div class="field2"><label>إلى *</label><input class="ctl" type="datetime-local" id="v1237to"></div>'
+      /* v1238: تاريخ يوم/شهر/سنة + وقت ٢٤ ساعة، زى باقى البرنامج */
+      +'<div class="cols" style="--n:3">'
+      +'<div class="field2"><label>التاريخ *</label><input class="ctl" type="date" id="v1237date" lang="en-GB"></div>'
+      +'<div class="field2"><label>من الساعة *</label><input class="ctl" id="v1237from" placeholder="08:30" inputmode="numeric" style="direction:ltr;text-align:center"></div>'
+      +'<div class="field2"><label>إلى الساعة *</label><input class="ctl" id="v1237to" placeholder="10:00" inputmode="numeric" style="direction:ltr;text-align:center"></div>'
       +'</div>'
       +'<div class="field2" style="margin-top:10px"><label>ملاحظات</label><input class="ctl" id="v1237notes" placeholder="اختيارى"></div>'
       +'<div class="err" id="v1237err" style="display:none;color:#b91c1c;font-size:12.5px;margin-top:8px"></div>'
@@ -47384,21 +47386,41 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
     document.body.appendChild(ov);
     function close(){try{ov.remove()}catch(e){}}
     function err(m){var d=ov.querySelector('#v1237err');if(!d)return;if(!m){d.style.display='none';d.textContent='';return}d.style.display='';d.textContent=m}
+    /* v1238: الرسالة بتتمسح أول ما أى حقل يتغير، عشان ميفضلش خطأ قديم تحت قيم صح */
+    ['input','change'].forEach(function(evt){
+      ov.addEventListener(evt,function(e){
+        if(e.target&&/v1237(wo|op|ws|date|from|to|notes)/.test(e.target.id||''))err('');
+      },true);
+    });
     ov.querySelector('#v1237no').addEventListener('click',close);
     ov.addEventListener('click',function(e){if(e.target===ov)close()});
     ov.querySelector('#v1237yes').addEventListener('click',function(){
       var b=this;
       var wo=ov.querySelector('#v1237wo').value, op=ov.querySelector('#v1237op').value,
-          ws=ov.querySelector('#v1237ws').value, f=ov.querySelector('#v1237from').value,
-          t=ov.querySelector('#v1237to').value, nt=(ov.querySelector('#v1237notes').value||'').trim();
+          ws=ov.querySelector('#v1237ws').value, dateEl=ov.querySelector('#v1237date'),
+          fEl=ov.querySelector('#v1237from'), tEl=ov.querySelector('#v1237to'),
+          nt=(ov.querySelector('#v1237notes').value||'').trim();
+      function isoOfDate(){
+        var v=String((dateEl&&dateEl.getAttribute('data-iso'))||'').trim();
+        if(/^\d{4}-\d{2}-\d{2}$/.test(v))return v;
+        var raw=String((dateEl&&dateEl.value)||'').trim();
+        var m=raw.match(/^(\d{4})-(\d{2})-(\d{2})$/); if(m)return raw;
+        m=raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+        if(m)return m[3]+'-'+('0'+m[2]).slice(-2)+'-'+('0'+m[1]).slice(-2);
+        return null;
+      }
+      function hm(el){ var v=String((el&&el.value)||'').trim(); var m=v.match(/^([01]?\d|2[0-3]):([0-5]\d)$/); return m?{h:Number(m[1]),m:Number(m[2]),txt:('0'+Number(m[1])).slice(-2)+':'+m[2]}:null }
+      var d=isoOfDate(), fh=hm(fEl), th=hm(tEl);
       if(!wo){err('اختار أمر التشغيل');return}
       if(!ws){err('مركز العمل مطلوب');return}
-      if(!f||!t){err('وقت البداية والنهاية مطلوبين');return}
-      if(new Date(t)<=new Date(f)){err('وقت النهاية لازم يكون بعد البداية');return}
+      if(!d){err('التاريخ مطلوب — اكتبه يوم/شهر/سنة');return}
+      if(!fh||!th){err('الوقت مطلوب بنظام ٢٤ ساعة زى 08:30');return}
+      if((th.h*60+th.m)<=(fh.h*60+fh.m)){err('وقت النهاية ('+th.txt+') لازم يكون بعد وقت البداية ('+fh.txt+')');return}
       err('');
       b.disabled=true;b.textContent='بيتنفّذ…';
+      var fISO=d+'T'+fh.txt+':00', tISO=d+'T'+th.txt+':00';
       SB.rpc('rpc_job_card_add',{p_work_order_id:wo,p_operation_id:op||null,p_workstation_id:ws,
-        p_from_time:new Date(f).toISOString(),p_to_time:new Date(t).toISOString(),p_notes:nt||null})
+        p_from_time:fISO,p_to_time:tISO,p_notes:nt||null})
       .then(function(res){
         b.disabled=false;b.textContent='تسجيل البطاقة';
         var o=res||{};
