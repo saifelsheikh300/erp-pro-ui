@@ -44581,6 +44581,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
 <script>/* v1091: التهيئة الأولى — خزنة · مخزن · عميل نقدى. بعد تصفير البيانات البرنامج بيفضل فاضى ومحدش يعرف يبدأ منين. */
 (function(){
  if(window.__setup1091)return; window.__setup1091=1;
+ window.__v1325='1325';
  function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
  function say(m){try{ if(typeof window.toast==='function')window.toast(m); else console.info('[setup]',m) }catch(e){}}
  function rpc(n,a){try{return SB.rpc(n,a)}catch(e){return Promise.reject(e)}}
@@ -44614,16 +44615,29 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    rpc('rpc_warehouses_list',{p_search:null,p_page:1,p_size:5}).then(countOf).catch(function(){return null}),
    rpc('rpc_items_list',{p_search:null,p_page:1,p_size:5}).then(countOf).catch(function(){return null}),
    rpc('rpc_customers_list',{p_search:null,p_page:1,p_size:5}).then(countOf).catch(function(){return null}),
-   (function(){try{return SB.table('settings','select=key,value&key=eq.pos_default_warehouse_id&limit=1').then(function(rows){var _a=Array.isArray(rows)?rows:((rows&&(rows.rows||rows.data))||[]);return !!(_a&&_a[0]&&String(_a[0].value||'').trim())},function(){return null})}catch(e){return Promise.resolve(null)}})()
+   (function(){try{
+     /* v1325: المفتاح بيتقرأ بأكتر من اسم (pos_default_warehouse_id / defaultOnlineWarehouseId / default_warehouse_id)
+        ولو مفيش أى مفتاح منهم متسجل بترجع null = «مش معروف» مش «ناقص». */
+     return SB.table('settings','select=key,value&key=in.(pos_default_warehouse_id,defaultOnlineWarehouseId,default_warehouse_id)&limit=10').then(function(rows){
+       var _a=Array.isArray(rows)?rows:((rows&&(rows.rows||rows.data))||[]);
+       var hasVal=false, anyKey=false;
+       (_a||[]).forEach(function(r){ if(r&&r.key)anyKey=true; if(r&&String(r.value||'').trim())hasVal=true });
+       if(hasVal)return true;
+       if(anyKey)return false;
+       return null;
+     },function(){return null})
+   }catch(e){return Promise.resolve(null)}})()
   ]).then(function(a){
    ST.tre=a[0]; ST.wh=a[1]; ST.prod=a[2]; ST.cus=a[3]; ST.defWh=(a[4]===null?null:(a[4]===true)); ST.loaded=true;
 /* v1286: هروب نص رسالة البار (bar) + نداء الحفظ. */
 /* v1285: هروب قوائم الاختيار الباقية (موظفين/خزائن/مدن/أصناف/أجهزة/فاريانتس) + ماركر النسخة. */
    /* v1282: البانر بيظهر للناقص الحقيقى بس، وبيقول اسمه — مش «البرنامج فاضى» على قاعدة فيها كل حاجة. */
    ST.missing=[];
+   /* v1325: «ناقص» = مفيش ولا خزنة نشطة / مفيش ولا مخزن نشط.
+      المخزن الافتراضى مايتقالش عليه «ناقص» وهو فيه مخزن نشط ومفيش أى مفتاح إعداد متسجل. */
    if(ST.tre===0)ST.missing.push('خزنة');
    if(ST.wh===0)ST.missing.push('مخزن');
-   if(ST.defWh===false)ST.missing.push('المخزن الافتراضى لنقطة البيع');
+   if(ST.defWh===false && !(ST.wh>0))ST.missing.push('المخزن الافتراضى لنقطة البيع');
    window.__needSetup=(ST.missing.length>0);
    try{ paintBanner() }catch(e){}
    return ST;
