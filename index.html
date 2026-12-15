@@ -50810,3 +50810,59 @@ html.dark #setupBanner, html.dark #setupBanner b, html.dark #setupBanner span, h
 })();
 </script>
 <script id="v1368mark">window.__v1368='1368';</script>
+<script id="v1369heads">
+/* v1369 (دفعة عناوين):
+   (1) عناوين أعمدة إنجليزى (total net / party name / valid till …) بتتحوّل عربى.
+   (2) عمود «المعرف» الداخلى بيتشال من كل الجداول — مش معلومة للمستخدم.
+   (3) الشريط السفلى الثابت مايغطّيش آخر الصفحة: مساحة تحته على الموبايل. */
+(function(){
+ if(window.__v1369)return; window.__v1369='1369';
+ var H={
+  'total net':'الصافي', 'total tax':'الضريبة', 'party name':'الطرف', 'valid till':'صالح حتى',
+  'party phone':'تليفون الطرف', 'quotation date':'تاريخ العرض', 'converted doc no':'المستند المحوّل',
+  'total':'الإجمالي', 'subtotal':'قبل الضريبة', 'discount':'الخصم', 'status':'الحالة',
+  'date':'التاريخ', 'notes':'ملاحظات', 'reference':'المرجع', 'customer':'العميل', 'supplier':'المورد',
+  'amount':'المبلغ', 'paid':'المدفوع', 'remaining':'المتبقي', 'due date':'تاريخ الاستحقاق',
+  'created at':'تاريخ الإنشاء', 'updated at':'آخر تحديث', 'doc no':'رقم المستند', 'type':'النوع',
+  'item':'الصنف', 'qty':'الكمية', 'price':'السعر', 'warehouse':'المخزن', 'branch':'الفرع'
+ };
+ var IDH=/^(المعرف|المعرّف|ID|Id|id)$/;
+ function fixHeads(root){
+  try{
+   var tables=root.querySelectorAll('table');
+   for(var t=0;t<tables.length;t++){
+    var tb=tables[t];
+    var ths=tb.querySelectorAll('thead th');
+    if(!ths.length)continue;
+    var drop=[];
+    for(var i=0;i<ths.length;i++){
+     var th=ths[i];
+     var raw=String(th.textContent||'').trim();
+     var low=raw.toLowerCase();
+     if(H[low]&&raw!==H[low]){ th.textContent=H[low] }
+     if(IDH.test(raw)) drop.push(i);
+    }
+    for(var d=0;d<drop.length;d++){
+     var idx=drop[d]-d;
+     try{
+      if(ths[idx]&&ths[idx].parentNode)ths[idx].parentNode.removeChild(ths[idx]);
+      var trs=tb.querySelectorAll('tbody tr');
+      for(var r=0;r<trs.length;r++){ var c=trs[r].children[idx]; if(c)c.parentNode.removeChild(c) }
+     }catch(e){}
+    }
+   }
+  }catch(e){}
+ }
+ function pad(){
+  try{
+   var st=document.getElementById('v1369pad');
+   if(!st){ st=document.createElement('style'); st.id='v1369pad'; document.head.appendChild(st) }
+   st.textContent='@media (max-width:699px){ body.pos-on #screen{padding-bottom:74px} }';
+  }catch(e){}
+ }
+ function run(){ var s=document.getElementById('screen'); if(!s)return; fixHeads(s); pad() }
+ try{ new MutationObserver(function(){ setTimeout(run,70) }).observe(document.body,{childList:true,subtree:true}) }catch(e){}
+ setInterval(run,900); setTimeout(run,600);
+})();
+</script>
+<script id="v1369mark">window.__v1369='1369';</script>
