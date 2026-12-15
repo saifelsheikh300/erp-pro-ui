@@ -4621,7 +4621,32 @@ sched();
 setTimeout(sched, 400);
 setTimeout(sched, 1200);
 })();
-</script><script>
+</script><script id="v1270dd">
+/* v1270: نفس الطلب بيتنادى أكتر من مرة على التحميل (تحميل مسبق + الشاشة). __dd بيمنع التكرار:
+   طلب مطابق شغال ⇒ بيشارك نفس الوعد · طلب مطابق نجح خلال 3 ثوانى ⇒ بيرجع نفس الرد · أى كتابة بتمسح الكاش. */
+(function(){
+  if(window.__dd)return;
+  var inflight=Object.create(null), okCache=Object.create(null);
+  var WRITE=/_(create|save|update|delete|insert|upsert|post|approve|reject|void|cancel|close|open|issue|apply|submit|bulk|reset|login|logout|import|send|pay|receive|transfer|adjust)/i;
+  window.__netStat={dedupe:0,cache:0,miss:0,writeClears:0};
+  window.__dd=function(key,name,fn){
+    var nm=String(name||'');
+    if(WRITE.test(nm)){
+      var w=fn(); try{ w.then(function(){ okCache=Object.create(null); window.__netStat.writeClears++ },function(){}) }catch(e){}
+      return w;
+    }
+    var now=Date.now(), c=okCache[key];
+    if(c&&now-c.t<3000){ window.__netStat.cache++; return Promise.resolve(c.v) }
+    if(inflight[key]){ window.__netStat.dedupe++; return inflight[key] }
+    window.__netStat.miss++;
+    var p=fn().then(function(v){ delete inflight[key]; try{ okCache[key]={t:Date.now(),v:v} }catch(e){} return v },
+                    function(e){ delete inflight[key]; throw e });
+    inflight[key]=p;
+    return p;
+  };
+})();
+</script>
+<script>
 (() => {
 const CFG = {
 url: 'https://tmeeujfsjslcbddbhgsd.supabase.co',
@@ -4736,8 +4761,8 @@ if (!r.ok) { var _er = new Error(humanErr(j, r.status, path) || arErr(j, r.statu
 try{ window.__rpcSettled&&window.__rpcSettled(true) }catch(_){}
 return j;
 }
-const rpc = (name, args) => call('/rest/v1/rpc/' + name, { method: 'POST', body: args || {} });
-const table = (t, q) => call('/rest/v1/' + t + (q ? '?' + q : ''));
+const rpc = (name, args) => { const _f=()=>call('/rest/v1/rpc/' + name, { method: 'POST', body: args || {} }); return window.__dd?window.__dd('rpc:'+name+':'+JSON.stringify(args||{}), name, _f):_f() };
+const table = (t, q) => { const _f=()=>call('/rest/v1/' + t + (q ? '?' + q : '')); return window.__dd?window.__dd('tbl:'+t+':'+String(q||''), t, _f):_f() };
 window.SB = { cfg: CFG, login: login, logout: () => { writeSess(null); showLogin(''); }, refresh: refresh, rpc: rpc, table: table, call: call, session: () => S, signedIn: () => !!S };
 /* v855: أي نداء فاشل بيبان للمستخدم — ممنوع الفشل يتحوّل لقايمة فاضية في صمت */
 (function(){
@@ -48899,5 +48924,58 @@ body.pos-full #app>main{flex:1 1 auto;min-width:0!important;width:auto!important
     return p.then(copy);
   };
   window.__enumsCacheClear=function(){ cache=Object.create(null); inflight=Object.create(null) };
+})();
+</script>
+<script id="v1270net">
+/* v1270: نفس الطلب كان بيتنادى أكتر من مرة على تحميل الصفحة (company_get ×4، items/customers/accounts_tree ×3 …)
+   لأن أكتر من طبقة بتنادى (تحميل مسبق + الشاشة). الحل على مستوى الشبكة: طلب مطابق شغال ⇒ بيشارك نفس الرد،
+   وطلب مطابق نجح خلال 3 ثوانى ⇒ بياخد نفس الرد بدل نداء جديد. أى كتابة بتمسح الكاش كله. */
+(function(){
+  if(window.__v1270net)return; window.__v1270net=1;
+  var OF=window.fetch; if(typeof OF!=='function')return;
+  var inflight=Object.create(null), okCache=Object.create(null);
+  var WRITE=/_(create|save|update|delete|insert|upsert|post|approve|reject|void|cancel|close|open|issue|apply|submit|bulk|reset|login|logout|import|send|pay|receive|transfer|adjust)/i;
+  window.__netStat={dedupe:0,cache:0,miss:0,writeClears:0};
+  function urlOf(u){ try{ return String(u&&u.url?u.url:u) }catch(e){ return '' } }
+  function keyOf(url,o){ var m='GET'; try{ m=String((o&&o.method)||'GET').toUpperCase() }catch(e){} var b=''; try{ if(o&&typeof o.body==='string')b=o.body }catch(e){} return m+' '+url+' '+b }
+  function isRead(url,o){
+    if(url.indexOf('/rest/v1/')<0)return false;
+    var m='GET'; try{ m=String((o&&o.method)||'GET').toUpperCase() }catch(e){}
+    if(m==='GET')return true;
+    var mm=url.match(/\/rest\/v1\/rpc\/([A-Za-z0-9_]+)/);
+    if(!mm)return false;
+    return !WRITE.test(mm[1]);
+  }
+  function mk(txt,status,headers){
+    try{ return new Response(txt,{status:status||200,headers:headers||{'content-type':'application/json'}}) }
+    catch(e){ return new Response(txt,{status:200}) }
+  }
+  window.fetch=function(u,o){
+    var url=urlOf(u);
+    if(!isRead(url,o)) {
+      var pr=OF.apply(this,arguments);
+      try{
+        var mm=url.match(/\/rest\/v1\/rpc\/([A-Za-z0-9_]+)/);
+        if(mm&&WRITE.test(mm[1])&&String((o&&o.method)||'').toUpperCase()!=='GET'){
+          pr.then(function(){ okCache=Object.create(null); window.__netStat.writeClears++ },function(){});
+        }
+      }catch(e){}
+      return pr;
+    }
+    var k=keyOf(url,o), now=Date.now();
+    var c=okCache[k];
+    if(c&&now-c.t<3000){ window.__netStat.cache++; return Promise.resolve(mk(c.body,c.status,c.headers)) }
+    if(inflight[k]){ window.__netStat.dedupe++; return inflight[k].then(function(r){ return r.clone() }) }
+    window.__netStat.miss++;
+    var p=OF.apply(this,arguments).then(function(r){
+      return r.clone().text().then(function(txt){
+        delete inflight[k];
+        if(r.ok){ try{ okCache[k]={t:Date.now(),body:txt,status:r.status,headers:{'content-type':'application/json'}} }catch(e){} }
+        return mk(txt,r.status,{'content-type':'application/json'});
+      });
+    },function(e){ delete inflight[k]; throw e });
+    inflight[k]=p;
+    return p.then(function(r){ return r.clone() });
+  };
 })();
 </script>
