@@ -875,6 +875,18 @@ function NUM(v){return (v==null||v==='')?'لم يُسجَّل':(typeof v==='numb
 function MNY(v){return (v==null)?'لم يُسجَّل':(typeof egp==='function'?egp(Number(v)):NUM(v))}
 function DT(v){if(!v)return 'لم يُسجَّل';try{var d=new Date(v);if(isNaN(d.getTime()))return 'لم يُسجَّل';return '<bdi dir="ltr">'+d.toLocaleDateString('en-GB')+'</bdi>'}catch(e){return 'لم يُسجَّل'}}
 var _ls={};
+/* v1304: __lstGo كانت مستخدمة فى «السابق» وفى تحديث الأصول ومش معرّفة خالص */
+window.__lstReset=function(k){try{_ls[k]=0}catch(e){}};
+window.__lstGo=function(key,page,mode){
+ try{
+  if(!key)return false;
+  if(window.__lstReset)window.__lstReset(key);
+  var q=''; try{ if(typeof L!=='undefined'&&L&&L.key===key) q=(L.q||''); }catch(e){}
+  var pg=(page==null?1:page);
+  if(typeof window.__liveList==='function'){ window.__liveList(key,q,pg); return true }
+ }catch(e){}
+ return false;
+};
 window.__liveList=function(key,q,pg){
 var cfg=LIVE[key];if(!cfg||!L||L.key!==key)return;
 /* v1076: الشاشة دى بترسم بـv980 (مفيش #tbl) — الراسم القديم كان بيرمى innerHTML على null */
@@ -48946,6 +48958,8 @@ window.__v1301=1;
 window.__v1300=1;
 /* v1302: قوايم النماذج بتعيد المحاولة وبتقول السبب الحقيقى */
 window.__v1302=1;
+/* v1304: تعريف __lstGo الناقص */
+window.__v1304=1;
 window.__loaderReady=function(){
  try{
   if(!document.getElementById('nav')&&document.querySelector('input[type="password"]')) return true;
