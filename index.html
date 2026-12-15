@@ -49216,5 +49216,42 @@ body.pos-full #app>main{flex:1 1 auto;min-width:0!important;width:auto!important
   window.openRoute=w;
  }catch(e){}
 })();
+
+/* v1291: التوجيه بعد التحميل حسب الصلاحية — مفيش «لوحة تحكم» = يفتح على نقطة البيع (أو العملاء) */
+(function(){
+ try{
+  if(window.__v1291land)return; window.__v1291land=1;
+  var LV={'مخفي':0,'عرض':1,'إضافة':2,'تعديل':3,'حذف':4,'ترحيل':5};
+  function lvl(mod){
+   try{
+    var m=window.__ME||{}; if(!m)return -1;
+    var r=String(m.role||'').trim().toLowerCase();
+    if(r==='أدمن'||r==='admin'||m.is_admin===true)return 9;
+    var p=m.permissions; if(!p||typeof p!=='object')return -1;
+    if(!Object.prototype.hasOwnProperty.call(p,mod))return -1;
+    var v=String(p[mod]==null?'':p[mod]).trim();
+    return Object.prototype.hasOwnProperty.call(LV,v)?LV[v]:-1;
+   }catch(e){ return -1 }
+  }
+  var done=false;
+  function go(){
+   try{
+    if(done)return;
+    var m=window.__ME; if(!m)return;
+    if(lvl('Dashboard')>=1)return;
+    var target=null;
+    if(lvl('POS')>=1)target='pos-screen';
+    else if(lvl('Sales')>=1)target='customers';
+    else if(lvl('Inventory')>=1)target='items';
+    else return;
+    if(typeof ROUTE!=='undefined'&&ROUTE===target)return;
+    done=true;
+    try{ window.__landedByPerm=target }catch(_){}
+    window.openRoute(target);
+   }catch(e){}
+  }
+  [1800,3200,5000].forEach(function(t){ setTimeout(go,t) });
+ }catch(e){}
+})();
 </script>
 
