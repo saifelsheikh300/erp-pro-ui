@@ -6279,6 +6279,7 @@ if(typeof _ol==='function'&&!_ol.__liv){var w3=function(r){var ret=_ol.apply(thi
   }
   var saving=false;
   async function save(b){
+    if(window.__posCfgFail){ try{ say('تعذّر تحميل الإعدادات — الحفظ مقفول لحد ما التحميل ينجح'); }catch(_){} return }
     if(saving)return;
     saving=true;
     setTimeout(function(){saving=false},900);
@@ -11487,6 +11488,25 @@ call('rpc_job_title_save',{p_id:null,p_code:g('jtCode')||null,p_name:g('jtName')
 }).catch(function(e){say('مقدرناش نجيب الأقسام: '+errText(e))});
 }
 
+
+/* v1287: مسار واحد لفشل تحميل البيانات — رسالة حقيقية بدل الفشل الصامت */
+window.__loadFail=function(where,msg,el){
+ try{
+  var host=el||document.getElementById('screen');
+  if(host&&host.insertBefore){
+   var d=document.createElement('div');
+   d.className='note'; d.setAttribute('data-loadfail',where);
+   d.style.cssText='color:#b91c1c;background:#fef2f2;border:1px solid #fca5a5;border-radius:8px;padding:9px 12px;margin:8px 0;font-size:12.5px';
+   d.textContent=msg;
+   var old=host.querySelector('[data-loadfail="'+where+'"]'); if(old)old.remove();
+   host.insertBefore(d,host.firstChild);
+  } else if(window.toastMsg){ toastMsg(msg) } else { console.warn(msg) }
+ }catch(e){}
+};
+window.__loadFailOpt=function(sel,msg){
+ try{var el=(typeof sel==='string')?document.querySelector(sel):sel; if(!el)return;
+  el.innerHTML='<option value="">'+String(msg).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</option>';}catch(e){}
+};
 /* ============ إعدادات نقاط البيع ============ */
 function posCfgLoad(){
 var sc=document.getElementById('screen');if(!sc)return;
@@ -11500,7 +11520,7 @@ var v=s[m[1]];
 if(v==null)return;
 if(el.tagName==='SELECT'){el.value=String(v)}else if(el.type==='checkbox'){el.checked=!!v}else{el.value=String(v)}
 });
-}).catch(function(){});
+ }).catch(function(e){ try{ window.__posCfgFail=1; window.__loadFail('poscfg','تعذّر تحميل إعدادات نقطة البيع المحفوظة — متحفظش دلوقتى.',document.getElementById('screen')); try{document.querySelectorAll('#screen button').forEach(function(b){if(/حفظ/.test(b.textContent||'')){b.disabled=true;b.setAttribute('data-poscfgblock','1');b.setAttribute('title','تعذّر تحميل الإعدادات — الحفظ مقفول')}})}catch(_){} }catch(_){}});
 }
 function posCfgSave(){
 var sc=document.getElementById('screen');if(!sc)return;
@@ -13468,7 +13488,7 @@ bar.innerHTML='<div class="card sec" style="border-inline-start:4px solid #15803
 '<span>عدد الفواتير: <b>'+(inv==null?'لم يُسجَّل':esc2(inv))+'</b></span>'+
 '<span class="mut">'+dtTime(s.openedAt||s.opened_at||'')+'</span>'+
 '<button class="b" data-pos="closeshift" type="button">إغلاق الوردية</button></div>';
-}).catch(function(){});
+ }).catch(function(e){ try{ bar.innerHTML='<div class="card sec" style="border-inline-start:4px solid #b91c1c;margin-bottom:12px;color:#b91c1c;font-size:13px">تعذّر تحميل حالة الوردية — مش عارفين إذا كانت فيه وردية مفتوحة.</div>'; }catch(_){} });
 }
 document.addEventListener('click',function(e){
 if(route()!=='pos-screen')return;
@@ -16818,7 +16838,7 @@ function loadAccounts(){
       return '<option value="'+esc(String(r.id||''))+'">'+esc(String(r.code||''))+' — '+esc(String(r.name||''))+'</option>';
     }).join('');
     sel.setAttribute('data-loaded','1');
-  }).catch(function(){});
+ }).catch(function(e){ sel.setAttribute('data-loaded','0'); window.__loadFailOpt(sel,'تعذّر تحميل شجرة الحسابات — جرّب تانى'); });
 }
 function saveTreasury(btn){
   var err=document.getElementById('trErr');if(err)err.textContent='';
@@ -16880,7 +16900,7 @@ function loadCoa(){
       var grp=!!(r.isGroup||Number(r.childrenCount)>0);
       return [String(r.code==null?'':r.code), String(r.name||''), String(r.type||''), grp?'r0':'', r.balance==null?'':r.balance, r.debit==null?'':r.debit];
     });
-  }).catch(function(){});
+ }).catch(function(e){ window.__loadFail('coa','تعذّر تحميل شجرة الحسابات — الشجرة فاضية مش لأن مفيش حسابات.',document.getElementById('screen')); });
 }
 function refill(){
   var sel=document.querySelectorAll('#screen select');
@@ -18524,7 +18544,7 @@ window.__dbMsg=function(s){
     }
    });
    document.body.setAttribute('data-posvals',String(applied));
-  }).catch(function(){});
+ }).catch(function(e){ try{ window.__posCfgFail=1; window.__loadFail('poscfg','تعذّر تطبيق إعدادات نقطة البيع المحفوظة — الفرم مش معبّى. متحفظش دلوقتى.',document.getElementById('screen')); try{document.querySelectorAll('#screen button').forEach(function(b){if(/حفظ/.test(b.textContent||'')){b.disabled=true;b.setAttribute('data-poscfgblock','1');b.setAttribute('title','تعذّر تحميل الإعدادات — الحفظ مقفول')}})}catch(_){} }catch(_){} });
  }
  /* الأدوار: من المستخدمين الحقيقيين بدل أسماء إنجليزية ثابتة */
  function fixRoles(){
@@ -45583,7 +45603,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    SB.rpc('rpc_accounts_tree',{p_search:null,p_include_zero:true,p_as_of:null}).then(function(r){
     ACCROWS=rowsOf(r).filter(function(x){return x&&!x.isGroup});
     paintPayable();
-   }).catch(function(){});
+ }).catch(function(e){ window.__loadFail('payable','تعذّر تحميل قائمة الحسابات للأجور المستحقة — القايمة فاضية مش لأن مفيش حسابات.',document.getElementById('screen')); });
   }catch(e){}
  }
  function wirePartial(){
@@ -45661,7 +45681,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    SB.rpc('rpc_treasury_accounts_list',{p_include_inactive:false}).then(function(r){
     TR=rowsOf(r).filter(function(x){return x&&(x.id||x.account_id)});
     paint();
-   }).catch(function(){});
+ }).catch(function(e){ window.__loadFail('treasury','تعذّر تحميل قائمة الخزائن — القايمة فاضية مش لأن مفيش خزائن.',document.getElementById('screen')); });
   }catch(e){}
  }
  try{ window.__paintTreas1138=paint }catch(_){}
