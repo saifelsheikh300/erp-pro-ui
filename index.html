@@ -49937,6 +49937,35 @@ html.dark #setupBanner, html.dark #setupBanner b, html.dark #setupBanner span, h
 })();
 
 </script>
+<script id="v1330posbar">
+/* v1330 — شريط السلة السفلى (#posBar) كان بيغطى آخر القائمة الجانبية على الموبايل،
+   فمفيش طريق لـ«الإعدادات» و«English» وانت على شاشة نقطة البيع.
+   الحل: الشريط يختفى خالص طول ما القائمة الجانبية مفتوحة، ويرجع أول ما تتقفل. */
+(function(){
+ if(window.__v1330)return; window.__v1330='1330';
+ function apply(){
+  try{
+   var app=document.getElementById('app');
+   var bar=document.getElementById('posBar');
+   if(!bar)return;
+   var open=!!(app&&app.classList.contains('drawer'));
+   if(open){ if(bar.style.display!=='none'){ bar.style.display='none'; bar.setAttribute('data-v1330','hidden') } }
+   else{ if(bar.style.display==='none'){ bar.style.display=''; bar.removeAttribute('data-v1330') } }
+  }catch(e){}
+ }
+ function boot(){
+  try{
+   var app=document.getElementById('app');
+   if(app){ new MutationObserver(apply).observe(app,{attributes:true,attributeFilter:['class']}); }
+   new MutationObserver(apply).observe(document.body,{childList:true});
+  }catch(e){}
+  setInterval(apply,200);
+  apply();
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot); else boot();
+})();
+</script>
+
 
 
 
