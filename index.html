@@ -46930,6 +46930,25 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
       say('مش قادر أجيب الناقلين: '+errText(e));
     });
   }
+  /* v1239: «الكود» فى الفورم ده بيتولد فى الداتابيز (rpc_fin_carrier_save: p_code DEFAULT NULL)،
+     فالخانة اللى مكتوب عليها «مطلوب» بتكدب على المستخدم. بتفضل موجودة لو حب يكتب كود بنفسه،
+     بس من غير نجمة ولا «هذا الحقل مطلوب»، والـplaceholder بيقول الحقيقة. */
+  function optionalCode(){
+    var s=document.getElementById('screen'); if(!s)return;
+    var fs=s.querySelectorAll('.field2');
+    for(var i=0;i<fs.length;i++){
+      var lb=fs[i].querySelector('label'), inp=fs[i].querySelector('input');
+      if(!lb||!inp)continue;
+      if(String(lb.textContent||'').indexOf('الكود')<0)continue;
+      if(fs[i].getAttribute('data-v1239opt')==='1')return;
+      fs[i].setAttribute('data-v1239opt','1');
+      fs[i].removeAttribute('data-req');
+      lb.textContent='الكود (اختيارى — الداتابيز بتعمله)';
+      inp.setAttribute('placeholder','اتسيبه فاضى — الداتابيز تعمله');
+      var er=fs[i].querySelector('.err'); if(er){er.textContent='';er.style.display='none'}
+      return;
+    }
+  }
   var saving=false;
   function doSave(btn){
     if(saving)return;
@@ -46942,12 +46961,14 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
     var trips=String((tripsEl&&tripsEl.value)||'').trim();
     var amt=String((amtEl&&amtEl.value)||'').trim();
     var d=isoOf(dateEl);
-    if(!code){say('الكود مطلوب');return}
+    /* v1239: «الكود» مش حقل فى الفورم أصلاً، والداتابيز بتعمله بنفسها
+       (rpc_fin_carrier_save: p_code text DEFAULT NULL) — كان بيوقف الحفظ برسالة
+       عن حقل مش موجود على الشاشة، فالتسوية مستحيل تتحفظ. */
     if(!carrierName){say('الناقل مطلوب — اختار ناقل مسجل');return}
     if(trips===''){say('عدد الرحلات مطلوب');return}
     if(amt===''){say('المبلغ مطلوب');return}
     if(!d){say('التاريخ مطلوب أو مش مقروء');return}
-    var args={p_id:null,p_code:code,p_carrier_name:carrierName,p_supplier_id:null,
+    var args={p_id:null,p_code:(code||null),p_carrier_name:carrierName,p_supplier_id:null,
               p_trips_count:Number(trips),p_amount:Number(String(amt).replace(/,/g,'')),
               p_settle_date:d,p_status:'مسودة',p_notes:null,p_carrier_id:carrierId||null};
     saving=true; if(btn){btn.disabled=true;}
@@ -47094,6 +47115,7 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
     var r=route();
     if(r===SAVE){
       fillCarriers();
+      try{ optionalCode(); }catch(e){sw_(e)}
       var scr=document.getElementById('screen');
       if(scr&&scr.getAttribute('data-v1230')!=='1'){
         scr.setAttribute('data-v1230','1');
@@ -47430,7 +47452,7 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
           +'الدقايق: <b>'+esc(n(o.minutes))+'</b> · المعدل: <b>'+esc(n(o.hourRate))+'</b> · التكلفة: <b>'+esc(n(o.cost))+'</b>'
           +(o.operatingCostTotal!=null?(' · إجمالى تشغيل المركز: <b>'+esc(n(o.operatingCostTotal))+'</b>'):'')
           +'</div></div>';
-        say('اتسجلت بطاقة العمل');
+        /* v1239: مفيش توست نجاح — اللوحة الخضراء فوق فيها الأرقام، والتوست للأخطاء بس */
         setTimeout(function(){close();try{openRoute('job-cards')}catch(e){sw_(e)}},900);
       }).catch(function(e){
         b.disabled=false;b.textContent='تسجيل البطاقة';
