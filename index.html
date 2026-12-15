@@ -48392,3 +48392,92 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
   wrap();
 })();
 </script>
+
+<script id="v1261cache">
+(function(){
+  if(window.__v1261)return; window.__v1261=1;
+  var TTL=45000;
+  var C={};
+  var WRITE=/^rpc_.*(_save|_add|_delete|_update|_set|_void|_approve|_post|_confirm|_cancel|_apply|_move|_consume|_restore|_export|_import|_reset)/i;
+  var SKIP=/^rpc_(me|enums)$/i;
+  function inflight(d){ try{ window.__v1261if=Math.max(0,(window.__v1261if||0)+d); placeholders() }catch(e){} }
+  function jsonRes(obj){ return new Response(JSON.stringify(obj),{status:200,headers:{'content-type':'application/json'}}) }
+  function wrap(){
+    try{
+      if(typeof window.fetch!=='function'||window.fetch.__v1261)return;
+      var of=window.fetch;
+      var w=function(u,o){
+        var url=String(u&&u.url?u.url:u);
+        var m=url.match(/\/rest\/v1\/rpc\/([A-Za-z0-9_]+)/);
+        if(!m)return of.call(this,u,o);
+        var name=m[1];
+        var body=null; try{ body=o&&o.body?JSON.parse(o.body):null }catch(e){ body=null }
+        if(!body||typeof body!=='object')return of.call(this,u,o);
+        if(WRITE.test(name)||SKIP.test(name))return of.call(this,u,o);
+        var k=name+'|'+JSON.stringify(body);
+        var hit=C[k], now=Date.now();
+        if(hit&&(now-hit.at)<TTL){
+          if((now-hit.at)>TTL/2&&!hit.refreshing){
+            hit.refreshing=true;
+            of.call(this,u,o).then(function(r){ return r.clone().json() }).then(function(j){ C[k]={at:Date.now(),body:j}; },function(){}).then(function(){ try{hit.refreshing=false}catch(e){} });
+          }
+          try{ window.__v1261hit=(window.__v1261hit||0)+1 }catch(e){}
+          return Promise.resolve(jsonRes(hit.body));
+        }
+        inflight(1);
+        return of.call(this,u,o).then(function(r){
+          try{ if(r&&r.ok){ r.clone().json().then(function(j){ C[k]={at:Date.now(),body:j} },function(){}) } }catch(e){}
+          inflight(-1);
+          return r;
+        },function(e){ inflight(-1); throw e });
+      };
+      try{w.__v1261=1}catch(e){}
+      window.fetch=w;
+    }catch(e){}
+  }
+  wrap(); setInterval(wrap,800);
+
+  function placeholders(){
+    try{
+      var on=(window.__v1261if||0)>0;
+      [document.getElementById('screen'),document.getElementById('home')].forEach(function(root){
+        if(!root)return;
+        var els=root.querySelectorAll('*');
+        for(var i=0;i<els.length;i++){
+          var el=els[i];
+          if(el.children.length)continue;
+          var t=String(el.textContent||'').trim();
+          if(on&&t==='غير متاح'){ el.setAttribute('data-v1261ph','1'); el.textContent='جارى التحميل…'; }
+          else if(!on&&el.getAttribute('data-v1261ph')==='1'){ el.removeAttribute('data-v1261ph'); el.textContent='غير متاح'; }
+        }
+      });
+    }catch(e){}
+  }
+  try{ new MutationObserver(function(){ placeholders() }).observe(document.documentElement,{childList:true,subtree:true}); }catch(e){}
+
+  var warmed=false;
+  function warm(){
+    if(warmed||!window.__ME)return;
+    try{ if(window.__v1259hasSess&&!window.__v1259hasSess())return }catch(e){}
+    warmed=true;
+    var d=new Date(), pad=function(n){return String(n).padStart(2,'0')};
+    var iso=function(x){return x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate())};
+    var from=new Date(d.getFullYear(),d.getMonth(),1);
+    var jobs=[
+      ['rpc_dashboard_all',{p_from:iso(from),p_to:iso(d),p_warehouse_id:null}],
+      ['rpc_dashboard_summary',{p_from:iso(from),p_to:iso(d),p_warehouse_id:null}],
+      ['rpc_items_list',{p_search:null,p_page:1,p_size:50}],
+      ['rpc_customers_list',{p_search:null,p_page:1,p_size:50}],
+      ['rpc_suppliers_list',{p_search:null,p_page:1,p_size:50}],
+      ['rpc_invoices_list',{p_search:null,p_page:1,p_size:50}]
+    ];
+    jobs.forEach(function(j){
+      try{
+        window.fetch('/rest/v1/rpc/'+j[0],{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(j[1])})
+          .then(function(r){ return r.json() },function(){}).then(function(){ try{window.__v1261warm=(window.__v1261warm||0)+1}catch(e){} });
+      }catch(e){}
+    });
+  }
+  setInterval(warm,900);
+})();
+</script>
