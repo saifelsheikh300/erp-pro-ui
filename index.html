@@ -47855,3 +47855,93 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
   },true);
 })();
 </script>
+
+<script id="v1248perm">
+/* v1248: بوابة صلاحيات مركزية واحدة. المصدر الوحيد للحقيقة هو permissions من rpc_me.
+   الأدمن = role 'أدمن' و active، زى fn_has_permission. مفتاح مش موجود = مخفي. permissions فاضية = مفيش صلاحية.
+   السلم: مخفي < عرض < إضافة < تعديل < حذف < ترحيل. */
+(function(){
+  if(window.__v1248perm)return; window.__v1248perm=1;
+  var ROUTE2SEC={"customers":"المبيعات","quotations":"المبيعات","orders":"المبيعات","delivery-notes":"المبيعات","invoices":"المبيعات","credit-notes":"المبيعات","cash-invoice":"المبيعات","sales-persons":"المبيعات","sales-teams":"المبيعات","rep-expenses":"المبيعات","settings":"المبيعات","suppliers":"المشتريات","purchase-orders":"المشتريات","receipts":"المشتريات","purchase-invoices":"المشتريات","debit-notes":"المشتريات","cash-expense":"المشتريات","buy-config":"المشتريات","items":"المخزون","opening-inventory":"المخزون","material-request-new":"المخزون","stock-entries":"المخزون","stock-count":"المخزون","driver-load":"المخزون","custody-settle":"المخزون","reconciliation":"المخزون","warehouses":"المخزون","serials":"المخزون","lots":"المخزون","stock-alerts":"المخزون","inv-config":"المخزون","drivers":"إدارة الأسطول","vehicles":"إدارة الأسطول","trip-new":"إدارة الأسطول","veh-stock-load":"إدارة الأسطول","carrier-settle":"إدارة الأسطول","fleet-config":"إدارة الأسطول","pos-screen":"نقاط البيع","pos-opening-new":"نقاط البيع","pos-closing-new":"نقاط البيع","pos-invoices":"نقاط البيع","pos-merge":"نقاط البيع","pos-config":"نقاط البيع","opening-balances":"المالية","payment-new":"المالية","bank-accounts":"المالية","beneficiaries":"المالية","payment-orders":"المالية","employee-custody":"المالية","custody-cash":"المالية","bank-recon":"المالية","payment-recon":"المالية","equity-dist":"المالية","fin-settings":"المالية","journal-entries":"المحاسبة","chart-of-accounts":"المحاسبة","cost-centers":"المحاسبة","dunning":"المحاسبة","acc-settings":"المحاسبة","crm-dashboard":"إدارة العملاء","leads":"إدارة العملاء","deals":"إدارة العملاء","addresses":"بيانات رئيسية","crm-team":"إدارة العملاء","accounts":"إدارة العملاء","crm-tasks":"إدارة العملاء","crm-calls":"إدارة العملاء","crm-calendar":"إدارة العملاء","crm-settings":"إدارة العملاء","employees":"الموارد البشرية","leave-hub":"الموارد البشرية","salary-slips":"الموارد البشرية","payroll":"الموارد البشرية","deductions":"الموارد البشرية","emp-requests":"الموارد البشرية","applicants":"الموارد البشرية","offers":"الموارد البشرية","onboarding":"الموارد البشرية","onboarding-tpl":"الموارد البشرية","transfers":"الموارد البشرية","promotions":"الموارد البشرية","exits":"الموارد البشرية","appraisals":"الموارد البشرية","trainings":"الموارد البشرية","hr-config":"الموارد البشرية","item-costs":"التصنيع","start-production":"التصنيع","work-orders":"التصنيع","prod-orders":"التصنيع","workshop":"التصنيع","bom":"التصنيع","prod-plans":"التصنيع","job-cards":"التصنيع","maint-sched":"التصنيع","maint-logs":"التصنيع","rework":"التصنيع","downtime":"التصنيع","mfg-config":"التصنيع","projects":"المشاريع","tasks":"المشاريع","timesheets":"المشاريع","budgets":"المشاريع","prj-config":"المشاريع","assets":"الأصول","asset-moves":"الأصول","asset-repairs":"الأصول","asset-reval":"الأصول","asset-cap":"الأصول","assets-config":"الأصول","countries":"بيانات رئيسية","job-titles":"بيانات رئيسية","customers/new":"المبيعات","item-new":"المخزون","item-add":"المخزون","item-categories":"المخزون","invoice-view":"المبيعات","purchase-invoices-new":"المشتريات","import":"المبيعات","cost-center-new":"المحاسبة","pos-opening":"نقاط البيع","pos-profile-new":"نقاط البيع","vehicle-view":"إدارة الأسطول","att-calendar":"الموارد البشرية","tax-new":"المحاسبة","carrier-settle-new":"إدارة الأسطول","maint-sched-new":"التصنيع","dunning-new":"المحاسبة","bom-new":"التصنيع","downtime-new":"التصنيع","asset-reval-new":"الأصول","suppliers-new":"المشتريات","quotations-new":"المبيعات","payroll-new":"الموارد البشرية","receipts-new":"المشتريات","customers-new":"المبيعات","custody-settle-new":"المخزون","invoices-new":"المبيعات","driver-load-new":"المخزون","crm-team-new":"إدارة العملاء","custody-cash-new":"المالية","rework-new":"التصنيع"};
+  var SECMOD={'المبيعات':'Sales','المشتريات':'Suppliers','المخزون':'Inventory','نقاط البيع':'POS',
+    'المالية':'Expenses','المحاسبة':'Capital','الموارد البشرية':'HR','الجودة':'Quality',
+    'التقارير':'Reports','الإعدادات المتقدمة':'Settings','بيانات رئيسية':'Settings','الربط مع المتاجر':'Settings',
+    'لوحة التحكم':'Dashboard','شركتك':'Settings'};
+  var LV={'مخفي':0,'عرض':1,'إضافة':2,'تعديل':3,'حذف':4,'ترحيل':5};
+  var READ=/^(بحث|تصفية|تصدير|طباعة|عرض|رجوع|إغلاق|تفاصيل|الأعمدة|ترتيب|تنزيل|تحديث|إعادة|سابق|تالي)/;
+  var DEL=/حذف/;
+  var POST=/^(اعتماد|ترحيل|إقفال|قبض|دفع|صرف|إنتاج|تسجيل التسليم|ترحيل الإهلاك)/;
+  var WRITE=/(حفظ|إضافة|اضافة|أضف|جديد|جديدة|تسجيل|اعتماد|ترحيل|صرف|إنتاج|حذف|دفع|قبض|تسوية|إلغاء)/;
+  var ME=null, ME_AT=0;
+  function route(){try{return String(ROUTE||'')}catch(e){return ''}}
+  function loadMe(cb){
+    if(ME&&Date.now()-ME_AT<30000){cb(ME);return}
+    try{
+      window.SB.rpc('rpc_me',{}).then(function(r){
+        var m=Array.isArray(r)?r[0]:(r||{}); ME=m||{}; ME_AT=Date.now(); cb(ME);
+      },function(){ ME=null; cb(null) });
+    }catch(e){ cb(null) }
+  }
+  function isAdmin(m){
+    if(!m)return false;
+    if(m.active===false)return false;
+    var role=String(m.role||'').trim().toLowerCase();
+    if(role==='أدمن'||role==='admin')return true;
+    if(!role&&m.is_admin===true)return true;
+    return false;
+  }
+  function levelOf(m,mod){
+    if(!m||!mod)return -1;
+    var p=m.permissions;
+    if(!p||typeof p!=='object')return -1;
+    if(!Object.prototype.hasOwnProperty.call(p,mod))return -1;
+    var v=String(p[mod]==null?'':p[mod]).trim();
+    if(Object.prototype.hasOwnProperty.call(LV,v))return LV[v];
+    return -1;
+  }
+  function needOf(label){
+    var t=String(label||'').trim();
+    if(!t)return -1;
+    if(READ.test(t))return -1;
+    if(DEL.test(t))return 4;
+    if(POST.test(t))return 5;
+    if(WRITE.test(t))return 2;
+    return -1;
+  }
+  function apply(m){
+    try{
+      var admin=isAdmin(m);
+      var sec=ROUTE2SEC[route()]||'';
+      var mod=SECMOD[sec]||null;
+      var lv=levelOf(m,mod);
+      var s=document.getElementById('screen'); if(!s)return;
+      var bs=s.querySelectorAll('button');
+      for(var i=0;i<bs.length;i++){
+        var b=bs[i];
+        var need=needOf(b.textContent);
+        if(need<0)continue;
+        var ok=admin||(lv>=need);
+        if(ok){
+          if(b.getAttribute('data-v1248hid')==='1'){ b.style.display=''; b.removeAttribute('data-v1248hid'); b.removeAttribute('title') }
+          continue;
+        }
+        b.setAttribute('data-v1248hid','1');
+        b.style.display='none';
+        b.setAttribute('title','مش عندك صلاحية '+(need>=5?'ترحيل':(need>=4?'حذف':'إضافة/تعديل'))+' على '+(sec||'الشاشة دى')+' — كلّم الأدمن');
+      }
+    }catch(e){try{window.__swallow&&window.__swallow('L1248',e)}catch(_){}}
+  }
+  function tick(){ loadMe(function(m){ if(m)apply(m) }) }
+  setInterval(tick,700);
+  var _o=window.openRoute;
+  if(typeof _o==='function'&&!_o.__v1248){
+    window.openRoute=function(){ var r=_o.apply(this,arguments); setTimeout(tick,300); return r };
+    try{_o.__v1248=1}catch(e){}
+  }
+  try{
+    var mo=new MutationObserver(function(){ if(window.__v1248raf)return; window.__v1248raf=1;
+      requestAnimationFrame(function(){ window.__v1248raf=0; tick() }) });
+    mo.observe(document.body,{childList:true,subtree:true});
+  }catch(e){}
+})();
+</script>
