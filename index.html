@@ -42015,6 +42015,8 @@ window.__rpcErr=window.__rpcErr||function(where,e){
  }
  function view(key){
   var c=CFG[key], sc=document.getElementById('screen'); if(!sc)return;
+  /* v1254: نفس البوابة على الرسم المباشر */
+  try{ if(window.__v1254&&!window.__v1254.chkCfg(key,(typeof SEC!=='undefined'&&SEC[key])||'')){ window.__v1254.set(key); window.__v1254.deny(); try{window.__v980route=''}catch(e){} return } }catch(e){}
   var delBar = '';
   var acts = '<button class="b" type="button" id="v980ref">تحديث</button>';
   sc.innerHTML='<div class="phead"><div class="ptitle"><h2>'+E(c.t)+'</h2><small id="v980cnt">بيتم التحميل…</small></div>'
@@ -42074,6 +42076,8 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   var r=route();
   if(r==='asset-capitalization')r='asset-cap';
   if(!CFG[r])return;
+  /* v1254: بوابة على الرسم نفسه — paint بترسم الشاشة على طول، مش عن طريق openRoute. */
+  try{ if(window.__v1254&&!window.__v1254.chkCfg(r,(typeof SEC!=='undefined'&&SEC[r])||'')){ window.__v1254.set(r); window.__v1254.deny(); try{window.__v980route=''}catch(e){} return } }catch(e){}
   fixHead(r);
   var ob=document.getElementById('v980outer'); if(ob&&r!=='locations')ob.remove();
   var sc=document.getElementById('screen'); if(!sc)return;
@@ -48064,16 +48068,60 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
       s.innerHTML=''; s.appendChild(d);
     }catch(e){}
   }
+  /* v1253: البوابة على لحظة الضغط نفسها. سبب فتح «الأصول»: ضغطة السايدبار بتوصل لنسخة من openRoute
+     اتقبض عليها قبل الحارس (const _open=openRoute)، فالحارس ما شافهاش. دلوقتى بنمنع الحدث قبل ما يوصل. */
+  function setDeny(r){ try{ window.__v1253deny=String(r||'') }catch(e){} }
+  function clearDeny(){
+    try{ window.__v1253deny='' }catch(e){}
+    try{ var d=document.getElementById('v1249deny'); if(d&&d.parentNode)d.parentNode.removeChild(d) }catch(e){}
+  }
+  /* v1254: شاشات v980 (الأصول وغيرها) بتترسم من paint() على طول من غير openRoute — لازم بوابة هناك كمان. */
+  function chkCfg(r,sec){
+    try{
+      var m=window.__ME; if(!m)return true;
+      if(isAdmin(m))return true;
+      var sm=String(sec||'')||String((window.__ROUTE2SEC||{})[r]||'');
+      var mods=SECMOD[sm]||null;
+      if(!mods||!mods.length)return true;
+      for(var i=0;i<mods.length;i++){ if(lvl(m,mods[i])<1)return false }
+      return true;
+    }catch(e){return true}
+  }
+  try{ window.__v1254={chk:canRead,chkCfg:chkCfg,set:setDeny,deny:denyMsg,clear:clearDeny} }catch(e){}
   function guard(m,r){
     if(!r)return true;
-    if(canRead(m,r))return true;
-    denyMsg();
+    if(canRead(m,r)){ clearDeny(); return true }
+    setDeny(r); denyMsg();
     return false;
   }
   function tick(){
-    try{ var m=window.__ME; if(m)filterNav(m) }catch(e){try{window.__swallow&&window.__swallow('L1249',e)}catch(_){}}
+    try{
+      var m=window.__ME; if(!m)return;
+      filterNav(m);
+      var pend=String(window.__v1253deny||'');
+      if(!pend)return;
+      if(canRead(m,pend)){ clearDeny(); return }
+      if(!document.getElementById('v1249deny'))denyMsg();
+    }catch(e){try{window.__swallow&&window.__swallow('L1249',e)}catch(_){}}
   }
   setInterval(tick,800);
+  /* v1253: ضغط بند السايدبار — بنحكم فى مرحلة capture وبنمنع الحدث قبل أى معالج تانى */
+  try{
+    document.addEventListener('click',function(ev){
+      try{
+        var t=ev.target; if(!t||!t.closest)return;
+        var b=t.closest('nav button[data-r], nav button[data-home]');
+        if(!b)return;
+        var m=window.__ME; if(!m)return;
+        var ok,r='';
+        if(b.hasAttribute('data-home')){ r='لوحة التحكم'; ok=(lvl(m,'Dashboard')>=1) }
+        else { r=String(b.getAttribute('data-r')||''); if(!r)return; ok=canRead(m,r) }
+        if(ok){ clearDeny(); return }
+        ev.preventDefault(); ev.stopImmediatePropagation();
+        setDeny(r); denyMsg();
+      }catch(e){try{window.__swallow&&window.__swallow('L1249c',e)}catch(_){}}
+    },true);
+  }catch(e){}
   var _o=window.openRoute;
   if(typeof _o==='function'&&!_o.__v1249){
     window.openRoute=function(r){
