@@ -1440,7 +1440,7 @@ P(S.mfg,'item-cost','تكلفة صنف جديد',()=>`<div data-form>${formHead(
 const steps=['تعريف المشروع','تحديد مواعيد التسليم','اختيار الفريق','الحفظ وتخطيط المهام'];
 P(S.prj,'project-new','مشروع جديد',()=>form('مشروع جديد','',S.prj,[['المعلومات الأساسية',3,[['الحالة',sel('اختر...',['*مفتوح','مكتمل','ملغي'])],['شركة',sel('اختر...',['*'+__CO()])],['نوع المشروع',sel('اختر...')],['المشروع الرئيسي',sel('اختر...')],['الأولوية',sel('اختر...',['منخفضة','*متوسطة','عالية'])],['العميل',sel('اختر...')],['تاريخ البداية',dt()],['تاريخ النهاية',dt()],['قالب المشروع',sel('اختر...')]]]],{note:'حدّد العميل والمواعيد وهدف التسليم. نظّم المراحل بمهام مجمّعة ثم أضف أعمالاً قابلة للإسناد. يناسب المشاريع الخدمية والإنشائية والداخلية.',steps:`<div class="stepper cards">${steps.map((x,i)=>`<span class="${i<1?'done':i==1?'on':''}"><i>${i<1?'✓':i+1}</i>${x}</span>`).join('')}</div>`}));
 P(S.ast,'asset-new','أصل جديد',()=>form('أصل جديد','',S.ast,[['المعلومات الأساسية',3,[['اسم الأصل',input('اسم الأصل'),1],['رمز الصنف',input('رمز الصنف','','dir="ltr"')],['الموقع',input('الموقع')],['القسم',sel('اختر...')],['حساب الإهلاك','<label class="sw"><input type="checkbox"></label>']]],['تفاصيل الشراء',3,[['تاريخ الشراء',dt()],['مبلغ الشراء الإجمالي',input('0','0')],['المورد',sel('اختر...')],['تاريخ متاح للاستخدام',dt()]]]]));
-P(S.fleet,'fleet-config','الإعدادات',()=>sets(S.fleet,'الإعدادات','استخدم هذه الإعدادات لتحديد افتراضيات الشركة والتحكم في سلوك المبيعات والمشتريات والمخزون والموافقات والصلاحيات والأتمتة.','الأسطول',`<div class="note" style="margin-bottom:14px"><b>الأسطول</b><br><small class="mut">حدّد طريقة قفل رحلات الأسطول، ومنها السماح لنفس الشخص باعتماد فروق الجرد التي قام بها.</small></div><div class="card sec"><h4 style="border:0">تسوية الرحلات</h4><p class="mut" style="margin-bottom:12px">عادةً يجب أن يعتمد شخص ثانٍ أي فرق يظهر عند عدّ نقدية الرحلة أو البضاعة الراجعة. فعّل هذا الخيار إذا كانت الشركة ليس لديها عدد كافٍ من المستخدمين.</p><div class="kv" style="border-top:1px solid var(--line);padding-top:12px"><span>السماح لمن قام بالعدّ باعتماد الفروق</span>${sw('',0)}</div></div>`));
+P(S.fleet,'fleet-config','الإعدادات',()=>sets(S.fleet,'الإعدادات','إعدادات الأسطول. الشاشة دي لسه مبنيّة جزئياً: اللى ظاهر فيها مفتاح واحد ومش مفعّل، ومفيش إعدادات مبيعات ولا مشتريات ولا مخزون ولا موافقات هنا — دول فى شاشاتهم.','الأسطول',`<div class="note" style="margin-bottom:14px"><b>الأسطول</b><br><small class="mut">حدّد طريقة قفل رحلات الأسطول، ومنها السماح لنفس الشخص باعتماد فروق الجرد التي قام بها.</small></div><div class="card sec"><h4 style="border:0">تسوية الرحلات</h4><p class="mut" style="margin-bottom:12px">عادةً يجب أن يعتمد شخص ثانٍ أي فرق يظهر عند عدّ نقدية الرحلة أو البضاعة الراجعة. فعّل هذا الخيار إذا كانت الشركة ليس لديها عدد كافٍ من المستخدمين.</p><div class="kv" style="border-top:1px solid var(--line);padding-top:12px"><span>السماح لمن قام بالعدّ باعتماد الفروق</span>${sw('',0)}</div><div class="note" id="fleetNotWired" style="margin-top:12px;border:1px solid #fde68a;background:#fffbeb;border-radius:10px;padding:10px;font-size:12.5px"><b>المفتاح ده مش مفعّل.</b> مفيش زرار حفظ، ولا قراءة من الداتابيز، ولا سلوك مربوط بيه لسه — أى تغيير فيه مش بيتحفظ ومش بيأثر على حاجة. الشاشة نفسها بتقول كده بدل ما تبان شغالة وهى مش شغالة.</div></div>`));
 route(S.fleet,{'السائقين':'driver-new','إعدادات الأسطول':'fleet-config'});
 route(S.hr,{'الموظفون':'employee-new'});route(S.md,{'المسميات الوظيفية':'job-titles'});
 route(S.mfg,{'تكلفة الصنف':'item-cost'});route(S.prj,{'المشاريع':'project-new'});route(S.ast,{'الأصول':'asset-new'});
@@ -46360,5 +46360,353 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
   }
   setTimeout(tick,1000);
   try{window.__salesSettings={state:state,readAll:readAll,save:saveSwitches,allowMulti:allowMulti};}catch(e){sw_(e)}
+})();
+</script>
+
+<script id="v1220cnView">
+/* v1220: شاشة تفاصيل إشعار دائن — قايمة ← فتح الإشعار ← السطور ← المتبقى ← سطر حالة.
+   القراءة من الداتابيز بـrpc_credit_notes_list ثم rpc_credit_note_get. أى رقم مبيظهرش
+   إلا إذا جه من الداتابيز؛ لو الحقل مش موجود بنقول «مش متاح» ومبنخترعش حساب.
+   الاسترداد مقفول لحد ما توقيع rpc_customer_refund يتأكد — مفيش نداء مخمّن. */
+(function(){
+  if(window.__v1220)return; window.__v1220=1;
+  function sw_(e){try{window.__swallow&&window.__swallow('L1220',e)}catch(_){}}
+  function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+  function pick(o,keys){for(var i=0;i<keys.length;i++){if(o&&o[keys[i]]!=null&&o[keys[i]]!=='')return o[keys[i]]}return null}
+  function numFmt(v){if(v==null||v==='')return null;var n=Number(String(v).replace(/,/g,''));if(!isFinite(n))return null;return n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
+  function uuidish(v){return typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v)}
+  var SL={draft:'مسودة',posted:'مرحّل',approved:'معتمد',cancelled:'ملغى',canceled:'ملغى',void:'ملغى',voided:'ملغى',pending:'قيد الانتظار'};
+  function stTxt(v){return SL[String(v||'')]||v||'لم يُسجَّل'}
+  function setT(id,t){var e=document.getElementById(id);if(e)e.textContent=(t==null?'':String(t))}
+  function setH(id,h){var e=document.getElementById(id);if(e)e.innerHTML=h}
+  function state(t,err){var e=document.getElementById('cnvState');if(!e)return;e.textContent=t;e.style.color=err?'#b91c1c':''}
+  var V={no:null,row:null,note:null};
+
+  PAGES['credit-note-view']={t:'إشعار دائن',up:'credit-notes',sec:'المبيعات',html:function(){
+    return '<div id="cnvWrap"><style>'
+      +'#cnvWrap .card.sec{padding:14px 16px;margin-top:10px!important}'
+      +'#cnvWrap .card.sec h4{margin:0 0 8px;font-size:13px}'
+      +'#cnvWrap .card.sec .tw{margin-top:6px!important}'
+      +'#cnvWrap .cols{gap:10px}'
+      +'#cnvWrap .field2 label{font-size:11.5px}'
+      +'</style>'
+      +'<div class="phead"><div class="ptitle"><div><h2>إشعار دائن</h2>'
+      +'<small>تفاصيل الإشعار وسطوره والمتبقى منه — كلها مقروءة من الداتابيز</small></div>'
+      +'<div style="display:flex;gap:8px"><button class="b g" type="button" id="cnvBack">رجوع للقايمة</button></div></div></div>'
+      +'<div class="card sec" id="cnvHead">'
+      +'<div class="mut" id="cnvNo" style="font-size:13px;margin-bottom:8px">رقم الإشعار: —</div>'
+      +'<div class="cols" style="--n:4">'
+      +'<div><div class="mut" style="font-size:11.5px">العميل</div><b id="cnvCust">—</b></div>'
+      +'<div><div class="mut" style="font-size:11.5px">التاريخ</div><b id="cnvDate">—</b></div>'
+      +'<div><div class="mut" style="font-size:11.5px">الحالة</div><b id="cnvStatus">—</b></div>'
+      +'<div><div class="mut" style="font-size:11.5px">المبلغ</div><b id="cnvAmt">—</b></div>'
+      +'</div>'
+      +'<div class="mut" style="font-size:12px;margin-top:10px" id="cnvReason">—</div>'
+      +'<div id="cnvState" style="font-size:12.5px;margin-top:10px;line-height:1.6">بيتم القراءة من الداتابيز…</div>'
+      +'</div>'
+      +'<div class="card sec" style="margin-top:14px"><h4>سطور الإشعار</h4>'
+      +'<div class="tw" style="margin-top:8px"><table style="width:100%"><thead><tr>'
+      +'<th>الصنف</th><th>الكود</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr></thead>'
+      +'<tbody id="cnvLines"><tr><td colspan="5" class="mut" style="text-align:center">بيتم التحميل…</td></tr></tbody></table></div></div>'
+      +'<div class="card sec" style="margin-top:14px"><h4>المتبقى من الإشعار</h4>'
+      +'<div id="cnvRem" style="margin-top:8px;font-size:13px">بيتم القراءة…</div></div>'
+      +'<div class="card sec" style="margin-top:14px"><h4>رد المبلغ للعميل</h4>'
+      +'<div id="cnvCustBal" class="mut" style="font-size:12.5px;margin-top:8px">رصيد العميل: بيتم القراءة…</div>'
+      +'<div class="cols" style="--n:4;margin-top:10px">'
+      +'<div class="field2"><label>المبلغ</label><input class="ctl" type="number" min="0" step="0.01" id="cnvRefAmt" placeholder="0.00"></div>'
+      +'<div class="field2"><label>طريقة الدفع</label><select class="ctl" id="cnvRefPM"><option value="كاش">نقدى</option><option value="تحويل بنكي">بنك</option><option value="محفظة">محفظة</option></select></div>'
+      +'<div class="field2"><label>الخزنة</label><select class="ctl" id="cnvRefTre"><option value="">بيتم التحميل…</option></select></div>'
+      +'<div class="field2"><label>تاريخ القيد</label><input class="ctl" type="date" id="cnvRefDate" lang="en-GB"></div>'
+      +'</div>'
+      +'<div class="field2" style="margin-top:10px"><label>ملاحظات</label><input class="ctl" id="cnvRefNotes" placeholder="اختيارى"></div>'
+      +'<div style="margin-top:10px"><button class="b p" type="button" id="cnvRefundBtn">رد المبلغ للعميل</button></div>'
+      +'<div id="cnvRefMsg" style="font-size:12.5px;margin-top:8px;min-height:16px"></div>'
+      +'<div id="cnvRefOut" style="margin-top:10px"></div></div></div>';
+  },after:function(){var d=document.getElementById('cnvRefDate');if(d&&!d.value)d.value=today();fillTre();load()}};
+
+  function rowOfNumber(rows,no){
+    for(var i=0;i<rows.length;i++){
+      var r=rows[i];if(!r||typeof r!=='object')continue;
+      for(var k in r){if(!r.hasOwnProperty(k))continue;var v=r[k];
+        if(typeof v==='string'&&v.trim()===no)return r;
+        if(typeof v==='number'&&String(v)===no)return r;}
+    }
+    return null;
+  }
+  function noteIdOf(r){
+    if(!r)return null;
+    if(uuidish(r.id))return r.id;
+    var k;for(k in r){if(!r.hasOwnProperty(k))continue;if(/_id$/.test(k)&&uuidish(r[k])&&!/customer|supplier|invoice|treasury|account/.test(k))return r[k]}
+    return null;
+  }
+  function linesOf(res){
+    if(!res||typeof res!=='object')return [];
+    var c=[res.lines,res.items,res.rows,res.details,res.return_lines,res.note_lines];
+    for(var i=0;i<c.length;i++){if(Array.isArray(c[i]))return c[i]}
+    var n=res.note||res.credit_note||res.data;
+    if(n&&typeof n==='object'){
+      var c2=[n.lines,n.items,n.rows,n.details];
+      for(var j=0;j<c2.length;j++){if(Array.isArray(c2[j]))return c2[j]}
+    }
+    return [];
+  }
+  function load(){
+    var no=V.no;
+    if(!no){state('مفيش رقم إشعار — ارجع للقايمة وافتح إشعار.',true);return}
+    setT('cnvNo','رقم الإشعار: '+no);
+    state('بيتم القراءة من الداتابيز…',false);
+    SB.rpc('rpc_credit_notes_list',{p_search:no,p_from:null,p_to:null,p_customer_id:null,p_include_voided:true,p_page:1,p_size:20})
+    .then(function(res){
+      var rows=(res&&(res.rows||res.data||res.notes))||(Array.isArray(res)?res:[]);
+      var r=rowOfNumber(rows,no);
+      if(!r){state('مفيش إشعار دائن بالرقم '+no+' فى القاعدة.',true);return}
+      V.row=r;
+      var amt=numFmt(pick(r,['amount','total','grand_total','note_total','total_amount']));
+      setT('cnvCust',pick(r,['customer_name','customer','party_name'])||'لم يُسجَّل');
+      setT('cnvDate',pick(r,['note_date','date','created_at','invoice_date'])||'لم يُسجَّل');
+      setT('cnvStatus',stTxt(pick(r,['status','doc_status','state'])));
+      setT('cnvAmt',amt==null?'مش متاح':amt);
+      var reason=pick(r,['reason','notes','note_reason']);
+      setT('cnvReason',reason?('السبب: '+reason):'مفيش سبب مسجل');
+      var id=noteIdOf(r);
+      if(!id){state('مقدرتش أجيب معرف الإشعار من صف القايمة — التفاصيل مش هتتقري.',true);return}
+      return SB.rpc('rpc_credit_note_get',{p_note_id:id}).then(function(d){
+        V.note=d;
+        renderLines(d);
+        renderRemaining(d,r);
+        state('مقروء من الداتابيز · '+new Date().toLocaleTimeString('en-GB'),false);
+        loadBalance();
+      }).catch(function(e){
+        setH('cnvLines','<tr><td colspan="5" class="mut" style="text-align:center">التفاصيل مش متاحة — الداتابيز رفضت قراءة الإشعار</td></tr>');
+        setT('cnvRem','مش متاح');
+        state('الرأس مقروء من قايمة الإشعارات، لكن تفاصيل السطور مش راجعة من الداتابيز: '+((e&&e.message)?e.message:'خطأ غير معروف'),true);
+      });
+    })
+    .catch(function(e){
+      state('مش قادر أقرا القايمة: '+((e&&e.message)?e.message:'خطأ غير معروف'),true);
+    });
+  }
+  function renderLines(d){
+    var L=linesOf(d);
+    if(!L.length){
+      setH('cnvLines','<tr><td colspan="5" class="mut" style="text-align:center">مفيش سطور راجعة من الداتابيز</td></tr>');
+      return;
+    }
+    setH('cnvLines',L.map(function(x){
+      var nm=pick(x,['productName','product_name','name','item_name','description'])||'لم يُسجَّل';
+      var code=pick(x,['variantCode','variant_code','code','sku','item_code'])||'لم يُسجَّل';
+      var q=pick(x,['qty','quantity','returned_qty']);
+      var pr=numFmt(pick(x,['unitPrice','unit_price','price','sale_price']));
+      var tt=numFmt(pick(x,['total','line_total','amount','net']));
+      return '<tr><td>'+esc(nm)+'</td><td><bdi dir="ltr">'+esc(code)+'</bdi></td><td>'+(q==null?'لم يُسجَّل':esc(q))+'</td><td>'+(pr==null?'لم يُسجَّل':pr)+'</td><td>'+(tt==null?'لم يُسجَّل':tt)+'</td></tr>';
+    }).join(''));
+  }
+  function renderRemaining(d,r){
+    var src=(d&&typeof d==='object')?d:{};
+    var n=(src.note&&typeof src.note==='object')?src.note:{};
+    var keys=['remaining_amount','remaining','unrefunded_amount','refundable_amount','balance'];
+    var v=null,from=null;
+    for(var i=0;i<keys.length;i++){ if(src[keys[i]]!=null&&src[keys[i]]!==''){v=src[keys[i]];from='note';break} }
+    if(v==null)for(var j=0;j<keys.length;j++){ if(n[keys[j]]!=null&&n[keys[j]]!==''){v=n[keys[j]];from='note';break} }
+    var tot=numFmt(pick(src,['total','amount','grand_total']))||numFmt(pick(r,['amount','total','grand_total','note_total','total_amount']));
+    var ref=numFmt(pick(src,['refunded_total','refunded','paid_amount','refunded_amount']))||numFmt(pick(r,['refunded_total','refunded','paid_amount']));
+    var f=numFmt(v);
+    var h='';
+    if(f!=null)h+='<div>المتبقى للرد: <b>'+f+'</b></div>';
+    else h+='<div>المتبقى: <b>مش متاح</b> — جدول <bdi dir="ltr">credit_notes</bdi> مفيهوش عمود متبقى، والدالة بتحسبه جوه <bdi dir="ltr">rpc_customer_refund</bdi> وقت الرد. الشاشة مبتخترعش رقم من الإجمالى.</div>';
+    if(tot!=null)h+='<div class="mut" style="font-size:12px;margin-top:6px">إجمالى الإشعار: '+tot+'</div>';
+    if(ref!=null)h+='<div class="mut" style="font-size:12px;margin-top:4px">اترد منه: '+ref+'</div>';
+    setH('cnvRem',h);
+  }
+
+  /* فتح الإشعار من القايمة */
+  document.addEventListener('click',function(e){
+    var t=e.target;
+    if(!t||!t.closest)return;
+    if(typeof ROUTE==='undefined'||ROUTE!=='credit-notes')return;
+    if(t.closest('[data-v877-void]'))return;
+    var tr=t.closest('#screen table tbody tr');
+    if(!tr)return;
+    var no='';
+    for(var i=0;i<tr.cells.length;i++){var tx=String(tr.cells[i].textContent||'').trim();if(tx&&tx!=='إلغاء'){no=tx.split('\n')[0].trim();break}}
+    if(!no)return;
+    V.no=no;V.row=null;V.note=null;
+    e.preventDefault();e.stopPropagation();
+    try{openRoute('credit-note-view')}catch(err){sw_(err)}
+  },true);
+  document.addEventListener('click',function(e){
+    var b=e.target&&e.target.closest?e.target.closest('#cnvBack'):null;
+    if(!b)return;
+    e.preventDefault();e.stopPropagation();
+    try{openRoute('credit-notes')}catch(err){sw_(err)}
+  },true);
+  /* ---------- الاسترداد ---------- */
+  function today(){var d=new Date(),p=function(x){return ('0'+x).slice(-2)};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
+  function returnIdOf(o){
+    if(!o||typeof o!=='object')return null;
+    var ks=['return_id','invoice_return_id','returnId','sales_return_id'];
+    for(var i=0;i<ks.length;i++){ if(uuidish(o[ks[i]]))return o[ks[i]] }
+    var n=o.note||o.credit_note;
+    if(n&&typeof n==='object'){ for(var j=0;j<ks.length;j++){ if(uuidish(n[ks[j]]))return n[ks[j]] } }
+    return null;
+  }
+  function custIdOf(){
+    var ks=['customer_id','party_id','customerId'];
+    var src=[V.note,V.note&&V.note.note,V.row];
+    for(var s2=0;s2<src.length;s2++){
+      var o=src[s2]; if(!o||typeof o!=='object')continue;
+      for(var i=0;i<ks.length;i++){ if(uuidish(o[ks[i]]))return o[ks[i]] }
+    }
+    return null;
+  }
+  function setRefMsg(t,err){var e=document.getElementById('cnvRefMsg');if(!e)return;e.textContent=t||'';e.style.color=err?'#b91c1c':''}
+  function fillTre(){
+    var sel=document.getElementById('cnvRefTre');if(!sel||sel.__f)return;sel.__f=1;
+    SB.rpc('rpc_treasury_accounts_list',{p_include_inactive:false}).then(function(res){
+      var rows=(res&&(res.rows||res.data))||(Array.isArray(res)?res:[]);
+      if(!rows.length){sel.innerHTML='<option value="">مفيش خزائن مسجلة</option>';return}
+      sel.innerHTML='<option value="">اختار الخزنة…</option>'+rows.map(function(t){
+        return '<option value="'+esc(String(t.id||''))+'">'+esc(String(t.name||t.id||''))+(t.isActive===false?' — موقوفة':'')+'</option>';
+      }).join('');
+    }).catch(function(e){
+      sel.innerHTML='<option value="">تعذّر تحميل الخزائن</option>';
+      setRefMsg('تعذّر تحميل الخزائن: '+((e&&(e.raw||e.message))||e),true);
+    });
+  }
+  function loadBalance(){
+    var el=document.getElementById('cnvCustBal');if(!el)return;
+    var cid=custIdOf();
+    if(!cid){
+      el.textContent='إشعار من عميل نقدى — مفيش حساب عميل، والرد بيتم من الخزنة. مش عيب فى الشاشة ولا فى الإشعار.';
+      var rb=document.getElementById('cnvRefundBtn');
+      if(rb){rb.disabled=true;rb.textContent='رد المبلغ للعميل (مش متاح لعميل نقدى)';}
+      var note=document.getElementById('cnvRefMsg');
+      if(note&&!note.textContent)note.textContent='الإشعار ده مش مربوط بحساب عميل، فمفيش استرداد من هنا.';
+      return;
+    }
+    SB.rpc('rpc_customers_list',{p_search:null,p_page:1,p_size:300}).then(function(res){
+      var rows=(res&&(res.rows||res.data))||(Array.isArray(res)?res:[]);
+      var hit=null;for(var i=0;i<rows.length;i++){if(rows[i]&&String(rows[i].id)===String(cid)){hit=rows[i];break}}
+      if(!hit){el.textContent='رصيد العميل: مش لاقيه فى قايمة العملاء.';return}
+      var b=pick(hit,['balance','current_balance','balance_due']);
+      var bf=numFmt(b);
+      var nm=pick(hit,['name','customer_name'])||'';
+      var bnum=(b==null||!isFinite(Number(String(b).replace(/,/g,''))))?null:Number(String(b).replace(/,/g,''));
+      var avail=(bnum==null)?null:Math.max(0,-bnum);
+      var availF=numFmt(avail);
+      el.innerHTML='رصيد العميل'+(nm?(' ('+esc(nm)+')'):'')+': <b>'+(bf==null?'مش متاح':bf)+'</b>'
+        +' · المتاح للرد <span class="mut">(حسب قاعدة الدالة <bdi dir="ltr">greatest(0, −الرصيد)</bdi>)</span>: <b>'+(availF==null?'مش متاح':availF)+'</b>'
+        +((avail===0)?' — الرصيد مش دائن للعميل، فالمتاح صفر والدالة هترفض أى مبلغ برسالتها.':'')
+        +'<div class="mut" style="font-size:11.5px;margin-top:4px">الرقم ده للعرض؛ الحساب النهائى والرفض جوه الداتابيز.</div>';
+    }).catch(function(e){
+      el.textContent='رصيد العميل: مش قادر أقراه — '+((e&&(e.raw||e.message))||e);
+    });
+  }
+  function refund(){
+    var btn=document.getElementById('cnvRefundBtn');
+    var amtEl=document.getElementById('cnvRefAmt');
+    var raw=String((amtEl&&amtEl.value)||'').replace(/,/g,'').trim();
+    var amt=Number(raw);
+    if(raw===''||!isFinite(amt)||amt<=0){setRefMsg('اكتب مبلغ أكبر من صفر',true);if(amtEl)amtEl.focus();return}
+    var cid=custIdOf();
+    if(!cid){setRefMsg('إشعار من عميل نقدى — مفيش حساب عميل يترد عليه، فمفيش نداء للدالة.',true);return}
+    var tre=document.getElementById('cnvRefTre');
+    var pm=document.getElementById('cnvRefPM');
+    var dt=document.getElementById('cnvRefDate');
+    var nt=document.getElementById('cnvRefNotes');
+    var retId=returnIdOf(V.note)||returnIdOf(V.row);
+    var args={p_customer_id:cid,p_amount:amt,p_treasury_account_id:(tre&&tre.value)?tre.value:null,
+              p_payment_method:(pm&&pm.value)?pm.value:'كاش',
+              p_entry_date:(dt&&dt.value)?dt.value:null,
+              p_notes:(nt&&nt.value||'').trim(),p_return_id:retId};
+    setRefMsg('بيتنفّذ…',false);
+    if(btn){btn.disabled=true;btn.textContent='بيتنفّذ…'}
+    document.getElementById('cnvRefOut').innerHTML='';
+    SB.rpc('rpc_customer_refund',args).then(function(res){
+      if(btn){btn.disabled=false;btn.textContent='رد المبلغ للعميل'}
+      var vno=pick(res,['voucherNo','voucher_no','voucherNumber']);
+      var vamt=numFmt(pick(res,['amount','p_amount']));
+      var vcust=pick(res,['customer','customer_name','party_name']);
+      var h='<div class="note" style="border:1px solid #bbf7d0;background:#f0fdf4;border-radius:10px;padding:10px">';
+      h+=vno?('اتسجل سند صرف <bdi dir="ltr"><b>'+esc(vno)+'</b></bdi>'):'الداتابيز قبلت الطلب بس مرجّعتش رقم سند';
+      if(vamt!=null)h+=' · المبلغ: <b>'+vamt+'</b>';
+      if(vcust)h+=' · العميل: '+esc(String(vcust));
+      h+='<div class="mut" style="font-size:11.5px;margin-top:6px">اللى اتسجل: قيد يومية (مدين العملاء / دائن الخزنة) + حركة خزنة وصف cash_flow + سند صرف posted + تخصيصات على المرتجعات بالأقدم أولاً + صف تدقيق CUSTOMER_REFUND.</div></div>';
+      document.getElementById('cnvRefOut').innerHTML=h;
+      setRefMsg('',false);
+      load();loadBalance();
+    }).catch(function(e){
+      if(btn){btn.disabled=false;btn.textContent='رد المبلغ للعميل'}
+      var tr2=(e&&e.message)?String(e.message):'';
+      var rw=(e&&e.raw)?String(e.raw):'';
+      var m=(rw||tr2||String(e));
+      if(rw&&tr2&&rw!==tr2)m=rw+' — نص الخادم: '+tr2;
+      setRefMsg('الداتابيز رفضت: '+m,true);
+      try{toast('الداتابيز رفضت: '+m)}catch(_){}
+    });
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target&&e.target.closest?e.target.closest('#cnvRefundBtn'):null;
+    if(!b)return;
+    e.preventDefault();e.stopPropagation();
+    refund();
+  },true);
+  var rendered=null;
+  function tick(){
+    var r=(typeof ROUTE!=='undefined')?ROUTE:'';
+    if(r==='credit-note-view'){
+      if(V.no&&rendered!==V.no){
+        rendered=V.no;
+        var d=document.getElementById('cnvRefDate');if(d&&!d.value)d.value=today();
+        fillTre();load();
+      }
+    }else{ rendered=null; }
+    setTimeout(tick,600);
+  }
+  setTimeout(tick,1200);
+  try{window.__cnView={open:function(no){V.no=no;rendered=null;try{openRoute('credit-note-view')}catch(e){sw_(e)}},state:V,refund:refund};}catch(e){sw_(e)}
+})();
+</script>
+
+<script id="v1221fleetHonest">
+/* v1221: شاشة إعدادات الأسطول — المفتاح الوحيد فيها مالوش حفظ ولا قراءة ولا سلوك.
+   بنعطّله ونقول ده صريح، ومبنشيلش الشاشة. */
+(function(){
+  if(window.__v1221)return; window.__v1221=1;
+  function sw_(e){try{window.__swallow&&window.__swallow('L1221',e)}catch(_){}}
+  function apply(){
+    try{
+      if(typeof ROUTE==='undefined'||ROUTE!=='fleet-config')return;
+      var scr=document.getElementById('screen'); if(!scr)return;
+      var n=0;
+      scr.querySelectorAll('label.sw input[type=checkbox]').forEach(function(i){
+        if(!i.disabled){i.disabled=true;i.setAttribute('data-v1221-off','1');n++}
+        i.setAttribute('aria-disabled','true');
+        var lab=i.closest('label.sw'); if(lab&&!lab.querySelector('[data-v1221-tag]')){
+          var t=document.createElement('span');t.setAttribute('data-v1221-tag','1');
+          t.style.cssText='font-size:11px;color:#92400e;margin-inline-start:6px';
+          t.textContent='(مش مفعّل لسه)';lab.appendChild(t);
+        }
+      });
+      var cards=scr.querySelectorAll('.card.sec');
+      for(var k=0;k<cards.length;k++){
+        var c=cards[k];
+        if(c.querySelector('label.sw')&&!c.querySelector('#fleetNotWired')&&!c.querySelector('[data-v1221-note]')){
+          var d=document.createElement('div');d.setAttribute('data-v1221-note','1');
+          d.style.cssText='margin-top:12px;border:1px solid #fde68a;background:#fffbeb;border-radius:10px;padding:10px;font-size:12.5px';
+          d.innerHTML='<b>المفتاح ده مش مفعّل.</b> مفيش زرار حفظ، ولا قراءة من الداتابيز، ولا سلوك مربوط بيه لسه — أى تغيير فيه مش بيتحفظ ومش بيأثر على حاجة.';
+          c.appendChild(d);
+        }
+      }
+    }catch(e){sw_(e)}
+  }
+  var last=null;
+  function tick(){
+    var r=(typeof ROUTE!=='undefined')?ROUTE:'';
+    if(r!==last){last=r;if(r==='fleet-config'){apply();setTimeout(apply,300);setTimeout(apply,900)}}
+    setTimeout(tick,700);
+  }
+  setTimeout(tick,1000);
+  try{window.__fleetHonest={apply:apply};}catch(e){sw_(e)}
 })();
 </script>
