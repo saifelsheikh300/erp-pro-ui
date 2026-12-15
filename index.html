@@ -3702,7 +3702,7 @@ window.dedFill=function(){
      n.innerHTML='<div class="note" style="margin-top:8px">مفيش موظفين مسجلين في القاعدة — ضيف موظف من شاشة الموظفين الأول. <button class="b p" type="button" data-go="employees">فتح شاشة الموظفين</button></div>';
      sc.appendChild(n); }
     return; }
-   el.innerHTML='<option value="">اختر الموظف…</option>'+rows.map(function(x){return '<option value="'+x.id+'">'+String(x.name||'')+(x.jobTitle?(' — '+x.jobTitle):'')+'</option>'}).join('');
+   el.innerHTML='<option value="">اختر الموظف…</option>'+rows.map(function(x){return '<option value="'+esc(String(x.id))+'">'+esc(String(x.name||''))+(x.jobTitle?(' — '+esc(x.jobTitle)):'')+'</option>'}).join('');
   }).catch(function(e){ el.innerHTML='<option value="">'+((window.__failText&&window.__failText(e))||'تعذّر تحميل الموظفين')+'</option>' });
  }catch(e){try{window.__swallow&&window.__swallow('L3207',e)}catch(_){}}
 };
@@ -6248,13 +6248,13 @@ if(typeof _ol==='function'&&!_ol.__liv){var w3=function(r){var ret=_ol.apply(thi
       var cur=(st[sp.key]==null)?'':String(st[sp.key]);
       if(sp.kind==='sel'||sp.kind==='ro'){
         ctl.innerHTML=sp.opts.map(function(o){
-          return '<option value="'+o[0]+'"'+(o[0]===cur?' selected':'')+'>'+o[1]+'</option>';
+          return '<option value="'+esc(String(o[0]))+'"'+(o[0]===cur?' selected':'')+'>'+esc(String(o[1]))+'</option>';
         }).join('');
         if(!ctl.value&&sp.opts.length)ctl.value=sp.opts[0][0];
       }else if(sp.kind==='wh'){
         if(!whs)whs=await whOptions();
         ctl.innerHTML='<option value="">لم يُسجَّل</option>'+whs.map(function(o){
-          return '<option value="'+o[0]+'"'+(o[0]===cur?' selected':'')+'>'+o[1]+'</option>';
+          return '<option value="'+esc(String(o[0]))+'"'+(o[0]===cur?' selected':'')+'>'+esc(String(o[1]))+'</option>';
         }).join('');
         ctl.value=cur;
       }else if(sp.kind==='bool'){
@@ -20421,7 +20421,7 @@ window.addEventListener('hashchange',function(){try{resetPage()}catch(e){try{win
   if(!rows.length){try{var r2=await SB.rpc('rpc_cash_accounts',{p_search:null,p_page:1,p_size:200});rows=(Array.isArray(r2)?r2:(r2&&r2.rows)||[])}catch(e){try{window.__swallow&&window.__swallow('L17668',e)}catch(_){}}}
   var cur='';
   try{var st=await window.__settingValue('pos_default_treasury_id').then(function(v){return v?[{value:v}]:[]});cur=(st&&st[0])?String(st[0].value||''):''}catch(e){try{window.__swallow&&window.__swallow('L17670',e)}catch(_){}}
-  sel.innerHTML='<option value="">لم يُسجَّل</option>'+rows.map(function(x){return '<option value="'+String(x.id||'')+'">'+String(x.name||x.accountNumber||x.code||'')+'</option>'}).join('');
+  sel.innerHTML='<option value="">لم يُسجَّل</option>'+rows.map(function(x){return '<option value="'+esc(String(x.id||''))+'">'+esc(String(x.name||x.accountNumber||x.code||''))+'</option>'}).join('');
   sel.value=cur;
   sel.setAttribute('data-orig',sel.value||'');
   sel.setAttribute('data-filled','1');
@@ -37963,7 +37963,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    var rows=rowsOf(r).filter(function(x){var a=pick(x,['is_active','isActive']);return a===null?true:!!a});
    var cur=document.getElementById('adcity'); if(!cur)return;
    if(!rows.length){cur.innerHTML='<option value="">مفيش مدن مسجّلة للدولة دي</option>';cur.disabled=true;return}
-   cur.innerHTML='<option value="">المدينة</option>'+rows.map(function(x){return '<option value="'+String(pick(x,['name_ar','nameAr','name'])||'')+'">'+String(pick(x,['name_ar','nameAr','name'])||'')+'</option>'}).join('');
+   cur.innerHTML='<option value="">المدينة</option>'+rows.map(function(x){return '<option value="'+esc(String(pick(x,['name_ar','nameAr','name'])||''))+'">'+esc(String(pick(x,['name_ar','nameAr','name'])||''))+'</option>'}).join('');
    cur.disabled=false;
   }).catch(function(e){var cur=document.getElementById('adcity');if(cur){cur.innerHTML='<option value="">مش قادر أجيب المدن</option>';cur.disabled=true}
    say((e&&(e.message||e.details))||'مش قادر أجيب المدن');});
@@ -40654,7 +40654,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
      for(var i=0;i<rows.length;i++){ if(String(rows[i].id||'')===id){ v=rows[i]; break } }
      var vs=selOf('الصنف'); if(!vs)return;
      if(v&&v.variantId){
-      vs.innerHTML='<option value="'+String(v.variantId)+'">'+String(v.variantCode||'')+(v.productName?(' · '+v.productName):'')+'</option>';
+      vs.innerHTML='<option value="'+esc(String(v.variantId))+'">'+esc(String(v.variantCode||''))+(v.productName?(' · '+esc(v.productName)):'')+'</option>';
       vs.value=String(v.variantId);
       vs.dispatchEvent(new Event('change',{bubbles:true}));
      }
@@ -43858,7 +43858,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    if(!rows.length){ sel.innerHTML='<option value="">مفيش موظفين مسجلين</option>'; return }
    sel.innerHTML='<option value="">اختر الموظف…</option>'+rows.map(function(x){
     var id=String(x.id||x.employee_id||''); var nm=String(x.name||x.full_name||x.employee_name||id);
-    return '<option value="'+id.replace(/"/g,'&quot;')+'">'+nm.replace(/</g,'&lt;')+'</option>';
+    return '<option value="'+esc(id)+'">'+esc(nm)+'</option>';
    }).join('');
   }).catch(function(){ var sel=document.getElementById('attEmp'); if(sel)sel.innerHTML='<option value="">مقدرناش نجيب الموظفين</option>' });
   document.getElementById('attOk').addEventListener('click',function(){
@@ -44439,6 +44439,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    (function(){try{return SB.table('settings','select=key,value&key=eq.pos_default_warehouse_id&limit=1').then(function(rows){var _a=Array.isArray(rows)?rows:((rows&&(rows.rows||rows.data))||[]);return !!(_a&&_a[0]&&String(_a[0].value||'').trim())},function(){return null})}catch(e){return Promise.resolve(null)}})()
   ]).then(function(a){
    ST.tre=a[0]; ST.wh=a[1]; ST.prod=a[2]; ST.cus=a[3]; ST.defWh=(a[4]===null?null:(a[4]===true)); ST.loaded=true;
+/* v1285: هروب قوائم الاختيار الباقية (موظفين/خزائن/مدن/أصناف/أجهزة/فاريانتس) + ماركر النسخة. */
    /* v1282: البانر بيظهر للناقص الحقيقى بس، وبيقول اسمه — مش «البرنامج فاضى» على قاعدة فيها كل حاجة. */
    ST.missing=[];
    if(ST.tre===0)ST.missing.push('خزنة');
@@ -46282,7 +46283,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
     sel.innerHTML='<option value="">مفيش جهاز مسجل — اعمل جهاز من إعدادات نقطة البيع</option>';
    }else{
     sel.innerHTML='<option value="">اختر الجهاز</option>'+rows.map(function(x){
-     return '<option value="'+String(x.id||'').replace(/"/g,'&quot;')+'">'+label(x).replace(/</g,'&lt;')+'</option>';
+     return '<option value="'+esc(String(x.id||''))+'">'+esc(label(x))+'</option>';
     }).join('');
    }
   }).catch(function(e){
