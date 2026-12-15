@@ -47868,7 +47868,7 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
     'المالية':['Expenses'],'المحاسبة':['Capital'],'الموارد البشرية':['HR'],'الجودة':['Quality'],
     'التقارير':['Reports'],'الإعدادات المتقدمة':['Settings'],'بيانات رئيسية':['Settings'],'الربط مع المتاجر':['Settings'],
     'لوحة التحكم':['Dashboard'],'شركتك':['Settings'],'إدارة الأسطول':['Sales'],'التصنيع':['Inventory'],
-    'المشاريع':['Reports','Sales'],'الأصول':['Reports','Settings'],'إدارة العملاء':['Sales']};
+    'المشاريع':['Reports','Sales'],'الأصول':['Reports','Settings'],'إدارة العملاء':['Sales'],'الموافقات':['Reports','Settings']};
   var LV={'مخفي':0,'عرض':1,'إضافة':2,'تعديل':3,'حذف':4,'ترحيل':5};
   /* v1249d: «عرض» لوحدها بس هى زرار قراءة — «عرض سعر جديد» و«عرض عمل جديد» زراير كتابة */
   var READ=/^(بحث|تصفية|تصدير|طباعة|عرض$|عرض التفاصيل|رجوع|إغلاق|تفاصيل|الأعمدة|ترتيب|تنزيل|تحديث|إعادة|سابق|تالي)/;
@@ -47968,7 +47968,7 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
     'المالية':['Expenses'],'المحاسبة':['Capital'],'الموارد البشرية':['HR'],'الجودة':['Quality'],
     'التقارير':['Reports'],'الإعدادات المتقدمة':['Settings'],'بيانات رئيسية':['Settings'],'الربط مع المتاجر':['Settings'],
     'لوحة التحكم':['Dashboard'],'شركتك':['Settings'],'إدارة الأسطول':['Sales'],'التصنيع':['Inventory'],
-    'المشاريع':['Reports','Sales'],'الأصول':['Reports','Settings'],'إدارة العملاء':['Sales']};
+    'المشاريع':['Reports','Sales'],'الأصول':['Reports','Settings'],'إدارة العملاء':['Sales'],'الموافقات':['Reports','Settings']};
   var LV={'مخفي':0,'عرض':1,'إضافة':2,'تعديل':3,'حذف':4,'ترحيل':5};
   var SECS=['المبيعات','المشتريات','المخزون','إدارة الأسطول','نقاط البيع','المالية','المحاسبة','إدارة العملاء',
             'الموارد البشرية','التصنيع','المشاريع','الأصول','الجودة','الربط مع المتاجر','التقارير','بيانات رئيسية','الإعدادات المتقدمة'];
@@ -47997,25 +47997,46 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
   }
   function filterNav(m){
     var nav=document.querySelector('nav')||document.querySelector('.side'); if(!nav)return;
-    var bs=nav.querySelectorAll('button[data-r]');
+    /* v1251c: الأدمن مالوش أى أثر — كل حاجة ترجع زى ما كانت. */
+    if(isAdmin(m)){
+      Array.prototype.slice.call(nav.querySelectorAll('[data-v1249hid="1"]')).forEach(function(e){ e.style.display=''; e.removeAttribute('data-v1249hid') });
+      return;
+    }
+    /* v1251: كل بند — سواء عليه data-r أو لأ — بيتحكم بقسمه. البند اللى مالوش قسم = مخفي لغير الأدمن. */
+    var bs=nav.querySelectorAll('button[data-r], div.sub button');
     for(var i=0;i<bs.length;i++){
-      var r=String(bs[i].getAttribute('data-r')||'');
-      var ok=!r||canRead(m,r);
-      if(ok){ if(bs[i].getAttribute('data-v1249hid')==='1'){ bs[i].style.display=''; bs[i].removeAttribute('data-v1249hid') } }
-      else { bs[i].setAttribute('data-v1249hid','1'); bs[i].style.display='none' }
+      var b=bs[i];
+      var r=String(b.getAttribute('data-r')||'');
+      var ok;
+      if(r){ ok=canRead(m,r) }
+      else {
+        var sub=b.parentNode;
+        var head=sub&&sub.previousElementSibling;
+        var htxt=head?String(head.textContent||'').trim():'';
+        var mods=SECMOD[htxt]||null;
+        ok=false;
+        if(mods&&mods.length){ ok=true; for(var z=0;z<mods.length;z++){ if(lvl(m,mods[z])<1){ ok=false; break } } }
+      }
+      if(ok){ if(b.getAttribute('data-v1249hid')==='1'){ b.style.display=''; b.removeAttribute('data-v1249hid') } }
+      else { b.setAttribute('data-v1249hid','1'); b.style.display='none' }
     }
     /* v1249c: بنية السايدبار: button.item (عنوان القسم) وبعده div.sub فيه بنود المسارات.
        القسم بيتخفى لو مفيش فيه ولا بند ظاهر. */
+    /* v1251b: عنوان القسم بيتخفى لو مفيش ولا بند ظاهر بعده لحد العنوان اللى بعده — حتى لو القسم فاضي. */
     var heads=nav.querySelectorAll('button.item');
     for(var h=0;h<heads.length;h++){
       var head=heads[h];
+      if(head.hasAttribute('data-home'))continue;
       var htxt=String(head.textContent||'').trim();
       if(SECS.indexOf(htxt)<0)continue;
-      var sub=head.nextElementSibling;
-      var subBtns=sub?sub.querySelectorAll('button[data-r]'):null;
-      if(!subBtns||!subBtns.length)continue;
       var anyVis=false;
-      for(var z=0;z<subBtns.length;z++){ if(subBtns[z].getAttribute('data-v1249hid')!=='1'){ anyVis=true; break } }
+      var el=head.nextElementSibling;
+      while(el&&!(el.matches&&el.matches('button.item'))){
+        var inner=el.querySelectorAll?el.querySelectorAll('button'):[];
+        for(var z=0;z<inner.length;z++){ if(inner[z].getAttribute('data-v1249hid')!=='1'){ anyVis=true; break } }
+        if(anyVis)break;
+        el=el.nextElementSibling;
+      }
       if(!anyVis){ head.style.display='none'; head.setAttribute('data-v1249hid','1') }
       else if(head.getAttribute('data-v1249hid')==='1'){ head.style.display=''; head.removeAttribute('data-v1249hid') }
     }
