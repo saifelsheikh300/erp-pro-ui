@@ -6292,6 +6292,8 @@ if(typeof _ol==='function'&&!_ol.__liv){var w3=function(r){var ret=_ol.apply(thi
     }catch(e){return []}
   }
   async function wire(){
+    /* v1300: esc محلى — الشاشة كانت بترمى "esc is not defined" وده كان بيوقف تحميل القوائم */
+    var esc=(window.__esc||function(x){return String(x==null?'':x)});
     var route=(typeof ROUTE!=='undefined')?ROUTE:'';
     var spec=SPEC[route];if(!spec)return;
     var justInj=0;
@@ -48903,6 +48905,28 @@ window.__bootLoaderShow=function(){
 /* v1295: الشاشة تفضل لحد ما البيانات المهمة تجهز فعلاً (سقف 30 ثانية) */
 /* v1298: الجاهزية مقصورة على شاشة لوحة التحكم — صفحة تانية مابتستناش نص تحميل بتاعها، والـ«غير متاح» مابيتقاسش على الصفحة كلها */
 window.__v1298=1;
+/* v1301: أى خطأ جافاسكريبت أو promise مرفوض = الشاشة تختفى فورًا وشريط «تعذّر تحميل الشاشة» */
+window.__v1301err=function(ev){
+ try{
+  var msg=(ev&&ev.message)?String(ev.message):'';
+  if(!msg) return;
+  var d=document.getElementById('v1295loader'); if(d&&d.parentNode) d.parentNode.removeChild(d);
+  if(document.getElementById('v1301bar')) return;
+  var b=document.createElement('div'); b.id='v1301bar';
+  b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99998;background:#fef2f2;color:#b91c1c;border-bottom:1px solid #fca5a5;padding:6px 12px;font-size:12px;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap';
+  var sp=document.createElement('span'); sp.textContent='تعذّر تحميل الشاشة';
+  var x=document.createElement('button'); x.type='button'; x.textContent='إخفاء';
+  x.style.cssText='border:1px solid #fca5a5;background:#fff;border-radius:8px;padding:2px 10px;font-size:12px;cursor:pointer';
+  x.addEventListener('click',function(){try{b.remove()}catch(e){}});
+  b.appendChild(sp); b.appendChild(x);
+  (document.body||document.documentElement).appendChild(b);
+ }catch(e){}
+};
+try{ window.addEventListener('error',window.__v1301err); }catch(e){}
+try{ window.addEventListener('unhandledrejection',function(e){ try{ window.__v1301err({message:String((e&&e.reason&&e.reason.message)||(e&&e.reason)||'')}) }catch(_){}} ); }catch(e){}
+window.__v1301=1;
+/* v1300: إصلاح esc is not defined فى إعدادات نقطة البيع */
+window.__v1300=1;
 window.__loaderReady=function(){
  try{
   if(!document.getElementById('nav')&&document.querySelector('input[type="password"]')) return true;
