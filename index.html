@@ -673,32 +673,32 @@ const names=[];
 const cust=n=>`${n}<small><bdi dir="ltr">+2010000000${String(n.length).padStart(2,'0')}</bdi></small>`;
 const LISTS={
 customers:{t:'العملاء',add:'عميل جديد',addTo:'customers/new',io:1,pills:['تجاري','فردي','غير ربحي','حكومي'],pillCol:7,
-stats:[['users','violet','غير متاح','إجمالي العملاء'],['circle-check','green','غير متاح','العملاء النشطون'],['building-2','blue','غير متاح','عملاء الشركات'],['user-check','orange','غير متاح','العملاء الأفراد']],
+stats:[['users','violet','لم يُسجَّل','إجمالي العملاء'],['circle-check','green','لم يُسجَّل','العملاء النشطون'],['building-2','blue','لم يُسجَّل','عملاء الشركات'],['user-check','orange','لم يُسجَّل','العملاء الأفراد']],
 cols:[['رقم العميل',190],['اسم الشركة',170],['اسم المالك',130],['المجموعة',120],['رقم الموبايل',140],['البريد الإلكتروني',170],['قناة البيع',100],['النوع',90]],
 rows:()=>[]},
 quotations:{t:'عروض الأسعار',add:'عرض سعر جديد',io:1,date:1,pills:['مسودة','مفتوح','مطلوبة','مفقودة','ملغي'],pillCol:2,
-stats:[['banknote','violet','غير متاح','الإجمالي'],['clock','orange','غير متاح','مفتوح'],['shopping-cart','green','غير متاح','مطلوبة'],['circle-x','red','غير متاح','مفقودة']],
+stats:[['banknote','violet','لم يُسجَّل','الإجمالي'],['clock','orange','لم يُسجَّل','مفتوح'],['shopping-cart','green','لم يُسجَّل','مطلوبة'],['circle-x','red','لم يُسجَّل','مفقودة']],
 cols:[['رقم العرض',170],['العميل',170],['الحالة',110],['التاريخ',130],['صالح حتى',130],['المبلغ',130]],
 rows:()=>[]},
 orders:{t:'أوامر البيع',add:'أمر بيع جديد',io:1,date:1,pills:['مسودة','للتسليم والفوترة','للفوترة','للتسليم','مكتمل','ملغي'],pillCol:2,
-stats:[['banknote','violet','غير متاح','الإجمالي'],['package','orange','غير متاح','للتسليم'],['file-text','red','غير متاح','للفوترة'],['circle-check','green','غير متاح','مكتمل']],
+stats:[['banknote','violet','لم يُسجَّل','الإجمالي'],['package','orange','لم يُسجَّل','للتسليم'],['file-text','red','لم يُسجَّل','للفوترة'],['circle-check','green','لم يُسجَّل','مكتمل']],
 cols:[['رقم الطلب',170],['العميل',160],['الحالة',140],['قناة البيع',120],['التاريخ',130],['تاريخ التسليم',130],['المبلغ',120],['نسبة التسليم',100],['نسبة الفوترة',100]],
 rows:()=>[]},
 'delivery-notes':{t:'إذونات التسليم',add:'جديد',io:1,date:1,pills:['مسودة','للفوترة','مكتمل','ملغي','مرتجع'],pillCol:2,open:'delivery-notes/view',
-stats:[['banknote','violet','غير متاح','إجمالي التسليمات'],['file-text','orange','غير متاح','للفوترة'],['circle-check','green','غير متاح','مكتملة'],['rotate-ccw','red','غير متاح','مرتجعات']],
+stats:[['banknote','violet','لم يُسجَّل','إجمالي التسليمات'],['file-text','orange','لم يُسجَّل','للفوترة'],['circle-check','green','لم يُسجَّل','مكتملة'],['rotate-ccw','red','لم يُسجَّل','مرتجعات']],
 cols:[['الاسم',180],['العميل',170],['الحالة',120],['قناة البيع',100],['التاريخ',130],['الإجمالي',130],['نسبة الفوترة',100]],
 rows:()=>[]},
 invoices:{t:'فواتير المبيعات',add:'فاتورة جديدة',onAdd:function(){try{if(typeof window.__openInvoiceForm==='function'){window.__openInvoiceForm();return}throw new Error('مودال الفاتورة مش محمّل');}catch(e){try{toast('مش قادر أفتح فاتورة جديدة: '+String((e&&e.message)||e))}catch(x){console.warn('[v701] add toast',x)}console.error('[v701] add',e)}},date:1,pills:['مسودة','غير مسدد','متأخر السداد','مسدد جزئياً','مدفوعة','ملغي','نقطة بيع'],pillCol:2,bulk:1,
-stats:[['banknote','violet','غير متاح','إجمالي الإيرادات'],['file-text','orange','غير متاح','مسودة'],['circle-alert','red','غير متاح','مفتوحة'],['circle-check','green','غير متاح','المحصل'],['rotate-ccw','red','غير متاح','المرتجع']],
+stats:[['banknote','violet','لم يُسجَّل','إجمالي الإيرادات'],['file-text','orange','لم يُسجَّل','مسودة'],['circle-alert','red','لم يُسجَّل','مفتوحة'],['circle-check','green','لم يُسجَّل','المحصل'],['rotate-ccw','red','لم يُسجَّل','المرتجع']],
 cols:[['رقم الفاتورة',180],['العميل',170],['الحالة',120],['قناة البيع',100],['التاريخ',130],['تاريخ الاستحقاق',130],['المبلغ',130],['المتبقي',120]],
 rows:()=>[]
 .map(([n,c,s,v],i)=>[`ACC-SINV-2026-${String(n).padStart(5,'0')}`,names[c],st(s),tg('يدوي'),`${7-i%6} ديسمبر 2026`,`${15+i} ديسمبر 2026`,v<0?`<span style="color:var(--red)">${egp(v)}</span>`:egp(v),egp(Math.max(0,v))])},
 'credit-notes':{t:'إشعارات دائنة',date:1,pills:['مسودة','مرتجع','فاتورة مرتجعة','ملغي'],pillCol:3,
-stats:[['banknote','violet','غير متاح','إجمالي الإشعارات الدائنة'],['file-text','orange','غير متاح','مسودة'],['circle-check','green','غير متاح','معتمد']],
+stats:[['banknote','violet','لم يُسجَّل','إجمالي الإشعارات الدائنة'],['file-text','orange','لم يُسجَّل','مسودة'],['circle-check','green','لم يُسجَّل','معتمد']],
 cols:[['رقم الفاتورة',180],['العميل',170],['مرتجع مقابل',170],['الحالة',100],['التاريخ',130],['المبلغ',130]],
 rows:()=>[]},
 'sales-persons':{t:'مناديب المبيعات',add:'تعيين موظف كمندوب',modal:'assign',extra:['فحص بيانات المناديب','check'],io:1,pills:['مفعّل','معطل'],
-stats:[['users','violet','غير متاح','إجمالي مناديب المبيعات'],['circle-check','green','غير متاح','مفعّل'],['user-check','blue','غير متاح','فردي'],['users','','غير متاح','فرق / مجموعات']],
+stats:[['users','violet','لم يُسجَّل','إجمالي مناديب المبيعات'],['circle-check','green','لم يُسجَّل','مفعّل'],['user-check','blue','لم يُسجَّل','فردي'],['users','','لم يُسجَّل','فرق / مجموعات']],
 cols:[['المندوب',220],['الفريق',160],['الهاتف',140],['العمولة',120],['مفعّل',100]],rows:()=>[]},
 'customer-groups':{t:'مجموعات العملاء',master:1,add:'مجموعة عملاء جديدة',
 cols:[['المعرف',200],['الاسم',200],['مجموعة',100],['قائمة الأسعار الافتراضية',200]],
@@ -887,7 +887,7 @@ if(cfg.stats){var vals=cfg.stats((res&&res.totals)||{})||{};
 });
 [].slice.call(_statsR).forEach(function(card){
   var b=card.querySelector('b');if(!b)return;
-  if(b.getAttribute('data-live')!=='1')b.textContent='غير متاح';
+  if(b.getAttribute('data-live')!=='1')b.textContent='لم يُسجَّل';
 })}
 table();
 try{window.__fixPager(key)}catch(e){try{window.__swallow&&window.__swallow('L546',e)}catch(_){}}
@@ -1456,7 +1456,7 @@ const sel=(ph='اختر...',o=[])=>select2(o,ph);
 const sets=(sec,title,sub,active,body)=>`<div class="phead" style="margin-bottom:6px"><div class="ptitle"><div><h2>${title}</h2><small>${sub}</small></div></div></div><div class="set"><nav class="card setnav"><div class="sbox" style="margin:0 0 8px">${icon('search',14)}<input placeholder="البحث في الإعدادات..." aria-label="بحث في الإعدادات"></div>${['معلومات الشركة','المبيعات','المشتريات','المخزون','التصنيع','الأسطول','قوالب الضرائب','إعدادات الحسابات','إعدادات حسابات الشركة','المستخدمون'].map(x=>``).join('')}</nav><div class="setbody">${body}</div></div>`;
 const je=[];
 R(S.acc,'journal-entries',{t:'قيود اليومية',add:'قيد يومية جديد',io:1,date:1,pills:['مسودة','معتمد','ملغي'],pillCol:7,
-stats:[['banknote','violet','غير متاح','إجمالي المدين'],['file-text','blue','غير متاح','مسودة'],['circle-check','green','غير متاح','معتمد'],['circle-x','','غير متاح','ملغي']],
+stats:[['banknote','violet','لم يُسجَّل','إجمالي المدين'],['file-text','blue','لم يُسجَّل','مسودة'],['circle-check','green','لم يُسجَّل','معتمد'],['circle-x','','لم يُسجَّل','ملغي']],
 cols:[['رقم القيد',170],['النوع',110],['التاريخ',120],['رقم المرجع',130],['إجمالي المدين',130],['إجمالي الدائن',130],['البيان',190],['الحالة',100]]},
 []);
 imp(S.acc,'journal-entries');
@@ -1467,11 +1467,11 @@ R(S.acc,'dunning',{t:'خطابات المطالبة',add:'إشعار تحصيل 
 cols:[['الاسم',160],['التاريخ',120],['العميل',160],['المبلغ المستحق',130],['رسوم التحصيل',120],['Dunning Amount',130],['الحالة',100]]},[]);
 route(S.acc,{'قيود اليومية':'journal-entries','مراكز التكلفة':'cost-centers','خطابات المطالبة':'dunning'});
 R(S.inv,'warehouses',{t:'المستودعات',add:'مستودع جديد',pills:['عبور','مرتجعات','تالف'],pillCol:1,
-stats:[['boxes','violet','غير متاح','إجمالي المستودعات'],['circle-check','green','غير متاح','مستودعات نشطة'],['clock','blue','غير متاح','مجموعات'],['ban','red','غير متاح','معطلة']],
+stats:[['boxes','violet','لم يُسجَّل','إجمالي المستودعات'],['circle-check','green','لم يُسجَّل','مستودعات نشطة'],['clock','blue','لم يُسجَّل','مجموعات'],['ban','red','لم يُسجَّل','معطلة']],
 cols:[['الاسم',210],['النوع',110],['مجموعة',100],['الشركة',160]]},
 [['بضائع في الطريق','عبور'],['منتجات تامة',''],['تحت التصنيع',''],['المخزن',''],['جميع المستودعات','','✓'],['المرتجعات',''],['بضائع تالفة','']].map(([n,t,g])=>[n,t,g?'<span style="color:var(--green)">✓</span>':'○',__CO()]));
 R(S.inv,'stock-entries',{t:'الأذون المخزنية',add:'إنشاء',io:1,date:1,pills:['مسودة','معتمد','متوقف','ملغي'],pillCol:5,
-stats:[['layout-list','violet','غير متاح','طلبات المواد'],['arrow-up-down','blue','غير متاح','حركات المخزون'],['file-text','orange','غير متاح','مسودة'],['circle-check','green','غير متاح','معتمد']],
+stats:[['layout-list','violet','لم يُسجَّل','طلبات المواد'],['arrow-up-down','blue','لم يُسجَّل','حركات المخزون'],['file-text','orange','لم يُسجَّل','مسودة'],['circle-check','green','لم يُسجَّل','معتمد']],
 cols:[['المستند',190],['نوع الإذن',120],['التاريخ',120],['المصدر / الهدف',130],['نسبة الطلب',100],['الحالة',120]]},
 [['لم يُسجَّل','طلب مواد','شراء','3 ديسمبر 2026','لم يُسجَّل','0%','قيد الانتظار'],['لم يُسجَّل','طلب مواد','شراء','23 نوفمبر 2026','لم يُسجَّل','0%','قيد الانتظار'],['لم يُسجَّل','طلب مواد','شراء','9 نوفمبر 2026','لم يُسجَّل','0%','قيد الانتظار'],['لم يُسجَّل','حركة مخزون','إذن إضافة','8 ديسمبر 2026','المخزن','لم يُسجَّل','معتمد']]
 .map(([n,k,t,d,s,p,x])=>[`${n}<small>${k}</small>`,t,d,s,p,st(x)]));
@@ -1510,7 +1510,7 @@ P(S.fin,'payment-recon','تسوية المدفوعات',()=>`<div class="phead">
 route(S.fin,{'الحسابات البنكية والخزائن':'bank-accounts','المستفيدون':'beneficiaries','أوامر الدفع':'payment-orders','عهد الموظفين':'employee-custody','التسوية البنكية':'bank-recon','تسوية المدفوعات':'payment-recon'});
 const pr=[];
 R(S.pos,'pos-opening',{t:'قيود فتح نقطة البيع',add:'إنشاء قيود فتح نقطة البيع جديد',io:1,pills:['مفتوح','مغلق','ملغي'],pillCol:1,
-stats:[['store','violet','غير متاح','إجمالي الجلسات'],['clock','green','غير متاح','مفتوحة'],['circle-check','','غير متاح','مغلقة'],['circle-x','orange','غير متاح','ملغي']],
+stats:[['store','violet','لم يُسجَّل','إجمالي الجلسات'],['clock','green','لم يُسجَّل','مفتوحة'],['circle-check','','لم يُسجَّل','مغلقة'],['circle-x','orange','لم يُسجَّل','ملغي']],
 cols:[['الاسم',170],['الحالة',100],['أمين الصندوق',200],['أمين الصندوق',160],['التاريخ',120],['بداية الفترة',120],['نهاية الفترة',120]]},
 []);
 imp(S.pos,'pos-opening');
@@ -1543,9 +1543,9 @@ route(S.mfg,{'تكلفة الصنف':'item-cost'});route(S.prj,{'المشاري�
 {const D=LISTS['purchase-orders'];
 const rows=[];
 Object.assign(D,{addTo:'purchase-orders/new',cols:[['المعرف',180],['المورد',200],['الحالة',150],['الإجمالي',130],['التاريخ',130],['% مستلم',100]],rows:()=>[],
-stats:[['banknote','violet','غير متاح','الإجمالي'],['package','orange','غير متاح','للاستلام'],['file-text','red','غير متاح','للفوترة'],['circle-check','green','غير متاح','مكتمل']]});
+stats:[['banknote','violet','لم يُسجَّل','الإجمالي'],['package','orange','لم يُسجَّل','للاستلام'],['file-text','red','لم يُسجَّل','للفوترة'],['circle-check','green','لم يُسجَّل','مكتمل']]});
 const E=LISTS['receipts'],rr=[];
-Object.assign(E,{cols:[['الاسم',180],['المورد',200],['الحالة',110],['التاريخ',130],['الإجمالي',130],['عدد الأصناف',100]],rows:()=>(window.__RRECEIPTS||[]),stats:[['banknote','violet','غير متاح','الإجمالي'],['file-text','red','غير متاح','للفوترة'],['circle-check','green','غير متاح','مكتمل']]});
+Object.assign(E,{cols:[['الاسم',180],['المورد',200],['الحالة',110],['التاريخ',130],['الإجمالي',130],['عدد الأصناف',100]],rows:()=>(window.__RRECEIPTS||[]),stats:[['banknote','violet','لم يُسجَّل','الإجمالي'],['file-text','red','لم يُسجَّل','للفوترة'],['circle-check','green','لم يُسجَّل','مكتمل']]});
 /* v1130: كود ميت اتشال */
 }
 document.addEventListener('input',e=>{const f=e.target.closest('[data-form]');if(f){const u=f.querySelector('.unsaved');if(u)u.hidden=false}});
@@ -2669,7 +2669,7 @@ if(d&&d.after)d.after();
 ACT.refresh=()=>{try{openRoute(ROUTE)}catch(e){try{window.__swallow&&window.__swallow('L2220',e)}catch(_){}}};
 const emps0=[];
 L2('employees',{t:'الموظفون',nocount:1,add:'موظف جديد',addTo:'employee-view',pills:['نشط','منتهي الخدمة'],pillCol:3,crumb:crumbs(HR,'الموظفون'),
-stats:[['users','violet','غير متاح','إجمالي الموظفين'],['user-check','green','غير متاح','نشط'],['ban','orange','غير متاح','منتهي الخدمة']],
+stats:[['users','violet','لم يُسجَّل','إجمالي الموظفين'],['user-check','green','لم يُسجَّل','نشط'],['ban','orange','لم يُسجَّل','منتهي الخدمة']],
 cols:[['الاسم',170],['القسم',130],['التسمية',130],['الحالة',100],['تاريخ الالتحاق',130]]},
 []);
 L2('salary-slips',{t:'كشوف الرواتب',nocount:1,add:'كشف رواتب جديد',tail:[['صرف الرواتب','banknote','g']],pills:['مسودة','معتمد','ملغي'],pillCol:5,crumb:crumbs(HR,'كشوف الرواتب'),
@@ -2712,15 +2712,15 @@ L2('item-costs',{t:'تكلفة الصنف',count:0,add:'تكلفة صنف جدي
 cols:[['الصنف',150],['اسم الصنف',170],['كمية التشغيلة',120],['إجمالي التشغيلة',130],['عملة التكلفة',110],['تاريخ التعديل',130]]},[]);
 Object.assign(PAGES['item-cost'],{up:'item-costs',crumb:crumbs(MF,['تكلفة الصنف','item-costs'],'تكلفة صنف جديد')});
 L2('bom',{t:'قائمة المواد',nocount:1,add:'قائمة مواد جديدة',date:1,pills:['نشط','غير نشط'],pillCol:3,crumb:crumbs(MF,'قائمة المواد'),
-stats:[['layers','violet','غير متاح','قائمة المواد'],['file-text','orange','غير متاح','مسودة'],['circle-check','green','غير متاح','معتمد']],
+stats:[['layers','violet','لم يُسجَّل','قائمة المواد'],['file-text','orange','لم يُسجَّل','مسودة'],['circle-check','green','لم يُسجَّل','معتمد']],
 cols:[['المعرف',150],['الصنف',170],['الكمية',100],['نشط',90],['الافتراضي',100],['الحالة',100]],
 emptyHTML:()=>em2('layers','لا توجد قوائم مواد بعد','أنشئ قوائم مواد لمنتجاتك.')},[]);
 L2('work-orders',{t:'أوامر التشغيل',nocount:1,add:'أمر تشغيل جديد',date:1,pills:['مسودة','لم يبدأ','قيد المعالجة','مكتمل'],pillCol:4,crumb:crumbs(MF,'أوامر التشغيل'),
-stats:[['users','violet','غير متاح','إجمالي أوامر التشغيل'],['file-text','','غير متاح','مسودة'],['circle-alert','red','غير متاح','لم يبدأ'],['clock','orange','غير متاح','قيد المعالجة'],['circle-check','green','غير متاح','مكتمل']],
+stats:[['users','violet','لم يُسجَّل','إجمالي أوامر التشغيل'],['file-text','','لم يُسجَّل','مسودة'],['circle-alert','red','لم يُسجَّل','لم يبدأ'],['clock','orange','لم يُسجَّل','قيد المعالجة'],['circle-check','green','لم يُسجَّل','مكتمل']],
 cols:[['المعرف',150],['الصنف',150],['قائمة المواد',150],['الكمية',100],['الحالة',110],['التاريخ المخطط',130]],
 emptyHTML:()=>em2('factory','لا توجد أوامر عمل بعد','خطط وتتبع أوامر العمل التصنيعية.')},[]);
 L2('job-cards',{t:'بطاقات العمل',nocount:1,date:1,pills:['مفتوح','قيد التنفيذ','مكتمل','ملغي'],pillCol:5,crumb:crumbs(MF,'بطاقات العمل'),
-stats:[['wrench','violet','غير متاح','بطاقات العمل'],['clock','orange','غير متاح','مفتوح'],['circle-alert','orange','غير متاح','قيد التنفيذ'],['circle-check','green','غير متاح','مكتمل']],
+stats:[['wrench','violet','لم يُسجَّل','بطاقات العمل'],['clock','orange','لم يُسجَّل','مفتوح'],['circle-alert','orange','لم يُسجَّل','قيد التنفيذ'],['circle-check','green','لم يُسجَّل','مكتمل']],
 cols:[['المعرف',150],['أمر التشغيل',150],['العملية',140],['الكمية',100],['الكمية المنجزة',120],['الحالة',100]],
 emptyHTML:()=>em2('wrench','لا توجد بطاقات عمل بعد','تتبع بطاقات العمل لعمليات التصنيع الفردية.')},[]);
 const ITEMS=[];
@@ -2773,7 +2773,7 @@ const {AD,tgo,em2,L2,P2,rt,crumbs,HR,MF,PJ,AS,CR,MD,frm,hub,cfgHub,dt,sel,badge,
 const CONFP=['الإعدادات والبيانات الأساسية'];
 const prj=[];
 L2('projects',{t:'المشاريع',add:'مشروع جديد',addTo:'project-new',date:1,pills:['قيد التنفيذ','مخطط','معلق','منتهي'],pillCol:2,open:'project-detail',crumb:crumbs(PJ,'المشاريع'),
-stats:[['users','violet','غير متاح','إجمالي المشاريع'],['clock','orange','غير متاح','مفتوح'],['circle-check','green','غير متاح','مكتمل'],['ban','','غير متاح','ملغي']],
+stats:[['users','violet','لم يُسجَّل','إجمالي المشاريع'],['clock','orange','لم يُسجَّل','مفتوح'],['circle-check','green','لم يُسجَّل','مكتمل'],['ban','','لم يُسجَّل','ملغي']],
 cols:[['المعرف',130],['الاسم',230],['الحالة',100],['تاريخ البداية',130],['تاريخ النهاية',130],['التقدم',90]]},
 prj.map(([a,b,c,d])=>[a,b,tgo('مفتوح','blue'),AD(c),AD(d),'0%']));
 const stp=['تعريف المشروع','تحديد مواعيد التسليم','اختيار الفريق','الحفظ وتخطيط المهام'];
@@ -2790,7 +2790,7 @@ P2('task-new','مهمة جديدة',()=>frm('مهمة جديدة',[
 ['المعلومات الأساسية',3,[['الموضوع',input('','','data-tsub'),1],['المشروع',sel('اختر...',prj.map(p=>p[1]+'، '+p[0])),1],['نوع المهمة',sel('اختر...',['محطة رئيسية','مهمة مجمعة (مرحلة أو حزمة عمل)','مهمة قالب'])],['الحالة',sel('اختر...',['*مفتوح'])]],`<div class="pills"><button data-kind>محطة رئيسية</button><button data-kind>مهمة مجمعة (مرحلة أو حزمة عمل)</button><button data-kind>مهمة قالب</button></div>`]],
 {badge:true,note:'المهام المجمّعة للمراحل، والفرعية للأعمال المنظمة. حدد المواعيد والمتطلبات ثم أخطط وأسند المسؤوليات. المحطات تحدد نقاط التسليم.'}),{up:'projects',crumb:crumbs(PJ,'المهام','مهمة جديدة')});
 L2('timesheets',{t:'سجلات الوقت',count:0,add:'سجل وقت جديد',addTo:'timelog-new',date:1,pills:['مسودة','معتمد','ملغي'],pillCol:4,crumb:crumbs(PJ,'سجلات الوقت'),
-stats:[['users','violet','غير متاح','إجمالي سجلات الوقت'],['file-text','','غير متاح','مسودة'],['circle-check','green','غير متاح','معتمد']],
+stats:[['users','violet','لم يُسجَّل','إجمالي سجلات الوقت'],['file-text','','لم يُسجَّل','مسودة'],['circle-check','green','لم يُسجَّل','معتمد']],
 cols:[['المعرف',140],['الاسم',160],['إجمالي الساعات',120],['الساعات القابلة للفوترة',160],['الحالة',100]],
 emptyHTML:()=>em2('timer','لا توجد جداول زمنية بعد','سجل الوقت المستغرق في المهام والمشاريع.')},[]);
 P2('timelog-new','سجل وقت جديد',()=>frm('سجل وقت جديد',[
@@ -2798,7 +2798,7 @@ P2('timelog-new','سجل وقت جديد',()=>frm('سجل وقت جديد',[
 ['سجلات الوقت',3,[['نوع النشاط',sel('اختر...',['تركيب','تنفيذ','فحص'])],['نوع النشاط (لو مش في القايمة)',input('اكتب نوع النشاط')],['من وقت',input('','','type="time"')],['إلى وقت',input('','','type="time"')],['تاريخ الحضور',input('','','type="date"'),1],['الحالة',sel('اختر...',['*حضور','غياب','إجازة']),1]],+'']],
 {note:'سجل العمل الفعلي على المشروع ومهمة تنفيذ بصنف مستقل لكل مشروع ومهمة وناشط. الوقت القابل للفوترة مؤهل لفاتورة العميل، حفظته ولا اعتماده لا ينتج فاتورة.'}),{up:'timesheets',crumb:crumbs(PJ,['سجلات الوقت','timesheets'],'سجل وقت جديد')});
 L2('budgets',{t:'الميزانيات',count:0,add:'إنشاء ميزانية',addTo:'budget-new',date:1,crumb:crumbs(PJ,'الميزانيات'),
-stats:[['users','violet','غير متاح','إجمالي الميزانيات'],['file-text','','غير متاح','مسودة'],['circle-check','green','غير متاح','معتمد']],
+stats:[['users','violet','لم يُسجَّل','إجمالي الميزانيات'],['file-text','','لم يُسجَّل','مسودة'],['circle-check','green','لم يُسجَّل','معتمد']],
 cols:[['المعرف',140],['الميزانية مقابل',140],['المشروع',150],['مركز التكلفة',140],['مبلغ الميزانية',130],['السنة المالية',120]]},[]);
 P2('budget-new','إنشاء ميزانية',()=>frm('إنشاء ميزانية',[
 ['المعلومات الأساسية',3,[['شركة',sel('اختر...',['*'+__CO()]),1],['السنة المالية',sel('اختر...'),1],['الميزانية مقابل',sel('اختر...',['*المشروع','مركز التكلفة']),1],['المشروع',sel('اختر...'),1],['الحساب',sel('اختر الحساب...'),1],['مبلغ الميزانية (EGP)',input('','','inputmode="decimal"'),1]]],
@@ -2831,10 +2831,10 @@ const cstats=a=>`<div class="stats" style="padding:0">${a.map(([i,c,v,l])=>`<div
 const csel=t=>`<select class="ctl" style="width:130px"><option value="">${t}</option></select>`;
 const cbar=(f,qp='بحث')=>`<div class="bar2"><div class="sbox">${icon('search',14)}<input placeholder="${qp}" aria-label="بحث"></div>${f.map(csel).join('')}<span class="tag2 violet">آخر تعديل</span>${btn('','refresh-cw','sq','data-act="refresh" aria-label="تحديث"')}</div>`;
 const crmList=(key,t,add,stats,filters,extra={})=>P2(key,t,()=>`<div class="phead"><div class="ptitle"><h2>${t}</h2>${extra.count!=null?`<span class="count">${extra.count}</span>`:''}</div><div class="acts">${extra.mid||''}${btn(add,'plus','p',extra.act||'data-act="na"')}</div></div>${guide()}${stats?cstats(stats):''}${extra.body||cbar(filters)}${extra.body?'':em2('layout-list','لا توجد سجلات','')}`,{crumb:crumbs(CR,t)});
-crmList('leads','العملاء المحتملين','إضافة عميل محتمل',[['users','violet','غير متاح','إجمالي العملاء المحتملين'],['user-plus','blue','غير متاح','جديد'],['user-check','orange','غير متاح','مؤهل'],['circle-check','green','غير متاح','محول'],['x-circle','red','غير متاح','مفقود']],['الحالة','مسؤول العميل']);
-crmList('contacts','جهات الاتصال','إضافة جهة اتصال',[['users','violet','غير متاح','إجمالي جهات الاتصال'],['clock','green','غير متاح','مفتوح']],['الحالة']);
-crmList('accounts','الحسابات','إضافة حساب',[['building','violet','غير متاح','إجمالي الحسابات'],['circle-check','green','غير متاح','نشط'],['circle-alert','red','غير متاح','في خطر'],['ban','red','غير متاح','منقطع']],['حالة الحساب','نوع الحساب','مالك الحساب']);
-crmList('crm-tasks','المهام','إضافة مهمة',[['square-check','violet','غير متاح','المهام'],['clock','orange','غير متاح','في الانتظار'],['circle-alert','orange','غير متاح','قيد التنفيذ'],['circle-check','green','غير متاح','مكتمل']],['الحالة'],{sec:'إدارة العملاء'});
+crmList('leads','العملاء المحتملين','إضافة عميل محتمل',[['users','violet','لم يُسجَّل','إجمالي العملاء المحتملين'],['user-plus','blue','لم يُسجَّل','جديد'],['user-check','orange','لم يُسجَّل','مؤهل'],['circle-check','green','لم يُسجَّل','محول'],['x-circle','red','لم يُسجَّل','مفقود']],['الحالة','مسؤول العميل']);
+crmList('contacts','جهات الاتصال','إضافة جهة اتصال',[['users','violet','لم يُسجَّل','إجمالي جهات الاتصال'],['clock','green','لم يُسجَّل','مفتوح']],['الحالة']);
+crmList('accounts','الحسابات','إضافة حساب',[['building','violet','لم يُسجَّل','إجمالي الحسابات'],['circle-check','green','لم يُسجَّل','نشط'],['circle-alert','red','لم يُسجَّل','في خطر'],['ban','red','لم يُسجَّل','منقطع']],['حالة الحساب','نوع الحساب','مالك الحساب']);
+crmList('crm-tasks','المهام','إضافة مهمة',[['square-check','violet','لم يُسجَّل','المهام'],['clock','orange','لم يُسجَّل','في الانتظار'],['circle-alert','orange','لم يُسجَّل','قيد التنفيذ'],['circle-check','green','لم يُسجَّل','مكتمل']],['الحالة'],{sec:'إدارة العملاء'});
 const deals=()=>modal('صفقة جديدة',`<div class="cols" style="--n:2">${field('اسم الصفقة',input('اسم الصفقة',''),1)}${field('الشركة',input('الشركة',''),1)}${field('جهة اتصال',input('ابحث عن جهة اتصال...'))}${field('النوع',sel('اختر النوع',['بدون','New Business','Existing Business']))}${field('قيمة الصفقة',input('','','inputmode="decimal"'))}${field('صفقة نمو (بيع إضافي / ترقية)',ck('صفقة نمو (بيع إضافي / ترقية)'))}${field('الاحتمال',input('','30','inputmode="numeric"'))}${field('العملة',sel('اختر...',['*EGP']))}${field('تاريخ الإغلاق المتوقع',dt())}${field('مصدر العميل',sel('اختر المصدر'))}${field('مالك الصفقة',sel('اختر...',['*Saif']))}${field('الخطوة التالية',input('الإجراء التالي...'))}</div>${field('الوصف','<textarea class="ctl" placeholder="وصف الصفقة..."></textarea>')}`,'إنشاء');
 ACT.deal=deals;
 crmList('deals','الصفقات','إضافة صفقة',null,null,{act:'data-act="deal"',body:cbar(['الحالة'])+em2('layout-list','لا توجد سجلات','')});
@@ -2867,7 +2867,7 @@ const visible=RP.filter(([c,t])=>(RCUR==='كل التقارير'||c===RCUR)&&(!q
 if(q&&!visible.length)return '<div class="card sec mut" role="status">لا توجد تقارير مطابقة للبحث في الفئة الحالية.</div>';
 const cats=RCUR==='كل التقارير'?[...new Set(visible.map(r=>r[0]))]:[RCUR];
 return cats.map(c=>{const rs=visible.filter(r=>r[0]===c);return `<div class="rsec">${icon('chart-bar',14)}${c}<span class="count">${rs.length}</span></div><div class="rcards">${rs.map(([cc,t,i,go])=>`<div class="rc"><div class="top2"><span class="chip violet">${icon(i,14)}</span></div><small>${cc}</small><b>${t}</b><button class="go2" ${go?`data-go="${go}"`:'data-act="na"'}><span>فتح التقرير</span>${icon('arrow-left',12)}</button></div>`).join('')}</div>`}).join('')};
-P2('reports','التقارير',()=>{RCUR='كل التقارير';return `<div class="rhero"><div class="sbox" style="flex:1"><input id="reportSearch" placeholder="ابحث في التقارير..." aria-label="بحث"></div><div><h2>مركز التقارير</h2><p>استعرض تقارير الأعمال الموثوقة حسب القسم وكتب التقارير الأكثر استخداماً.</p></div></div><div class="stats" style="padding:0">${[['file-chart-column','violet','غير متاح','التقارير المتاحة'],['layers','blue','غير متاح','التصنيفات'],['pin','orange','غير متاح','المثبتة']].map(([i,c,v,l])=>`<div class="card stat"><span class="chip ${c}">${icon(i,13)}</span><b>${v}</b><span class="l">${l}</span></div>`).join('')}</div><div class="pills" id="rcats">${RC.map(c=>`<button data-rcat="${c}" class="${c===RCUR?'on':''}">${c}</button>`).join('')}</div><div id="rview" style="display:flex;flex-direction:column;gap:12px">${rview()}</div>`},{crumb:crumbs(['التقارير'])});
+P2('reports','التقارير',()=>{RCUR='كل التقارير';return `<div class="rhero"><div class="sbox" style="flex:1"><input id="reportSearch" placeholder="ابحث في التقارير..." aria-label="بحث"></div><div><h2>مركز التقارير</h2><p>استعرض تقارير الأعمال الموثوقة حسب القسم وكتب التقارير الأكثر استخداماً.</p></div></div><div class="stats" style="padding:0">${[['file-chart-column','violet','لم يُسجَّل','التقارير المتاحة'],['layers','blue','لم يُسجَّل','التصنيفات'],['pin','orange','لم يُسجَّل','المثبتة']].map(([i,c,v,l])=>`<div class="card stat"><span class="chip ${c}">${icon(i,13)}</span><b>${v}</b><span class="l">${l}</span></div>`).join('')}</div><div class="pills" id="rcats">${RC.map(c=>`<button data-rcat="${c}" class="${c===RCUR?'on':''}">${c}</button>`).join('')}</div><div id="rview" style="display:flex;flex-direction:column;gap:12px">${rview()}</div>`},{crumb:crumbs(['التقارير'])});
 document.getElementById('screen').addEventListener('click',e=>{const b=e.target.closest('[data-rcat]');if(!b)return;RCUR=b.dataset.rcat;$$('[data-rcat]').forEach(x=>x.classList.toggle('on',x===b));$('#rview').innerHTML=rview($('#reportSearch')?.value||'')});
 document.getElementById('screen').addEventListener('input',e=>{if(e.target.id!=='reportSearch')return;const view=$('#rview');if(view)view.innerHTML=rview(e.target.value)});
 const bars=[]; 
@@ -2940,7 +2940,7 @@ document.getElementById('screen').addEventListener('click',e=>{const b=e.target.
 const rep=(t,ts,from,rows)=>`<div class="phead"><div class="ptitle"><div><span class="kick">التقارير</span><h2 style="font-size:20px">${t}</h2><small>آخر تحديث ${ts}</small></div></div><div class="tabs2"><button class="on">${icon('layout-list',12)}ملخص</button></div></div><div class="card sec"><div class="cols" style="--n:4">${field('الفترة',sel('اختر...',[from[0]]).replace('<option>','<option selected>'))}${field('الشركة',sel('اختر...',['*'+__CO()]))}${field('من تاريخ',dt(from[1]))}${field('حتى تاريخ',dt(window.__todayLocal?window.__todayLocal():new Date().toISOString().slice(0,10)))}</div><div class="acts" style="margin-top:12px"></div></div>${rows}`;
 P2('report-attendance','سجل الحضور الشهري',()=>rep('سجل الحضور الشهري','2026/12/09, 10:07 ص',['هذا الشهر','2026-12-01'],`<div class="card sec"><div class="phead"><div><b style="font-size:13px">ملخص</b><br><small class="mut">0 صف</small> ${tgo('الجنيه المصري (ج.م)')}</div><div class="acts">${btn('تصدير','download','','data-act="export"')}</div></div>${em2('search','لا توجد بيانات للعرض. عدّل الفلاتر وأعد الإنشاء.','لا توجد قيود معتمدة تطابق هذه الفلاتر. جرب فترة أخرى أو امسح الفلاتر الإضافية.',)}</div>`),{up:'leave-hub',crumb:crumbs(HL,['التقارير','reports'],'سجل الحضور الشهري')});
 const lb=[];['إجازة سنوية','إجازة وفاة'].forEach((k,j)=>emp.forEach((n,i)=>lb.push([k,'HR-EMP-0000'+(i+1),n,0,j?0:21,0,0])));
-P2('report-leave-balance','رصيد إجازات الموظفين',()=>rep('رصيد إجازات الموظفين','غير متاح',['هذه السنة','2026-01-01'],`<div class="card sec"><div class="phead"><div><b style="font-size:13px">ملخص</b><br><small class="mut">عدد السجلات غير متاح</small> ${tgo('الجنيه المصري (ج.م)')}</div><div class="acts">${btn('تصدير','download','','data-act="export" disabled aria-disabled="true" title="بيانات التقرير غير متاحة للتصدير"')}</div></div><p class="mut" style="margin-top:12px" role="status">بيانات التقرير غير متاحة حاليًا.</p><div class="tw" style="margin-top:10px"><table style="min-width:760px"><thead><tr><th>نوع الإجازة</th><th>الموظف</th><th>اسم الموظف</th><th>الرصيد الافتتاحي</th><th>الإجازات المخصصة</th><th>الإجازات المستخدمة</th><th>الرصيد</th></tr></thead><tbody></tbody></table></div></div>`),{up:'leave-hub',crumb:crumbs(HL,['التقارير','reports'],'رصيد إجازات الموظفين')});
+P2('report-leave-balance','رصيد إجازات الموظفين',()=>rep('رصيد إجازات الموظفين','لم يُسجَّل',['هذه السنة','2026-01-01'],`<div class="card sec"><div class="phead"><div><b style="font-size:13px">ملخص</b><br><small class="mut">عدد السجلات غير متاح</small> ${tgo('الجنيه المصري (ج.م)')}</div><div class="acts">${btn('تصدير','download','','data-act="export" disabled aria-disabled="true" title="بيانات التقرير غير متاحة للتصدير"')}</div></div><p class="mut" style="margin-top:12px" role="status">بيانات التقرير غير متاحة حاليًا.</p><div class="tw" style="margin-top:10px"><table style="min-width:760px"><thead><tr><th>نوع الإجازة</th><th>الموظف</th><th>اسم الموظف</th><th>الرصيد الافتتاحي</th><th>الإجازات المخصصة</th><th>الإجازات المستخدمة</th><th>الرصيد</th></tr></thead><tbody></tbody></table></div></div>`),{up:'leave-hub',crumb:crumbs(HL,['التقارير','reports'],'رصيد إجازات الموظفين')});
 const old=PAGES['report-sales'].html;
 PAGES['report-sales'].html=()=>old().replace('2026-12-08','2026-12-09');
 const cts=[]; /* v754: المصفوفة الثابتة اتشالت — الدول بتيجي من rpc_countries_list */
@@ -3071,7 +3071,7 @@ L2('leave-alloc',{t:'تخصيصات الإجازات',nocount:1,add:'تخصيص 
 cols:[['المعرف',150],['الاسم',150],['نوع الإجازة',120],['المخصص',90],['من',120],['إلى',120],['الحالة',100]]},
 la.map(([a,b])=>[a,AD(b),'إجازة سنوية',21,AD('1 يناير 2026'),AD('31 ديسمبر 2026'),tgo('معتمد')]));
 function HL2(){return ['الموارد البشرية','leave-hub']}
-PAGES['leave-hub'].html=(o=>()=>o().replace(/(تخصيص استحقاقات الإجازات للموظفين\.<\/small><\/span>)/,'$1').replace('data-act="na"><span class="chip"><svg','data-go="leave-alloc"><span class="chip"><svg'))(PAGES['leave-hub'].html); L2('tasks',{t:'المهام',count:5,add:'مهمة جديدة',addTo:'task-new',date:1,pills:['مفتوح','جاري العمل','مكتمل','ملغي'],pillCol:4,crumb:crumbs(PJ,'المهام'), stats:[['users','violet','غير متاح','إجمالي المهام'],['clock','red','غير متاح','مفتوح'],['wrench','orange','غير متاح','جاري العمل'],['circle-check','green','غير متاح','مكتمل']], cols:[['المعرف',150],['الموضوع',200],['المشروع',110],['الأولوية',110],['الحالة',100]]}, [].map(([a,b,c])=>[a,AD(b),c,tgo('متوسطة','blue'),tgo('مفتوح','blue')]));
+PAGES['leave-hub'].html=(o=>()=>o().replace(/(تخصيص استحقاقات الإجازات للموظفين\.<\/small><\/span>)/,'$1').replace('data-act="na"><span class="chip"><svg','data-go="leave-alloc"><span class="chip"><svg'))(PAGES['leave-hub'].html); L2('tasks',{t:'المهام',count:5,add:'مهمة جديدة',addTo:'task-new',date:1,pills:['مفتوح','جاري العمل','مكتمل','ملغي'],pillCol:4,crumb:crumbs(PJ,'المهام'), stats:[['users','violet','لم يُسجَّل','إجمالي المهام'],['clock','red','لم يُسجَّل','مفتوح'],['wrench','orange','لم يُسجَّل','جاري العمل'],['circle-check','green','لم يُسجَّل','مكتمل']], cols:[['المعرف',150],['الموضوع',200],['المشروع',110],['الأولوية',110],['الحالة',100]]}, [].map(([a,b,c])=>[a,AD(b),c,tgo('متوسطة','blue'),tgo('مفتوح','blue')]));
 rt('المشاريع',{'المهام':'tasks'});
 const exec=()=>`<div class="phead"><div class="ptitle"><div><span class="kick">حزمة التقرير اليومي</span><h2 style="font-size:20px">الملخص التنفيذي اليومي</h2></div></div></div><div class="card sec"><div class="cols" style="--n:4">${field('الشركة',sel('اختر...',['*'+__CO()]),1)}${field('من تاريخ',dt(window.__todayLocal?window.__todayLocal():new Date().toISOString().slice(0,10)))}${field('إلى تاريخ',dt(window.__todayLocal?window.__todayLocal():new Date().toISOString().slice(0,10)))}${field('كما في تاريخ',dt(window.__todayLocal?window.__todayLocal():new Date().toISOString().slice(0,10)))}</div><div style="margin-top:12px"></div></div><div class="stats" style="padding:0">${[['السجلات','13'],['يتطلب المتابعة','13'],['القيمة الرئيسية','0.00 ج.م.']].map(([l,v])=>`<div class="card stat"><span class="l">${l}</span><b style="font-size:22px">${v}</b></div>`).join('')}</div><div class="card sec"><span class="tag2 violet">التوزيع</span><h4 style="border:0">التصور البياني للتقرير</h4><svg viewBox="0 0 120 70" style="width:200px;display:block;margin:auto"><circle cx="60" cy="60" r="44" fill="none" stroke="#2f7bf0" stroke-width="22" stroke-dasharray="276" stroke-dashoffset="0" transform="rotate(180 60 60)"/></svg></div>`;
 P2('report-exec','الملخص التنفيذي اليومي',exec,{up:'reports',crumb:crumbs(['التقارير','reports'],['العمليات اليومية','reports'],'الملخص التنفيذي')});
@@ -3099,7 +3099,7 @@ L3('vehicles',{t:'المركبات',count:1,add:'جديد',crumb:crumbs(FL,'ال
 P3('vehicle-view','مركبة',()=>{const v=(window.__veh||{});return frm(v.plate||v.code||'مركبة جديدة',[['المعلومات الأساسية',3,[['الكود',input('مطلوب',(v.code)==null?'':String(v.code).replace(/"/g,'&quot;'),''),1],['لوحة السيارة',input('مطلوب',(v.plate)==null?'':String(v.plate).replace(/"/g,'&quot;'),''),1],['الحالة',sel('اختر...',['متاحة','في رحلة','صيانة','موقوفة'].map(x=>(v.status===x?'*':'')+x)),1],['النوع',input('النوع',(v.type)==null?'':String(v.type).replace(/"/g,'&quot;'),''),1],['العلامة التجارية',input('العلامة التجارية',(v.make)==null?'':String(v.make).replace(/"/g,'&quot;'),''),1],['الموديل',input('الموديل',(v.model)==null?'':String(v.model).replace(/"/g,'&quot;'),''),1],['سنة الصنع',input('سنة الصنع',(v.year)==null?'':String(v.year).replace(/"/g,'&quot;'),'inputmode="numeric"'),1],['السعة (طن)',input('السعة (طن)',(v.capacityTons)==null?'':String(v.capacityTons).replace(/"/g,'&quot;'),'inputmode="decimal"'),1],['آخر صيانة',input('',v.lastMaintenanceOn?String(v.lastMaintenanceOn).slice(0,10):'','type="date"'),1],['السائق',sel('اختر...',[]),1],['هاتف السائق',input('هاتف السائق',(v.driverPhone)==null?'':String(v.driverPhone).replace(/"/g,'&quot;'),'readonly'),1],['ملاحظات',input('ملاحظات',(v.notes)==null?'':String(v.notes).replace(/"/g,'&quot;'),''),1]]]],{del:0,note:'',top:`<div class="grid g4" style="margin-bottom:14px">${[['settings','violet',v.tripsCount==null?'لم يُسجَّل':String(v.tripsCount),'إجمالي الرحلات'],['chart-line','blue',v.openTrips==null?'لم يُسجَّل':String(v.openTrips),'رحلات مفتوحة'],['clock','orange',v.lastTripDate&&window.fmtDate?window.fmtDate(v.lastTripDate):'لم يُسجَّل','آخر رحلة'],['settings','green',v.lastMaintenanceOn&&window.fmtDate?window.fmtDate(v.lastMaintenanceOn):'لم يُسجَّل','آخر صيانة']].map(([i,c,v2,l])=>`<div class="card kcrm"><span class="chip ${c}">${icon(i,15)}</span><b style="font-size:15px">${v2}</b><span class="mut">${l}</span></div>`).join('')}</div>`})},{up:'vehicles',crumb:crumbs(FL,['المركبات','vehicles'],'مركبة')});
 P3('trip-new','رحلة توصيل جديدة',()=>frm('رحلة توصيل جديدة',[['التفاصيل',3,[['الشركة',sel('اختر...',['*'+__CO()]),1],['الحالة',sel('اختر...',['*مسودة']),1],['وقت المغادرة',input('وقت المغادرة','','type="datetime-local"'),1],['موعد العودة المخطط',input('موعد العودة المخطط','','type="datetime-local"')]]],['تفاصيل الإرسال',2,[['السائق',sel('اختر...',[]),1],['المركبة',sel('اختر...',[]),1]]]],{note:'خطط المسار واعتمد الرحلة، ثم سلّم العهدة بشكل مستقل.'}),{up:'drivers',crumb:crumbs(FL,['رحلات التوصيل','drivers'],'جديد')});
 rt(FL,{'السائقين':'drivers','المركبات':'vehicles','رحلات التوصيل':'trip-new'});try{Object.assign(LISTS.employees,{open:'employee-view'})}catch(e){try{window.__swallow&&window.__swallow('L2653',e)}catch(_){}}try{Object.assign(LISTS.vehicles,{open:'vehicle-view',addTo:'vehicle-view'})}catch(e){try{window.__swallow&&window.__swallow('L2653',e)}catch(_){}}
-{const E=LISTS['employees'];if(E){Object.assign(E,{rows:()=>[],stats:[['users','violet','غير متاح','إجمالي الموظفين'],['user-check','green','غير متاح','نشط'],['ban','orange','غير متاح','منتهي الخدمة']]})}}
+{const E=LISTS['employees'];if(E){Object.assign(E,{rows:()=>[],stats:[['users','violet','لم يُسجَّل','إجمالي الموظفين'],['user-check','green','لم يُسجَّل','نشط'],['ban','orange','لم يُسجَّل','منتهي الخدمة']]})}}
 const qa=[['خطاب استلام العمل'],['شهادة تعريف بالعمل'],['شهادة تعريف بالراتب'],['شهادة خبرة'],['إضافة حساب مستفيد'],['تعيين كمندوب مبيعات']];
 P3('employee-view','موظف',()=>{const v=(window.__emp||{});return frm(v.name||'موظف جديد',[['المعلومات الأساسية',3,[['الاسم',input('مطلوب',(v.name)==null?'':String(v.name).replace(/"/g,'&quot;'),''),1],['المسمى الوظيفي',input('المسمى الوظيفي',(v.jobTitle)==null?'':String(v.jobTitle).replace(/"/g,'&quot;'),''),1],['القسم',sel('اختر...',[]),1],['الدرجة الوظيفية',sel('اختر...',[]),1],['الراتب الأساسي',input('0.00',(v.baseSalary)==null?'':String(v.baseSalary).replace(/"/g,'&quot;'),'inputmode="decimal"'),1],['الحالة',sel('اختر...',['نشط','منتهي الخدمة'].map(x=>(v.status===x?'*':'')+x)),1],['تاريخ الالتحاق',input('',v.hiredAt?String(v.hiredAt).slice(0,10):'','type="date"'),1],['نوع الإجازة',sel('اختر...',[]),1]]],['البيانات الشخصية',3,[['الرقم القومي',input('الرقم القومي',(v.nationalId)==null?'':String(v.nationalId).replace(/"/g,'&quot;'),''),1],['تاريخ الميلاد',input('',v.birthDate?String(v.birthDate).slice(0,10):'','type="date"'),1],['الحالة الاجتماعية',input('الحالة الاجتماعية',(v.maritalStatus)==null?'':String(v.maritalStatus).replace(/"/g,'&quot;'),''),1],['المؤهل',input('المؤهل',(v.qualification)==null?'':String(v.qualification).replace(/"/g,'&quot;'),''),1],['الهاتف',input('الهاتف',(v.phone)==null?'':String(v.phone).replace(/"/g,'&quot;'),''),1],['البريد الإلكتروني',input('البريد الإلكتروني',(v.email)==null?'':String(v.email).replace(/"/g,'&quot;'),''),1],['العنوان',input('العنوان',(v.address)==null?'':String(v.address).replace(/"/g,'&quot;'),''),1]]],['التأمين والبنك',3,[['رقم التأمين',input('رقم التأمين',(v.insuranceNo)==null?'':String(v.insuranceNo).replace(/"/g,'&quot;'),''),1],['بداية التأمين',input('',v.insuranceStart?String(v.insuranceStart).slice(0,10):'','type="date"'),1],['البنك',input('البنك',(v.bankName)==null?'':String(v.bankName).replace(/"/g,'&quot;'),''),1],['الفرع',input('الفرع',(v.bankBranch)==null?'':String(v.bankBranch).replace(/"/g,'&quot;'),''),1],['رقم الحساب',input('رقم الحساب',(v.bankAccount)==null?'':String(v.bankAccount).replace(/"/g,'&quot;'),''),1]]],['جهة الاتصال في الطوارئ',3,[['اسم جهة الطوارئ',input('اسم جهة الطوارئ',(v.emergencyName)==null?'':String(v.emergencyName).replace(/"/g,'&quot;'),''),1],['هاتف الطوارئ',input('هاتف الطوارئ',(v.emergencyPhone)==null?'':String(v.emergencyPhone).replace(/"/g,'&quot;'),''),1],['صلة القرابة',input('صلة القرابة',(v.emergencyRelation)==null?'':String(v.emergencyRelation).replace(/"/g,'&quot;'),''),1]]]],{del:0,note:''})},{up:'employees',crumb:crumbs(HRs,['الموظفون','employees'],'موظف')});
 /* v1124: job-opening مش نسخة مكررة — المفتاح مستخدم لشاشتين مختلفتين (نموذج «الوظيفة» هنا، و«مسميات وظيفية» عند 10871) */
@@ -3159,7 +3159,7 @@ P3('fx-settings','إعدادات أسعار الصرف',()=>`<div data-form>${fo
 P3('fin-settings','إعدادات المالية',()=>`<div class="phead"><div class="ptitle"><div><h2>إعدادات المالية</h2><small>البنوك وطرق الدفع وأسعار الصرف.</small></div></div></div><div class="grid g3" style="margin-top:14px">${[['landmark','بنك جديد','bank-new'],['arrow-up-down','أسعار الصرف','fx-settings']].map(([i,t,g])=>`<button class="card kcrm" data-go="${g}" style="text-align:start;cursor:pointer"><span class="chip violet">${icon(i,15)}</span><b style="font-size:14px">${t}</b></button>`).join('')}</div>`,{crumb:crumbs(FIN,'إعدادات المالية')});
 rt(FIN,{'سندات القبض والصرف':'payment-new','إعدادات المالية':'fin-settings'});
 L3('accounts',{t:'الحسابات',count:4,add:'إضافة الحساب',io:0,crumb:crumbs(CRMs,'الحسابات'),
-stats:[['building-2','violet','غير متاح','إجمالي الحسابات'],['circle-check','green','غير متاح','نشط'],['circle-x','red','غير متاح','في خطر'],['clock','orange','غير متاح','منقطع']],
+stats:[['building-2','violet','لم يُسجَّل','إجمالي الحسابات'],['circle-check','green','لم يُسجَّل','نشط'],['circle-x','red','لم يُسجَّل','في خطر'],['clock','orange','لم يُسجَّل','منقطع']],
 cols:[['الشركة',200],['حالة الحساب',120],['نوع الحساب',130],['مالك الحساب',130],['مؤشر الصحة',120],['حالة الصحة',110]]},
 []);
 P3('location-new','موقع جديد',()=>`<div data-form>${formHead('موقع جديد',bdg+btn('حفظ','save','p','data-act="save"'))}<div class="card sec" style="margin-bottom:14px"><h4>المعلومات الأساسية</h4><div class="cols" style="--n:2">${field('كود الموقع',input('',''),1)}${field('اسم الموقع',input('',''),1)}${field('الموقع الأصلي',sel('اختر...'))}</div></div>${toggleRow('مجموعة','فعّل إذا كان هذا الموقع مجموعة رئيسية')}${toggleRow('حاوية','هذا الموقع عبارة عن حاوية (مثل رف، خزانة)')}<div class="card sec"><h4>تفاصيل الموقع</h4><div class="cols" style="--n:2">${field('خط العرض',input('e.g. 24.7136'))}${field('خط الطول',input('e.g. 46.6753'))}${field('المساحة',input('','0'))}${field('وحدة قياس المساحة',sel('اختر...'))}</div></div></div>`,{up:'asset-locs',crumb:crumbs('الأصول','المواقع','موقع جديد')});
@@ -5471,8 +5471,8 @@ if(C.has(r))return;
 if(!LISTS[r])return;
 var lt=s.querySelector('#tbl table'); if(!lt)return;
 var ltb=lt.querySelector('tbody'); if(ltb){ltb.innerHTML=''}
-[].slice.call(s.querySelectorAll('.stats .stat,.kpi')).forEach(function(c){[].slice.call(c.querySelectorAll('*')).forEach(function(e){if(!e.children.length&&/^[0-9,\.\(\)\- ]+$/.test((e.textContent||'').trim()))e.textContent='غير متاح'})});
-var c0=s.querySelector('.ptitle .count');if(c0)c0.textContent='غير متاح';
+[].slice.call(s.querySelectorAll('.stats .stat,.kpi')).forEach(function(c){[].slice.call(c.querySelectorAll('*')).forEach(function(e){if(!e.children.length&&/^[0-9,\.\(\)\- ]+$/.test((e.textContent||'').trim()))e.textContent='لم يُسجَّل'})});
+var c0=s.querySelector('.ptitle .count');if(c0)c0.textContent='لم يُسجَّل';
 var pg=s.querySelector('.pager span');if(pg)pg.textContent='\u0639\u0631\u0636 0';
 if(!LISTS[r])return;
 }catch(_){try{window.__swallow&&window.__swallow('L4655',_)}catch(_){}}}
@@ -5678,6 +5678,7 @@ var __dashBusy=false,__dashKey='',__dashAt=0;
 /* v1290: شاشة التحميل بنفس تصميم سيف الأصلى تظهر فى كل تنقّل/ريفريش جوه البرنامج (بحد أدنى ١.٨ ثانية) */
 window.__routeLoadShow=function(){
  try{
+  if(!window.__v1265done) return null;
   if(document.getElementById('v1265ov')) return null;
   var d=document.createElement('div'); d.id='v1265ov';
   d.style.cssText='position:fixed;inset:0;z-index:99998;background:#0b1119;color:#e7edf7;display:grid;place-items:center;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif';
@@ -5924,7 +5925,7 @@ function blankStats(){try{var _busy=false;try{_busy=!!window.__listBusy}catch(_)
 [].slice.call(document.querySelectorAll('#screen .stat b')).forEach(function(b){
  if(b.getAttribute('data-live')==='1'){b.removeAttribute('data-wait');return}
  if(_busy){ b.setAttribute('data-wait','1'); b.textContent='بيتم التحميل…'; return }
- b.removeAttribute('data-wait'); b.textContent='غير متاح';
+ b.removeAttribute('data-wait'); b.textContent='لم يُسجَّل';
 })}catch(e){try{window.__swallow&&window.__swallow('L5035',e)}catch(_){}}}
 window.__blankStats=blankStats;
 var _or=window.openRoute;
@@ -6095,8 +6096,8 @@ if(typeof _ol==='function'&&!_ol.__liv){var w3=function(r){var ret=_ol.apply(thi
     var ph=function(e,v){if((e.textContent||'').trim()!==v)e.textContent=v};
     var q=function(sel,fn){try{document.querySelectorAll(sel).forEach(fn)}catch(e){try{window.__swallow&&window.__swallow('L5202',e)}catch(_){}}};
     q('#pane [data-live]',function(e){e.removeAttribute('data-live')});
-    q('#pane .card .val bdi,#pane .card .val > b,#pane .card.net b,#pane .card.op b,#pane [data-var]',function(e){ph(e,'غير متاح')});
-    q('#pane .plot[data-ctitle]',function(e){e.className='plot empty';ph(e,'غير متاح')});
+    q('#pane .card .val bdi,#pane .card .val > b,#pane .card.net b,#pane .card.op b,#pane [data-var]',function(e){ph(e,'لم يُسجَّل')});
+    q('#pane .plot[data-ctitle]',function(e){e.className='plot empty';ph(e,'لم يُسجَّل')});
   };
   function load(){if(window.__dashBusy)return;window.__dashBusy=1;try{if(window.__dashLoad)window.__dashLoad()}catch(e){try{window.__swallow&&window.__swallow('L5207',e)}catch(_){}}setTimeout(function(){window.__dashBusy=0},1200)}
   function tick(){
@@ -8589,7 +8590,7 @@ try{new MutationObserver(sweep).observe(document.documentElement,{childList:true
       scr.insertBefore(host,scr.firstChild);
     }
     var tb=host.querySelector('[data-rpc-body]'), cnt=host.querySelector('[data-rpc-count]');
-    if(!window.SB||typeof SB.rpc!=='function'){if(cnt)cnt.textContent='غير متاح';return}
+    if(!window.SB||typeof SB.rpc!=='function'){if(cnt)cnt.textContent='لم يُسجَّل';return}
     SB.rpc(sp.rpc,sp.args()).then(function(res){
       var rows=Array.isArray(res)?res:((res&&(res.rows||res.data||res.items||res.serials||res.links))||[]);
       if(cnt)cnt.textContent=rows.length+' سجل';
@@ -8802,7 +8803,7 @@ window.addEventListener('keydown',function(e){
    [].slice.call(s.querySelectorAll('.card.stat')).forEach(function(c){
     var b=c.querySelector('b'); if(!b)return;
     var v=(b.textContent||'').trim();
-    if(v!=='غير متاح'&&v!=='لم يُسجَّل')return;
+    if(v!=='لم يُسجَّل'&&v!=='لم يُسجَّل')return;
     if(conn&&rows===0){b.textContent='0';return}
     c.remove();
    });
@@ -21285,7 +21286,7 @@ function stats(){
  var off=rows.length-act;
  return '<div class="grid g4">'+card('إجمالي المستودعات',String(W.total!=null?W.total:rows.length))+
   card('مستودعات نشطة',String(act),'#16a34a')+card('معطلة',String(off),off?'#dc2626':'')+
-  card('مجموعات','غير متاح')+'</div>';
+  card('مجموعات','لم يُسجَّل')+'</div>';
 }
 function table(){
  if(W.err)return '<div style="color:#dc2626;font-size:12.5px">تعذّر تحميل المستودعات: '+esc(W.err)+'</div>';
@@ -21398,7 +21399,7 @@ function whStatsHtml(){
  if(WH.rows===null)return '';
  var rows=WH.rows||[]; var act=rows.filter(function(r){return r.isActive===true}).length;
  return '<div class="grid g4">'+card('إجمالي المستودعات',String(WH.total!=null?WH.total:rows.length))
-  +card('مستودعات نشطة',String(act),'#16a34a')+card('معطلة',String(rows.length-act),(rows.length-act)?'#dc2626':'')+card('مجموعات','غير متاح')+'</div>';
+  +card('مستودعات نشطة',String(act),'#16a34a')+card('معطلة',String(rows.length-act),(rows.length-act)?'#dc2626':'')+card('مجموعات','لم يُسجَّل')+'</div>';
 }
 function whPaint(){var a=document.getElementById('whStats');if(a)a.innerHTML=whStatsHtml();var b=document.getElementById('whBody');if(b)b.innerHTML=whBody()}
 function whLoad(){SB.rpc('rpc_warehouses_list',{}).then(function(r){var rows=Array.isArray(r)?r:((r&&r.rows)||[]);WH.rows=rows;WH.total=(r&&r.total!=null)?r.total:rows.length;WH.err='';whPaint()}).catch(function(e){WH.rows=[];WH.err=String((e&&(e.message||e.details))||e).slice(0,140);whPaint()})}
@@ -26066,7 +26067,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
  function rowsOf(r){return Array.isArray(r)?r:((r&&(r.rows||r.data||r.items||r.lines||r.details))||[])}
  function pick(o,keys){for(var i=0;i<keys.length;i++){var k=keys[i];if(o&&o[k]!=null&&String(o[k]).trim()!=='')return o[k]}return null}
  function num(v){if(v==null||String(v).trim()===''||!isFinite(Number(v)))return null;return Number(v)}
- function q(v){var n=num(v);return n==null?'غير متاح':n.toLocaleString('en-US',{maximumFractionDigits:3})}
+ function q(v){var n=num(v);return n==null?'لم يُسجَّل':n.toLocaleString('en-US',{maximumFractionDigits:3})}
  function errText(e){if(!e)return 'خطأ غير معروف';var p=[e.message,e.details,e.hint].filter(function(x){return x&&String(x).trim()});return p.length?String(p[0]):String(e)}
  function today(){var d=new Date();var p=function(x){return ('0'+x).slice(-2)};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
  function boxOf(lbl){
@@ -26157,9 +26158,9 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   var anyMove=false;
   (ROWS||[]).forEach(function(x){ if(pick(x,['hasMovementsSinceStart','has_movements_since_start','movementsAfterStart'])===true)anyMove=true });
   h+='<div class="card sec"><div class="top"><h4>جلسة الجرد</h4><small class="mut">'+esc(SESS.id)+'</small></div>';
-  h+='<div class="kv"><span>المستودع</span><b>'+esc(whName||'غير متاح')+'</b></div>';
-  h+='<div class="kv"><span>بدأت في</span><b>'+esc(startedAt||'غير متاح')+'</b></div>';
-  h+='<div class="kv"><span>الحالة</span><b>'+esc(status||'غير متاح')+'</b></div>';
+  h+='<div class="kv"><span>المستودع</span><b>'+esc(whName||'لم يُسجَّل')+'</b></div>';
+  h+='<div class="kv"><span>بدأت في</span><b>'+esc(startedAt||'لم يُسجَّل')+'</b></div>';
+  h+='<div class="kv"><span>الحالة</span><b>'+esc(status||'لم يُسجَّل')+'</b></div>';
   if(anyMove)h+='<div class="note" style="margin-top:10px;background:#fff7ed;border-color:#fdba74">فيه حركات مخزون حصلت بعد بدء الجرد. الكمية الدفترية وقت الفتح هي المرجع — والفرق اللي هيترحّل بيتحسب على الوضع الحالي.</div>';
   if(MSG)h+='<div class="note" style="margin-top:10px;color:#b91c1c">'+esc(MSG)+'</div>';
   if(ROWS===null){ h+='<div class="mut" style="padding:14px">بيتم التحميل…</div></div>'; r.innerHTML=h; return }
@@ -26186,7 +26187,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    var _codeShown=_pc||vc;
    var _sub=(_pc&&vc&&vc!==_pc)?vc:'';
    var _subTxt=nm?(_codeShown+(_sub?(' · '+_sub):'')):(_sub?_sub:'');
-   h+='<tr data-vc="'+esc(vc)+'"><td>'+esc(nm||_codeShown||'غير متاح')+(_subTxt?'<small class="mut" style="display:block" dir="ltr">'+esc(_subTxt)+'</small>':'')+(moved?' <span class="tag2" style="background:#fff7ed;color:#7c2d12">حركة بعد البدء</span>':'')+'</td>';
+   h+='<tr data-vc="'+esc(vc)+'"><td>'+esc(nm||_codeShown||'لم يُسجَّل')+(_subTxt?'<small class="mut" style="display:block" dir="ltr">'+esc(_subTxt)+'</small>':'')+(moved?' <span class="tag2" style="background:#fff7ed;color:#7c2d12">حركة بعد البدء</span>':'')+'</td>';
    h+='<td><bdi dir="ltr">'+esc(qs(book))+'</bdi></td>';
    h+='<td><bdi dir="ltr">'+esc(qs(cur))+'</bdi></td>';
    h+='<td><bdi dir="ltr">'+esc(qs(varq))+'</bdi></td>';
@@ -26218,7 +26219,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   if(nm)return String(nm);
   var id=pick(x,['warehouse_id','p_warehouse_id','wh_id']);
   if(!id){var w=x&&x.warehouse;if(typeof w==='string'&&w&&w!=='[object Object]')id=w;else if(w&&typeof w==='object')id=pick(w,['id','warehouse_id'])}
-  return (id&&WHMAP[String(id)])?String(WHMAP[String(id)]):'غير متاح';
+  return (id&&WHMAP[String(id)])?String(WHMAP[String(id)]):'لم يُسجَّل';
  }
  function ensureWH(cb){
   if(Object.keys(WHMAP).length)return cb();
@@ -26253,8 +26254,8 @@ window.__svSAVE['bom-new'].pre=function(L,a){
     var id=String(pick(x,['id','session_id','stocktake_id'])||'');
     var st=String(pick(x,['status','state'])||'');
     var wh=whName(x);
-    var dt=String(pick(x,['started_at','created_at','date'])||'غير متاح');
-    h+='<tr><td dir="ltr">'+esc(id||'غير متاح')+'</td><td>'+esc(wh)+'</td><td>'+esc((window.__arStatus?window.__arStatus(st):st)||'غير متاح')+'</td><td>'+esc(dt)+'</td>';
+    var dt=String(pick(x,['started_at','created_at','date'])||'لم يُسجَّل');
+    h+='<tr><td dir="ltr">'+esc(id||'لم يُسجَّل')+'</td><td>'+esc(wh)+'</td><td>'+esc((window.__arStatus?window.__arStatus(st):st)||'لم يُسجَّل')+'</td><td>'+esc(dt)+'</td>';
     h+='<td>'+(id?'<button class="b g" type="button" data-st-open="'+esc(id)+'">فتح</button>':'')+'</td></tr>';
    });
    h+='</tbody></table></div></div>';
@@ -28345,7 +28346,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    if(!list.length){b.innerHTML='<span class="mut">مفيش خزائن أو حسابات بنكية مسجّلة في القاعدة.</span>';return}
    var head='<div class="tw"><table style="width:100%"><thead><tr><th>الاسم</th><th>النوع</th><th>الرصيد</th></tr></thead><tbody>';
    var body=list.map(function(x){
-    var nm=pick(x,['name','account_name','treasury_name','title'])||'غير متاح';
+    var nm=pick(x,['name','account_name','treasury_name','title'])||'لم يُسجَّل';
     var tp=pick(x,['kind','type','account_type','treasury_type'])||'';
     var bal=pick(x,['balance','current_balance','opening_balance']);
     return '<tr><td>'+esc(nm)+'</td><td>'+esc(tp||'—')+'</td><td dir="ltr">'+(bal==null?'لم يُسجَّل':esc(bal))+'</td></tr>';
@@ -48403,7 +48404,6 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
       if(document.getElementById('v1255pend'))return;
       var d=document.createElement('div'); d.id='v1255pend';
       d.style.cssText='position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:99999;background:#111827;color:#fff;padding:8px 14px;border-radius:10px;font-size:12.5px';
-      d.textContent='بيتم التحقق من صلاحيات الحساب…';
       document.body.appendChild(d);
     }catch(e){}
   }
@@ -48703,8 +48703,8 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
           var el=els[i];
           if(el.children.length)continue;
           var t=String(el.textContent||'').trim();
-          if(on&&t==='غير متاح'){ el.setAttribute('data-v1261ph','1'); el.textContent='جارى التحميل…'; }
-          else if(!on&&el.getAttribute('data-v1261ph')==='1'){ el.removeAttribute('data-v1261ph'); el.textContent='غير متاح'; }
+          if(on&&t==='لم يُسجَّل'){ el.setAttribute('data-v1261ph','1'); el.textContent='جارى التحميل…'; }
+          else if(!on&&el.getAttribute('data-v1261ph')==='1'){ el.removeAttribute('data-v1261ph'); el.textContent='لم يُسجَّل'; }
         }
       });
     }catch(e){}
@@ -48853,16 +48853,23 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
   }
   function el(id){ return document.getElementById(id) }
   function build(total){
-    if(el('v1265ov'))return;
+    var _ex=el('v1265ov');
+    if(_ex){ if(el('v1265cnt'))return; try{_ex.parentNode.removeChild(_ex)}catch(e){} }
     var d=document.createElement('div'); d.id='v1265ov';
     d.style.cssText='position:fixed;inset:0;z-index:99998;background:#0b1119;color:#e7edf7;display:grid;place-items:center;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif';
     d.innerHTML='<div style="text-align:center;max-width:420px;padding:24px">'
       +'<div style="width:34px;height:34px;margin:0 auto 16px;border:3px solid rgba(231,237,247,.25);border-top-color:#e7edf7;border-radius:50%;animation:v1265sp .9s linear infinite"></div>'
       +'<div style="font-size:15px;font-weight:600">جارى تحميل بيانات الشركة…</div>'
+      +'<div id="v1265cnt" style="font-size:12px;opacity:.7;margin-top:8px">0 من '+total+'</div>'
+      +'<div style="height:4px;background:rgba(231,237,247,.15);border-radius:99px;margin-top:12px;overflow:hidden"><div id="v1265bar" style="height:100%;width:0%;background:#7fa8d6;transition:width .25s"></div></div>'
       +'</div><style>@keyframes v1265sp{to{transform:rotate(360deg)}}</style>';
     document.body.appendChild(d);
   }
-  function progress(done,total){ /* v1266: مفيش عدّاد على الشاشة */ }
+  function progress(done,total){
+    var c=el('v1265cnt'), b=el('v1265bar');
+    if(c)c.textContent=done+' من '+total;
+    if(b)b.style.width=Math.round(done*100/total)+'%';
+  }
   function finish(fails){
     try{ window.__bootDoneAt=Math.round(performance.now()); window.__bootFails2=(fails||[]).slice(); window.__bootPhase=0 }catch(e){}
     var d=el('v1265ov'); if(d&&d.parentNode)d.parentNode.removeChild(d);
@@ -48975,11 +48982,11 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
         var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null,false), n;
         while((n=w.nextNode())){
           var t=String(n.nodeValue||'').trim();
-          if(t!=='غير متاح'&&t!=='جارى التحميل…')continue;
+          if(t!=='لم يُسجَّل'&&t!=='جارى التحميل…')continue;
           var pe=n.parentElement; if(!pe)continue;
           if(seen.indexOf(pe)>=0)continue; seen.push(pe);
-          if(on&&t==='غير متاح'){ pe.setAttribute('data-v1266ph','1'); n.nodeValue='جارى التحميل…' }
-          else if(!on&&t==='جارى التحميل…'&&pe.getAttribute('data-v1266ph')==='1'){ pe.removeAttribute('data-v1266ph'); n.nodeValue='غير متاح' }
+          if(on&&t==='لم يُسجَّل'){ pe.setAttribute('data-v1266ph','1'); n.nodeValue='جارى التحميل…' }
+          else if(!on&&t==='جارى التحميل…'&&pe.getAttribute('data-v1266ph')==='1'){ pe.removeAttribute('data-v1266ph'); n.nodeValue='لم يُسجَّل' }
         }
       }
     }catch(e){}
@@ -49219,6 +49226,7 @@ body.pos-full #app>main{flex:1 1 auto;min-width:0!important;width:auto!important
  }catch(e){}
 })();
 
+/* v1293: عدّاد تقدّم حقيقى (X من 13) + شريط تقدّم فى شاشة التحميل، وإزالة «غير متاح» ورسالة التحقق من الصلاحيات. */
 /* v1292: counts.materials بقى من الرد (ميجريشن 989) + aria-label لحقلين نقطة البيع + استعلامات .stat مرة واحدة. */
 /* v1291: التوجيه بعد التحميل حسب الصلاحية — مفيش «لوحة تحكم» = يفتح على نقطة البيع (أو العملاء) */
 (function(){
