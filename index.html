@@ -4633,7 +4633,7 @@ setTimeout(sched, 1200);
      نداء واحد بحجم 500 بيتشارك بين التحميل المسبق والشاشة والقوايم المنسدلة، وكل طالب بياخد أول p_size بتاعه.
      البحث (p_search) والترقيم (p_page>1) بيمرّوا زى ما هم — مفيش عنصر مخفي. */
   var LCACHE=Object.create(null), LINFLIGHT=Object.create(null);
-  var LISTS={'rpc_items_list':1,'rpc_customers_list':1,'rpc_suppliers_list':1,'rpc_warehouses_list':1,'rpc_treasury_accounts_list':1};
+  var LISTS={'rpc_items_list':1,'rpc_customers_list':1,'rpc_suppliers_list':1,'rpc_warehouses_list':1};
   var LMAX=500;
   window.__listStat={miss:0,hit:0,shared:0};
   function rowsOf(v){ return Array.isArray(v)?v:((v&&(v.rows||v.data||v.items))||[]) }
@@ -4644,6 +4644,8 @@ setTimeout(sched, 1200);
     if(!LISTS[nm]) return window.__dd?window.__dd('rpc:'+nm+':'+JSON.stringify(a),nm,function(){return run(a)}):run(a);
     var q=a.p_search; if(q!=null&&String(q).trim()!=='') return window.__dd?window.__dd('rpc:'+nm+':'+JSON.stringify(a),nm,function(){return run(a)}):run(a);
     if(Number(a.p_page||1)!==1) return window.__dd?window.__dd('rpc:'+nm+':'+JSON.stringify(a),nm,function(){return run(a)}):run(a);
+    /* v1272: ممنوع نحقن p_page/p_size فى دالة ما طلبتهمش — rpc_treasury_accounts_list بيرجّع 404 PGRST202 لو اتبعتله */
+    if(!('p_size' in a)) return window.__dd?window.__dd('rpc:'+nm+':'+JSON.stringify(a),nm,function(){return run(a)}):run(a);
     var want=Number(a.p_size||0)||20, k='L:'+nm;
     function slice(v){ return shape(v, rowsOf(v).slice(0,want)) }
     if(LCACHE[k]){ window.__listStat.hit++; return Promise.resolve(slice(LCACHE[k])) }
@@ -4653,6 +4655,7 @@ setTimeout(sched, 1200);
     var p=window.__dd?window.__dd('rpc:'+nm+':'+JSON.stringify(big),nm,function(){return run(big)}):run(big);
     p=p.then(function(v){ delete LINFLIGHT[k]; LCACHE[k]=v; return v },function(e){ delete LINFLIGHT[k]; throw e });
     LINFLIGHT[k]=p;
+    try{ setTimeout(function(){ if(LINFLIGHT[k]===p)delete LINFLIGHT[k] },12000) }catch(e){}
     return p.then(slice);
   };
   window.__dd=function(key,name,fn){
@@ -4668,6 +4671,7 @@ setTimeout(sched, 1200);
     var p=fn().then(function(v){ delete inflight[key]; try{ okCache[key]={t:Date.now(),v:v} }catch(e){} return v },
                     function(e){ delete inflight[key]; throw e });
     inflight[key]=p;
+    try{ setTimeout(function(){ if(inflight[key]===p)delete inflight[key] },12000) }catch(e){}
     return p;
   };
 })();
