@@ -44786,7 +44786,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
      e.preventDefault(); e.stopImmediatePropagation();
      var opened=false;
      try{ if(typeof window.__v852open==='function'){ window.__v852open(null); opened=true } }catch(x){}
-     if(!opened)say('فورم الأصل مش متاح فى النسخة دى — اتسجل كعيب');
+     if(!opened){ window.__deadAdds=window.__deadAdds||[]; if(window.__deadAdds.indexOf('assets|أصل جديد')<0)window.__deadAdds.push('assets|أصل جديد') }
      return;
    }
    var before=snap();
@@ -44795,7 +44795,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
        window.__deadAdds=window.__deadAdds||[];
        var key=r+'|'+label;
        if(window.__deadAdds.indexOf(key)<0)window.__deadAdds.push(key);
-       say('الزرار «'+label+'» فى شاشة «'+r+'» مش موصّل بفورم — اتسجل كعيب');
+       /* v1273: السطر ده كان بيطلع للمستخدم توست «اتسجل كعيب» — أداة تفتيش مكانها نسخة التطوير مش المنشورة. */
      }
    },1200);
  },true);
