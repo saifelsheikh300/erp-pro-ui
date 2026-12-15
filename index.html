@@ -47971,7 +47971,7 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
     'المشاريع':['Reports','Sales'],'الأصول':['Reports','Settings'],'إدارة العملاء':['Sales'],'الموافقات':['Reports','Settings']};
   var LV={'مخفي':0,'عرض':1,'إضافة':2,'تعديل':3,'حذف':4,'ترحيل':5};
   var SECS=['المبيعات','المشتريات','المخزون','إدارة الأسطول','نقاط البيع','المالية','المحاسبة','إدارة العملاء',
-            'الموارد البشرية','التصنيع','المشاريع','الأصول','الجودة','الربط مع المتاجر','التقارير','بيانات رئيسية','الإعدادات المتقدمة'];
+            'الموارد البشرية','التصنيع','المشاريع','الأصول','الجودة','الربط مع المتاجر','التقارير','بيانات رئيسية','الإعدادات المتقدمة','الموافقات'];
   function isAdmin(m){
     if(!m||m.active===false)return false;
     var role=String(m.role||'').trim().toLowerCase();
@@ -48003,12 +48003,13 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
       return;
     }
     /* v1251: كل بند — سواء عليه data-r أو لأ — بيتحكم بقسمه. البند اللى مالوش قسم = مخفي لغير الأدمن. */
-    var bs=nav.querySelectorAll('button[data-r], div.sub button');
+    var bs=nav.querySelectorAll('button[data-r], div.sub button, button[data-home]');
     for(var i=0;i<bs.length;i++){
       var b=bs[i];
       var r=String(b.getAttribute('data-r')||'');
       var ok;
-      if(r){ ok=canRead(m,r) }
+      if(b.hasAttribute('data-home')){ ok=(lvl(m,'Dashboard')>=1) }
+      else if(r){ ok=canRead(m,r) }
       else {
         var sub=b.parentNode;
         var head=sub&&sub.previousElementSibling;
@@ -48022,24 +48023,34 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
     }
     /* v1249c: بنية السايدبار: button.item (عنوان القسم) وبعده div.sub فيه بنود المسارات.
        القسم بيتخفى لو مفيش فيه ولا بند ظاهر. */
-    /* v1251b: عنوان القسم بيتخفى لو مفيش ولا بند ظاهر بعده لحد العنوان اللى بعده — حتى لو القسم فاضي. */
+    /* v1251d: عنوان القسم بيتخفى لو مفيش ولا بند ظاهر بعده — وكل عنوان فى try لوحده. */
     var heads=nav.querySelectorAll('button.item');
+    var dbg=[];
     for(var h=0;h<heads.length;h++){
-      var head=heads[h];
-      if(head.hasAttribute('data-home'))continue;
-      var htxt=String(head.textContent||'').trim();
-      if(SECS.indexOf(htxt)<0)continue;
-      var anyVis=false;
-      var el=head.nextElementSibling;
-      while(el&&!(el.matches&&el.matches('button.item'))){
-        var inner=el.querySelectorAll?el.querySelectorAll('button'):[];
-        for(var z=0;z<inner.length;z++){ if(inner[z].getAttribute('data-v1249hid')!=='1'){ anyVis=true; break } }
-        if(anyVis)break;
-        el=el.nextElementSibling;
-      }
-      if(!anyVis){ head.style.display='none'; head.setAttribute('data-v1249hid','1') }
-      else if(head.getAttribute('data-v1249hid')==='1'){ head.style.display=''; head.removeAttribute('data-v1249hid') }
+      try{
+        var head=heads[h];
+        if(head.hasAttribute('data-home')){ dbg.push('home'); continue }
+        var htxt=String(head.textContent||'').trim();
+        if(SECS.indexOf(htxt)<0){ dbg.push('skip:'+htxt); continue }
+        var anyVis=false, sawBtn=false;
+        var el=head.nextElementSibling, guard=0;
+        while(el&&guard<12){
+          guard++;
+          if(el.matches&&el.matches('button.item'))break;
+          var inner=el.querySelectorAll?el.querySelectorAll('button'):[];
+          for(var z=0;z<inner.length;z++){ sawBtn=true; if(inner[z].getAttribute('data-v1249hid')!=='1'){ anyVis=true; break } }
+          if(anyVis)break;
+          el=el.nextElementSibling;
+        }
+        if(!anyVis){
+          head.style.display='none'; head.setAttribute('data-v1249hid','1');
+          dbg.push('HIDE:'+htxt+(sawBtn?'':' (فاضى)'));
+        } else if(head.getAttribute('data-v1249hid')==='1'){
+          head.style.display=''; head.removeAttribute('data-v1249hid'); dbg.push('SHOW:'+htxt);
+        }
+      }catch(e){ dbg.push('ERR:'+(e&&e.message)) }
     }
+    try{ window.__v1251dbg=dbg }catch(e){}
   }
   function denyMsg(){
     try{
