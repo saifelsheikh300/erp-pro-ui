@@ -5564,17 +5564,22 @@ window.__dashLoad=async function(kind){
   if(key===__dashKey&&(nowT-__dashAt)<5000)return;
   __dashBusy=true;__dashKey=key;__dashAt=nowT;
   segSync();
+  /* v1262: كل نداء ليه timeout، والـbusy بيتفكّ فى finally دايماً — قبل كده أى نداء فاشل كان يقفل الشاشة للأبد */
+  var TW=function(pr,ms){ return Promise.race([pr,new Promise(function(res){setTimeout(function(){res({__timeout:1})},ms||9000)})]) };
+  var qq=function(n,bb){ return TW(q(n,bb),9000) };
   var res=await Promise.all([
-    q('rpc_dashboard_summary',{p_from:r.p_from,p_to:r.p_to,p_warehouse_id:null}),
-    q('rpc_dashboard_counts_range',{p_from:r.p_from,p_to:r.p_to}),
-    q('rpc_aging_report',{p_as_of:r.p_to||null}),
-    q('rpc_cash_accounts',{p_search:null,p_page:1,p_size:100}),
-    q('rpc_inventory_valuation',{p_as_of:r.p_to||null}),
-    q('rpc_sales_orders_list',{p_status:null,p_limit:50,p_offset:0}),
-    q('rpc_purchase_orders_list',{p_search:null,p_supplier_id:null,p_doc_status:null,p_from:r.p_from||null,p_to:r.p_to||null,p_page:1,p_size:50})
+    qq('rpc_dashboard_summary',{p_from:r.p_from,p_to:r.p_to,p_warehouse_id:null}),
+    qq('rpc_dashboard_counts_range',{p_from:r.p_from,p_to:r.p_to}),
+    qq('rpc_aging_report',{p_as_of:r.p_to||null}),
+    qq('rpc_cash_accounts',{p_search:null,p_page:1,p_size:100}),
+    qq('rpc_inventory_valuation',{p_as_of:r.p_to||null}),
+    qq('rpc_sales_orders_list',{p_status:null,p_limit:50,p_offset:0}),
+    qq('rpc_purchase_orders_list',{p_search:null,p_supplier_id:null,p_doc_status:null,p_from:r.p_from||null,p_to:r.p_to||null,p_page:1,p_size:50})
   ]);
-  fill(res[0],res[1],res[2],res[3],res[4],res[5],res[6]);
-  __dashBusy=false;
+  try{
+    fill(res[0],res[1],res[2],res[3],res[4],res[5],res[6]);
+  }catch(e){ try{console.warn('[v1262] fill',e)}catch(_){} }
+  finally{ __dashBusy=false }
   if(!dashVisible())return;
   try{if(typeof show==='function')show(current)}catch(e){try{window.__swallow&&window.__swallow('L4871',e)}catch(_){}}
   segSync();
@@ -48408,6 +48413,7 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
       var of=window.fetch;
       var w=function(u,o){
         var url=String(u&&u.url?u.url:u);
+        try{ var bm=url.match(/^(https?:\/\/[^\/]+)\/rest\/v1\//); if(bm&&!window.__v1262base)window.__v1262base=bm[1] }catch(e){}
         var m=url.match(/\/rest\/v1\/rpc\/([A-Za-z0-9_]+)/);
         if(!m)return of.call(this,u,o);
         var name=m[1];
@@ -48473,11 +48479,45 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
     ];
     jobs.forEach(function(j){
       try{
-        window.fetch('/rest/v1/rpc/'+j[0],{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(j[1])})
-          .then(function(r){ return r.json() },function(){}).then(function(){ try{window.__v1261warm=(window.__v1261warm||0)+1}catch(e){} });
+        var done=function(){ try{window.__v1261warm=(window.__v1261warm||0)+1}catch(e){} };
+        if(window.SB&&typeof window.SB.rpc==='function'){
+          window.SB.rpc(j[0],j[1]).then(done,function(){});
+        } else if(window.__v1262base){
+          window.fetch(window.__v1262base+'/rest/v1/rpc/'+j[0],{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(j[1])})
+            .then(function(r){ return r.json() },function(){}).then(done);
+        }
       }catch(e){}
     });
   }
   setInterval(warm,900);
+})();
+</script>
+
+<script id="v1262refresh">
+(function(){
+  if(window.__v1262r)return; window.__v1262r=1;
+  function curRoute(){
+    try{ if(window.__v980route)return String(window.__v980route) }catch(e){}
+    try{ if(typeof ROUTE!=='undefined'&&ROUTE)return String(ROUTE) }catch(e){}
+    return '';
+  }
+  document.addEventListener('click',function(e){
+    var t=e.target; if(!t||!t.closest)return;
+    var b=t.closest('#screen button, #screen [data-act="refresh"]');
+    if(!b)return;
+    var lab=String(b.textContent||'')+' '+String(b.getAttribute('aria-label')||'');
+    if(!/تحديث/.test(lab))return;
+    var r=curRoute(); if(!r)return;
+    var h0=String((document.getElementById('screen')||{}).innerHTML||'').length;
+    var c0=(window.__calls||[]).length;
+    setTimeout(function(){
+      try{
+        var h1=String((document.getElementById('screen')||{}).innerHTML||'').length;
+        var c1=(window.__calls||[]).length;
+        if(c1>c0||h1!==h0)return;
+        if(typeof window.openRoute==='function')window.openRoute(r);
+      }catch(_){}
+    },900);
+  },true);
 })();
 </script>
