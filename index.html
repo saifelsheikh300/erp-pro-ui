@@ -47717,18 +47717,29 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
       if(ROUTES.indexOf(route())<0)return;
       var s=document.getElementById('screen'); if(!s)return;
       var fs=s.querySelectorAll('.field2');
-      for(var i=0;i<fs.length;i++){
-        var lb=fs[i].querySelector('label'); if(!lb)continue;
-        var t=String(lb.textContent||'');
-        var bare=t.replace(/\*/g,'').trim();
+      var _codeBoxes=[];
+      for(var q=0;q<fs.length;q++){
+        var _l=fs[q].querySelector('label'); if(!_l)continue;
+        var _b=String(_l.textContent||'').replace(/\*/g,'').trim();
+        if(LABELS.indexOf(_b)>=0)_codeBoxes.push(fs[q]);
+      }
+      /* v1246: أكتر من حقنة بتحط خانة الكود (dunning كان فيه اتنين). واحدة بس تفضل، والباقى بيتشال —
+         وبنعيد الفحص كل دورة عشان أى حقنة جديدة تضيفها تانى تتشال هى كمان. */
+      if(_codeBoxes.length>1){
+        for(var z=1;z<_codeBoxes.length;z++){ try{ _codeBoxes[z].parentNode.removeChild(_codeBoxes[z]) }catch(e){} }
+        _codeBoxes=[_codeBoxes[0]];
+      }
+      for(var i=0;i<_codeBoxes.length;i++){
+        var lb=_codeBoxes[i].querySelector('label'); if(!lb)continue;
+        var bare=String(lb.textContent||'').replace(/\*/g,'').trim();
         if(LABELS.indexOf(bare)<0)continue;
-        if(fs[i].getAttribute('data-v1245')==='1')return;
-        fs[i].setAttribute('data-v1245','1');
-        fs[i].removeAttribute('data-req');
-        var inp=fs[i].querySelector('input');
+        if(_codeBoxes[i].getAttribute('data-v1245')==='1')return;
+        _codeBoxes[i].setAttribute('data-v1245','1');
+        _codeBoxes[i].removeAttribute('data-req');
+        var inp=_codeBoxes[i].querySelector('input');
         lb.textContent=(bare.indexOf('كود الموقع')>=0?'كود الموقع':'الكود')+' (اختيارى — الداتابيز بتعمله)';
         if(inp)inp.setAttribute('placeholder','اتسيبه فاضى — الداتابيز بتعمله');
-        var er=fs[i].querySelector('.err'); if(er){er.textContent='';er.style.display='none'}
+        var er=_codeBoxes[i].querySelector('.err'); if(er){er.textContent='';er.style.display='none'}
         return;
       }
     }catch(e){try{window.__swallow&&window.__swallow('L1245b',e)}catch(_){}}
@@ -47781,5 +47792,66 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
     window.openRoute=function(){ var r=_o.apply(this,arguments); setTimeout(run,250); return r };
     try{_o.__v1245=1}catch(e){}
   }
+})();
+</script>
+
+<script id="v1247rework">
+/* v1247: وصل زرار الحفظ فى «أمر إعادة تصنيع» بـrpc_mfg_rework_save.
+   p_work_order_id وp_variant_id وp_qty إلزامية (رغم default null) — الفورم لازم يبعتهم بقيمتهم الحقيقية.
+   stockEffect = "none": الأمر ورقى، مفيش صرف ولا رجوع مخزون، والشاشة مش بتوعد بحركة مخزون. */
+(function(){
+  if(window.__v1247rw)return; window.__v1247rw=1;
+  function sw_(e){try{window.__swallow&&window.__swallow('L1247',e)}catch(_){}}
+  function E(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+  function say(m){try{ if(typeof window.toast==='function')window.toast(m); else console.log('[v1247]',m) }catch(e){sw_(e)}}
+  function route(){try{return String(ROUTE||'')}catch(e){return ''}}
+  function errText(e){var p=[e&&e.raw,e&&e.message,e&&e.details,e&&e.hint].filter(function(x){return x&&String(x).trim()});return p.length?String(p[0]):'مرفوض'}
+  var ROUTE='rework-new';
+  function box(prefix){
+    var s=document.getElementById('screen'); if(!s)return null;
+    var fs=s.querySelectorAll('.field2');
+    for(var i=0;i<fs.length;i++){
+      var l=fs[i].querySelector('label'); if(!l)continue;
+      var t=String(l.textContent||'').replace(/\*/g,'').trim();
+      if(t.indexOf(prefix)===0)return fs[i];
+    }
+    return null;
+  }
+  function ctl(prefix){ var b=box(prefix); return b?b.querySelector('input,select,textarea'):null }
+  function val(prefix){ var c=ctl(prefix); return c?String(c.value||'').trim():'' }
+  var saving=false;
+  function doSave(btn){
+    if(saving)return;
+    var wo=val('أمر التشغيل'), item=val('الصنف'), qty=val('الكمية'), code=val('الكود');
+    if(!wo){ say('اختار أمر التشغيل الأصلي'); return }
+    if(!item){ say('اختار الصنف'); return }
+    if(!(Number(String(qty).replace(/,/g,''))>0)){ say('الكمية مطلوبة وأكبر من صفر'); return }
+    saving=true; if(btn){btn.disabled=true}
+    window.SB.rpc('rpc_mfg_rework_save',{p_id:null,p_code:(code||null),p_work_order_id:wo,p_variant_id:item,
+      p_qty:Number(String(qty).replace(/,/g,'')),p_status:'مسودة',p_notes:null})
+     .then(function(res){
+       saving=false; if(btn)btn.disabled=false;
+       var o=(Array.isArray(res)?res[0]:res)||{};
+       if(o&&o.ok===false){ say('الداتابيز رفضت: '+String(o.message||o.reason||'مرفوض')); return }
+       var t='اتسجل أمر الإعادة'+(o.code?(' — الكود: '+o.code):'')+(o.status?(' · الحالة: '+o.status):'')+' — مستند ورقى، مفيش حركة مخزون.';
+       say(t);
+       try{ if(typeof window.banner==='function')window.banner(t,'ok') }catch(e){sw_(e)}
+     },function(e){
+       saving=false; if(btn)btn.disabled=false;
+       say('الداتابيز رفضت: '+errText(e));
+     });
+  }
+  document.addEventListener('click',function(ev){
+    try{
+      if(route()!==ROUTE)return;
+      var b=ev.target&&ev.target.closest?ev.target.closest('button'):null;
+      if(!b)return;
+      var act=b.getAttribute('data-act')||'';
+      var t=String(b.textContent||'').trim();
+      if(act!=='sv-rework-new'&&t!=='حفظ')return;
+      ev.preventDefault(); ev.stopPropagation(); ev.stopImmediatePropagation();
+      doSave(b);
+    }catch(e){sw_(e)}
+  },true);
 })();
 </script>
