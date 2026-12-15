@@ -114,6 +114,58 @@
  sweep();
 })();
 </script>
+<script id="v1333env">
+/* v1333 — تشغيل نفس الملف على أى قاعدة (بيئة اختبار) من غير إعادة بناء.
+   المصدر 1: window.__ERP_CFG = {url,key} تُحقن قبل الملف (الأوضح والأكثر أمانًا).
+   المصدر 2: ?sb=<url>&key=<anon> — بيسأل تأكيد مرة واحدة فى التاب قبل ما يستخدمها.
+   أى قاعدة غير الإنتاج بتظهر عليها لافتة حمراء ثابتة + زرار «رجوع للإنتاج».
+   من غير override: البرنامج على قاعدة الإنتاج بالحرف. */
+(function(){
+ if(window.__v1333)return; window.__v1333='1333';
+ var PROD='tmeeujfsjslcbddbhgsd.supabase.co';
+ function hostOf(u){ try{ return new URL(u).host }catch(e){ return String(u||'') } }
+ var q=null; try{ q=new URLSearchParams(location.search||'') }catch(e){}
+ var u=q?(q.get('sb')||q.get('supabase_url')||''):'';
+ var k=q?(q.get('key')||q.get('anon')||''):'';
+ var confirmed=false; try{ confirmed=sessionStorage.getItem('erp_cfg_ok')==='1' }catch(e){}
+ if(u&&k){
+  if(confirmed){ window.__ERP_CFG={url:u,key:k}; }
+  else{ window.__erpCfgPending={url:u,key:k,host:hostOf(u)}; }
+ }
+ function isTest(){ try{ return !!(window.__ERP_CFG&&window.__ERP_CFG.url&&hostOf(window.__ERP_CFG.url)!==PROD) }catch(e){ return false } }
+ window.__erpIsTestEnv=isTest;
+ function backToProd(){
+  try{ sessionStorage.removeItem('erp_cfg_ok') }catch(e){}
+  try{ location.replace(location.href.split('?')[0]) }catch(e){ try{location.reload()}catch(_){} }
+ }
+ function ui(){
+  try{
+   if(window.__erpCfgPending && !document.getElementById('v1333gate')){
+    var g=document.createElement('div'); g.id='v1333gate'; g.setAttribute('dir','rtl');
+    g.style.cssText='position:fixed;inset:0;z-index:2147483000;background:#0b1220e6;display:flex;align-items:center;justify-content:center;padding:18px';
+    g.innerHTML='<div style="background:#fff;border-radius:14px;padding:18px;max-width:420px;width:100%;font:14px system-ui">'+
+      '<b style="display:block;margin-bottom:8px">تشغيل على قاعدة بيانات تانية</b>'+
+      '<div style="color:#475569;font-size:12.5px;line-height:1.7;margin-bottom:10px">اللينك ده بيوجّه البرنامج على قاعدة: <b dir="ltr" style="display:inline-block">'+window.__erpCfgPending.host+'</b><br>مش قاعدة الإنتاج. متأكد؟</div>'+
+      '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
+      '<button id="v1333ok" style="flex:1;height:38px;border:0;border-radius:10px;background:#2563eb;color:#fff;font:600 13px system-ui;cursor:pointer">تشغيل على القاعدة دى</button>'+
+      '<button id="v1333no" style="flex:1;height:38px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#0f172a;font:600 13px system-ui;cursor:pointer">رجوع للإنتاج</button>'+
+      '</div></div>';
+    document.body.appendChild(g);
+    document.getElementById('v1333ok').onclick=function(){ try{ sessionStorage.setItem('erp_cfg_ok','1') }catch(e){}; location.reload() };
+    document.getElementById('v1333no').onclick=backToProd;
+   }
+   if(isTest() && !document.getElementById('v1333bar')){
+    var b=document.createElement('div'); b.id='v1333bar'; b.setAttribute('dir','rtl');
+    b.style.cssText='position:fixed;top:0;right:0;left:0;z-index:2147482000;background:#b91c1c;color:#fff;font:600 11.5px system-ui;padding:5px 8px;display:flex;gap:8px;align-items:center;justify-content:center';
+    b.innerHTML='<span>بيئة اختبار — قاعدة: <span dir="ltr">'+hostOf(window.__ERP_CFG.url)+'</span></span><button id="v1333back" style="border:0;border-radius:6px;background:#ffffff26;color:#fff;font:600 11px system-ui;padding:3px 8px;cursor:pointer">رجوع للإنتاج</button>';
+    document.body.appendChild(b);
+    var bk=document.getElementById('v1333back'); if(bk) bk.onclick=backToProd;
+   }
+  }catch(e){}
+ }
+ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',ui); else ui();
+})();
+</script>
 <script id="v1299boot">
 /* v1299: شاشة التحميل بترسم قبل أول رسم (جوه الـhead) — نفس تصميم سيف بالحرف */
 window.__v1299=1;
@@ -4902,10 +4954,10 @@ setTimeout(sched, 1200);
 </script>
 <script>
 (() => {
-const CFG = {
+const CFG = (function(){ try{ var o=window.__ERP_CFG; if(o&&o.url&&o.key) return {url:String(o.url),key:String(o.key)}; }catch(e){} return {
 url: 'https://tmeeujfsjslcbddbhgsd.supabase.co',
 key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRtZWV1amZzanNsY2JkZGJoZ3NkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzNDAzMDUsImV4cCI6MjExMTkxNjMwNX0.yfILu2vz_P9mkFI7cgZLbq4RR2sP3WEy-zTkwNiPZsE'
-};
+}; })();
 const SK = 'erp_sess_v1';
 let S = null;
 const readSess = () => { try { S = JSON.parse(sessionStorage.getItem(SK) || 'null'); } catch (_) { S = null; } return S; };
