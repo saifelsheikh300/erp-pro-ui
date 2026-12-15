@@ -848,7 +848,7 @@ var cfg=LIVE[key];if(!cfg||!L||L.key!==key)return;
 /* v1076: الشاشة دى بترسم بـv980 (مفيش #tbl) — الراسم القديم كان بيرمى innerHTML على null */
 function _hasTbl(){ try{ return !!document.getElementById('tbl') }catch(e){ return false } }
 if(document.getElementById('v980body'))return; /* v1079: الشاشة دى بترسم بـv980 — مفيش #tbl ومفيش داعى للراسم القديم */
-if(_ls[key])return;_ls[key]=1;
+if(_ls[key])return;_ls[key]=1;try{window.__listBusy=1}catch(_){};
 var _Ld=L.d,_eh0=_Ld.emptyHTML,_first=(pg==null&&q==null);
 function _rest(){if(_Ld.__ldEh&&_Ld.emptyHTML===_Ld.__ldEh){if(_eh0)_Ld.emptyHTML=_eh0;else delete _Ld.emptyHTML}_Ld.__ldEh=null}
 if(_first){try{
@@ -859,7 +859,7 @@ var _c0=document.querySelector('#screen .ptitle .count');if(_c0)_c0.textContent=
 }catch(_e){try{window.__swallow&&window.__swallow('L524',_e)}catch(_){}}}
 try{
 SB.rpc(cfg.rpc,cfg.args(q,pg)).then(function(res){
-_ls[key]=0;_rest();
+_ls[key]=0;_rest();;try{window.__listBusy=0}catch(_){}
 if(!L||L.key!==key)return;
 var rows=(typeof A==='function'?A(res):((res&&(res.rows||res.returns||res.data))||[]));
 if(cfg.cols){L.d.cols=cfg.cols;L.d.pills=null;widths[key]=null}
@@ -902,7 +902,7 @@ try{window.__fixPager(key)}catch(e){try{window.__swallow&&window.__swallow('L546
  } }catch(x){try{window.__swallow&&window.__swallow('L547',x)}catch(_){}}
  try{ var h=document.querySelector('#screen .ptitle .count'); if(h)h.textContent='تعذّر التحميل' }catch(x){}
 });
-}catch(e){_ls[key]=0}
+}catch(e){_ls[key]=0};try{window.__listBusy=0}catch(_){}
 };
 window.__fixPager=function(key){
   var m=window.__lp&&window.__lp[key];if(!m)return;
@@ -5520,7 +5520,7 @@ box.innerHTML='<div class="an">'+esc(name)+'</div><div class="ae">'+esc(email)+'
 document.body.appendChild(box);
 var r=await readRole(x.id);
 var el=document.getElementById('acctRole');
-if(el){if(r.v){el.textContent=r.v;el.title=r.raw?String(r.raw):''}else{el.textContent='غير متاح';el.title=r.why||''}}
+if(el){if(r.v){el.textContent=r.v;el.title=r.raw?String(r.raw):''}else{el.textContent='تعذّر قراءة الدور';var _w=document.createElement('div');_w.style.cssText='font-size:11px;color:#b91c1c;margin-top:2px';_w.textContent='السبب: '+(r.why||'مش معروف');el.parentNode.appendChild(_w)}}
 var out=document.getElementById('acctOut');
 if(out)out.addEventListener('click',function(ev){ev.preventDefault();ev.stopPropagation();closeMenu();
 try{if(window.SB&&typeof SB.logout==='function'){SB.logout()}else{location.reload()}}catch(e){location.reload()}},true);
@@ -5671,6 +5671,34 @@ function dashVisible(){
   return !!h.offsetParent||h.getClientRects().length>0;
 }
 var __dashBusy=false,__dashKey='',__dashAt=0;
+
+/* v1289: ثلاث حالات صريحة لكروت لوحة التحكم — بيتم التحميل / القيمة / تعذّر التحميل */
+window.__dashStatePaint=function(st){
+ try{
+  var cards=[].slice.call(document.querySelectorAll('#home .kpi, #home .stat'));
+  cards.forEach(function(c){
+   var b=c.querySelector('b'); if(!b)return;
+   var txt=String(b.textContent||'').trim();
+   if(st==='loading'){ b.setAttribute('data-wait','1'); b.textContent='بيتم التحميل…'; b.title='' ; return }
+   if(st==='error'){
+    b.removeAttribute('data-wait');
+    b.textContent='تعذّر التحميل'; b.title='تعذّر تحميل بيانات لوحة التحكم — اضغط «تحديث» أو أعد تحميل الصفحة';
+    return;
+   }
+   b.removeAttribute('data-wait');
+  });
+  var host=document.getElementById('home');
+  if(host){
+   var old=host.querySelector('[data-dashfail]'); if(old)old.remove();
+   if(st==='error'){
+    var d=document.createElement('div'); d.setAttribute('data-dashfail','1');
+    d.style.cssText='color:#b91c1c;background:#fef2f2;border:1px solid #fca5a5;border-radius:8px;padding:9px 12px;margin:8px 0;font-size:12.5px';
+    d.textContent='تعذّر تحميل بيانات لوحة التحكم من القاعدة — الأرقام مش «مفيش بيانات»، هى مش وصلت. جرّب «تحديث» أو أعد تحميل الصفحة.';
+    host.insertBefore(d,host.firstChild);
+   }
+  }
+ }catch(e){}
+};
 window.__dashLoad=async function(kind){
   if(kind)window.__dashKind=kind;
   if(!(window.SB&&typeof SB.rpc==='function'))return;
@@ -5679,6 +5707,7 @@ window.__dashLoad=async function(kind){
   if(__dashBusy)return;
   if(key===__dashKey&&(nowT-__dashAt)<5000)return;
   __dashBusy=true;__dashKey=key;__dashAt=nowT;
+  try{ window.__dashStatePaint('loading') }catch(_){}
   segSync();
   /* v1262: كل نداء ليه timeout، والـbusy بيتفكّ فى finally دايماً — قبل كده أى نداء فاشل كان يقفل الشاشة للأبد */
   var TW=function(pr,ms){ try{ pr.catch(function(){}) }catch(e){}; return Promise.race([pr,new Promise(function(res){setTimeout(function(){res({__timeout:1})},ms||9000)})]) };
@@ -5696,8 +5725,14 @@ window.__dashLoad=async function(kind){
     fill(res[0],res[1],res[2],res[3],res[4],res[5],res[6]);
   }catch(e){ try{console.warn('[v1262] fill',e)}catch(_){} }
   finally{ __dashBusy=false }
+  try{
+    var _sm=res[0];
+    window.__dashState=(!_sm||_sm.__timeout||(typeof _sm!=='object'))?'error':'ready';
+    window.__dashStatePaint(window.__dashState);
+  }catch(_){}
   if(!dashVisible())return;
   try{if(typeof show==='function')show(current)}catch(e){try{window.__swallow&&window.__swallow('L4871',e)}catch(_){}}
+  try{ var _st=window.__dashState||'ready'; setTimeout(function(){try{window.__dashStatePaint(_st)}catch(_){}},40); setTimeout(function(){try{window.__dashStatePaint(_st)}catch(_){}},260); }catch(_){}
   segSync();
 };
 document.addEventListener('click',function(e){
@@ -5861,7 +5896,12 @@ if(r==='acc-settings'){setTimeout(paintTax,200);setTimeout(paintTax,900)}
 return ret};
 w.__co2=1;window.openRoute=w;}
 window.__paintCo=paintCo;window.__paintTax=paintTax;
-function blankStats(){try{[].slice.call(document.querySelectorAll('#screen .stat b')).forEach(function(b){if(b.getAttribute('data-live')!=='1')b.textContent='غير متاح'})}catch(e){try{window.__swallow&&window.__swallow('L5035',e)}catch(_){}}}
+function blankStats(){try{var _busy=false;try{_busy=!!window.__listBusy}catch(_){}
+[].slice.call(document.querySelectorAll('#screen .stat b')).forEach(function(b){
+ if(b.getAttribute('data-live')==='1'){b.removeAttribute('data-wait');return}
+ if(_busy){ b.setAttribute('data-wait','1'); b.textContent='بيتم التحميل…'; return }
+ b.removeAttribute('data-wait'); b.textContent='غير متاح';
+})}catch(e){try{window.__swallow&&window.__swallow('L5035',e)}catch(_){}}}
 window.__blankStats=blankStats;
 var _or=window.openRoute;
 if(typeof _or==='function'&&!_or.__bst){var w2=function(){var ret=_or.apply(this,arguments);setTimeout(blankStats,30);setTimeout(blankStats,400);return ret};w2.__bst=1;window.openRoute=w2;}
@@ -11493,7 +11533,9 @@ call('rpc_job_title_save',{p_id:null,p_code:g('jtCode')||null,p_name:g('jtName')
 /* v1287: مسار واحد لفشل تحميل البيانات — رسالة حقيقية بدل الفشل الصامت */
 window.__loadFail=function(where,msg,el){
  try{
-  var host=el||document.getElementById('screen');
+  var host=el||null;
+  if(!host){ try{ var ovs=document.querySelectorAll('.over'); for(var i=ovs.length-1;i>=0;i--){ if(ovs[i].querySelector('.modal')){ host=ovs[i]; break } } }catch(_){} }
+  if(!host) host=document.getElementById('screen');
   if(host&&host.insertBefore){
    var d=document.createElement('div');
    d.className='note'; d.setAttribute('data-loadfail',where);
