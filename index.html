@@ -48874,3 +48874,30 @@ body.pos-full #app>main{flex:1 1 auto;min-width:0!important;width:auto!important
   setTimeout(sync,0);
 })();
 </script>
+<script id="v1269enum">
+/* v1269: rpc_enums كانت بتتنادى مرتين ورا بعض فى شاشة الموظفين (نداءين × ~300 مللى، واحد ورا التانى).
+   enums وcompany_get ثابتين خلال الجلسة — كاش + منع تكرار النداء اللى شغال. */
+(function(){
+  if(window.__v1269enum)return; window.__v1269enum=1;
+  var SB=window.SB; if(!SB||typeof SB.rpc!=='function')return;
+  var orpc=SB.rpc.bind(SB);
+  var STATIC={'rpc_enums':1,'rpc_company_get':1};
+  var cache=Object.create(null), inflight=Object.create(null);
+  window.__perfStat2={hit:0,miss:0};
+  function key(fn,args){ try{ return String(fn)+'|'+JSON.stringify(args||{}) }catch(e){ return String(fn) } }
+  function copy(v){ return Array.isArray(v)?v.slice():v }
+  SB.rpc=function(fn,args){
+    var name=String(fn);
+    if(!STATIC[name])return orpc(fn,args);
+    var k=key(name,args);
+    if(k in cache){ window.__perfStat2.hit++; return cache[k].then(copy) }
+    if(inflight[k]){ window.__perfStat2.hit++; return inflight[k].then(copy) }
+    window.__perfStat2.miss++;
+    var p=orpc(fn,args).then(function(v){ delete inflight[k]; cache[k]=Promise.resolve(v); return v },
+                             function(e){ delete inflight[k]; throw e });
+    inflight[k]=p;
+    return p.then(copy);
+  };
+  window.__enumsCacheClear=function(){ cache=Object.create(null); inflight=Object.create(null) };
+})();
+</script>
