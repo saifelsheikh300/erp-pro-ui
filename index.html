@@ -366,10 +366,8 @@ html.dark #lgw{background:linear-gradient(160deg,#0b1119,#0b1119 60%,#0f1620)!im
 html.dark #lgw>div{background:#141c27!important;border-color:#28323f!important;box-shadow:0 18px 48px #00000073!important}
 html.dark #lgw input.ctl{background:#0f1620!important;color:#e7edf7!important;border-color:#28323f!important}
 html.dark #lgw .field2 label{color:#94a1b8!important}
-html.dark #v874splash{background:#0b1119!important}
 html.dark #v874msg,html.dark #v874err{color:#9ca3af!important}
 html.dark #v874msg,html.dark #v874err{color:#94a1b8!important}
-html.dark #v874splash div[style*="border-radius:99px"]{background:#28323f!important}
 html.dark #v874again{background:#141c27!important;border-color:#28323f!important;color:#c7d1e0!important}
 html.dark .field.search,html.dark .seg{background:#141c27!important;border-color:#28323f!important;color:#94a1b8!important}
 html.dark .card.sec[style*="f8fafc"],html.dark .card[style*="background:#fff"]{background:#141c27!important;border-color:#28323f!important}
@@ -5089,22 +5087,7 @@ window.__sbReady = true;
   });
   _mo.observe(document.body,{childList:true});
  }catch(e){}
- function splash(){
-  if(document.getElementById('v874splash'))return document.getElementById('v874splash');
-  var d=document.createElement('div'); d.id='v874splash';
-  try{window.__splashAt=Date.now()}catch(e){}
-  d.style.cssText='position:fixed;inset:0;z-index:99999;background:#f7f8fa;display:flex;flex-direction:column;align-items:center;justify-content:center;direction:rtl';
-  d.innerHTML='<div id="v874msg" style="color:#9ca3af;font-size:12px;margin-bottom:31px">جارى تحميل بيانات الشركة</div>'
-   +'<div style="position:relative;width:104px;height:2px;margin:0 auto">'
-   +'<div style="position:absolute;inset:0;border-radius:1px;background:var(--pri);opacity:.12"></div>'
-   +'<div id="v874bar" style="position:absolute;top:0;left:0;height:2px;width:37px;border-radius:1px;background:var(--pri);animation:v880ping 900ms ease-in-out infinite alternate"></div>'
-   +'</div>'
-   +'<div id="v874err" style="color:#9ca3af;font-size:12px;display:none;margin-top:14px">مقدرنا نحمّل البيانات</div>'
-   +'<button type="button" id="v874again" style="display:none;margin-top:10px;background:#fff;border:1px solid #e3e3ea;color:#5f6368;font-size:12px;padding:5px 12px;border-radius:8px;cursor:pointer">جرّب تانى</button>';
-  document.body.appendChild(d);
-  return d;
- }
- function setMsg(m){/* v874: النص ثابت - مفيش رسايل بتتغير */}
+ function splash(){ return null; }
  function setPct(p){
   var e=document.getElementById('v874bar'); if(!e)return;
   var el=Math.max(0,Date.now()-T0);
@@ -5676,28 +5659,8 @@ var __dashBusy=false,__dashKey='',__dashAt=0;
 
 
 /* v1290: شاشة التحميل بنفس تصميم سيف الأصلى تظهر فى كل تنقّل/ريفريش جوه البرنامج (بحد أدنى ١.٨ ثانية) */
-window.__routeLoadShow=function(){
- try{
-  if(!window.__v1265done) return null;
-  if(document.getElementById('v1265ov')) return null;
-  var d=document.createElement('div'); d.id='v1265ov';
-  d.style.cssText='position:fixed;inset:0;z-index:99998;background:#0b1119;color:#e7edf7;display:grid;place-items:center;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif';
-  d.innerHTML='<div style="text-align:center;max-width:420px;padding:24px">'
-    +'<div style="width:34px;height:34px;margin:0 auto 16px;border:3px solid rgba(231,237,247,.25);border-top-color:#e7edf7;border-radius:50%;animation:v1265sp .9s linear infinite"></div>'
-    +'<div style="font-size:15px;font-weight:600">جارى تحميل بيانات الشركة…</div>'
-    +'</div><style>@keyframes v1265sp{to{transform:rotate(360deg)}}</style>';
-  document.body.appendChild(d);
-  return Date.now();
- }catch(e){ return null }
-};
-window.__routeLoadHide=function(t0){
- try{
-  var d=document.getElementById('v1265ov'); if(!d)return;
-  var wait=Math.max(0,1800-((Date.now())-(t0||Date.now())));
-  setTimeout(function(){ try{ var x=document.getElementById('v1265ov'); if(x&&x.parentNode)x.parentNode.removeChild(x) }catch(e){} }, wait);
- }catch(e){}
-};
-/* v1289: ثلاث حالات صريحة لكروت لوحة التحكم — بيتم التحميل / القيمة / تعذّر التحميل */
+window.__routeLoadShow=function(){ return null; };
+window.__routeLoadHide=function(t0){};
 window.__dashStatePaint=function(st){
  try{
   var cards=[].slice.call(document.querySelectorAll('#home .kpi, #home .stat'));
@@ -48864,27 +48827,83 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
     return {f:iso(new Date(d.getFullYear(),d.getMonth(),1)), t:iso(d)};
   }
   function el(id){ return document.getElementById(id) }
-  function build(total){
-    var _ex=el('v1265ov');
-    if(_ex){ if(el('v1265cnt'))return; try{_ex.parentNode.removeChild(_ex)}catch(e){} }
-    var d=document.createElement('div'); d.id='v1265ov';
-    d.style.cssText='position:fixed;inset:0;z-index:99998;background:#0b1119;color:#e7edf7;display:grid;place-items:center;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif';
-    d.innerHTML='<div style="text-align:center;max-width:420px;padding:24px">'
-      +'<div style="width:34px;height:34px;margin:0 auto 16px;border:3px solid rgba(231,237,247,.25);border-top-color:#e7edf7;border-radius:50%;animation:v1265sp .9s linear infinite"></div>'
-      +'<div style="font-size:15px;font-weight:600">جارى تحميل بيانات الشركة…</div>'
-      +'<div id="v1265cnt" style="font-size:12px;opacity:.7;margin-top:8px">0 من '+total+'</div>'
-      +'<div style="height:4px;background:rgba(231,237,247,.15);border-radius:99px;margin-top:12px;overflow:hidden"><div id="v1265bar" style="height:100%;width:0%;background:#7fa8d6;transition:width .25s"></div></div>'
-      +'</div><style>@keyframes v1265sp{to{transform:rotate(360deg)}}</style>';
-    document.body.appendChild(d);
+
+/* v1295: شاشة تحميل سيف — HTML/CSS بتاعه بالحرف، اللون من --pri، والوضع الليلى من html.dark */
+window.__bootLoaderShow=function(){
+ try{
+  if(document.getElementById('v1295loader'))return;
+  if(!document.getElementById('v1295font')){
+   var lk=document.createElement('link'); lk.id='v1295font'; lk.rel='stylesheet';
+   lk.href='https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500&display=swap';
+   document.head.appendChild(lk);
   }
-  function progress(done,total){
-    var c=el('v1265cnt'), b=el('v1265bar');
-    if(c)c.textContent=done+' من '+total;
-    if(b)b.style.width=Math.round(done*100/total)+'%';
+  if(!document.getElementById('v1295css')){
+   var st=document.createElement('style'); st.id='v1295css';
+   st.textContent=''
+    +'#v1295loader{position:fixed;inset:0;z-index:99999;background:var(--card,#fff);color:var(--ink,#18202f);'
+    +'font-family:"IBM Plex Sans Arabic","Segoe UI",Tahoma,system-ui,sans-serif;'
+    +'display:flex;align-items:center;justify-content:center;'
+    +'padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom);-webkit-font-smoothing:antialiased;direction:rtl}'
+    +'#v1295loader .loader{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}'
+    +'#v1295loader .label{font-size:16px;font-weight:400;letter-spacing:0}'
+    +'#v1295loader .bar{position:relative;width:140px;height:4px;border-radius:999px;'
+    +'background:var(--line,#e9edf3);overflow:hidden;direction:ltr}'
+    +'#v1295loader .bar::before{content:"";position:absolute;top:0;bottom:0;left:0;width:60%;border-radius:999px;'
+    +'background:var(--pri,#2f7bf0);animation:v1295slide .7s cubic-bezier(.45,.05,.55,.95) infinite alternate}'
+    +'@keyframes v1295slide{from{transform:translateX(0)}to{transform:translateX(66.7%)}}'
+    +'@media (prefers-reduced-motion:reduce){#v1295loader .bar::before{animation-duration:3s}}'
+    +'html.dark #v1295loader{background:var(--card,#141c27);color:var(--ink,#e7edf7)}'
+    +'html.dark #v1295loader .bar{background:var(--line,#28323f)}';
+   document.head.appendChild(st);
   }
+  var d=document.createElement('div'); d.id='v1295loader';
+  d.innerHTML='<div class="loader" role="status" aria-live="polite">'
+   +'<div class="label">جاري تحميل بيانات الشركة</div>'
+   +'<div class="bar" aria-hidden="true"></div></div>';
+  document.body.appendChild(d);
+ }catch(e){}
+};
+
+/* v1295: الشاشة تفضل لحد ما البيانات المهمة تجهز فعلاً (سقف 30 ثانية) */
+window.__loaderReady=function(){
+ try{
+  var g=document.getElementById('greetH'); var gt=g?String(g.textContent||'').trim():'';
+  if(!/،/.test(gt)) return false;
+  var co=document.querySelector('[data-var="user.company"]');
+  var coTxt=co?String(co.textContent||'').trim():'';
+  if(!coTxt && g && g.parentElement){ var pt=String(g.parentElement.textContent||'').trim(); coTxt=pt.replace(gt,'').replace('مركز إدارة الأعمال','').trim() }
+  if(!coTxt) return false;
+  try{ if(document.body.innerText.indexOf('غير متاح')>=0) return false }catch(e){}
+  var cards=[].slice.call(document.querySelectorAll('#home .kpi b, #home .stat b'));
+  if(!cards.length) return false;
+  for(var i=0;i<cards.length;i++){
+   var t=String(cards[i].textContent||'').trim();
+   if(!t||t==='…'||t==='بيتم التحميل…'||t==='غير متاح') return false;
+  }
+  return true;
+ }catch(e){ return true }
+};
+window.__loaderWatch=function(maxMs){
+ var t0=Date.now();
+ (function tick(){
+  try{
+   if(!document.getElementById('v1295loader'))return;
+   if(window.__loaderReady()){ window.__bootLoaderHide(); return }
+   if(Date.now()-t0>=(maxMs||30000)){
+    console.warn('[v1295] شاشة التحميل قعدت '+Math.round((Date.now()-t0)/1000)+' ثانية ولسه مش جاهزة — اختفت بالسقف');
+    window.__bootLoaderHide(); return;
+   }
+  }catch(e){}
+  setTimeout(tick,200);
+ })();
+};
+window.__bootLoaderHide=function(){ try{ var d=document.getElementById('v1295loader'); if(d&&d.parentNode)d.parentNode.removeChild(d) }catch(e){} };
+
+  function build(total){ window.__bootLoaderShow&&window.__bootLoaderShow(); window.__loaderWatch&&window.__loaderWatch(30000); }
+  function progress(done,total){}
   function finish(fails){
     try{ window.__bootDoneAt=Math.round(performance.now()); window.__bootFails2=(fails||[]).slice(); window.__bootPhase=0 }catch(e){}
-    var d=el('v1265ov'); if(d&&d.parentNode)d.parentNode.removeChild(d);
+    try{ window.__bootLoaderHide&&window.__bootLoaderHide() }catch(e){}
     try{ window.__v1265done=1 }catch(e){}
     if(fails&&fails.length){
       try{
@@ -49277,5 +49296,7 @@ body.pos-full #app>main{flex:1 1 auto;min-width:0!important;width:auto!important
   [1800,3200,5000].forEach(function(t){ setTimeout(go,t) });
  }catch(e){}
 })();
+
+
 </script>
 
