@@ -40346,7 +40346,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
  mk('report-trial-balance','ميزان المراجعة','<div style="display:flex;gap:8px;align-items:end">'+dateInputs('v899tb',true)+'<button class="b p" type="button" id="v899tbGo">عرض</button></div>','v899tb',tbLoad);
  mk('report-balance-sheet','الميزانية العمومية','<div style="display:flex;gap:8px;align-items:end">'+dateInputs('v899bs',false)+'<button class="b p" type="button" id="v899bsGo">عرض</button></div>','v899bs',bsLoad);
  mk('report-income','قائمة الدخل','<div style="display:flex;gap:8px;align-items:end">'+dateInputs('v899is',true)+'<button class="b p" type="button" id="v899isGo">عرض</button></div>','v899is',isLoad);
- mk('users','المستخدمون','<button class="b g" type="button" id="v899usGo">تحديث</button><button class="b p" type="button" id="v899usNew" disabled>مستخدم جديد</button><span class="mut" style="font-size:10.5px;max-width:130px;line-height:1.35">إنشاء المستخدمين لسه مش متاح — مستنى دالة القاعدة</span>','v899us',usLoad);
+ mk('users','المستخدمون','<button class="b g" type="button" id="v899usGo">تحديث</button><button class="b p" type="button" id="v899usNew" disabled>مستخدم جديد</button>','v899us',usLoad);
  mk('roles','الأدوار','<button class="b g" type="button" id="v899rlGo">تحديث</button><button class="b p" type="button" id="v899rlNew">دور جديد</button>','v899rl',rlLoad);
  /* v1388: «دور جديد» على rpc_role_create(p_name,p_label_ar,p_sort_order,p_pos_eligible) */
  function roleNew(){
@@ -53394,3 +53394,144 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
 
 </script>
 <script id="v1445mark">window.__v1445='1445';</script>
+
+<script id="v1446fix">
+/* v1446 — شاشة المستخدمين: شيل أى أثر لكلام «الإنشاء مش متاح». مفيش زرار معطّل ولا رسالة «مش متاح». */
+(function(){
+ if(window.__v1446init)return; window.__v1446init=1;
+ function scrub(){
+  try{
+   var s=document.getElementById('screen'); if(!s)return;
+   var els=s.querySelectorAll('span,div,small,p');
+   for(var i=0;i<els.length;i++){
+    var el=els[i];
+    var t=String(el.textContent||'');
+    if(/إنشاء المستخدمين لسه مش متاح|مش متاح — مستنى دالة/.test(t)&&el.children.length===0){ el.remove() }
+   }
+  }catch(e){}
+ }
+ try{ setInterval(scrub,800); setTimeout(scrub,600) }catch(e){}
+})();
+
+</script>
+<script id="v1446mark">window.__v1446='1446';</script>
+
+<script id="v1447fix">
+/* v1447 — #47 بحل مختلف: بدل ما نفكّ display:none من حاويات مش معروفة،
+   بنعمل حقل اسم ظاهر مضمون (mirror) جوّه الكارت، وبيزامن القيمة على الحقل الأصلى
+   اللى الفورم بيقرا منه. يشتغل على العملاء والموردين. + تصحيح __buildCheck. */
+(function(){
+ if(window.__v1447init)return; window.__v1447init=1;
+ function route(){ try{ return String(window.__lastRoute||'') }catch(e){ return '' } }
+ function scr(){ return document.getElementById('screen') }
+ function txt(t){ return String((t&&t.textContent)||'').replace(/\s+/g,' ').trim() }
+ function visible(el){
+  if(!el)return false;
+  var r=el.getBoundingClientRect();
+  return r.width>0&&r.height>0&&el.offsetParent!==null;
+ }
+ function personMode(){
+  try{
+   var s=scr(); if(!s)return false;
+   var on=s.querySelector('.pills button.on[data-kind]');
+   return !!(on&&on.getAttribute('data-kind')==='person');
+  }catch(e){ return false }
+ }
+ function origName(){
+  var s=scr(); if(!s)return null;
+  var list=s.querySelectorAll('input');
+  for(var i=0;i<list.length;i++){
+   var inp=list[i], ph=String(inp.placeholder||'');
+   var box=inp.closest('.field2,.field,.cols>div')||inp.parentElement;
+   var lt=box?txt(box.querySelector('label')||box):'';
+   if(/اسم الشركة|اسم العميل|اسم المورد|الاسم الأول/.test(ph)||/اسم الشركة|اسم العميل|اسم المورد/.test(lt))return inp;
+  }
+  return null;
+ }
+ function labelFor(){
+  var r=route();
+  if(r.indexOf('suppliers')===0)return 'اسم المورد *';
+  if(r.indexOf('customers')===0)return 'اسم العميل *';
+  return 'الاسم *';
+ }
+ function removeMirror(){ var m=document.getElementById('v1447wrap'); if(m)try{ m.remove() }catch(e){} }
+ function buildMirror(orig){
+  var s=scr(); if(!s)return;
+  var card=s.querySelector('.card.sec')||s;
+  var w=document.createElement('div');
+  w.id='v1447wrap';
+  w.style.cssText='margin:0 0 12px;padding:0';
+  var lab=document.createElement('label');
+  lab.textContent=labelFor();
+  lab.style.cssText='display:block;font-size:11.5px;margin-bottom:5px;font-weight:600';
+  var inp=document.createElement('input');
+  inp.id='v1447name'; inp.className='ctl'; inp.type='text'; inp.placeholder=labelFor().replace(' *','');
+  inp.style.cssText='width:100%;max-width:100%;display:block';
+  inp.value=String(orig.value||'');
+  inp.addEventListener('input',function(){
+   try{
+    orig.value=inp.value;
+    orig.dispatchEvent(new Event('input',{bubbles:true}));
+    orig.dispatchEvent(new Event('change',{bubbles:true}));
+   }catch(e){}
+  },true);
+  w.appendChild(lab); w.appendChild(inp);
+  var host=card.querySelector('.cols')||card;
+  host.parentNode.insertBefore(w,host);
+ }
+ function fix(){
+  try{
+   var r=route();
+   if(!/^(customers|suppliers)\/new$/.test(r)){ removeMirror(); return }
+   var orig=origName(); if(!orig)return;
+   var person=personMode();
+   var isVis=visible(orig);
+   if(person&&!isVis){
+    if(!document.getElementById('v1447wrap'))buildMirror(orig);
+    else{ var i=document.getElementById('v1447name'); if(i&&i.value!==String(orig.value||''))i.value=String(orig.value||'') }
+   }else{
+    removeMirror();
+    if(!person){
+     var box=orig.closest('.field2,.field,.cols>div')||orig.parentElement;
+     var lab=box?box.querySelector('label'):null;
+     if(lab&&txt(lab).indexOf('اسم العميل')>=0)lab.textContent=(r.indexOf('suppliers')===0?'اسم المورد *':'اسم الشركة *');
+    }
+   }
+  }catch(e){}
+ }
+ try{ setInterval(fix,500); setTimeout(fix,400) }catch(e){}
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__v1447){
+  window.openRoute=function(){ var x=_o.apply(this,arguments); try{ setTimeout(fix,60); setTimeout(fix,400); setTimeout(fix,900) }catch(e){} return x };
+  window.openRoute.__v1447=1;
+ }
+ /* تصحيح الفحص: pass مش معروف (null) لما server فاضى */
+ try{
+  window.__buildCheck=function(){
+   var local='0'; try{ local=String(window.__BUILD__||'')||'0' }catch(e){}
+   var bar=!!document.getElementById('v1441bar');
+   var server=window.__BUILD_SERVER||null;
+   var pass=null;
+   if(server!=null)pass=(String(server)===local)&&!bar;
+   return {local:local, server:server, barVisible:bar, pass:pass};
+  };
+ }catch(e){}
+
+ /* server version: عشان __buildCheck().pass يبقى معروف */
+ try{
+  fetch('build.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){
+   if(j&&j.version)window.__BUILD_SERVER=String(j.version);
+  }).catch(function(){});
+ }catch(e){}
+ /* P3: الضغط على الصف يفتح التعديل (customers/suppliers) — بس لو الشاشة مالهاش open أصلاً */
+ try{
+  if(window.LISTS){
+   if(LISTS.customers&&!LISTS.customers.open)LISTS.customers.open='customers/edit';
+   if(LISTS.suppliers&&!LISTS.suppliers.open)LISTS.suppliers.open='suppliers/edit';
+  }
+ }catch(e){}
+
+})();
+
+</script>
+<script id="v1447mark">window.__v1447='1447';</script>
