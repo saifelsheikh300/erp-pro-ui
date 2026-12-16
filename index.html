@@ -6001,7 +6001,8 @@ window.__dashLoad=async function(kind){
   /* v1262: كل نداء ليه timeout، والـbusy بيتفكّ فى finally دايماً — قبل كده أى نداء فاشل كان يقفل الشاشة للأبد */
   var TW=function(pr,ms){ try{ pr.catch(function(e){try{window.__swallow&&window.__swallow('silent',e)}catch(_){}}) }catch(e){}; return Promise.race([Promise.resolve(pr).catch(function(e){ return {__fail:1,__err:e} }),new Promise(function(res){setTimeout(function(){res({__timeout:1})},ms||9000)})]) };
   var qq=function(n,bb){ return TW(q(n,bb),9000).then(function(x){ if(x&&x.__fail){ x.rpc=String(n) } return x }) };
-  var res=await Promise.all([
+  /* v1485: allSettled — لو نداء واحد فشل، لوحة التحكم تترسم باللى وصل بدل ما تقع كلها */
+  var _settled=await Promise.allSettled([
     qq('rpc_dashboard_summary',{p_from:r.p_from,p_to:r.p_to,p_warehouse_id:null}),
     qq('rpc_dashboard_counts_range',{p_from:r.p_from,p_to:r.p_to}),
     qq('rpc_aging_report',{p_as_of:r.p_to||null}),
@@ -6010,6 +6011,9 @@ window.__dashLoad=async function(kind){
     qq('rpc_sales_orders_list',{p_status:null,p_limit:50,p_offset:0}),
     qq('rpc_purchase_orders_list',{p_search:null,p_supplier_id:null,p_doc_status:null,p_from:r.p_from||null,p_to:r.p_to||null,p_page:1,p_size:50})
   ]);
+  var res=_settled.map(function(x){ return (x&&x.status==='fulfilled')?x.value:{__fail:true} });
+  var _failed=res.filter(function(x){ return x&&x.__fail }).length;
+  if(_failed){ try{ console.warn('[v1485] dash partial',_failed+' of '+res.length); window.__dashPartial=_failed }catch(e){} }
   try{
     fill(res[0],res[1],res[2],res[3],res[4],res[5],res[6]);
   }catch(e){ try{console.warn('[v1262] fill',e)}catch(_){} }
@@ -7589,11 +7593,27 @@ function receiptRows(res){
  var cur=res.currency||'';
  return [['رقم البيع',res.saleNumber||''],['الوردية',res.shiftNo||''],['الإجمالي',(Number(res.total||0)).toFixed(2)+(cur?(' '+cur):'')]];
 }
-function receipt(res){
+function receipt(res,skipShow){
  try{
   window.__posLastSale=String((res&&(res.saleNumber||res.sale_number))||'');
   var rows=receiptRows(res);
+ try{
+  /* v1485: بنود البيعة + رقم الفاتورة + طريقة الدفع */
+  if(res.invoiceNumber||res.invoice_number)rows.push(['رقم الفاتورة',String(res.invoiceNumber||res.invoice_number)]);
+  if(res.paymentMethod||res.payment_method)rows.push(['طريقة الدفع',String(res.paymentMethod||res.payment_method)]);
+  var _its=res.items||res.lines||res.sale_items;
+  if(Array.isArray(_its)&&_its.length){
+   rows.push(['عدد الأصناف',String(_its.length)]);
+   _its.slice(0,20).forEach(function(it){
+    var nm=String(it.name||it.productName||it.product_name||it.variantCode||it.variant_code||'');
+    var q=Number(it.qty!=null?it.qty:it.quantity), p=Number(it.price!=null?it.price:it.unit_price);
+    rows.push([nm,(isFinite(q)?q:0)+' × '+(isFinite(p)?p:0)]);
+   });
+  }
+ }catch(e){}
   RCPT='<div style="font-family:inherit;direction:rtl"><table style="width:100%;border-collapse:collapse">'+rows.map(function(r){return '<tr><td style="padding:6px 0;border-bottom:1px solid #ccc;color:#666">'+r[0]+'</td><td style="padding:6px 0;border-bottom:1px solid #ccc;text-align:left;font-weight:700" dir="auto">'+String(r[1])+'</td></tr>'}).join('')+'</table></div>';
+  /* v1485: RCPT بيتبنى دايماً عشان زرار الطباعة يلاقيه؛ العرض بيتحكم فيه النداء */
+  if(skipShow===true)return;
   var html=RCPT+'<div style="margin-top:12px"><button type="button" class="b g" data-print-receipt="1" style="width:100%;justify-content:center">طباعة الإيصال</button></div>';
   showReceiptOverlay(html);
  }catch(e){console.warn('[pos] receipt',e)}
@@ -7694,6 +7714,7 @@ window.addEventListener('click',async function(ev){
     /* الإيصال بيتبع إعداد pos_print_receipt في القاعدة لو رد البيع مش بيرجّع printReceipt */
     try{ var _st=await SB.table('settings','select=key,value&key=eq.pos_print_receipt&limit=1'); _pr=!!(_st&&_st[0]&&String(_st[0].value)==='true'); }catch(e){ _pr=false; }
    }
+   try{ receipt(row,true) }catch(e){ try{console.warn('[v1485] build receipt',e)}catch(_){} } /* v1485: RCPT يتبنى دايماً */
    if(_pr)receipt(row);
    loadProds();
    try{ refreshShiftBar(); }catch(e){try{window.__swallow&&window.__swallow('L6382',e)}catch(_){}}
@@ -11760,7 +11781,7 @@ call('rpc_exchange_rates_list',{p_currency_code:null,p_from:null,p_to:null,p_pag
 var rows=rowsOf(r);FXROWS=rows;
 b.innerHTML=tbl(['العملة','التاريخ','السعر مقابل الأساس',''],rows,'مفيش أسعار مسجلة',function(x){
 var id=x.id||x.rateId||'';
-return [txt(x.currencyCode||x.currency_code),dt(x.rateDate||x.rate_date),num(x.rateToBase||x.rate_to_base),id?'<button class="b g" data-fx-del="'+esc(id)+'">حذف</button>':'<span class="mut">لم يُسجَّل</span>'];
+return [txt(x.currencyCode||x.currency_code),dt(x.rateDate||x.rate_date),num(x.rateToBase||x.rate_to_base),''/* v1485: زرار «حذف» اتشال — الدالة مش موجودة، محتاج ميزة */];
 });
 }).catch(function(e){b.innerHTML='<div style="color:#dc2626">تعذّر تحميل الأسعار: '+esc(errText(e))+'</div>'});
 }
@@ -54504,10 +54525,25 @@ function dnPaint(){
   }catch(e){}
   return out;
  }
+
+ /* v1485: الرفض التجارى المتوقع مش خطأ برمجى — warn مرة واحدة، مفيش error. */
+ function __isBizReject(txt,err){
+  try{
+   var s=String(txt||'');
+   if(err&&(err.status===500||err.status===502||err.status===503))return false;
+   if(/Failed to fetch|NetworkError|Load failed|timeout|ERR_|PGRST|does not exist|schema cache/i.test(s))return false;
+   return /[\u0600-\u06FF]/.test(s);
+  }catch(e){ return false }
+ }
+ try{ window.__isBizReject=window.__isBizReject||__isBizReject }catch(e){}
  window.__errShow=function(msg,err,rpcName){
   var text=String(msg||'حصل خطأ');
   try{ if(window.__humanErr)text=window.__humanErr(text,rpcName,err) }catch(e){}
-  try{ console.error('[v1470] rpc-error',String(rpcName||''),(err&&err.status)||'',text,(err&&err.code)||'') }catch(e){}
+  try{
+   var _biz=(window.__isBizReject?window.__isBizReject(text,err):false);
+   if(_biz)console.warn('[v1485] business-reject',String(rpcName||''),text);
+   else console.error('[v1470] rpc-error',String(rpcName||''),(err&&err.status)||'',text,(err&&err.code)||'');
+  }catch(e){}
   try{ window.__lastErr={msg:text,rpc:String(rpcName||''),status:(err&&err.status)||null,code:(err&&err.code)||'',at:new Date().toISOString()} }catch(e){}
   var placed=false;
   try{ hosts().forEach(function(el){ try{ el.textContent=text; placed=true }catch(e){} }) }catch(e){}
@@ -55000,7 +55036,11 @@ function dnPaint(){
     head='حصل خطأ';
    }
    var out=head+': '+body;
-   try{ console.error('[v1472] human-error',name,'→',out) }catch(e){}
+   try{
+    var _b2=(window.__isBizReject?window.__isBizReject(body+' '+out,null):false);
+    if(_b2)console.warn('[v1485] business-reject',name,'→',out);
+    else console.error('[v1472] human-error',name,'→',out);
+   }catch(e){}
    return out;
   }catch(e){ return String(msg||'حصل خطأ') }
  };
@@ -55364,3 +55404,9 @@ function dnPaint(){
 
 </script>
 <script id="v1484mark">window.__v1484='1484';</script>
+
+<script id="v1485fix">
+/* v1483 — بلوك رفع النسخة بس؛ كل الإصلاحات فى المصدر. */
+
+</script>
+<script id="v1485mark">window.__v1485='1485';</script>

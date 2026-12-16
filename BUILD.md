@@ -250,3 +250,6 @@
 
 ## v1484 — 16/12/2026
 - md5: `575b99d7487ff6cdae5b265d78533b43` · 4,082,663 بايت · build.json `{"version":"1484"}` · bad 0 من 576. (invSync=2 · catch(function(){}) = 0 · __inBadge=1 · patchStatementPrint=3.)
+
+## v1485 — 16/12/2026
+- md5: `696e641f2f7627516924946d43590807` · 4,085,277 بايت · build.json `{"version":"1485"}` · bad 0 من 578. (business-reject=2 · allSettled=2 · receipt(row,true)=1 · data-fx-del=0.)
