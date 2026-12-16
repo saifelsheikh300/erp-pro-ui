@@ -57528,6 +57528,12 @@ function dnPaint(){
     if(!t||!ERRISH.test(t))return;
     var st=st0||stackOf();
     try{ window.__errStacks.push({at:new Date().toISOString().slice(11,19),txt:t.slice(0,140),stack:st}); if(window.__errStacks.length>5)window.__errStacks.shift() }catch(e){}
+    /* v1520: سجل مستقل للبانرات — بيتسجل قبل أى كتم، ومابيتشالش. */
+    try{
+     window.__bannerTrace=window.__bannerTrace||[];
+     window.__bannerTrace.push({at:new Date().toISOString(),screen:String(window.__lastRoute||''),txt:t.slice(0,160),stack:st,shown:hasErr()});
+     if(window.__bannerTrace.length>20)window.__bannerTrace.shift();
+    }catch(e){}
     try{ window.__rejLog=window.__rejLog||[]; window.__rejLog.push({at:new Date().toISOString().slice(11,19),rpc:'(بانر)',screen:String(window.__lastRoute||''),msg:(t.slice(0,80)+' ⟵ '+st.slice(0,180)),args:[]}); if(window.__rejLog.length>20)window.__rejLog.shift() }catch(e){}
     try{ console.warn('[v1518] رسالة خطأ من:',st) }catch(e){}
     if(!hasErr()){ try{ node.style.display='none'; node.textContent=''; }catch(e){} }
@@ -57679,8 +57685,8 @@ function dnPaint(){
 })();
 </script>
 
-<script id="v1519fix">
+<script id="v1520fix">
 /* v1515: بيان على فتح/إقفال نقطة البيع — التعديل فى المصدر مباشرة (سطر 7963 و7967) + بلوك v1515notes */
 
 </script>
-<script id="v1519mark">window.__v1519='1519';</script>
+<script id="v1520mark">window.__v1520='1520';</script>
