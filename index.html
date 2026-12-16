@@ -2981,7 +2981,7 @@ P2('hr-config','الإعدادات والبيانات الأساسية',()=>cfgH
 ICONS.award='<circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/>';
 P2('employee-new','موظف جديد',()=>frm('موظف جديد',[
 ['المعلومات الأساسية',3,[['الاسم الأول',input(),1],['اسم العائلة',input()],['الجنس',sel('اختر...',['ذكر','أنثى']),1],['تاريخ الميلاد',dt(),1]]],
-['تفاصيل التوظيف',3,[['القسم','<div data-dept>'+sel('اختر...',[...depts.map(d=>d[1]),'جميع الأقسام'])+'</div>'],['التسمية','<div data-title>'+sel('اختر...',jobs.map(j=>j[1])).replace('<select','<select disabled')+'</div>'],['الفرع',sel('اختر...',[])],['تاريخ الالتحاق',dt(),1],['نوع التوظيف',sel('اختر...',['دوام كامل','دوام جزئي','عقد']),1],['تاريخ نهاية العقد',dt(),1]]]]),
+['تفاصيل التوظيف',3,[['القسم','<div data-dept>'+sel('اختر...',[...depts.map(d=>d[1]),'جميع الأقسام'])+'</div>'],['التسمية','<div data-title>'+sel('اختر...',jobs.map(j=>j[1])).replace('<select','<select disabled')+'</div>'],['الفرع',sel('اختر...',[])],['تاريخ الالتحاق',dt(),1],['نوع التوظيف',sel('اختر...',['دوام كامل','دوام جزئي','عقد']),1],['تاريخ نهاية العقد',dt()]]]]),
 {up:'employees',crumb:crumbs(HR,['الموظفون','employees'],'موظف')});
 const noteMf='حدد تكلفة تصنيع الصنف في شاشة واحدة: المواد والأجور والمصاريف الأخرى، وخطط قائمة مواد الصنف للتقييم والتسعير.';
 L2('item-costs',{t:'تكلفة الصنف',count:0,add:'تكلفة صنف جديد',addTo:'item-cost',date:1,note:noteMf,crumb:crumbs(MF,'تكلفة الصنف'),
@@ -7055,6 +7055,44 @@ async function empLoad(){
 function val(label){var fs=document.querySelectorAll('#screen .field2');for(var i=0;i<fs.length;i++){var lb=fs[i].querySelector('label');var t=((lb?lb.textContent:fs[i].textContent)||'').trim();if(t.indexOf(label)===0){var c=fs[i].querySelector('input,select,textarea');if(!c)return '';var iso=c.getAttribute&&c.getAttribute('data-iso');if(iso&&/^\d{4}-\d{2}-\d{2}$/.test(String(iso).trim()))return String(iso).trim();return String(c.value||'').trim()}}return ''}
 var ST=['نشط','منتهي الخدمة'];
 function nn(x){return x===''?null:x}
+/* v1478: قراءة تاريخ الحقل من أى مكان بيحمل القيمة — data-iso على الحقل أو على الغلاف أو نص dd/mm/yyyy */
+function boxOfLabel(L){
+  var fs=document.querySelectorAll('#screen .field2');
+  for(var i=0;i<fs.length;i++){
+    var lb=fs[i].querySelector('label');
+    var t=String((lb?lb.textContent:'')||'').trim();
+    if(t.indexOf(L)===0)return fs[i];
+  }
+  return null;
+}
+function isoOfField(box){
+  try{
+    if(!box)return '';
+    var el=box.querySelector('input,select,textarea');
+    var cands=[el];
+    try{ var w=el&&el.closest?el.closest('[data-iso]'):null; if(w)cands.push(w) }catch(e){}
+    try{ var d=box.querySelector('[data-iso]'); if(d)cands.push(d) }catch(e){}
+    try{ if(box.getAttribute&&box.getAttribute('data-iso'))cands.push(box) }catch(e){}
+    for(var i=0;i<cands.length;i++){
+      var c=cands[i]; if(!c||!c.getAttribute)continue;
+      var iso=String(c.getAttribute('data-iso')||'').trim();
+      if(/^\d{4}-\d{2}-\d{2}$/.test(iso))return iso;
+    }
+    var v=String((el&&el.value)||'').trim();
+    if(/^\d{4}-\d{2}-\d{2}$/.test(v))return v;
+    var m=/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/.exec(v);
+    if(m)return m[3]+'-'+('0'+m[2]).slice(-2)+'-'+('0'+m[1]).slice(-2);
+    return '';
+  }catch(e){ try{console.error('[v1478] isoOfField',e)}catch(_){}; return '' }
+}
+function jobTitleOf(){
+  try{
+    var t=String(selTextOf('التسمية')||selTextOf('المسمى الوظيفي')||'').trim();
+    if(!t)return null;
+    if(/^(مفيش|اختر|بدون|جميع|—)/.test(t))return null;
+    return t;
+  }catch(e){ return null }
+}
 /* v1148: ممنوع نبعت null لحقل له قيمة أصلية لما القايمة تبقى لسه ما اتحمّلتش */
 var EMP_ORIG={};
 function origOf(label){
@@ -7107,7 +7145,17 @@ async function saveEmp(b){
   if(em&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){msg('البريد الإلكتروني غير صالح',0);return}
   var cur=window.__emp||{};
     /* v1469: اتشال رفض v1148 — القسم/الدرجة/نوع الإجازة اختيارية، والقايمة الفاضية مش سبب لمنع الحفظ. */
-  var args={p_id:cur.id||null,p_name:name,p_job_title:selTextOf('المسمى الوظيفي'),p_base_salary:n,p_phone:val('الهاتف'),p_department_id:selUuid('القسم'),p_grade_id:selUuid('الدرجة الوظيفية'),p_hired_at:nn(dval('تاريخ الالتحاق')),p_status:st,p_leave_type_id:selUuid('نوع الإجازة'),p_national_id:nn(val('الرقم القومي')),p_birth_date:nn(dval('تاريخ الميلاد')),p_address:nn(val('العنوان')),p_email:nn(em),p_marital_status:nn(val('الحالة الاجتماعية')),p_qualification:nn(val('المؤهل')),p_insurance_no:nn(val('رقم التأمين')),p_insurance_start:nn(dval('بداية التأمين')),p_bank_name:nn(val('البنك')),p_bank_branch:nn(val('الفرع')),p_bank_account:nn(val('رقم الحساب')),p_emergency_name:nn(val('اسم جهة الطوارئ')),p_emergency_phone:nn(val('هاتف الطوارئ')),p_emergency_relation:nn(val('صلة القرابة'))};
+  /* v1478: التاريخ كان بيتبعت null رغم إن الحقل متعبّى — بنقراه من data-iso/النص، ولو مش مقروء بنمنع الحفظ */
+  var _hiredBox=boxOfLabel('تاريخ الالتحاق');
+  var _hiredIso=isoOfField(_hiredBox);
+  try{ console.log('[v1478] hired_at-read',JSON.stringify({found:!!_hiredBox,iso:_hiredIso,raw:(function(){try{var e=_hiredBox&&_hiredBox.querySelector('input,select,textarea');return e?String(e.value||''):''}catch(x){return ''}})()})) }catch(e){}
+  if(!_hiredIso){
+    try{ if(typeof msg==='function')msg('تاريخ الالتحاق مطلوب — اكتب التاريخ الأول (مش هينفع يتحفظ من غيره)',0) }catch(e){}
+    try{ if(window.toast)window.toast('تاريخ الالتحاق مطلوب') }catch(e){}
+    try{ console.warn('[v1478] save-blocked','hired_at-empty') }catch(e){}
+    return;
+  }
+  var args={p_id:cur.id||null,p_name:name,p_job_title:jobTitleOf(),p_base_salary:n,p_phone:val('الهاتف'),p_department_id:selUuid('القسم'),p_grade_id:selUuid('الدرجة الوظيفية'),p_hired_at:_hiredIso,p_status:st,p_leave_type_id:selUuid('نوع الإجازة'),p_national_id:nn(val('الرقم القومي')),p_birth_date:nn(dval('تاريخ الميلاد')),p_address:nn(val('العنوان')),p_email:nn(em),p_marital_status:nn(val('الحالة الاجتماعية')),p_qualification:nn(val('المؤهل')),p_insurance_no:nn(val('رقم التأمين')),p_insurance_start:nn(dval('بداية التأمين')),p_bank_name:nn(val('البنك')),p_bank_branch:nn(val('الفرع')),p_bank_account:nn(val('رقم الحساب')),p_emergency_name:nn(val('اسم جهة الطوارئ')),p_emergency_phone:nn(val('هاتف الطوارئ')),p_emergency_relation:nn(val('صلة القرابة'))};
   b.disabled=true;
   try{
     var r=await SB.rpc('rpc_employee_save',args);
@@ -54527,11 +54575,7 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
  function dnSave(){
   try{ return dnSave2() }catch(e){ try{console.error('[v1464] dnSave',e)}catch(_){}; try{ var el=document.getElementById('dnErr'); if(el)el.textContent='خطأ غير متوقع: '+String((e&&e.message)||e) }catch(_){} }
  }
- /* v1477: التسجيل عند التحميل — قبل أى رسم. (كان جوه الدالة فكان بيسجّل بعد أول ضغطة بس = ver:none) */
- try{
-  window.__dnSaveReal=dnSave; window.__dnSaveVer='v1464';
-  console.log('[v1477] dn-handler-version',JSON.stringify({ver:'v1464',has:typeof window.__dnSaveReal==='function'}));
- }catch(e){}
+ /* v1478: اتشالت كتلة __dnSaveReal — الحفظ بقى مسار واحد: __dnSaveFallback فى بلوك v1478fix. */
  function dnSave2(){
   var errEl=document.getElementById('dnErr');
   function fail(m){ if(errEl)errEl.textContent=m; try{ if(window.toast)window.toast(m) }catch(e){} }
@@ -54593,7 +54637,7 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
    /* v1464: الأزرار بتتربط الأول وبشكل idempotent — قبل كده كان فيه return مبكر
       فالمستمعين ما كانوا بيتربطوش أبدًا و«حفظ الإذن» كان بيضغط على الفاضى. */
    var sv=document.getElementById('dnSave');
-   /* v1476: مفيش ربط مباشر لـ#dnSave — المسار الوحيد هو بلوك v1476fix (__dnSaveReal) */
+   /* v1478: مفيش ربط مباشر لـ#dnSave — المسار الوحيد هو __dnSaveFallback (بلوك v1478fix) */
    if(sv){ sv.setAttribute('data-wired','1') }
    var ad=document.getElementById('dnAddRow');
    if(ad&&ad.getAttribute('data-wired')!=='1'){ ad.addEventListener('click',dnAddRow); ad.setAttribute('data-wired','1') }
@@ -55295,7 +55339,7 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
  document.addEventListener('input',function(ev){
   try{ var t=ev.target; if(t&&t.closest&&t.closest('#screen')&&isDN())snap() }catch(e){}
  },true);
- /* v1476: اتشال — مسار الحفظ بقى واحد بس (window capture واحد بينادى __dnSaveReal). */
+ /* v1478: اتشال — مسار الحفظ بقى واحد بس (window capture واحد بينادى __dnSaveFallback). */
  /* بعد أى إعادة رسم: رجّع القيم */
  try{
   var raf=0;
@@ -55525,7 +55569,7 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
 </script>
 <script id="v1471mark">window.__v1471='1471';</script>
 
-<script id="v1477fix">
+<script id="v1478fix">
 /* v1472 — ممنوع HTML خام يوصل للمستخدم كنص.
    (أ) حارس عام على textContent: أى وسم بيتشال قبل الكتابة + يتسجل فى window.__v1472raw.
    (ب) window.__plain() للاستخدام الصريح.
@@ -55687,12 +55731,16 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
   if(/(post|transfer|submit|recalc)/i.test(s))return 'نرحّل';
   return 'نحفظ';
  }
+ var COLS={hired_at:'تاريخ الالتحاق',name:'الاسم',phone:'الهاتف',product_name:'اسم الصنف',base_price:'السعر',
+  customer_name:'اسم العميل',supplier_name:'اسم المورد',amount:'المبلغ',entry_date:'التاريخ',qty:'الكمية',
+  department_id:'القسم',employee_id:'الموظف',variant_code:'كود الصنف',warehouse_id:'المخزن',email:'البريد الإلكتروني'};
+ function colAr(c){ var k=String(c||''); return COLS[k]||k }
  function clean(t){
   var s=String(t==null?'':t);
   s=s.replace(/\(?خطأ\s*\d{3}\)?/g,'').replace(/PGRST\d+/g,'').replace(/P0001/g,'')
      .replace(/schema cache/gi,'').replace(/Could not find the function[^.]*/gi,'')
      .replace(/duplicate key value violates unique constraint/gi,'البيانات مكرّرة')
-     .replace(/null value in column "([^"]+)" violates not-null constraint/gi,'حقل مطلوب ناقص')
+     .replace(/null value in column "([^"]+)" violates not-null constraint/gi,function(_,col){ return 'الحقل «'+colAr(col)+'» مطلوب'; })
      .replace(/permission denied[^.]*/gi,'مالكش صلاحية على العملية دي')
      .replace(/[ \t]+/g,' ').replace(/^[\s:،.\-]+|[\s:،.\-]+$/g,'').trim();
   if(s.length>200)s=s.slice(0,200)+'…';
@@ -55877,9 +55925,6 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
 (function(){
  if(window.__v1476dn)return; window.__v1476dn=1;
  function isDN(){ try{ return String(typeof ROUTE!=='undefined'?(ROUTE||''):'')==='delivery-notes/new' }catch(e){ return false } }
- setTimeout(function(){
-  try{ console.log('[v1476] dn-handler-version',JSON.stringify({ver:window.__dnSaveVer||'none',has:typeof window.__dnSaveReal==='function'})) }catch(e){}
- },1500);
  window.addEventListener('click',function(ev){
   try{
    var t=ev.target; if(!t||!t.closest)return;
@@ -55893,12 +55938,14 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
                 qty:String((tr.querySelector('.dnQty')||{}).value||''),
                 price:String((tr.querySelector('.dnPrice')||{}).value||'')});
     });
-    console.log('[v1476] dn-click-single-path',JSON.stringify({ver:window.__dnSaveVer||'none',rows:rows}));
+    console.log('[v1478] dn-save-single-path',JSON.stringify({handler:'fallback',rows:rows}));
    }catch(e){}
-   var f=window.__dnSaveReal;
+   /* v1478: مسار واحد بس — الحفظ الاحتياطى هو الرسمى. مفيش __dnSaveReal ولا ver:"none". */
+   var f=window.__dnSaveFallback;
    if(typeof f!=='function'){
-    try{ console.warn('[v1477] dn-handler-missing','__dnSaveReal مش معرّف — بنستخدم الحفظ الاحتياطى') }catch(e){}
-    f=window.__dnSaveFallback;
+    try{ console.error('[v1478] dn-save-handler-missing') }catch(e){}
+    try{ if(window.__errShow)window.__errShow('مفيش معالج حفظ على الشاشة — حدّث الصفحة وجرّب',null,'') }catch(e){}
+    return;
    }
    try{ f() }catch(e){ try{ console.error('[v1476] save threw',e) }catch(_){}; try{ if(window.__errShow)window.__errShow('حصل خطأ وانت بتحفظ الإذن: '+String((e&&e.message)||e),e,'') }catch(_){} }
   }catch(e){ try{ console.error('[v1476] dn click',e) }catch(_){} }
@@ -55950,4 +55997,4 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
 })();
 
 </script>
-<script id="v1477mark">window.__v1477='1477';</script>
+<script id="v1478mark">window.__v1478='1478';</script>
