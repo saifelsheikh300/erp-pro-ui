@@ -5605,12 +5605,20 @@ window.__sbReady = true;
   CORE.forEach(function(c){
    var t0=Date.now();
    var p; try{p=SB.rpc(c[0],c[1])}catch(e){p=Promise.reject(e)}
+   /* v1523: سقف زمنى 10 ثوانى لكل نداء مبدئى — لو عدّى نكمّل من غيره ونسجّله */
+   p=Promise.race([Promise.resolve(p), new Promise(function(_,rej){
+     setTimeout(function(){
+       try{ window.__slowCalls=window.__slowCalls||[]; window.__slowCalls.push({n:c[0],ms:Date.now()-t0,timeout:1,at:new Date().toISOString().slice(11,19)}); if(window.__slowCalls.length>20)window.__slowCalls.shift() }catch(e){}
+       var er=new Error('انتهت المهلة: '+c[0]); er.__timeout=1; rej(er);
+     },10000);
+   })])
    Promise.resolve(p).then(function(v){
     try{(window.__coreTimes=window.__coreTimes||[]).push({n:c[0],ms:Date.now()-t0})}catch(e){}
     if(c[0]==='rpc_company_get'&&onCompany)try{onCompany(v)}catch(e){}
-   }).catch(function(){
+   }).catch(function(e){
     bad.push(c[0]);
-    try{(window.__coreTimes=window.__coreTimes||[]).push({n:c[0],ms:Date.now()-t0,fail:1})}catch(e){}
+    try{(window.__coreTimes=window.__coreTimes||[]).push({n:c[0],ms:Date.now()-t0,fail:1,timeout:(e&&e.__timeout)?1:0})}catch(e2){}
+    try{ if(e&&e.__timeout) window.__v1523slowHint&&window.__v1523slowHint(c[0]) }catch(e2){}
     if(c[0]==='rpc_company_get'&&onCompany)try{onCompany(null)}catch(e){}
    });
   });
@@ -57355,7 +57363,16 @@ function dnPaint(){
     /* v1517: صفر أخطاء مسجّلة = صفر رسائل خطأ على الشاشة */
     var hasErr=false;
     try{ hasErr=(window.__rejLog||[]).some(function(r){ return r&&!r.dropped }) }catch(e){}
-    if(!hasErr){ clearErrUI(); return; }
+    if(!hasErr){
+     /* v1522: بنسجّل قبل الكتم — عشان #debug يسمّى المصدر */
+     try{
+      var stk=''; try{ stk=String(new Error().stack||'').split('\n').slice(2,7).map(function(x){return x.trim()}).join(' ← ').slice(0,400) }catch(e){}
+      window.__rejLog=window.__rejLog||[];
+      window.__rejLog.push({at:new Date().toISOString().slice(11,19),rpc:'(رسالة مكتومة)',screen:cur(),msg:String(t).slice(0,160),args:[],dropped:true,stack:stk});
+      if(window.__rejLog.length>40)window.__rejLog.shift();
+     }catch(e){}
+     clearErrUI(); return;
+    }
     var fromOther=!!(rec&&rec.screen&&cur()&&rec.screen!==cur());
     if(fromOther){ clearErrUI(); return; }         /* رسالة شاشة قديمة: متعومش */
     var out=rewrite(t);
@@ -57685,8 +57702,180 @@ function dnPaint(){
 })();
 </script>
 
-<script id="v1520fix">
+<script id="v1521self">
+/* v1521 — الهوية والكتم بيبدأوا من أول لحظة، ومنع التعطيل الذاتى بيتحقق عند حدود النداء نفسه.
+   (1) __bannerTrace و __meWho موجودين دايماً من البوت مش لما يحصل حدث.
+   (2) الهوية: id + username من rpc_me (بأكتر من اسم حقل) + الجلسة + __ME.
+   (3) أى نداء rpc_user_set_active على المستخدم الحالى بيتمنع قبل ما يوصل القاعدة، والرسالة واضحة. */
+(function(){
+ if(window.__v1521)return; window.__v1521=1;
+ window.__bannerTrace=window.__bannerTrace||[];
+ window.__meWho=window.__meWho||{username:'',id:'',source:'pending'};
+ var IDS={}, USERS={};
+ function cur(){ try{ var r=String(window.__lastRoute||''); if(!r){ try{ r=String((typeof ROUTE!=='undefined'?ROUTE:'')||'') }catch(e){} } return r }catch(e){ return '' } }
+ function toast2(m){ try{ if(typeof window.toast==='function')window.toast(String(m)) }catch(e){} }
+ function addId(v,src){ var t=String(v||'').trim(); if(!t)return; IDS[t]=src;
+  var better=!window.__meWho.id || (src==='rpc_me.id'&&window.__meWho.idSource!=='rpc_me.id');
+  if(better){ window.__meWho.id=t; window.__meWho.idSource=src } }
+ function addUser(v,src){ var t=String(v||'').trim(); if(!t)return; if(t.indexOf('@')>-1)t=t.split('@')[0]; if(!t)return; USERS[t.toLowerCase()]=src; if(!window.__meWho.username){ window.__meWho.username=t; window.__meWho.usernameSource=src } }
+ function sessionUser(){
+  try{ if(window.SB&&typeof SB.session==='function'){ var s=SB.session(); if(s&&s.user)return s.user } }catch(e){}
+  try{
+   var keys=Object.keys(localStorage).filter(function(k){return /^sb-.*-auth-token$/.test(k)});
+   for(var i=0;i<keys.length;i++){ try{ var o=JSON.parse(localStorage.getItem(keys[i])); var u=o&&(o.user||(o.currentSession&&o.currentSession.user)); if(u)return u }catch(e){} }
+  }catch(e){}
+  return null;
+ }
+ function seed(){
+  var u=sessionUser();
+  if(u){ addId(u.id,'session.id'); if(u.email)addUser(u.email,'session.email'); }
+  try{
+   var m=window.__ME||{};
+   addId(m.id||m.profile_id||m.user_id,'__ME.id');
+   addUser(m.username||m.user_name,'__ME.username');
+   if(m.email)addUser(m.email,'__ME.email');
+   if(m.profile){ addId(m.profile.id,'__ME.profile.id'); addUser(m.profile.username,'__ME.profile.username') }
+  }catch(e){}
+ }
+ function fromMe(){
+  var p=null;
+  try{ p=window.SB&&window.SB.rpc?window.SB.rpc('rpc_me',{}):null }catch(e){ p=null }
+  if(!p||typeof p.then!=='function')return Promise.resolve();
+  return p.then(function(r){
+   var o=Array.isArray(r)?(r[0]||{}):(r||{});
+   addId(o.id,'rpc_me.id'); addId(o.profile_id,'rpc_me.profile_id'); addId(o.user_id,'rpc_me.user_id');
+   if(o.profile)addId(o.profile.id,'rpc_me.profile.id');
+   addUser(o.username||o.user_name||o.userName,'rpc_me.username');
+   if(o.profile&&o.profile.username)addUser(o.profile.username,'rpc_me.profile.username');
+   if(o.email)addUser(o.email,'rpc_me.email');
+   try{ if(window.__ME)window.__ME=o }catch(e){}
+  },function(){});
+ }
+ function users(){
+  var p=null;
+  try{ p=window.SB&&window.SB.rpc?window.SB.rpc('rpc_users_list',{}):null }catch(e){ p=null }
+  if(!p||typeof p.then!=='function')return Promise.resolve();
+  return p.then(function(r){
+   var rows=Array.isArray(r)?r:((r&&(r.users||r.rows))||[]);
+   for(var i=0;i<rows.length;i++){
+    var u=rows[i]||{}; if(!u.username)continue;
+    if(USERS[String(u.username).toLowerCase()]&&u.id)addId(u.id,'users_list');
+   }
+  },function(){});
+ }
+ function isMeId(id){ return !!(id&&IDS[String(id)]) }
+ function isMeName(n){ var t=String(n||'').toLowerCase(); return !!(t&&USERS[t]) }
+ function guardRpc(){
+  try{
+   var sb=window.SB; if(!sb||typeof sb.rpc!=='function'||sb.rpc.__v1521g)return;
+   var orig=sb.rpc;
+   var w=function(name,args){
+    if(String(name)==='rpc_user_set_active'){
+     var pid=args&&args.p_id;
+     if(isMeId(pid)){
+      toast2('مش ممكن تعطّل حسابك انت');
+      try{ console.warn('[v1521] منع تعطيل ذاتى',pid,window.__meWho) }catch(e){}
+      return Promise.reject(new Error('مش ممكن تعطّل حسابك انت'));
+     }
+    }
+    return orig.apply(this,arguments);
+   };
+   w.__v1521g=1;
+   sb.rpc=w;
+  }catch(e){ try{console.warn('[v1521] guardRpc',e)}catch(_){} }
+ }
+ function refresh(){ seed(); fromMe().then(function(){ return users() }).then(function(){ guardRpc() }) }
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__v1521){ var w=function(){ var r=_o.apply(this,arguments); setTimeout(refresh,60); setTimeout(refresh,800); return r }; w.__v1521=1; window.openRoute=w }
+ seed(); guardRpc();
+ window.__v1521rearm=guardRpc;
+ setTimeout(refresh,300); setTimeout(refresh,1500); setTimeout(guardRpc,2500);
+ setInterval(guardRpc,2000);   /* أى حد يلفّ SB.rpc بعدنا مايلفّش علينا */
+})();
+</script>
+
+<script id="v1522log">
+/* v1522 — أى رسالة خطأ بتتعرض لازم تتسجل. مفيش عرض بدون تسجيل.
+   بيلفّ toast / say / __errShow / appendChild، وكل رسالة خطأ بتتضاف لـ__rejLog مع الشاشة والـstack. */
+(function(){
+ if(window.__v1522)return; window.__v1522=1;
+ window.__rejLog=window.__rejLog||[];
+ var ERRISH=/مقدرناش|رفض|خطأ|مرفوض|فشل|تعذّر|مش ممكن|القاعدة رفضت/;
+ function cur(){ try{ var r=String(window.__lastRoute||''); if(!r){ try{ r=String((typeof ROUTE!=='undefined'?ROUTE:'')||'') }catch(e){} } return r }catch(e){ return '' } }
+ function stack(){ try{ return String(new Error().stack||'').split('\n').slice(2,7).map(function(x){return x.trim()}).join(' ← ').slice(0,400) }catch(e){ return '' } }
+ function rec(txt,src){
+  try{
+   window.__rejLog.push({at:new Date().toISOString().slice(11,19),rpc:src||'(رسالة)',screen:cur(),msg:String(txt||'').slice(0,200),args:[],stack:stack()});
+   if(window.__rejLog.length>40)window.__rejLog.shift();
+  }catch(e){}
+ }
+ function wrapToast(){
+  try{
+   if(typeof window.toast!=='function'||window.toast.__v1522)return;
+   var o=window.toast;
+   var w=function(m){ var t=String(m==null?'':m); if(ERRISH.test(t))rec(t,'(توست)'); return o.apply(this,arguments) };
+   w.__v1522=1; window.toast=w;
+  }catch(e){}
+ }
+ function wrapSay(){
+  try{
+   if(typeof window.say!=='function'||window.say.__v1522)return;
+   var o=window.say;
+   var w=function(m){ var t=String(m==null?'':m); if(ERRISH.test(t))rec(t,'(say)'); return o.apply(this,arguments) };
+   w.__v1522=1; window.say=w;
+  }catch(e){}
+ }
+ function wrapErrShow(){
+  try{
+   if(typeof window.__errShow!=='function'||window.__errShow.__v1522)return;
+   var o=window.__errShow;
+   var w=function(msg,err,rpcName){ rec(String(msg||'')+' — '+(rpcName||''),'__errShow'); return o.apply(this,arguments) };
+   w.__v1522=1; window.__errShow=w;
+  }catch(e){}
+ }
+ function boot(){ wrapToast(); wrapSay(); wrapErrShow() }
+ boot();
+ var ts=[120,500,1200,2500,4000];
+ for(var i=0;i<ts.length;i++)setTimeout(boot,ts[i]);
+ setInterval(boot,2000);
+})();
+</script>
+
+<script id="v1523slow">
+/* v1523 — البرنامج بيفتح ويشتغل حتى لو النداءات المبدئية بطيئة.
+   (1) CORE متوازية أصلاً (forEach + .then) — مش مستنية بعضها.
+   (2) كل نداء ليه سقف 10 ثوانى (اتحط جوه runCoreParallel).
+   (3) شريط صغير غير معطّل: «البيانات بطيئة — اضغط تحديث» بدل شاشة فاضية أو معلّقة.
+   (4) كل نداء انتهت مهلته بيتسجل فى window.__slowCalls ويظهر فى #debug. */
+(function(){
+ if(window.__v1523)return; window.__v1523=1;
+ window.__slowCalls=window.__slowCalls||[];
+ var shown=0;
+ function strip(){
+  try{
+   if(document.getElementById('v1523bar'))return;
+   var d=document.createElement('div'); d.id='v1523bar';
+   d.style.cssText='position:fixed;bottom:12px;left:12px;z-index:10300;background:#fffbeb;color:#92400e;border:1px solid #fcd34d;border-radius:10px;padding:8px 12px;font-size:12.5px;direction:rtl;display:flex;gap:10px;align-items:center;box-shadow:0 6px 18px rgba(0,0,0,.12)';
+   d.innerHTML='<span>البيانات بطيئة — اضغط تحديث</span>';
+   var b=document.createElement('button'); b.type='button'; b.className='b p'; b.style.cssText='padding:3px 10px;font-size:12px'; b.textContent='تحديث';
+   b.onclick=function(ev){ ev.preventDefault(); ev.stopPropagation();
+    try{ d.remove() }catch(e){}
+    try{ if(typeof window.openRoute==='function')window.openRoute(String(window.__lastRoute||'overview')) }catch(e){}
+    try{ if(typeof window.__coreReload==='function')window.__coreReload() }catch(e){}
+   };
+   d.appendChild(b); document.body.appendChild(d);
+  }catch(e){}
+ }
+ window.__v1523slowHint=function(n){ try{ if(shown>4)return; shown++; strip() }catch(e){} };
+ /* بعد 12 ثانية من الفتح: لو فيه نداء لسه معلّق أو انتهت مهلته، الشريط يبان */
+ setTimeout(function(){
+  try{ if((window.__slowCalls||[]).length)strip() }catch(e){}
+ },12000);
+})();
+</script>
+
+<script id="v1523fix">
 /* v1515: بيان على فتح/إقفال نقطة البيع — التعديل فى المصدر مباشرة (سطر 7963 و7967) + بلوك v1515notes */
 
 </script>
-<script id="v1520mark">window.__v1520='1520';</script>
+<script id="v1523mark">window.__v1523='1523';</script>
