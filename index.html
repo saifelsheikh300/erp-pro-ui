@@ -1729,7 +1729,7 @@ cols:[['رقم القيد',170],['النوع',110],['التاريخ',120],['رق
 []);
 imp(S.acc,'journal-entries');
 const cc=[];
-P(S.acc,'cost-centers','مراكز التكلفة',()=>`<div class="phead"><div class="ptitle"><h2>مراكز التكلفة</h2><span class="count">${cc.length}</span></div><div class="acts">${btn('طي الكل','','','data-act="ccfold"')}</div></div><div class="bar2" style="margin:14px 0"><div class="sbox">${icon('search',14)}<input placeholder="بحث..." aria-label="بحث"></div></div><div class="tw"><table style="min-width:640px"><thead><tr><th style="width:320px">الاسم</th><th>الشركة</th><th style="width:130px">النوع</th></tr></thead><tbody>${cc.length?cc.map(([n])=>`<tr data-cc><td class="k" style="padding-inline-start:14px">${icon('target',12)} ${n}</td><td>${__CO()}</td><td>${tg('مركز تكلفة','violet')}</td></tr>`).join(''):'<tr><td colspan="3" class="mut" style="text-align:center;padding:18px">مفيش مراكز تكلفة مسجلة</td></tr>'}</tbody></table></div>`);
+P(S.acc,'cost-centers','مراكز التكلفة',()=>`<div class="phead"><div class="ptitle"><h2>مراكز التكلفة</h2><span class="count">${cc.length}</span></div><div class="acts">${btn('مركز تكلفة جديد','','','data-act="ccnew"')}${btn('طي الكل','','','data-act="ccfold"')}</div></div><div class="bar2" style="margin:14px 0"><div class="sbox">${icon('search',14)}<input placeholder="بحث..." aria-label="بحث"></div></div><div class="tw"><table style="min-width:640px"><thead><tr><th style="width:320px">الاسم</th><th>الشركة</th><th style="width:130px">النوع</th></tr></thead><tbody>${cc.length?cc.map(([n])=>`<tr data-cc><td class="k" style="padding-inline-start:14px">${icon('target',12)} ${n}</td><td>${__CO()}</td><td>${tg('مركز تكلفة','violet')}</td></tr>`).join(''):'<tr><td colspan="3" class="mut" style="text-align:center;padding:18px">مفيش مراكز تكلفة مسجلة</td></tr>'}</tbody></table></div>`);
 ACT.ccfold=()=>{const h=$$('[data-cc]');if(!h.length)return;const hide=!h[0].hidden;h.forEach(r=>r.hidden=hide)};
 R(S.acc,'dunning',{t:'خطابات المطالبة',add:'إشعار تحصيل جديد',date:1,
 cols:[['الاسم',160],['التاريخ',120],['العميل',160],['المبلغ المستحق',130],['رسوم التحصيل',120],['Dunning Amount',130],['الحالة',100]]},[]);
@@ -50935,7 +50935,7 @@ html.dark #setupBanner, html.dark #setupBanner b, html.dark #setupBanner span, h
 <script id="v1382mark">window.__v1382='1382';</script>
 <script id="v1384mark">window.__v1384='1384';</script>
 <script id="v1385mark">window.__v1385='1385';</script>
-<script id="v1386mark">window.__v1386='1386';window.__v1387='1387';window.__v1388='1388';</script>
+<script id="v1386mark">window.__v1386='1386';window.__v1387='1387';window.__v1388='1388';window.__v1389='1389';</script>
 <script id="v1386flag">
 /* v1386 — شاشة «جاري تحميل بيانات الشركة» مرتبطة بأول تحميل بعد الدخول بس.
    بعد أول تحميل بيتحط علم فى الجلسة، والريفريش بعد كده بيبقى تحميل صامت من غير شاشة. */
@@ -51467,3 +51467,41 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
 })();
 </script>
 
+<script id="v1389fix">
+/* v1389 — إصلاحات الربط
+   (A) rpc_accounts_tree: الدالة فى القاعدة مش بتاخد أى باراميتر. الواجهة كانت بتناديها
+       بـ {p_search,p_include_zero,p_as_of} فى 11 موضع، فبترجع خطأ و«تعذّر تحميل شجرة الحسابات».
+       النداء بـ {} بيرجع 103 حساب فعلاً (متقاس على اللايف). الشيم تحت بيوحّد النداء.
+   (C) المسارات المكررة الناقصة بتفتح النسخة الكاملة.
+   (D) شاشات /edit من غير معرّف بتفتح فورم الإضافة بدل رسالة خطأ. */
+(function(){
+ try{
+  if(window.__v1389)return; window.__v1389=1;
+  if(window.SB&&typeof SB.rpc==='function'){
+   var _r=SB.rpc.bind(SB);
+   SB.rpc=function(fn,args){
+    if(fn==='rpc_accounts_tree'){ args={}; }
+    return _r(fn,args);
+   };
+  }
+  var ALIAS=[['shift-assignments','hr-shift-assignments'],['work-schedules','hr-work-schedules'],['gratuity-slabs','hr-gratuity-slabs']];
+  for(var i=0;i<ALIAS.length;i++){
+   try{ if(window.PAGES&&PAGES[ALIAS[i][1]]&&PAGES[ALIAS[i][0]]) PAGES[ALIAS[i][0]]=PAGES[ALIAS[i][1]]; }catch(e){}
+  }
+  var NEW={'customers/edit':'customers/new','suppliers/edit':'suppliers/new','items/edit':'item-add'};
+  var _o=window.openRoute;
+  if(typeof _o==='function'&&!_o.__v1389){
+   window.openRoute=function(r){
+    var k=String(r||'').split('?')[0];
+    if(NEW[k]&&!/[?&](id|code)=/.test(String(r||''))){ try{ return _o.call(this,NEW[k]) }catch(e){} }
+    return _o.apply(this,arguments);
+   };
+   try{_o.__v1389=1}catch(e){}
+  }
+  document.addEventListener('click',function(e){
+   var b=e.target&&e.target.closest?e.target.closest('[data-act="ccnew"]'):null;
+   if(b){ e.preventDefault(); e.stopPropagation(); try{ window.openRoute('cost-center-new') }catch(x){ try{console.warn('[v1389] ccnew',x)}catch(_){} } }
+  },true);
+ }catch(e){ try{console.warn('[v1389]',e)}catch(_){} }
+})();
+</script>
