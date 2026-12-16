@@ -51110,7 +51110,70 @@ html.dark #setupBanner, html.dark #setupBanner b, html.dark #setupBanner span, h
  }catch(e){}
 })();
 </script>
-<script id="v1386mark">window.__v1386='1386';window.__v1387='1387';window.__v1388='1388';window.__v1389='1389';window.__v1391='1391';window.__v1392='1392';window.__v1393='1393';window.__v1394='1394';window.__v1395='1395';window.__v1396='1396';window.__v1397='1397';window.__v1398='1398';window.__v1399='1399';window.__v1400='1400';window.__v1401='1401';window.__v1402='1402';window.__v1403='1403';window.__v1404='1404';window.__v1405='1405';window.__v1406='1406';window.__v1407='1407';window.__v1408='1408';window.__v1409='1409';window.__v1410='1410';window.__v1411='1411';window.__v1412='1412';window.__v1413='1413';window.__v1414='1414';window.__v1415='1415';window.__v1416='1416';window.__v1417='1417';window.__v1418='1418';window.__v1419='1419';window.__v1420='1420';window.__v1421='1421';window.__v1422='1422';window.__v1423='1423';window.__v1424='1424';</script>
+<script id="v1425assetcat">
+/* v1425 — جوه موديال «أصل جديد»: زرار «تصنيف جديد» (rpc_asset_category_save) + إعادة تحميل التصنيفات
+   واختيار الجديد تلقائيًا، وفوتر ثابت لزرار «حفظ» عشان ما يغرقش تحت الفولد على الموبايل. */
+(function(){
+ if(window.__v1425cat)return; window.__v1425cat=1;
+ function E(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+ function rowsOf(r){ if(Array.isArray(r))return r; if(!r)return []; return r.rows||r.data||r.items||[] }
+ function loadCats(sel,keep){
+  try{
+   SB.rpc('rpc_asset_categories_list',{p_search:null,p_page:1,p_size:200}).then(function(r){
+    var rows=rowsOf(r);
+    sel.innerHTML='<option value="">— اختر تصنيف —</option>'+rows.map(function(x){
+     return '<option value="'+E(x.id)+'">'+E((x.code?x.code+' · ':'')+(x.name||''))+'</option>';
+    }).join('');
+    if(keep){ sel.value=String(keep) }
+   },function(){});
+  }catch(e){}
+ }
+ function decorate(){
+  var w=document.getElementById('v852dlg'); if(!w||w.__v1425)return;
+  var sel=w.querySelector('[data-f="category_id"]'); if(!sel)return;
+  w.__v1425=1;
+  try{
+   var sv=w.querySelector('[data-v852save]');
+   if(sv&&sv.parentNode){ sv.parentNode.style.position='sticky'; sv.parentNode.style.bottom='0'; sv.parentNode.style.background='var(--card,#fff)'; sv.parentNode.style.padding='8px 0 4px'; sv.parentNode.style.borderTop='1px solid var(--line,#e9edf3)'; sv.parentNode.style.zIndex='2' }
+  }catch(e){}
+  var btn=document.createElement('button'); btn.type='button'; btn.id='v1425catBtn'; btn.textContent='تصنيف جديد';
+  btn.style.cssText='margin-top:6px;background:#eef2ff;color:#3730a3;border:1px solid #c7d2fe;border-radius:8px;padding:6px 12px;font:inherit;font-size:12px;cursor:pointer';
+  var box=document.createElement('div'); box.id='v1425catBox';
+  box.style.cssText='display:none;margin-top:8px;padding:8px;border:1px dashed var(--line,#cbd5e1);border-radius:8px';
+  box.innerHTML='<div class="field2" style="margin-bottom:6px"><label style="font-size:11.5px">اسم التصنيف *</label><input class="ctl" id="v1425catName"></div>'
+   +'<div class="field2" style="margin-bottom:6px"><label style="font-size:11.5px">الكود (اختياري — بيتولد تلقائي)</label><input class="ctl" id="v1425catCode" dir="ltr"></div>'
+   +'<div style="display:flex;gap:8px"><button type="button" id="v1425catSave" class="b p" style="font-size:12px">حفظ التصنيف</button>'
+   +'<button type="button" id="v1425catCancel" class="b g" style="font-size:12px">إلغاء</button></div>'
+   +'<div id="v1425catErr" style="color:#dc2626;font-size:11.5px;margin-top:4px"></div>';
+  sel.parentNode.appendChild(btn); sel.parentNode.appendChild(box);
+  btn.onclick=function(ev){ ev.preventDefault(); ev.stopPropagation(); box.style.display=''; btn.style.display='none'; var n=document.getElementById('v1425catName'); if(n)n.focus() };
+  box.querySelector('#v1425catCancel').onclick=function(ev){ ev.preventDefault(); ev.stopPropagation(); box.style.display='none'; btn.style.display='' };
+  box.querySelector('#v1425catSave').onclick=function(ev){
+   ev.preventDefault(); ev.stopPropagation();
+   var nm=String((document.getElementById('v1425catName')||{}).value||'').trim();
+   var cd=String((document.getElementById('v1425catCode')||{}).value||'').trim();
+   if(!cd){ cd='CAT-'+String(Date.now()).slice(-6) }   /* القاعدة بتطلب كود التصنيف — بيتولد تلقائيًا */
+   var er=document.getElementById('v1425catErr');
+   if(!nm){ if(er)er.textContent='اكتب اسم التصنيف'; return }
+   if(er)er.textContent='بيتحفظ…';
+   SB.rpc('rpc_asset_category_save',{p_id:null,p_code:cd||null,p_name:nm}).then(function(res){
+    var o=(Array.isArray(res)?res[0]:res)||{};
+    if(o&&o.ok===false){ if(er)er.textContent='القاعدة رفضت: '+String(o.message||o.error||'مرفوض'); return }
+    var id=o.id||o.category_id||(o.category&&o.category.id)||null;
+    loadCats(sel,id); box.style.display='none'; btn.style.display='';
+    try{ if(typeof window.toast==='function')window.toast('اتضاف التصنيف «'+nm+'»') }catch(e){}
+   },function(e){ if(er)er.textContent='تعذّر الحفظ: '+String((e&&e.message)||e).slice(0,120) });
+  };
+ }
+ var _o=window.__v852open;
+ if(typeof _o==='function'&&!_o.__v1425){
+  window.__v852open=function(){ var r=_o.apply(this,arguments); try{ setTimeout(decorate,120); setTimeout(decorate,600) }catch(e){}; return r };
+  try{_o.__v1425=1}catch(e){}
+ }
+ setTimeout(decorate,400);
+})();
+</script>
+<script id="v1386mark">window.__v1386='1386';window.__v1387='1387';window.__v1388='1388';window.__v1389='1389';window.__v1391='1391';window.__v1392='1392';window.__v1393='1393';window.__v1394='1394';window.__v1395='1395';window.__v1396='1396';window.__v1397='1397';window.__v1398='1398';window.__v1399='1399';window.__v1400='1400';window.__v1401='1401';window.__v1402='1402';window.__v1403='1403';window.__v1404='1404';window.__v1405='1405';window.__v1406='1406';window.__v1407='1407';window.__v1408='1408';window.__v1409='1409';window.__v1410='1410';window.__v1411='1411';window.__v1412='1412';window.__v1413='1413';window.__v1414='1414';window.__v1415='1415';window.__v1416='1416';window.__v1417='1417';window.__v1418='1418';window.__v1419='1419';window.__v1420='1420';window.__v1421='1421';window.__v1422='1422';window.__v1423='1423';window.__v1424='1424';window.__v1425='1425';</script>
 <script id="v1386flag">
 /* v1386 — شاشة «جاري تحميل بيانات الشركة» مرتبطة بأول تحميل بعد الدخول بس.
    بعد أول تحميل بيتحط علم فى الجلسة، والريفريش بعد كده بيبقى تحميل صامت من غير شاشة. */
