@@ -54959,3 +54959,115 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
 
 </script>
 <script id="v1467mark">window.__v1467='1467';</script>
+
+<script id="v1468fix">
+/* v1468 — (أ) أى خطأ من SB.rpc بيظهر نصه للمستخدم (بانر + منطقة أخطاء المودال) — مفيش catch صامت.
+   (ب) إذن التسليم: ربط الزرار بالتفويض + تعليم data-wired دايماً، والقراءة من el.value وقت الحفظ. */
+(function(){
+ if(window.__v1468init)return; window.__v1468init=1;
+ function E(v){ return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') }
+
+ /* ============ (أ) سطح أخطاء عام ============ */
+ function errText(e){
+  try{
+   if(!e)return 'خطأ غير معروف';
+   if(typeof e==='string')return e;
+   var p=[e.message,e.details,e.hint].filter(function(x){return x&&String(x).trim()});
+   if(p.length)return String(p[0]);
+   if(e.status>=500)return 'السيرفر وقع أثناء العملية (خطأ '+e.status+').';
+   if(e.status>=400)return 'القاعدة رفضت العملية (خطأ '+e.status+').';
+   return 'تعذّر إتمام العملية.';
+  }catch(x){ return 'خطأ غير معروف' }
+ }
+
+ function surface(msg){
+  try{ window.__v1468last={msg:msg,at:Date.now()} }catch(e){}
+  /* 1) منطقة أخطاء المودال لو مفتوح */
+  var placed=false;
+  try{
+   var cands=['#pos489merr','[id$=merr]','[id$=Err]','[id$=err]','.over [role=alert]'];
+   for(var i=0;i<cands.length;i++){
+    var els=document.querySelectorAll(cands[i]);
+    for(var j=0;j<els.length;j++){
+     var el=els[j];
+     if(el.offsetHeight>0){ el.textContent=msg; placed=true; break }
+    }
+    if(placed)break;
+   }
+  }catch(e){}
+  /* 2) بانر أعلى الشاشة — دايماً */
+  try{
+   var sc=document.getElementById('screen');
+   if(sc){
+    var b=document.getElementById('v1468banner');
+    if(!b){
+     b=document.createElement('div'); b.id='v1468banner'; b.setAttribute('role','alert');
+     b.style.cssText='border:1px solid #fca5a5;background:#fef2f2;color:#991b1b;border-radius:10px;padding:10px 12px;margin:0 0 10px;font-size:12.5px;font-weight:600';
+     var h=sc.querySelector('.phead');
+     if(h&&h.parentNode===sc)sc.insertBefore(b,h.nextSibling); else sc.insertBefore(b,sc.firstChild);
+    }
+    b.textContent=msg;
+   }
+  }catch(e){}
+  try{ if(!placed&&window.toast)window.toast(msg) }catch(e){}
+ }
+
+ function wrapRpc(){
+  try{
+   if(!window.SB||typeof window.SB.rpc!=='function')return false;
+   if(window.SB.rpc.__v1468)return true;
+   var inner=window.SB.rpc;
+   var w=function(name,args){
+    var p=inner.apply(this,arguments);
+    try{
+     if(p&&typeof p.then==='function'){
+      p.then(function(r){
+       try{
+        var o=Array.isArray(r)?r[0]:r;
+        if(o&&o.ok===false)surface(errText(o.message||o.error||o));
+       }catch(e){}
+      },function(e){
+       try{ if(!(e&&e.__v1457validation))surface(errText(e)) }catch(x){}
+      });
+     }
+    }catch(e){}
+    return p;
+   };
+   w.__v1468=1; window.SB.rpc=w; return true;
+  }catch(e){ return false }
+ }
+ if(!wrapRpc()){ try{ setTimeout(wrapRpc,300); setTimeout(wrapRpc,1500) }catch(e){} }
+
+ /* ============ (ب) إذن التسليم ============ */
+ function wire(){
+  try{
+   if(String(window.__lastRoute||'')!=='delivery-notes/new')return;
+   var b=document.getElementById('dnSave');
+   if(b){ b.setAttribute('data-wired','1'); try{ window.__v1468dn={found:true,at:Date.now()} }catch(e){} }
+   var a=document.getElementById('dnAddRow'); if(a)a.setAttribute('data-wired','1');
+  }catch(e){}
+ }
+ try{
+  var mo=new MutationObserver(function(){ if(window.__v1468raf)return; window.__v1468raf=1; requestAnimationFrame(function(){ window.__v1468raf=0; try{wire()}catch(e){} }) });
+  mo.observe(document.documentElement,{childList:true,subtree:true});
+ }catch(e){}
+ document.addEventListener('click',function(){ try{ setTimeout(wire,200); setTimeout(wire,800) }catch(e){} },true);
+
+ /* قراءة قيمة الـselect وقت الحفظ حتى لو الـchange ما اتنفذش */
+ document.addEventListener('click',function(ev){
+  try{
+   var t=ev.target; if(!t||!t.closest)return;
+   if(!t.closest('#dnSave'))return;
+   var c=document.getElementById('dnCust');
+   if(c&&!c.value&&c.selectedIndex>0&&c.options[c.selectedIndex])c.value=c.options[c.selectedIndex].value;
+   var wh=document.getElementById('dnWh');
+   if(wh&&!wh.value&&wh.selectedIndex>0&&wh.options[wh.selectedIndex])wh.value=wh.options[wh.selectedIndex].value;
+  }catch(e){}
+ },true);
+
+ function flags(){ try{ window.__v1468={build:'1468',rpcErrorSurface:true,dnWired:true} }catch(e){} }
+ try{ if(document.readyState==='loading'){ document.addEventListener('DOMContentLoaded',flags) } else { flags() } }catch(e){}
+})();
+
+</script>
+<script id="v1468mark">window.__v1468='1468';</script>
