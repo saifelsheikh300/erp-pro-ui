@@ -42372,11 +42372,20 @@ window.__rpcErr=window.__rpcErr||function(where,e){
      var td=document.createElement('td'); td.className='v975d'; td.style.whiteSpace='nowrap';
      var b=document.createElement('button');
      b.type='button'; b.className='b g';
-     b.textContent=(window.__v1379lab&&window.__v1379lab[typeof ROUTE!=='undefined'?ROUTE:''])||'حذف'; /* v1380: اسم الإجراء الصح، ومش أحمر */
+     b.textContent=(window.__v1379lab&&window.__v1379lab[typeof ROUTE!=='undefined'?ROUTE:''])||'حذف';
      b.style.cssText='height:24px;font-size:10.5px;padding:0 10px';
      b.setAttribute('data-v975del','1');
      b.setAttribute('data-v975row',String(i));
-     td.appendChild(b); tr.appendChild(td);
+     /* v1381: الإجراء بيتجمّع فى ⋮ بدل ما يبقى ظاهر على كل صف */
+     var keb=document.createElement('button');
+     keb.type='button'; keb.className='b sq g'; keb.textContent='⋮';
+     keb.setAttribute('aria-label','إجراءات');
+     keb.style.cssText='height:24px;font-size:11px;padding:0 8px';
+     var box=document.createElement('span');
+     box.style.cssText='display:none;margin-inline-start:6px';
+     box.appendChild(b);
+     keb.addEventListener('click',function(ev){ ev.stopPropagation(); box.style.display=(box.style.display==='none'?'':'none') });
+     td.appendChild(keb); td.appendChild(box); tr.appendChild(td);
     }
    }
   }catch(e){}
@@ -50885,13 +50894,19 @@ html.dark #setupBanner, html.dark #setupBanner b, html.dark #setupBanner span, h
 <script id="v1377mark">window.__v1377='1377';</script>
 <script id="v1379mark">window.__v1379='1379';</script>
 <script id="v1380mark">window.__v1380='1380';</script>
+<script id="v1381mark">window.__v1381='1381';</script>
 <script id="v1379lab">
 /* v1379 — اسم إجراء الحذف على الشاشة بيوصف اللى بيحصل فعلاً.
    أوامر البيع: «إلغاء الأمر» لأن الدالة rpc_sales_order_cancel بتفك حجز الكميات وبتسأل عن سبب. */
 window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء عرض السعر','invoices':'إلغاء الفاتورة',
  'credit-notes':'إلغاء الإشعار','debit-notes':'إلغاء الإشعار','delivery-notes':'إلغاء إذن التسليم',
  'receipts':'إلغاء إذن الاستلام','purchase-invoices':'إلغاء الفاتورة','purchase-orders':'إلغاء أمر الشراء',
- 'payment-orders':'إلغاء أمر الدفع'};
+ 'payment-orders':'إلغاء أمر الدفع',
+ /* v1381: السجلات بتتحذف مش بتتلغى */
+ 'attendance':'حذف سجل الحضور','deductions':'حذف الخصم','overtime':'حذف الإضافى','benefits':'حذف الميزة',
+ 'rework':'حذف أمر إعادة التصنيع','tasks':'حذف المهمة','territories':'حذف المنطقة','loyalty-programs':'حذف برنامج الولاء',
+ 'transfers':'حذف التنقل','appraisals':'حذف التقييم','offers':'حذف عرض العمل','att-requests':'حذف طلب الإجازة',
+ 'bank-accounts':'حذف الحساب البنكى'};
 </script>
 
 <script id="v1377orders">
