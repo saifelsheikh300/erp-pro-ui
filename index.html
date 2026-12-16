@@ -50896,6 +50896,64 @@ html.dark #setupBanner, html.dark #setupBanner b, html.dark #setupBanner span, h
 <script id="v1380mark">window.__v1380='1380';</script>
 <script id="v1381mark">window.__v1381='1381';</script>
 <script id="v1382mark">window.__v1382='1382';</script>
+<script id="v1384mark">window.__v1384='1384';</script>
+<script id="v1384norm">
+/* v1384 — تمريرة تطبيع مركزية: النص الظاهر والكلاس بس، مفيش تغيير بنية ولا لمّ مستمعات.
+   الاسم بيوصف اللى الزرار بيعمله فعلاً — والأدلة من خريطة الإجراءات:
+   3 دوال اسمها _cancel → «إلغاء …» · 24 دالة اسمها _delete → «حذف …» باسم أوضح.
+   أى شاشة ملهاش دليل (فواتير · أوامر شراء/دفع · عروض · إشعارات · إذونات استلام · قيود) مابتتلمسش. */
+(function(){
+ if(window.__v1384)return; window.__v1384='1384';
+ var MAP={
+  /* cancel — دليل: rpc_sales_order_cancel / rpc_delivery_note_cancel / rpc_hr_request_cancel */
+  'orders':'إلغاء الأمر',
+  'delivery-notes':'إلغاء إذن التسليم',
+  'att-requests':'إلغاء طلب الإجازة',
+  /* delete — دليل: rpc_*_delete */
+  'attendance':'حذف سجل الحضور',
+  'deductions':'حذف الخصم',
+  'overtime':'حذف الإضافى',
+  'benefits':'حذف الميزة',
+  'rework':'حذف أمر إعادة التصنيع',
+  'tasks':'حذف المهمة',
+  'territories':'حذف المنطقة',
+  'loyalty-programs':'حذف برنامج الولاء',
+  'transfers':'حذف التنقل',
+  'appraisals':'حذف التقييم',
+  'offers':'حذف عرض العمل',
+  'bank-accounts':'حذف الحساب البنكى',
+  'asset-maint':'حذف سجل الصيانة',
+  'bom':'حذف قائمة المواد',
+  'customer-groups':'حذف مجموعة العملاء',
+  'customers':'حذف العميل',
+  'items':'حذف الصنف',
+  'suppliers':'حذف المورد',
+  'carriers':'حذف الناقل',
+  'dunning':'حذف خطاب المطالبة',
+  'departments':'حذف القسم',
+  'payment-terms':'حذف شرط الدفع',
+  'projects':'حذف المشروع',
+  'roles':'حذف الدور'
+ };
+ function norm(){
+  try{
+   var s=document.getElementById('screen'); if(!s)return;
+   var route=(typeof ROUTE!=='undefined')?ROUTE:'';
+   var lab=MAP[route]; if(!lab)return;          /* مفيش دليل → مبنلمسش حاجة */
+   var btns=s.querySelectorAll('button');
+   for(var i=0;i<btns.length;i++){
+    var b=btns[i];
+    if(String(b.textContent||'').trim()!=='حذف')continue;   /* idempotent: بعد التحويل مش هيتطابق */
+    b.textContent=lab;
+    if(/(^|\s)b\s+d(\s|$)/.test(String(b.className||''))) b.className=String(b.className).replace(/(^|\s)d(\s|$)/,' ').replace(/\s+/g,' ').trim();
+   }
+  }catch(e){}
+ }
+ try{ new MutationObserver(function(){ setTimeout(norm,80) }).observe(document.body,{childList:true,subtree:true}) }catch(e){}
+ setInterval(norm,1000); setTimeout(norm,600); setTimeout(norm,1600); setTimeout(norm,3000);
+})();
+</script>
+
 <script id="v1382pvo">
 /* v1382 — شاشة «أمر دفع جديد» على rpc_payment_order_save. */
 (function(){
