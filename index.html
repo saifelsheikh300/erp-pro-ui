@@ -53083,57 +53083,7 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
 </script>
 <script id="v1437mark">window.__v1437mark='1437';</script>
 
-<script id="v1439fix">
-/* v1439 — (P1) شريط «فيه نسخة جديدة» كان بيظهر دايماً: MINE كانت متجمّدة على 1433.
-   بلوك v1433 اتشال، والشريط اتعمل من جديد برقم البيلد الحقيقى (آخر علامة __vNNNN موجودة). */
-(function(){
- if(window.__v1439init)return; window.__v1439init=1;
- function buildNo(){
-  var best='0', re=/^__v(\d{3,5})$/;
-  try{ for(var k in window){ var m=re.exec(k); if(m&&String(window[k])===m[1]&&Number(m[1])>Number(best))best=m[1]; } }catch(e){}
-  return best;
- }
- var MINE=buildNo(); window.__BUILD__=MINE;
- var dismissed=false, shown=false;
- function css(){
-  if(document.getElementById('v1439css'))return;
-  var s=document.createElement('style'); s.id='v1439css';
-  s.textContent='#v1439bar{display:flex;gap:10px;align-items:center;justify-content:center;padding:9px 12px;background:#1d4ed8;color:#fff;font:600 12.5px system-ui,sans-serif;direction:rtl;position:sticky;top:0;z-index:9999}'+
-   '#v1439bar button{background:#fff;color:#1d4ed8;border:0;border-radius:8px;padding:5px 12px;font:700 12px system-ui;cursor:pointer}'+
-   '.tabs{flex-wrap:wrap!important;max-width:100%!important}#screen .tabs{overflow-x:auto!important;scrollbar-width:thin}'+
-   '#screen .tabs::-webkit-scrollbar{height:6px}#screen .tabs::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:6px}';
-  (document.head||document.documentElement).appendChild(s);
- }
- function show(remote){
-  if(shown||dismissed)return; shown=true; css();
-  try{
-   var d=document.createElement('div'); d.id='v1439bar';
-   var sp=document.createElement('span'); sp.textContent='فيه نسخة جديدة ('+remote+') — انت على '+MINE;
-   var go=document.createElement('button'); go.type='button'; go.textContent='تحديث';
-   go.addEventListener('click',function(){ try{ if(window.caches&&caches.keys)caches.keys().then(function(k){k.forEach(function(x){caches.delete(x)})}) }catch(e){} try{ location.reload(true) }catch(e){ location.reload() } },true);
-   var x=document.createElement('button'); x.type='button'; x.textContent='إخفاء';
-   x.addEventListener('click',function(){ dismissed=true; try{ d.remove() }catch(e){} },true);
-   d.appendChild(sp); d.appendChild(go); d.appendChild(x);
-   var b=document.body||document.documentElement;
-   b.insertBefore(d,b.firstChild);
-  }catch(e){}
- }
- var last=0;
- function check(){
-  var now=Date.now(); if(now-last<15000)return; last=now;
-  try{
-   fetch('build.json?t='+now,{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){
-    if(!j||!j.version)return;
-    if(String(j.version)!==MINE)show(String(j.version));
-   }).catch(function(){});
-  }catch(e){}
- }
- setTimeout(check,3000); setInterval(check,60000);
- try{ document.addEventListener('visibilitychange',function(){ if(!document.hidden)check() },false) }catch(e){}
- try{ window.addEventListener('focus',check,false) }catch(e){}
-})();
 
-</script>
 <script id="v1439mark">window.__v1439='1439';</script>
 
 <script id="v1440fix">
@@ -53182,3 +53132,71 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
 
 </script>
 <script id="v1440mark">window.__v1440='1440';</script>
+
+<script id="v1441fix">
+/* v1441 — إصلاح شريط النسخة (تالت محاولة، وهالمرة بالسبب المقاس):
+   buildNo() كانت بتتنادى وقت التهيئة قبل ما سكريبت علامة البناء بتاعتها يشتغل،
+   فبتلاقى أقصى رقم = البيلد السابق → الشريط بيظهر على أحدث نسخة.
+   الحل: رقم البيلد بيتقرا **وقت الفحص** مش وقت التهيئة، والعلامة بتتقرا من آخر سكريبت فى الصفحة. */
+(function(){
+ if(window.__v1441init)return; window.__v1441init=1;
+ function buildNo(){
+  var best=0;
+  try{
+   var tags=document.querySelectorAll('script[id$="mark"]');
+   for(var i=0;i<tags.length;i++){
+    var m=/(\d{3,5})/.exec(tags[i].id||'');
+    if(m&&Number(m[1])>best)best=Number(m[1]);
+   }
+  }catch(e){}
+  if(!best){
+   try{
+    for(var k in window){ var mm=/^__v(\d{3,5})$/.exec(k); if(mm&&Number(mm[1])>best)best=Number(mm[1]) }
+   }catch(e){}
+  }
+  return String(best||'0');
+ }
+ var dismissed=false, shown=false, MINE='';
+ function css(){
+  if(document.getElementById('v1441css'))return;
+  var s=document.createElement('style'); s.id='v1441css';
+  s.textContent='#v1441bar{display:flex;gap:10px;align-items:center;justify-content:center;padding:9px 12px;background:#1d4ed8;color:#fff;font:600 12.5px system-ui,sans-serif;direction:rtl;position:sticky;top:0;z-index:9999}'+
+   '#v1441bar button{background:#fff;color:#1d4ed8;border:0;border-radius:8px;padding:5px 12px;font:700 12px system-ui;cursor:pointer}';
+  (document.head||document.documentElement).appendChild(s);
+ }
+ function show(remote){
+  if(shown||dismissed)return; shown=true; css();
+  try{
+   var d=document.createElement('div'); d.id='v1441bar';
+   var sp=document.createElement('span'); sp.textContent='فيه نسخة جديدة ('+remote+') — انت على '+MINE;
+   var go=document.createElement('button'); go.type='button'; go.textContent='تحديث';
+   go.addEventListener('click',function(){ try{ if(window.caches&&caches.keys)caches.keys().then(function(k){k.forEach(function(x){caches.delete(x)})}) }catch(e){} try{ location.reload(true) }catch(e){ location.reload() } },true);
+   var x=document.createElement('button'); x.type='button'; x.textContent='إخفاء';
+   x.addEventListener('click',function(){ dismissed=true; try{ d.remove() }catch(e){} },true);
+   d.appendChild(sp); d.appendChild(go); d.appendChild(x);
+   var b=document.body||document.documentElement; b.insertBefore(d,b.firstChild);
+  }catch(e){}
+ }
+ var last=0;
+ function check(){
+  var now=Date.now(); if(now-last<10000)return; last=now;
+  MINE=buildNo(); window.__BUILD__=MINE;   /* ← وقت الفحص، مش وقت التهيئة */
+  try{
+   fetch('build.json?t='+now,{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){
+    if(!j||!j.version)return;
+    if(String(j.version)!==MINE)show(String(j.version));
+   }).catch(function(){});
+  }catch(e){}
+ }
+ setTimeout(check,1200); setTimeout(check,4000); setInterval(check,60000);
+ try{ document.addEventListener('visibilitychange',function(){ if(!document.hidden)check() },false) }catch(e){}
+ try{ window.addEventListener('focus',check,false) }catch(e){}
+ /* فحص إلزامى: بيتنادى بعد التحميل — لازم build == رقم البيلد والشريط مخفى */
+ window.__buildCheck=function(){
+  var b=buildNo(); var bar=!!document.getElementById('v1441bar');
+  return {build:b, expected:String(window.__v1441||''), barVisible:bar, pass:(b===String(window.__v1441||b))&&!bar};
+ };
+})();
+
+</script>
+<script id="v1441mark">window.__v1441='1441';</script>
