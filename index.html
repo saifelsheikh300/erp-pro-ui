@@ -55481,7 +55481,7 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
 </script>
 <script id="v1471mark">window.__v1471='1471';</script>
 
-<script id="v1480fix">
+<script id="v1481fix">
 /* v1472 — ممنوع HTML خام يوصل للمستخدم كنص.
    (أ) حارس عام على textContent: أى وسم بيتشال قبل الكتابة + يتسجل فى window.__v1472raw.
    (ب) window.__plain() للاستخدام الصريح.
@@ -55917,8 +55917,9 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
    });
   }
   if(_needPhone&&c.value){
-   window.SB.rpc('rpc_customers_list',{p_search:name||null,p_page:1,p_size:100}).then(function(rr){
-    var rows=rowsOf(rr), hit=null;
+   /* v1481: rowsOf مش فى سكوب البلوك ده — بنستخدم window.__rowsOf مع بديل محلى */
+   window.SB.rpc('rpc_customers_list',{p_search:null,p_page:1,p_size:300}).then(function(rr){
+    var rows=(window.__rowsOf?window.__rowsOf(rr):(Array.isArray(rr)?rr:((rr&&(rr.rows||rr.data||rr.items))||[]))), hit=null;
     for(var i=0;i<rows.length;i++){ if(String(rows[i].id||'')===String(c.value)){ hit=rows[i]; break } }
     if(!hit&&rows.length===1)hit=rows[0];
     var ph=String((hit&&(hit.phone||hit.mobile_no||hit.mobile))||'').trim();
@@ -55935,8 +55936,6 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
 (function(){
  if(window.__v1480emp)return; window.__v1480emp=1;
 
- function E(v){ return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;') }
- function rowsOf(r){ if(Array.isArray(r))return r; if(!r)return []; var k=['rows','data','items']; for(var i=0;i<k.length;i++){ if(Array.isArray(r[k[i]]))return r[k[i]] } return [] }
  function say(m){ try{ if(typeof window.toast==='function')window.toast(m); else if(typeof window.say==='function')window.say(m) }catch(e){} }
  function boxOfLabel(L){
   var fs=document.querySelectorAll('#screen .field2');
@@ -56021,4 +56020,4 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
 })();
 
 </script>
-<script id="v1480mark">window.__v1480='1480';</script>
+<script id="v1481mark">window.__v1481='1481';</script>
