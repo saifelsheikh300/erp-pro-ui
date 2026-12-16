@@ -869,6 +869,8 @@ function toast(msg){const t=$('#toast');const m=String(msg==null?'':msg);const n
  /* v1456: توست واحد للخطأ — لو شبكة الأمان (v1056) طلّعت نفس نص الخطأ قبل كده، الشاشة متكررهوش.
     توستات النجاح مش بتتأثر (نصها مش فيه نص الخطأ). */
  try{var _le=window.__lastErrToast;if(_le&&m&&(Date.now()-_le.at)<3000&&String(m).indexOf(String(_le.m))>=0&&String(m)!==String(_le.m)){return}}catch(_){}
+ /* v1458: بعد رفض تحقق محلى، الرسالة تحت الحقل — مفيش توست تانى لنفس السبب */
+ try{ if(window.__v1457validationAt&&(Date.now()-window.__v1457validationAt)<2500&&/رقم الموبايل|رقم غير صحيح|موبايل/.test(m))return }catch(_){}
  /* v1084: تسجيل من بينادى التوست ومن فين — عشان نعرف مين بيطبع المكرر */
  try{(window.__toastLog=window.__toastLog||[]).push({m:m,st:String(new Error().stack||'').split('\n').slice(1,4).join(' | '),at:Date.now()});if(window.__toastLog.length>80)window.__toastLog.splice(0,40)}catch(_){}
  try{var _v6=document.getElementById('v676toast');if(_v6&&_v6.style&&_v6.style.display==='block'&&String(_v6.textContent||'').trim()){(window.__toastLog=window.__toastLog||[]).push({m:m,st:'SECOND-TOAST-#v676toast VISIBLE',at:Date.now()})}}catch(_){}
@@ -44757,6 +44759,8 @@ window.__rpcErr=window.__rpcErr||function(where,e){
       if(o&&o.ok===false){ var m=msgOf(o.message||o.error||o); window.__rpcErrs.push({fn:String(n),msg:m,at:new Date().toISOString()}); toastErr(m) }
      }catch(e){}
     },function(e){
+     /* v1458: رفض تحقق محلى (موبايل غلط) — الرسالة تحت الحقل، مفيش توست من الشبكة */
+     try{ if(e&&e.__v1457validation)return }catch(x){}
      try{ window.__rpcErrs.push({fn:String(n),msg:msgOf(e),at:new Date().toISOString()}); toastErr(msgOf(e)) }catch(x){}
     });
    }
@@ -53889,3 +53893,63 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
 
 </script>
 <script id="v1457mark">window.__v1457='1457';</script>
+
+<script id="v1458fix">
+/* v1458 — حارس موبايل على كل نداءات الكتابة: أى rpc فيه بارامتر موبايل متعبّى وغير صحيح
+   بيترفض محليًا قبل ما يوصل للشبكة، والرسالة تحت الحقل. الحقل الاختيارى الفاضى بيعدّى.
+   حقل «الهاتف» الأرضى مستقل (مش خاضع لقاعدة الموبايل). */
+(function(){
+ if(window.__v1458init)return; window.__v1458init=1;
+ function ok(v){ try{ return !!(window.__v1457phoneOk&&window.__v1457phoneOk(v)) }catch(e){ return true } }
+ function inline(msg){
+  try{ if(window.__v1457err)return window.__v1457err(/موبايل|جوال|mobile/i,msg) }catch(e){}
+  return false;
+ }
+ function guard(name,args){
+  try{
+   if(!args||typeof args!=='object')return true;
+   for(var k in args){
+    if(!Object.prototype.hasOwnProperty.call(args,k))continue;
+    if(!/phone|mobile/i.test(k))continue;
+    var v=args[k];
+    if(v==null)continue;
+    var s=String(v).trim();
+    if(!s)continue;                       /* اختيارى وفاضى → يعدّى */
+    if(ok(s))continue;
+    window.__v1457validationAt=Date.now();
+    inline('رقم غير صحيح — 11 رقم ويبدأ بـ01 (أو +20 وبعدها 10 أرقام)');
+    try{ window.__v1458last={fn:String(name),arg:k,value:s,at:Date.now()} }catch(e){}
+    return false;
+   }
+  }catch(e){}
+  return true;
+ }
+ function wrap(){
+  try{
+   if(!window.SB||typeof window.SB.rpc!=='function')return false;
+   if(window.SB.rpc.__v1458)return true;
+   var inner=window.SB.rpc;
+   var w=function(name,args){
+    if(!guard(name,args)){
+     var p=Promise.reject({__v1457validation:true,message:'رقم الموبايل غير صحيح'});
+     try{ p.catch(function(){}) }catch(e){}
+     return p;
+    }
+    return inner.apply(this,arguments);
+   };
+   w.__v1458=1;
+   window.SB.rpc=w;
+   return true;
+  }catch(e){ return false }
+ }
+ if(!wrap()){ try{ setTimeout(wrap,300); setTimeout(wrap,1500) }catch(e){} }
+
+ /* أعلام القياس */
+ function flags(){
+  try{ window.__v1458={build:'1458',phoneGuard:true,landlineSeparate:true} }catch(e){}
+ }
+ try{ if(document.readyState==='loading'){ document.addEventListener('DOMContentLoaded',flags) } else { flags() } }catch(e){}
+})();
+
+</script>
+<script id="v1458mark">window.__v1458='1458';</script>
