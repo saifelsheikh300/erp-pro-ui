@@ -26141,7 +26141,9 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   SB.rpc('rpc_add_product',{p_name:name,p_sub_category_code:grp,p_base_price:price,p_image:null,p_description:null,p_manual_code:null})
   .then(function(res){if(window.__v1504ok&&!window.__v1504ok(res)){try{window.__v1504rej(res,'rpc_add_product')}catch(_){}return}
    if(b)b.disabled=false;
-   var code=(res&&(res.code||res.product_code))||'';
+   /* v1525: rpc_add_product بترجّع جدول صف واحد — الكود جوه res[0] */
+   var _row=Array.isArray(res)?(res[0]||{}):((res&&res.rows&&res.rows[0])||res||{});
+   var code=(_row&&(_row.code||_row.product_code||_row.p_code))||'';
    if(window.__sayItemSaved)window.__sayItemSaved('اتحفظ الصنف',name,code); else say('اتحفظ الصنف'+(code?(' · '+code):''));
   }).catch(function(e){
    if(b)b.disabled=false;
@@ -28646,7 +28648,7 @@ window.fillProjectCode=fillProjectCode; /* v1483: النسخة الحقيقية 
    function done(res,noUnits){
     if(b){b.__v650busy=0;b.disabled=false;b.__locked=false;b.removeAttribute('aria-busy');b.removeAttribute('data-v650')}
     var row=Array.isArray(res)?res[0]:((res&&(res.rows&&res.rows[0]))||res||{});
-    var cd=row.code||row.product_code||row.p_code||'';
+    var cd=row.code||row.product_code||row.p_code||row.productCode||window.__lastProductCode||'';
     var ru=row.unit||row.uom||row.p_unit||'';
     var ra=row.alt_unit||row.p_alt_unit||'';
     var rf=row.alt_factor!=null?row.alt_factor:(row.p_alt_factor!=null?row.p_alt_factor:null);
@@ -57974,8 +57976,109 @@ function dnPaint(){
 })();
 </script>
 
-<script id="v1524fix">
+<script id="v1525rej">
+/* v1525 — رفض الحفظ التجارى (ok:false) لازم يبان للمستخدم.
+   السبب: __v1504rej بيطلّع توست، لكن فلتر «صفر أخطاء مسجّلة = صفر رسائل» كان بيكمته
+   لأن الرفض بيرجع رد ناجح (ok:false) مش promise مرفوض، فمكانش بيتسجل فى __rejLog.
+   الحل: نسجّله قبل العرض، فيبقى رفض حقيقى ويظهر. */
+(function(){
+ if(window.__v1525)return; window.__v1525=1;
+ function cur(){ try{ var r=String(window.__lastRoute||''); if(!r){ try{ r=String((typeof ROUTE!=='undefined'?ROUTE:'')||'') }catch(e){} } return r }catch(e){ return '' } }
+ function textOf(res){
+  try{
+   if(res&&typeof res==='object')return String(res.message||res.msg||res.message_ar||res.messageAr||res.reason||res.error_description||res.error||res.details||'');
+   if(typeof res==='string')return res;
+  }catch(e){}
+  return '';
+ }
+ function rec(nm,txt){
+  try{
+   window.__rejLog=window.__rejLog||[];
+   window.__rejLog.push({at:new Date().toISOString().slice(11,19),rpc:String(nm||'(رفض)'),screen:cur(),msg:String(txt||'').slice(0,200),args:[],shown:true});
+   if(window.__rejLog.length>40)window.__rejLog.shift();
+  }catch(e){}
+ }
+ function wrap(){
+  try{
+   if(typeof window.__v1504rej!=='function'||window.__v1504rej.__v1525)return;
+   var o=window.__v1504rej;
+   var w=function(res,nm){ var t=textOf(res); rec(nm,t||'القاعدة رفضت العملية'); return o.apply(this,arguments) };
+   w.__v1525=1; window.__v1504rej=w;
+  }catch(e){}
+ }
+ var LASTCODE='';
+ function codeOf(res){
+  try{
+   var row=Array.isArray(res)?(res[0]||{}):((res&&res.rows&&res.rows[0])||res||{});
+   return String(row.code||row.product_code||row.p_code||'');
+  }catch(e){ return '' }
+ }
+ function wrapRpcCode(){
+  try{
+   var sb=window.SB; if(!sb||typeof sb.rpc!=='function'||sb.rpc.__v1525c)return;
+   var o=sb.rpc;
+   var w=function(n,args){
+    var p=o.apply(this,arguments);
+    try{
+     if(/^rpc_add_product/.test(String(n||''))&&p&&typeof p.then==='function'){
+      p.then(function(res){ var c=codeOf(res); if(c)LASTCODE=c },function(){});
+     }
+    }catch(e){}
+    return p;
+   };
+   w.__v1525c=1; sb.rpc=w;
+  }catch(e){}
+ }
+ function wrapToastCode(){
+  try{
+   if(typeof window.toast!=='function'||window.toast.__v1525t)return;
+   var o=window.toast;
+   var w=function(m){
+    var t=String(m==null?'':m);
+    try{
+     if(LASTCODE&&/اتحفظ الصنف|اتضاف الصنف/.test(t)&&t.indexOf('كود')<0){ t=t+' · كود المنتج '+LASTCODE }
+    }catch(e){}
+    return o.call(this,t);
+   };
+   w.__v1525t=1; window.toast=w;
+  }catch(e){}
+ }
+ function wrapFetch(){
+  try{
+   if(typeof window.fetch!=='function'||window.fetch.__v1525f)return;
+   var o=window.fetch;
+   var w=function(u,opt){
+    var url=String((u&&u.url)||u||'');
+    var p=o.apply(this,arguments);
+    try{
+     if(/\/rpc\/rpc_add_product/.test(url)&&p&&typeof p.then==='function'){
+      p.then(function(res){
+       try{
+        if(!res||!res.ok||typeof res.clone!=='function')return;
+        res.clone().json().then(function(j){
+         var row=Array.isArray(j)?(j[0]||{}):((j&&j.rows&&j.rows[0])||j||{});
+         var c=String(row.code||row.product_code||row.p_code||row.productCode||'');
+         if(c)window.__lastProductCode=c;
+        }).catch(function(){});
+       }catch(e){}
+      },function(){});
+     }
+    }catch(e){}
+    return p;
+   };
+   w.__v1525f=1; window.fetch=w;
+  }catch(e){}
+ }
+ function boot(){ wrap(); wrapRpcCode(); wrapToastCode(); wrapFetch() }
+ boot();
+ var ts=[120,500,1200,2500,4000];
+ for(var i=0;i<ts.length;i++)setTimeout(boot,ts[i]);
+ setInterval(boot,2500);
+})();
+</script>
+
+<script id="v1525fix">
 /* v1515: بيان على فتح/إقفال نقطة البيع — التعديل فى المصدر مباشرة (سطر 7963 و7967) + بلوك v1515notes */
 
 </script>
-<script id="v1524mark">window.__v1524='1524';</script>
+<script id="v1525mark">window.__v1525='1525';</script>
