@@ -54286,6 +54286,8 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
  }
 
  function dnSave(){
+  /* v1476: دة الهاندلر الحقيقى لنسخة v1463 — مكشوف للعالم بره */
+  try{ window.__dnSaveReal=dnSave; window.__dnSaveVer='v1463'; }catch(e){}
   /* v1475: ده الهاندلر اللى #dnSave مربوط بيه فعلاً (v1463). كان بيخرج ساكت لو DN.busy عالق
      أو لو العميل فاضى — بقى بيطبع سبب كل خروج ويفك الـbusy العالق. */
   var errEl=document.getElementById('dnErr');
@@ -54348,7 +54350,7 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
     return;
    }
    dnFill();
-   var s=document.getElementById('dnSave'); if(s)s.addEventListener('click',dnSave);
+   /* v1476: مفيش ربط مباشر لـ#dnSave — المسار الوحيد فى v1476fix */
    var a=document.getElementById('dnAddRow'); if(a)a.addEventListener('click',dnAddRow);
   }catch(e){ try{console.error('[v1463] dnPaint',e)}catch(_){} }
  }
@@ -54525,6 +54527,8 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
  }
 
  function dnSave(){
+  /* v1476: الهاندلر الرسمى (v1464) — هو اللى __dnSaveReal بيشاور عليه */
+  try{ window.__dnSaveReal=dnSave; window.__dnSaveVer='v1464'; }catch(e){}
   try{ return dnSave2() }catch(e){ try{console.error('[v1464] dnSave',e)}catch(_){}; try{ var el=document.getElementById('dnErr'); if(el)el.textContent='خطأ غير متوقع: '+String((e&&e.message)||e) }catch(_){} }
  }
  function dnSave2(){
@@ -54588,7 +54592,8 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
    /* v1464: الأزرار بتتربط الأول وبشكل idempotent — قبل كده كان فيه return مبكر
       فالمستمعين ما كانوا بيتربطوش أبدًا و«حفظ الإذن» كان بيضغط على الفاضى. */
    var sv=document.getElementById('dnSave');
-   if(sv&&sv.getAttribute('data-wired')!=='1'){ sv.addEventListener('click',dnSave); sv.setAttribute('data-wired','1') }
+   /* v1476: مفيش ربط مباشر لـ#dnSave — المسار الوحيد هو بلوك v1476fix (__dnSaveReal) */
+   if(sv){ sv.setAttribute('data-wired','1') }
    var ad=document.getElementById('dnAddRow');
    if(ad&&ad.getAttribute('data-wired')!=='1'){ ad.addEventListener('click',dnAddRow); ad.setAttribute('data-wired','1') }
    var tb=document.getElementById('dnRows');
@@ -54600,7 +54605,7 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
  document.addEventListener('click',function(ev){
   try{
    var t=ev.target; if(!t||!t.closest)return;
-   if(t.closest('#dnSave')){ ev.preventDefault(); ev.stopPropagation(); dnSave(); return }
+   /* v1476: #dnSave مالوش تفويض هنا — مسار واحد بس فى بلوك v1476fix */
    if(t.closest('#dnAddRow')){ ev.preventDefault(); ev.stopPropagation(); dnAddRow(); return }
   }catch(e){ try{console.error('[v1464] dn click',e)}catch(_){} }
  },true);
@@ -55289,15 +55294,7 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
  document.addEventListener('input',function(ev){
   try{ var t=ev.target; if(t&&t.closest&&t.closest('#screen')&&isDN())snap() }catch(e){}
  },true);
- /* أول مستمع فى الطريق (window capture) — أسرع من معالج v1464 على document */
- window.addEventListener('click',function(ev){
-  try{
-   var t=ev.target; if(!t||!t.closest)return;
-   if(!t.closest('#dnSave'))return;
-   snap(); restore();
-   try{ console.log('[v1470] dn-save-click',JSON.stringify(window.__dnState||{})) }catch(e){}
-  }catch(e){}
- },true);
+ /* v1476: اتشال — مسار الحفظ بقى واحد بس (window capture واحد بينادى __dnSaveReal). */
  /* بعد أى إعادة رسم: رجّع القيم */
  try{
   var raf=0;
@@ -55527,7 +55524,7 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
 </script>
 <script id="v1471mark">window.__v1471='1471';</script>
 
-<script id="v1475fix">
+<script id="v1476fix">
 /* v1472 — ممنوع HTML خام يوصل للمستخدم كنص.
    (أ) حارس عام على textContent: أى وسم بيتشال قبل الكتابة + يتسجل فى window.__v1472raw.
    (ب) window.__plain() للاستخدام الصريح.
@@ -55786,6 +55783,10 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
      +'<div class="mut" style="font-size:11.5px">الكود: <bdi dir="ltr">'+E(code)+'</bdi> — بيتغيّر من شاشة الأصناف مش من هنا.</div>'
      +'<div style="margin-top:12px"><button type="button" class="b p" id="v1473save">حفظ التعديلات</button></div>';
 
+   var _sb=document.getElementById('v1473save');
+   if(priceVal==null&&_sb){ _sb.disabled=true; _sb.textContent='السعر مش مقروء — الحفظ مقفول'; }
+   var _pi=body.querySelector('[data-v1473f="base_price"]');
+   if(_pi&&_sb){ _pi.addEventListener('input',function(){ if(String(_pi.value||'').trim()!==''){ _sb.disabled=false; _sb.textContent='حفظ التعديلات' } }) }
    document.getElementById('v1473save').addEventListener('click',function(){
     var btn=this;
     var v={};
@@ -55795,11 +55796,14 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
     var rawPrice=String(v.base_price||'').trim();
     if(rawPrice===''){
      errEl.textContent='السعر فاضى — مش هحفظ. اكتب السعر الحقيقى الأول (مفيش كتابة رقم من عندنا).';
-     try{ console.warn('[v1474] save-blocked','price-empty') }catch(e){}
+     try{ say('السعر فاضى — مش هحفظ'); }catch(e){}
+     try{ btn.disabled=true; btn.textContent='السعر فاضى — مش هحفظ'; }catch(e){}
+     try{ console.warn('[v1476] save-blocked','price-empty') }catch(e){}
      return;
     }
     if(!/^[0-9]+(\.[0-9]+)?$/.test(rawPrice)){
      errEl.textContent='السعر لازم رقم صحيح (أرقام وبس، والنقطة للكسور).';
+     try{ say('السعر لازم رقم صحيح'); }catch(e){}
      try{ console.warn('[v1474] save-blocked','price-not-number',rawPrice) }catch(e){}
      return;
     }
@@ -55868,5 +55872,38 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
  window.__editItem=open;
 })();
 
+/* ================= v1476: مسار واحد لحفظ إذن التسليم ================= */
+(function(){
+ if(window.__v1476dn)return; window.__v1476dn=1;
+ function isDN(){ try{ return String(typeof ROUTE!=='undefined'?(ROUTE||''):'')==='delivery-notes/new' }catch(e){ return false } }
+ setTimeout(function(){
+  try{ console.log('[v1476] dn-handler-version',JSON.stringify({ver:window.__dnSaveVer||'none',has:typeof window.__dnSaveReal==='function'})) }catch(e){}
+ },1500);
+ window.addEventListener('click',function(ev){
+  try{
+   var t=ev.target; if(!t||!t.closest)return;
+   if(!t.closest('#dnSave'))return;
+   if(!isDN())return;
+   ev.preventDefault(); ev.stopPropagation();
+   try{ if(window.__dnSnap)window.__dnSnap(); if(window.__dnRestore)window.__dnRestore() }catch(e){}
+   try{
+    var rows=[]; [].slice.call(document.querySelectorAll('#dnRows tr')).forEach(function(tr){
+     rows.push({item:String((tr.querySelector('.dnItem')||{}).value||''),
+                qty:String((tr.querySelector('.dnQty')||{}).value||''),
+                price:String((tr.querySelector('.dnPrice')||{}).value||'')});
+    });
+    console.log('[v1476] dn-click-single-path',JSON.stringify({ver:window.__dnSaveVer||'none',rows:rows}));
+   }catch(e){}
+   var f=window.__dnSaveReal;
+   if(typeof f!=='function'){
+    try{ console.error('[v1476] no save handler') }catch(e){}
+    try{ if(window.__errShow)window.__errShow('مفيش معالج حفظ على الشاشة — حدّث الصفحة وجرّب',null,'') }catch(e){}
+    return;
+   }
+   try{ f() }catch(e){ try{ console.error('[v1476] save threw',e) }catch(_){}; try{ if(window.__errShow)window.__errShow('حصل خطأ وانت بتحفظ الإذن: '+String((e&&e.message)||e),e,'') }catch(_){} }
+  }catch(e){ try{ console.error('[v1476] dn click',e) }catch(_){} }
+ },true);
+})();
+
 </script>
-<script id="v1475mark">window.__v1475='1475';</script>
+<script id="v1476mark">window.__v1476='1476';</script>
