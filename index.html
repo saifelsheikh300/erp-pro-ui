@@ -52587,3 +52587,169 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
 
 </script>
 <script id="v1428mark">window.__v1428='1428';</script>
+
+<script id="v1429fix">
+/* v1429 — تلات عيوب من سيف:
+   1) شاشة «جاري تحميل بيانات الشركة» لازم تظهر مرة واحدة بعد الدخول، ومتظهرش مع الريفريش.
+   2) بعد الدخول لازم يروح لوحة التحكم، مش آخر شاشة كانت مفتوحة (كانت بتفتح إعدادات المبيعات).
+   3) مسار الفحص الثابت (smoke) — بيتنادى من الكونسول بـ window.__erpSmoke(). */
+(function(){
+ if(window.__v1429init)return; window.__v1429init=1;
+ function sess(){ try{ return !!sessionStorage.getItem('erp_sess_v1') }catch(e){ return false } }
+ var hadSess=sess();
+ /* ---------- 2) الدخول الجديد يروح لوحة التحكم ---------- */
+ if(!hadSess){
+  try{ window.__lastRoute=null }catch(e){}
+  try{ localStorage.removeItem('erp.lastRoute') }catch(e){}
+ }
+ /* ---------- 1) سبلايش مرة واحدة بعد الدخول ---------- */
+ var st={shown:false,loginSeen:hadSess,done:false};
+ function css(){
+  if(document.getElementById('v1429css'))return;
+  var s=document.createElement('style'); s.id='v1429css';
+  s.textContent='@keyframes v1429spin{to{transform:rotate(360deg)}}#v1429splash{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:var(--bg,#f6f7fb);color:var(--ink,#111827);font:600 14px system-ui,sans-serif}#v1429splash i{width:34px;height:34px;border:3px solid #d7dbe3;border-top-color:#2563eb;border-radius:50%;animation:v1429spin .9s linear infinite;display:block}';
+  (document.head||document.documentElement).appendChild(s);
+ }
+ function show(){
+  try{
+   if(st.shown||hadSess||!sess())return;
+   if(document.getElementById('nav'))return;
+   if(!document.body)return;
+   css();
+   var d=document.createElement('div'); d.id='v1429splash';
+   d.innerHTML='<i></i><div>جاري تحميل بيانات الشركة</div>';
+   document.body.appendChild(d); st.shown=true;
+  }catch(e){}
+ }
+ function hide(){
+  try{
+   var s=document.getElementById('v1429splash'); if(!s)return;
+   if(!document.getElementById('nav'))return;
+   s.style.opacity='0'; s.style.transition='opacity .25s';
+   setTimeout(function(){ try{ s.remove() }catch(e){} },260);
+  }catch(e){}
+ }
+ function goDash(){
+  try{
+   if(hadSess||st.done||!sess())return;
+   var r=''; try{ r=String(window.__lastRoute||'') }catch(e){}
+   var cur=''; try{ cur=String((typeof ROUTE!=='undefined'?ROUTE:'')) }catch(e){}
+   if(cur&&cur!=='dashboard'&&/^settings|^configuration|^sales-settings/.test(cur)){
+    st.done=true;
+    try{ if(typeof openRoute==='function')openRoute('dashboard') }catch(e){}
+   }
+  }catch(e){}
+ }
+ var t0=Date.now();
+ var iv=setInterval(function(){
+  show(); hide(); goDash();
+  if(Date.now()-t0>15000){ clearInterval(iv); hide() }
+ },140);
+ setTimeout(function(){ show(); hide() },500);
+ setTimeout(function(){ show(); hide() },1500);
+ setTimeout(function(){ goDash() },2500);
+ setTimeout(function(){ goDash() },5000);
+ /* ---------- 3) فحص ثابت ---------- */
+ window.__erpSmoke=function(){
+  var out=[];
+  function add(n,ok,note){ out.push({n:n,ok:!!ok,note:note||''}) }
+  try{
+   var splashNow=!!document.getElementById('v1429splash');
+   add('1) سبلايش بعد الدخول مرة واحدة', (st.shown||hadSess)&&!splashNow, st.shown?'ظهر واتشال':'مش محتاج (جلسة قديمة)');
+   var cur=''; try{ cur=String((typeof ROUTE!=='undefined'?ROUTE:'')) }catch(e){}
+   var lr=''; try{ lr=String(window.__lastRoute||'') }catch(e){}
+   add('2) الراوت = لوحة التحكم', !cur||cur==='dashboard'||cur==='home', 'ROUTE='+cur+' lastRoute='+lr);
+   var bar=document.getElementById('v1301bar');
+   add('3) مفيش شريط خطأ', !bar, bar?('بار: '+(bar.innerText||'').slice(0,60)):'');
+   var txt=document.body.innerText||'';
+   add('4) مفيش «تعذر تحميل»', !/تعذر تحميل|تعذّر تحميل|مقدرناش نحمّل القايمة/.test(txt), '');
+   add('5) مفيش «بتجهّز» عالقة', !/بتجهّز…/.test(txt), '');
+  }catch(e){ add('خطأ فى الفحص نفسه', false, String(e&&e.message||e).slice(0,80)) }
+  var fails=out.filter(function(x){return !x.ok}).length;
+  try{ console.table?console.table(out):console.log(out) }catch(e){}
+  return {pass:fails===0, fails:fails, items:out};
+ };
+})();
+
+</script>
+<script id="v1429mark">window.__v1429='1429';</script>
+
+<script id="v1430fix">
+/* v1430 — فواتير المبيعات: حالة المستند بدل حالة التحصيل + زرار «ترحيل» للمسودة.
+   وكيل القاعدة أكد: rpc_post_invoice(p_invoice_id uuid) — بيرجّع {journals, stock_moves, doc_status}.
+   متحقق بتشغيل على INV-20261216-010: رجّع journals:2 · stock_moves:1 · والمخزون 15→14. */
+(function(){
+ if(window.__v1430init)return; window.__v1430init=1;
+ var DOC={draft:'مسودة',sent:'مُرسلة',accepted:'مقبولة',posted:'مرحّلة',cancelled:'ملغية',voided:'ملغاة'};
+ var LAST={};
+ function label(v){ var k=String(v||'').toLowerCase(); return DOC[k]||v||'لم يُسجَّل' }
+ try{
+  if(window.LIVE&&LIVE.invoices&&!LIVE.invoices.__v1430){
+   var _m=LIVE.invoices.map;
+   LIVE.invoices.map=function(r,i){
+    var cells=_m.apply(this,arguments)||[];
+    try{
+     var ds=label(r&&r.doc_status);
+     var cs=r&&r.status?String(r.status):'';
+     var raw=String((r&&r.doc_status)||'').toLowerCase();
+     var shown=ds;
+     if(cs&&cs!==ds){ shown=(raw==='draft')?(ds+' · تحصيل: '+cs):(ds+' · '+cs) }
+     if(cells.length>2)cells[2]=shown;
+     try{ LAST[String((r&&r.invoice_number)||'')]={id:(r&&r.id),doc:(r&&r.doc_status)} }catch(e){}
+    }catch(e){}
+    return cells;
+   };
+   LIVE.invoices.__v1430=1;
+  }
+ }catch(e){}
+ function txt(t){ return String((t&&t.textContent)||'').replace(/\s+/g,' ').trim() }
+ function rows(){ var s=document.getElementById('screen'); if(!s)return []; return [].slice.call(s.querySelectorAll('tbody tr')) }
+ function isInvoices(){ try{ return String(window.__lastRoute||'')==='invoices' }catch(e){ return false } }
+ function decorate(){
+  try{
+   if(!isInvoices())return;
+   rows().forEach(function(tr){
+    if(tr.getAttribute('data-v1430'))return;
+    var tds=tr.querySelectorAll('td');
+    if(tds.length<4)return;
+    if(txt(tds[2]).indexOf('مسودة')<0)return;
+    var num=txt(tds[1]);
+    var last=tds[tds.length-1];
+    var b=document.createElement('button');
+    b.type='button'; b.className='b p';
+    b.style.cssText='padding:4px 10px;font-size:11.5px;white-space:nowrap';
+    b.textContent='ترحيل';
+    b.addEventListener('click',function(ev){
+     ev.preventDefault(); ev.stopPropagation();
+     b.disabled=true; b.textContent='بيترحّل…';
+     var id=(LAST[num]&&LAST[num].id)||null;
+     var get=id?Promise.resolve({rows:[{id:id}]}):SB.rpc('rpc_invoices_list',{p_search:num,p_page:1,p_size:1});
+     get.then(function(lst){
+      var inv=(lst&&lst.rows&&lst.rows[0])||null;
+      if(!inv||!inv.id)throw new Error('مش لاقى الفاتورة '+num);
+      return SB.rpc('rpc_post_invoice',{p_invoice_id:inv.id});
+     }).then(function(res){
+      var j=(res&&res.journals)||0, sm=(res&&res.stock_moves)||0;
+      try{ toast('اترحّلت '+num+' — قيود: '+j+' · حركة مخزون: '+sm) }catch(e){}
+      try{ if(window.__lstReset)window.__lstReset('invoices'); if(window.__liveList)window.__liveList('invoices','',1) }catch(e){}
+     }).catch(function(e){
+      var m=String((e&&(e.message||e.details||e.hint))||e||'').slice(0,120);
+      b.disabled=false; b.textContent='ترحيل';
+      try{ toast('مقدرناش نرحّل '+num+': '+m) }catch(er){}
+     });
+    },true);
+    last.appendChild(b);
+    tr.setAttribute('data-v1430','1');
+   });
+  }catch(e){}
+ }
+ try{ setInterval(decorate,700); setTimeout(decorate,900); }catch(e){}
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__v1430){
+  window.openRoute=function(){ var r=_o.apply(this,arguments); try{ setTimeout(decorate,900); setTimeout(decorate,1800) }catch(e){} return r };
+  window.openRoute.__v1430=1;
+ }
+})();
+
+</script>
+<script id="v1430mark">window.__v1430='1430';</script>
