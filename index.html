@@ -5263,7 +5263,12 @@ const humanErr = (j, status, path) => {
   if (hasAr) return clean(raw) || raw;
   /* قيود وارتباطات: الشاشات بتترجمها بـ__dbMsg من النص الأصلى */
   /* v1182: التكرار والارتباط بيتترجموا عند المصدر (الرسالة الأصلية فى e.raw والكونسول) */
-  if (code === '23505' || /duplicate key/i.test(raw)) return 'فيه سجل بنفس الكود أو الاسم بالفعل — غيّر القيمة.';
+  /* v1510: الرسالة العامة كانت بتقول «الكود أو الاسم» لأى تكرار — والقيود بتحصل على حقول تانية خالص.
+     بقى بيقول اسم القيد الحقيقى اللى القاعدة رفضت عليه، عشان المستخدم يعرف هو بيتعارض على إيه. */
+  if (code === '23505' || /duplicate key/i.test(raw)) {
+    const _c = (String(raw).match(/unique constraint\s+"([^"]+)"/i) || [])[1] || '';
+    return 'القاعدة رفضت: قيمة مكرّرة على قيد فريد' + (_c ? (' — القيد: ' + _c) : '') + '. غيّر القيمة، أو عدّل السجل الموجود بدل ما تضيف واحد جديد.';
+  }
   if (code === '23503' || /violates foreign key/i.test(raw)) return /update or delete on table/i.test(raw) ? 'السجل ده مستخدم فى سجلات تانية، فمينفعش يتمسح أو يتغيّر.' : 'القيمة المختارة مش موجودة أو اتمسحت — اختار قيمة تانية.';
   const T = {
     '22P02': 'فيه قيمة اتبعتت للسيرفر مش بالشكل المطلوب، فالعملية ما اتنفذتش. ده عطل فى البرنامج مش فى بياناتك — بلّغ الدعم.',
@@ -17407,7 +17412,22 @@ function saveTreasury(btn){
             p_opening_balance:balN,p_as_of_date:valIn('#trDate')||null,p_account_id:valIn('#trAcct')||null};
   btn.disabled=true;
   SB.rpc('rpc_add_treasury_account',args).then(function(id){if(window.__v1504ok&&!window.__v1504ok(id)){try{window.__v1504rej(id,'rpc_add_treasury_account')}catch(_){}return}
-    btn.disabled=false;say('اتضافت الخزنة: '+name);try{window.openRoute('bank-accounts')}catch(e){try{window.__swallow&&window.__swallow('L15021',e)}catch(_){}}
+    btn.disabled=false;
+    /* v1510: كان بيطنّش الشاشة على البنوك من غير ما المستخدم يشوف نتيجة — بقى بيعرض نجاح فيه الاسم
+       ورقم السجل، والتنقّل بمزاجه من زرار. */
+    var _tid=String((Array.isArray(id)?id[0]:id)||'');
+    var out=document.getElementById('trOut');
+    if(!out){
+      out=document.createElement('div'); out.id='trOut';
+      var host=document.querySelector('#screen .card.sec')||document.getElementById('screen');
+      if(host)host.appendChild(out);
+    }
+    out.innerHTML='<div class="card sec" style="margin-top:12px;border:1px solid #bbf7d0;background:#f0fdf4;color:#166534;font-size:13px;padding:12px 14px;border-radius:10px">'
+      +'<b>اتضافت الخزنة/البنك «'+esc(name)+'»</b>'
+      +'<div class="mut" style="margin-top:4px">اتحفظت فعلاً فى القاعدة. رقم السجل: <bdi dir="ltr">'+esc(_tid?_tid.slice(0,8):'لم يُسجَّل')+'</bdi></div>'
+      +'<div style="margin-top:10px"><button class="b p" type="button" data-go="bank-accounts">افتح الحسابات البنكية والخزائن</button></div></div>';
+    say('اتضافت الخزنة: '+name);
+    try{ if(window.__treasReload)window.__treasReload() }catch(e){}
   }).catch(function(e){btn.disabled=false;if(err)err.textContent=msg(e);else say(msg(e))});
 }
 
@@ -19859,7 +19879,7 @@ window.__dbMsg=function(s){
    +'<div class="mut" style="font-size:11.5px;margin-top:4px">الطرق اللى محتاجة نسبة إهلاك أو قيمة إنقاذ بتتظبط من شاشة تصنيفات الأصول.</div></div></div>'+
    '<div class="mut" id="ceErr" style="color:#b91c1c;font-size:12px;margin-top:8px"></div>'+
    '<div style="margin-top:12px"><button class="b p" type="button" id="ceSave">تسجيل المصروف</button></div>'+
-   '<div id="ceOut"></div></div>';
+   '<div id="ceOut"></div><div id="ceListWrap"></div></div>';
   scr.appendChild(root);
   /* v1187: الفورم القديم كان بيفضل فى الـDOM مخفى، فبقى فى الصفحة نسختين كاملتين
      وزرارين «تسجيل المصروف» — واحد ميت. بنشيله بدل ما نخفيه، فتفضل نسخة واحدة.
@@ -19869,7 +19889,95 @@ window.__dbMsg=function(s){
   document.getElementById('ceFixed').addEventListener('change',fixedToggle);
   document.getElementById('ceSave').addEventListener('click',saveExpense);
   loadRefs();
+  ceListMount();
  }
+ /* ===== v1510: آخر المصروفات + إلغاء (rpc_void_expense) ===== */
+ var CE_LIST=null;
+ function ceMoney(v){ if(v==null||v===''||!isFinite(Number(v)))return 'لم يُسجَّل'; return Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}) }
+ function ceListMount(){
+  try{
+   if(route()!=='cash-expense')return;
+   var w=document.getElementById('ceListWrap');
+   if(!w||w.getAttribute('data-v1510')==='1')return;
+   w.setAttribute('data-v1510','1');
+   w.innerHTML='<div class="card sec" style="max-width:640px;margin:14px auto 0">'
+    +'<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px">'
+    +'<b style="font-size:14px">آخر المصروفات</b>'
+    +'<button class="b g" type="button" id="ceLReload" style="font-size:11.5px;padding:3px 10px">تحديث</button></div>'
+    +'<div id="ceLNote"></div><div id="ceLBody" class="mut">بيتم التحميل…</div></div>';
+   var rl=document.getElementById('ceLReload');
+   if(rl)rl.addEventListener('click',function(ev){ev.preventDefault();ev.stopPropagation();ceListLoad()},true);
+   ceListLoad();
+  }catch(e){try{window.__swallow&&window.__swallow('L1510m',e)}catch(_){}}
+ }
+ function ceListLoad(){
+  var b=document.getElementById('ceLBody'); if(!b)return;
+  if(!window.SB||typeof SB.rpc!=='function'){ b.textContent='مفيش اتصال بالقاعدة دلوقتى'; return }
+  b.innerHTML='<span class="mut">بيتم التحميل…</span>';
+  SB.rpc('rpc_expenses_list',{p_page:1,p_size:20}).then(function(r){
+   CE_LIST=rowsOf(r); ceListPaint();
+  }).catch(function(e){
+   var m=errText(e);
+   b.innerHTML='<span style="color:#b91c1c">تعذّر تحميل المصروفات — مش «مفيش مصروفات». '+esc(m)+'</span>';
+   console.warn('[v1510] expenses_list',m);
+  });
+ }
+ function ceListPaint(){
+  var b=document.getElementById('ceLBody'); if(!b)return;
+  var rows=CE_LIST||[];
+  if(!rows.length){ b.innerHTML='<span class="mut">مفيش مصروفات مسجلة.</span>'; return }
+  /* v1510: القاعدة لسه مش بترجّع رقم المصروف/الحالة فى القايمة — بنقولها صريحة بدل ما نعرض فراغ */
+  var missNo=true, missSt=true;
+  rows.forEach(function(x){ if(x.expense_no!=null&&String(x.expense_no).trim()!=='')missNo=false; if(x.status!=null)missSt=false });
+  var note=document.getElementById('ceLNote');
+  if(note){
+   var t=[]; if(missNo)t.push('رقم المصروف'); if(missSt)t.push('الحالة');
+   note.innerHTML=t.length?('<div class="note" style="border-inline-start:4px solid #b45309;font-size:11.5px;margin-bottom:8px">القاعدة مش بترجّع '+t.join(' و')+' فى قائمة المصروفات دلوقتى — بيتحفظ بس مش بيوصل للشاشة. مسجّل فى KNOWN-LIMITS.</div>'):'';
+  }
+  var h='<div class="tw" style="overflow-x:auto"><table style="width:100%"><thead><tr>'
+   +'<th>رقم المصروف</th><th>التاريخ</th><th>البيان</th><th>المبلغ</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody>';
+  rows.forEach(function(x){
+   var id=String(x.id||'');
+   var no=(x.expense_no==null||String(x.expense_no).trim()==='')?'لم يُسجَّل':String(x.expense_no);
+   var st=String(x.status||'');
+   var voided=(st==='voided');
+   var stTxt=voided?'<span class="tag2 red">ملغي</span>':(st===''?'<span class="mut">لم يُسجَّل</span>':'<span class="tag2 green">معتمد</span>');
+   var info=x.void_reason?('<div class="mut" style="font-size:11px;margin-top:3px">السبب: '+esc(String(x.void_reason))+(x.reversalNo?(' · قيد العكس: '+esc(String(x.reversalNo))):'')+'</div>'):'';
+   var act=(voided||!id)?'<span class="mut">—</span>':('<button class="b sq g" type="button" data-cevoid="'+esc(id)+'" data-ceno="'+esc(no)+'" style="font-size:11px;padding:2px 8px">إلغاء</button>');
+   h+='<tr data-ceid="'+esc(id)+'">'
+    +'<td dir="ltr">'+esc(no)+'</td>'
+    +'<td dir="ltr">'+esc(String(x.expense_date||'').slice(0,10)||'لم يُسجَّل')+'</td>'
+    +'<td>'+esc(String(x.description||'—'))+'</td>'
+    +'<td dir="ltr">'+ceMoney(x.total)+'</td>'
+    +'<td style="white-space:nowrap">'+stTxt+info+'</td>'
+    +'<td style="white-space:nowrap">'+act+'</td></tr>';
+  });
+  b.innerHTML=h+'</tbody></table></div>';
+ }
+ document.addEventListener('click',function(e){
+  try{
+   if(route()!=='cash-expense')return;
+   var t=e.target; if(!t||!t.closest)return;
+   var b=t.closest('[data-cevoid]'); if(!b)return;
+   e.preventDefault(); e.stopPropagation();
+   var id=b.getAttribute('data-cevoid')||'', no=b.getAttribute('data-ceno')||'';
+   if(!id)return;
+   if(!window.__void1510){ say('أداة الإلغاء لسه مالحقتش تحمّل — جرّب تانى'); return }
+   window.__void1510.open({kind:'expense',id:id,no:no,onDone:function(res){
+    var rows=CE_LIST||[];
+    for(var i=0;i<rows.length;i++){
+     if(String(rows[i].id)===String(id)){
+      rows[i].status='voided';
+      rows[i].void_reason=String((res&&res.void_reason)||'');
+      rows[i].reversalNo=String((res&&res.reversal_number)||'');
+      break;
+     }
+    }
+    ceListPaint();
+    say('اتلغى المصروف '+(no||'')+((res&&res.reversal_number)?(' · قيد العكس '+res.reversal_number):''));
+   }});
+  }catch(x){try{window.__swallow&&window.__swallow('L1510c',x)}catch(_){}}
+ },true);
  function buildCostCenter(){
   if(route()!=='cost-center-new') return;
   if(document.getElementById('ccSave')) return;
@@ -21962,18 +22070,48 @@ var JE={rows:null,total:null,err:''};
 function jeBody(){
  if(JE.err)return '<div style="color:#dc2626;font-size:12.5px">تعذّر تحميل القيود: '+esc(JE.err)+'</div>';
  if(JE.rows===null)return '<div class="mut">بيتم التحميل…</div>';
- return tbl(['رقم القيد','النوع','التاريخ','البيان','سطور','مدين','دائن','الحالة'],JE.rows.map(function(r){
+ return tbl(['رقم القيد','النوع','التاريخ','البيان','سطور','مدين','دائن','الحالة','إجراءات'],JE.rows.map(function(r){
   return ['<bdi dir="ltr">'+esc(r.number||'لم يُسجَّل')+'</bdi>',esc(r.source||'لم يُسجَّل'),
    '<bdi dir="ltr">'+esc(r.date||'لم يُسجَّل')+'</bdi>',esc(r.description||r.reference||'لم يُسجَّل'),
    '<bdi dir="ltr">'+esc(r.linesCount!=null?String(r.linesCount):'لم يُسجَّل')+'</bdi>',
    '<bdi dir="ltr">'+num(r.totalDebit)+'</bdi>','<bdi dir="ltr">'+num(r.totalCredit)+'</bdi>',
-   esc(JST[String(r.status||'')]||r.status||'لم يُسجَّل')];
+   esc(JST[String(r.status||'')]||r.status||'لم يُسجَّل'),(function(){
+    /* v1510: الإلغاء بس على قيد معتمد مش ملغي ومش قيد عكس. */
+    var _st=String(r.status||''),_src=String(r.source||'');
+    var _can=!!r.id&&!(_st==='cancelled'||_st==='canceled')&&_src!=='void';
+    var _info=r.cancelReason?('<div class="mut" style="font-size:11px;margin-top:3px">السبب: '+esc(String(r.cancelReason))+(r.reversalNumber?(' · قيد العكس: '+esc(String(r.reversalNumber))):'')+'</div>'):'';
+    if(!_can)return '<span class="mut">—</span>'+_info;
+    return '<button class="b sq g" type="button" data-jevoid="'+esc(String(r.id))+'" data-jeno="'+esc(String(r.number||''))+'" style="font-size:11px;padding:2px 8px">إلغاء</button>'+_info;
+   })()];
  }),(window.__emptyText?window.__emptyText('filter'):'مفيش قيود يومية مسجلة.'));
 }
 function jePaint(){var c=document.getElementById('jeCount');if(c)c.textContent=(JE.total!=null?String(JE.total):'لم يُسجَّل');var b=document.getElementById('jeBody');if(b)b.innerHTML=jeBody()}
 function jeLoad(){var _f=function(id){var e=document.getElementById(id);return e?String(e.value||'').trim():''};
  var _args={p_page:1,p_size:200,p_search:_f('jeSearch')||null,p_from:_f('jeFrom')||null,p_to:_f('jeTo')||null,p_source:_f('jeSource')||null};
  SB.rpc('rpc_journals_list',_args).then(function(r){var rows=Array.isArray(r)?r:((r&&r.rows)||[]);JE.rows=rows;JE.total=(r&&r.total!=null)?r.total:rows.length;JE.err='';jePaint()}).catch(function(e){JE.rows=[];JE.err=String((e&&(e.message||e.details))||e).slice(0,140);jePaint()})}
+/* v1510: إلغاء قيد يومية — سبب إلزامى + تأكيد + نص القاعدة بالحرف + تحديث الصف بدون reload */
+document.addEventListener('click',function(e){
+ var t=e.target; if(!t||!t.closest)return;
+ if(String(typeof ROUTE!=='undefined'?ROUTE:'')!=='journal-entries')return;
+ var b=t.closest('[data-jevoid]'); if(!b)return;
+ e.preventDefault(); e.stopPropagation();
+ var _id=b.getAttribute('data-jevoid')||'', _no=b.getAttribute('data-jeno')||'';
+ if(!_id)return;
+ if(!window.__void1510){ try{toast('أداة الإلغاء لسه مالحقتش تحمّل — جرّب تانى')}catch(_){} return }
+ window.__void1510.open({kind:'journal',id:_id,no:_no,onDone:function(res){
+  var rows=JE.rows||[];
+  for(var i=0;i<rows.length;i++){
+   if(String(rows[i].id)===String(_id)){
+    rows[i].status='cancelled';
+    rows[i].cancelReason=String((res&&res.cancel_reason)||'');
+    rows[i].reversalNumber=String((res&&res.reversal_number)||'');
+    break;
+   }
+  }
+  jePaint();
+  try{toast('اتلغى القيد '+(_no||'')+(res&&res.reversal_number?(' · قيد العكس '+res.reversal_number):''))}catch(_){}
+ }});
+},true);
 P2('journal-entries','قيود اليومية',function(){
  JE={rows:null,total:null,err:''}; setTimeout(jeLoad,60);
  setTimeout(function(){ try{
@@ -26400,6 +26538,23 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    return '<option value="'+esc(valFn(r))+'">'+esc(labelFn(r))+'</option>';
   }).join('');
  }
+ function notesVal(){ var el=document.getElementById('v632notes'); return el?String(el.value||'').trim():'' }
+ /* v1510: البيان — اختيارى، بيتحفظ فى payment_vouchers.notes وبيظهر فى «تسوية المدفوعات» */
+ function injectNotes(){
+  try{
+   if(route()!=='payment-new')return;
+   if(document.getElementById('v632notes'))return;
+   var anchor=boxOf('المبلغ المدفوع')||boxOf('طريقة الدفع');
+   if(!anchor||!anchor.parentNode)return;
+   var w=document.createElement('div'); w.className='field2'; w.setAttribute('data-v632','1');
+   var l=document.createElement('label'); l.textContent='البيان (اختياري)';
+   var ta=document.createElement('textarea'); ta.className='ctl'; ta.id='v632notes'; ta.rows=2;
+   ta.placeholder='مثلاً: دفعة مقدمة على فاتورة 1042';
+   var m=document.createElement('small'); m.className='mut'; m.textContent='بيتحفظ مع السند وبيظهر فى «تسوية المدفوعات».';
+   w.appendChild(l); w.appendChild(ta); w.appendChild(m);
+   anchor.parentNode.insertBefore(w, anchor.nextSibling);
+  }catch(e){try{window.__swallow&&window.__swallow('L22618n',e)}catch(_){}}
+ }
  function injectTreasury(){
   try{
    if(route()!=='payment-new')return;
@@ -26620,10 +26775,10 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    var args, fn;
    if(dir==='قبض'){
     fn='rpc_receipt_voucher';
-    args={p_amount:amt,p_treasury_account_id:tre,p_payment_method:method,p_customer_id:partyId,p_customer_name:partyName||null,p_customer_phone:null,p_invoice_id:(invId||null),p_sale_id:null,p_entry_date:date,p_notes:'',p_offset_account:'',p_idempotency_key:(DOCKEY||(DOCKEY=newDocKey()))};
+    args={p_amount:amt,p_treasury_account_id:tre,p_payment_method:method,p_customer_id:partyId,p_customer_name:partyName||null,p_customer_phone:null,p_invoice_id:(invId||null),p_sale_id:null,p_entry_date:date,p_notes:(notesVal()),p_offset_account:'',p_idempotency_key:(DOCKEY||(DOCKEY=newDocKey()))};
    }else{
     fn='rpc_payment_voucher';
-    args={p_amount:amt,p_treasury_account_id:tre,p_payment_method:method,p_supplier_id:partyId,p_supplier_name:partyName||null,p_purchase_order_id:null,p_expense_account:'',p_entry_date:date,p_notes:'',p_idempotency_key:(DOCKEY||(DOCKEY=newDocKey()))};
+    args={p_amount:amt,p_treasury_account_id:tre,p_payment_method:method,p_supplier_id:partyId,p_supplier_name:partyName||null,p_purchase_order_id:null,p_expense_account:'',p_entry_date:date,p_notes:(notesVal()),p_idempotency_key:(DOCKEY||(DOCKEY=newDocKey()))};
    }
    SB.rpc(fn,args).then(function(r){
     BUSY=false;
@@ -26658,7 +26813,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   }catch(x){try{window.__swallow&&window.__swallow('L22833',x)}catch(_){}}
  },true);
  function tick(){
-  try{ pmFix(); injectTreasury(); paint(); }catch(e){try{window.__swallow&&window.__swallow('L22835',e)}catch(_){}}
+  try{ pmFix(); injectTreasury(); injectNotes(); paint(); }catch(e){try{window.__swallow&&window.__swallow('L22835',e)}catch(_){}}
   /* v1215: تعريض خاص بوحدة v632 (من جوه الـtick نفسها عشان ميتلخبطش مع وحدات تانية) */
  }
  var _o=window.openRoute;
@@ -28798,6 +28953,7 @@ window.fillProjectCode=fillProjectCode; /* v1483: النسخة الحقيقية 
  var BANK=null,LOADING=0;
  function renderBank(){
   try{
+   /* v1510: BANK كانت كاش على مستوى الموديول — خزنة جديدة كانت تتعمل والقايمة تفضل قديمة (2 بدل 3). */
    if(typeof ROUTE==='undefined'||ROUTE!=='bank-accounts')return;
    var s=document.getElementById('screen'); if(!s)return;
    var box=document.getElementById('v658bank');
@@ -28835,9 +28991,14 @@ window.fillProjectCode=fillProjectCode; /* v1483: النسخة الحقيقية 
  }
  var _o=window.openRoute;
  if(typeof _o==='function'&&!_o.__v658){
-  window.openRoute=function(){var r=_o.apply(this,arguments);setTimeout(renderBank,0);setTimeout(renderBank,600);return r};
+  window.openRoute=function(){var r=_o.apply(this,arguments);
+   /* v1510: كل دخول للشاشة بيقرا من القاعدة من جديد — مفيش قايمة مخزّنة */
+   try{ if(String(r||'')==='bank-accounts') BANK=null }catch(e){}
+   setTimeout(renderBank,0);setTimeout(renderBank,600);return r};
   try{_o.__v658=1}catch(e){console.warn('[v658] flag',e)}
  }
+ /* v1510: بعد إنشاء خزنة — الكاش يتفضّى فالقايمة الجديدة تبان فوراً */
+ try{ window.__treasReload=function(){ BANK=null; try{ renderBank() }catch(e){} } }catch(e){}
  setTimeout(renderBank,1000);
 })();
 </script>
@@ -34871,15 +35032,17 @@ window.fillProjectCode=fillProjectCode; /* v1483: النسخة الحقيقية 
   var list=ST.rows||[];
   if(c)c.textContent=String(list.length);
   if(!list.length){ b.innerHTML='<span class="mut">مفيش سندات مسجلة للطرف ده.</span>'; return }
-  var h='<div class="tw" style="overflow-x:auto"><table style="width:100%"><thead><tr><th>السند</th><th>التاريخ</th><th>الطرف</th><th>المبلغ</th><th>المخصص</th><th>المتاح</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody>';
+  var h='<div class="tw" style="overflow-x:auto"><table style="width:100%"><thead><tr><th>السند</th><th>التاريخ</th><th>الطرف</th><th>البيان</th><th>المبلغ</th><th>المخصص</th><th>المتاح</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody>';
   list.forEach(function(x){
    var vid=String(x.voucher_id /* عقد مختلط — الاحتياطى مقصود */ ||x.voucherId||x.id||'');
    var av=n(x.available!=null?x.available:(n(x.amount)-n(x.allocated)));
    var vd=(x.voided===true)||String(x.status||'')==='voided';
-   var st=vd?'<span class="tag2 red">ملغي</span>':(av>0.009?'<span class="tag2" style="background:#fef3c7;color:#b45309">فيه مبلغ غير مخصص</span>':'<span class="tag2 green">مخصص بالكامل</span>');
+   var _vinfo=(x.voidReason?('<div class="mut" style="font-size:11px;margin-top:3px">السبب: '+esc(String(x.voidReason))+(x.reversalNo?(' · قيد العكس: '+esc(String(x.reversalNo))):'')+'</div>'):'');
+   var st=vd?('<span class="tag2 red">ملغي</span>'+_vinfo):(av>0.009?'<span class="tag2" style="background:#fef3c7;color:#b45309">فيه مبلغ غير مخصص</span>':'<span class="tag2 green">مخصص بالكامل</span>');
    h+='<tr data-vid="'+esc(vid)+'"><td dir="ltr">'+esc(String(x.voucher_no /* عقد مختلط — الاحتياطى مقصود */ ||x.voucherNo||'—'))+'</td>'
     +'<td dir="ltr">'+esc(ds(x.entry_date /* عقد مختلط — الاحتياطى مقصود */ ||x.entryDate))+'</td>'
     +'<td>'+esc(String(x.party_name /* عقد مختلط — الاحتياطى مقصود */ ||x.partyName||'—'))+'</td>'
+    +'<td style="max-width:220px">'+esc(String(x.notes||'—'))+'</td>'
     +'<td dir="ltr">'+money(x.amount)+'</td><td dir="ltr">'+money(x.allocated)+'</td><td dir="ltr"><b>'+money(av)+'</b></td>'
     +'<td style="white-space:nowrap">'+st+'</td>'
     +'<td style="white-space:nowrap">'
@@ -34923,7 +35086,7 @@ window.fillProjectCode=fillProjectCode; /* v1483: النسخة الحقيقية 
      var al=c?(c.alloc!=null?Number(c.alloc):(Number(v.amount||0)-av)):Number(v.amount||0);
      var st=String(v.status||'');
      push({voucher_id:id,voucher_no:v.voucherNo /* عقد مختلط — الاحتياطى مقصود */ ||v.voucher_no,entry_date:v.entryDate /* عقد مختلط — الاحتياطى مقصود */ ||v.entry_date,
-           party_name:nm,amount:v.amount,allocated:al,available:av,status:st,
+           party_name:nm,notes:v.notes,amount:v.amount,allocated:al,available:av,status:st,
            voided:(st==='voided'||!!v.voidedAt||!!v.voided_at)});
     });
    }
@@ -34932,7 +35095,7 @@ window.fillProjectCode=fillProjectCode; /* v1483: النسخة الحقيقية 
     if(!id)return;
     var av=n(x.available!=null?x.available:(n(x.amount)-n(x.allocated)));
     push({voucher_id:id,voucher_no:x.voucher_no /* عقد مختلط — الاحتياطى مقصود */ ||x.voucherNo,entry_date:x.entry_date /* عقد مختلط — الاحتياطى مقصود */ ||x.entryDate,
-          party_name:x.party_name /* عقد مختلط — الاحتياطى مقصود */ ||x.partyName,amount:x.amount,allocated:x.allocated,available:av,
+          party_name:x.party_name /* عقد مختلط — الاحتياطى مقصود */ ||x.partyName,notes:x.notes,amount:x.amount,allocated:x.allocated,available:av,
           status:String(x.status||''),voided:(String(x.status||'')==='voided')});
    });
    out.sort(function(a,b){ return String(b.entry_date||'').localeCompare(String(a.entry_date||'')) });
@@ -34987,23 +35150,20 @@ window.fillProjectCode=fillProjectCode; /* v1483: النسخة الحقيقية 
   }).catch(function(e){ var m=errText(e); console.warn('[v698] invoices',m); say('تعذّر تحميل الفواتير: '+m) });
  }
  function voidModal(vid){
+  /* v1510: الإلغاء بقى على rpc_void_receipt_voucher / rpc_void_payment_voucher حسب نوع الطرف.
+     rpc_void_payment القديمة اتسابت على القاعدة ومش بتتنادى من هنا — الجديدة بترجّع رقم قيد العكس. */
   var rec=null; (ST.rows||[]).forEach(function(x){ if(String(x.voucher_id /* عقد مختلط — الاحتياطى مقصود */ ||x.voucherId||x.id||'')===String(vid))rec=x });
-  var body='<p>هيتم إلغاء السند '+esc(String(rec&&(rec.voucher_no /* عقد مختلط — الاحتياطى مقصود */ ||rec.voucherNo)||''))+' بالكامل.</p>'
-   +'<div class="field2" style="margin-top:8px"><label>سبب الإلغاء *</label><input class="ctl" id="v698vr" placeholder="مطلوب"></div>';
-  var EL=null;
-  window.modal('إلغاء سند',body,'تأكيد الإلغاء',function(){
-   var reason=EL?String(EL.value||'').trim():'';
-   if(!reason){ say('سبب الإلغاء مطلوب'); return }
-   var args={p_voucher_id:String(vid),p_reason:reason};
-   console.log('[v698] rpc_void_payment · '+JSON.stringify(args));
-   SB.rpc('rpc_void_payment',args).then(function(r){
-    var o=Array.isArray(r)?r[0]:(r||{});
-    if(o&&o.ok===false){ say('القاعدة رفضت: '+String(o.message||o.error||'مرفوض')); return }
-    say('اتلغى السند');
-    loadCredits();
-   }).catch(function(e){ var m=errText(e); console.warn('[v698] void',m); say('مقدرناش نلغي السند: '+m) });
-  });
-  setTimeout(function(){ EL=document.getElementById('v698vr') },0);
+  if(!rec)return;
+  var kind=(ST.type==='customer')?'receipt_voucher':'payment_voucher';
+  var no=String(rec.voucher_no /* عقد مختلط — الاحتياطى مقصود */ ||rec.voucherNo||'');
+  if(!window.__void1510){ say('أداة الإلغاء لسه مالحقتش تحمّل — جرّب تانى'); return }
+  window.__void1510.open({kind:kind,id:String(vid),no:no,onDone:function(res){
+   rec.status='voided'; rec.voided=true;
+   rec.voidReason=String((res&&res.void_reason)||'');
+   rec.reversalNo=String((res&&res.reversal_number)||'');
+   paint();
+   say('اتلغى '+(kind==='receipt_voucher'?'سند القبض':'سند الصرف')+' '+(no||'')+((res&&res.reversal_number)?(' · قيد العكس '+res.reversal_number):''));
+  }});
  }
  function wire(){
   var t=document.getElementById('v698type');
@@ -37091,7 +37251,10 @@ window.fillProjectCode=fillProjectCode; /* v1483: النسخة الحقيقية 
  function human(m){
   m=String(m||'').trim();
   if(!m)return 'مرفوض';
-  if(/duplicate key|unique/i.test(m))return 'فيه سجل بنفس الكود أو الاسم بالفعل';
+  if(/duplicate key|unique/i.test(m)){
+  var _c2=(String(m).match(/unique constraint\s+"([^"]+)"/i)||[])[1]||'';
+  return 'القاعدة رفضت: قيمة مكرّرة على قيد فريد'+(_c2?(' — القيد: '+_c2):'')+'. غيّر القيمة، أو عدّل السجل الموجود بدل ما تضيف واحد جديد.';
+ }
   if(/violates foreign key/i.test(m))return window.__dbMsg(m);
   if(/permission|صلاحي/i.test(m))return 'مش عندك صلاحية للعملية دي';
   if(/jwt|token|expired/i.test(m))return 'الجلسة انتهت — سجّل الدخول تاني';
@@ -44946,6 +45109,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
  var IN='width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:9px;margin:4px 0 10px';
  var LB='font-size:12px;color:#475569';
 
+ var TRS=null; /* v1510: أرصدة الخزائن وقت فتح المودال — أساس مقارنة الأثر بعد التحويل */
  window.__openTreasuryTransfer=function(){
   var old=document.getElementById('treBox'); if(old)old.remove();
   var ov=document.createElement('div'); ov.id='treBox';
@@ -44963,41 +45127,74 @@ window.__rpcErr=window.__rpcErr||function(where,e){
     +'<button type="button" data-tre-x style="padding:9px 16px;border:1px solid #cbd5e1;background:#fff;border-radius:9px;cursor:pointer">الغاء</button>'
     +'<button type="button" id="treOk" style="padding:9px 18px;border:0;background:#1d4ed8;color:#fff;border-radius:9px;cursor:pointer">تحويل</button></div></div>';
   document.body.appendChild(ov);
-  ov.addEventListener('click',function(e){ if(e.target.closest('[data-tre-x]')||e.target===ov) ov.remove() });
+  ov.addEventListener('click',function(e){ if(e.target.closest('[data-tre-x]')||e.target.closest('[data-tre-done]')||e.target===ov) ov.remove() });
   rpc('rpc_treasury_accounts_list',{p_include_inactive:false}).then(function(r){
    var rows=rowsOf(r);
    var html=rows.length?('<option value="">اختر...</option>'+rows.map(function(x){
     return '<option value="'+esc(x.id)+'">'+esc(x.name||x.account_number||x.id)+'</option>'}).join('')):'<option value="">مفيش خزنة مسجلة</option>';
+   TRS=rows;
    ['treFrom','treTo'].forEach(function(id){ var el=document.getElementById(id); if(el)el.innerHTML=html });
   }).catch(function(){ ['treFrom','treTo'].forEach(function(id){ var el=document.getElementById(id); if(el)el.innerHTML='<option value="">مقدرناش نحمّل الخزائن</option>' }) });
+  /* v1510: rpc_transfer_between_treasuries بترجّع void — مفيش رد يتأكد منه.
+     الشاشة كانت بتقفل المودال وتقول توست «الدالة رجعت من غير ما تأكد…» على كل تحويل ناجح،
+     فالمستخدم يشوف المودال اختفى والأرصدة ما اتغيرتش (لأن القايمة كانت كاش كمان).
+     بقى: المودال يفضل مفتوح، والنتيجة من إعادة قراءة الأرصدة نفسها قبل/بعد. */
+  function treBal(rows,id){
+   for(var i=0;i<(rows||[]).length;i++){ if(String(rows[i].id)===String(id)){ var v=Number(rows[i].balance); return isFinite(v)?v:null } }
+   return null;
+  }
+  function treName(rows,id){
+   for(var i=0;i<(rows||[]).length;i++){ if(String(rows[i].id)===String(id)) return String(rows[i].name||'') }
+   return '';
+  }
+  function treMoney(v){ if(v==null||!isFinite(Number(v)))return 'لم يُسجَّل'; return Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}) }
   document.getElementById('treOk').addEventListener('click',function(){
-   var er=document.getElementById('treErr'); er.textContent='';
+   var b=this;
+   var er=document.getElementById('treErr');
+   var box=document.getElementById('treOkBox'); if(box){ box.innerHTML='' }
+   function fail(m){ if(er){ er.style.color='#b91c1c'; er.textContent=m } say(m) }
+   if(er){ er.style.color=''; er.textContent='' }
    var from=document.getElementById('treFrom').value, to=document.getElementById('treTo').value;
    var amt=Number(String(document.getElementById('treAmt').value||'').replace(/,/g,''));
    var notes=String(document.getElementById('treNotes').value||'').trim();
-   if(!from){ er.textContent='اختار الخزنة اللى هتحوّل منها'; return }
-   if(!to){ er.textContent='اختار الخزنة اللى هتحوّل إليها'; return }
-   if(from===to){ er.textContent='لازم خزنتين مختلفتين — مش ممكن تحوّل لنفس الخزنة'; return }
-   if(!isFinite(amt)||amt<=0){ er.textContent='المبلغ لازم أكبر من صفر'; return }
-   var b=this; b.disabled=true;
-   rpc('rpc_transfer_between_treasuries',{p_from_id:from,p_to_id:to,p_amount:amt,p_notes:notes||''}).then(function(res){
-    var o=Array.isArray(res)?res[0]:(res||{});
-    if(o&&o.ok===false){ er.textContent=String(o.message||o.error||'مرفوض'); b.disabled=false; if(b.__release)b.__release(); return }
-    ov.remove();
-    var posted=(o&&o.posted);
-    var _isU=function(v){return /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-/.test(String(v||''))};
-    var num=''; ['number','entry_number','entryNumber','journal_number','journalNumber','je_number','entry_no','entryNo','journal_entry_number'].forEach(function(k){ if(!num&&o&&o[k]!=null&&String(o[k]).trim()&&!_isU(o[k]))num=String(o[k]) });
-    var fromNm=(o&&o.from&&!_isU(o.from))?String(o.from):'';
-    var toNm=(o&&o.to&&!_isU(o.to))?String(o.to):'';
-    var amtTx=amt.toLocaleString('en-US');
-    var pair=(fromNm||toNm)?(' من '+(fromNm||'—')+' إلى '+(toNm||'—')):'';
-    /* v1179: النتيجة من رد الدالة — مش من إن الطلب رجع 200 */
-    if(posted===false) say('مفيش قيد اتعمل: الخزنتين على نفس حساب الأستاذ'+pair+'. راجع الأرصدة قبل ما تعتبر التحويل تم.');
-    else if(posted===true) say('اتحوّل '+amtTx+pair+(num?(' · قيد '+num):''));
-    else say('الدالة رجعت من غير ما تأكد إن القيد اتعمل'+pair+' — راجع الأرصدة وقيود اليومية قبل ما تعتبر التحويل تم.');
-    try{ window.openRoute('bank-accounts') }catch(e){}
+   if(!from){ fail('اختار الخزنة اللى هتحوّل منها'); return }
+   if(!to){ fail('اختار الخزنة اللى هتحوّل إليها'); return }
+   if(from===to){ fail('لازم خزنتين مختلفتين — مش ممكن تحوّل لنفس الخزنة'); return }
+   if(!isFinite(amt)||amt<=0){ fail('المبلغ لازم أكبر من صفر'); return }
+   if(b.__busy){ return }
+   b.__busy=1; b.disabled=true;
+   function rel(){ b.__busy=0; b.disabled=false; try{ if(b.__release)b.__release() }catch(e){} }
+   var beforeFrom=treBal(TRS,from), beforeTo=treBal(TRS,to);
+   var fromNm=treName(TRS,from)||'—', toNm=treName(TRS,to)||'—';
+   var amtTx=amt.toLocaleString('en-US');
+   rpc('rpc_transfer_between_treasuries',{p_from_id:from,p_to_id:to,p_amount:amt,p_notes:notes||''}).then(function(){
+    /* قراءة التحقق بنداء افتراضى ({} = نفس السلوك) — مفتاح مختلف عن نداء تعبئة المودال،
+       فمش بياخد رد مخزّن من الكاش. */
+    return rpc('rpc_treasury_accounts_list',{}).then(function(r2){
+     var rows=rowsOf(r2); TRS=rows;
+     var af=treBal(rows,from), at=treBal(rows,to);
+     var okFrom=(beforeFrom==null||af==null)?null:(Math.abs((beforeFrom-amt)-af)<0.011);
+     var okTo=(beforeTo==null||at==null)?null:(Math.abs((beforeTo+amt)-at)<0.011);
+     var host=document.getElementById('treOkBox');
+     if(!host){ host=document.createElement('div'); host.id='treOkBox'; ov.appendChild(host) }
+     if(okFrom===true&&okTo===true){
+      host.innerHTML='<div style="margin:12px 16px;border:1px solid #bbf7d0;background:#f0fdf4;color:#166534;font-size:12.5px;padding:10px 12px;border-radius:9px;line-height:1.9">'
+       +'<b>اتحوّل '+amtTx+' من «'+esc(fromNm)+'» إلى «'+esc(toNm)+'»</b>'
+       +'<div>الرصيد بعد التحويل: «'+esc(fromNm)+'» '+treMoney(beforeFrom)+' ← <b>'+treMoney(af)+'</b> · «'+esc(toNm)+'» '+treMoney(beforeTo)+' ← <b>'+treMoney(at)+'</b></div>'
+       +'<div style="margin-top:8px"><button type="button" class="b p" data-tre-done="1">تمام، اقفل</button></div></div>';
+      say('اتحوّل '+amtTx+' من '+fromNm+' إلى '+toNm);
+      try{ if(window.__treasReload)window.__treasReload() }catch(e){}
+     } else {
+      host.innerHTML='';
+      fail('التحويل اتبعت والقاعدة ما رفضتش، بس الأرصدة اللى وصلت للشاشة لسه بقيم ما قبل التحويل: «'+fromNm+'» '+treMoney(beforeFrom)+' ← '+treMoney(af)+' · «'+toNm+'» '+treMoney(beforeTo)+' ← '+treMoney(at)+'. يعنى إما التحويل ما اتعملش، أو الشاشة قريت قيم قديمة. اضغط «تحديث» فى القايمة واتأكد قبل ما تعتبره تم.');
+      console.warn('[v1510] transfer no-effect',{from:fromNm,to:toNm,amount:amt,beforeFrom:beforeFrom,afterFrom:af,beforeTo:beforeTo,afterTo:at});
+     }
+     rel();
+    });
    }).catch(function(e){
-    er.textContent='مقدرناش نحوّل: '+msgOf(e); b.disabled=false; if(b.__release)b.__release();
+    fail('مقدرناش نحوّل: '+msgOf(e));
+    console.warn('[v1510] transfer',e);
+    rel();
    });
   });
  };
@@ -50582,7 +50779,7 @@ html.dark #setupBanner, html.dark #setupBanner b, html.dark #setupBanner span, h
    بيمسك أى زرار نصه: حفظ/ترحيل/تسجيل/تنفيذ/اعتماد/إرسال/إلغاء/صرف/قبض/مرتجع. */
 (function(){
  if(window.__v1343)return; window.__v1343='1343';
- var RX=/^(حفظ|ترحيل|تسجيل|تنفيذ|اعتماد|إرسال|إلغاء|صرف|قبض|مرتجع|حفظ وترحيل)/;
+ var RX=/^(حفظ|ترحيل|تسجيل|تنفيذ|اعتماد|إرسال|إلغاء|صرف|قبض|مرتجع|تحويل|حفظ وترحيل)/;
  function label(b){ return String((b&&(b.innerText||b.textContent))||'').replace(/\s+/g,' ').trim() }
  document.addEventListener('click',function(ev){
   try{
@@ -56742,12 +56939,86 @@ function dnPaint(){
 })();
 </script>
 
-<script id="v1509fix">
-/* v1509 — عقد الرواتب الجديد + عيب «النجاح الكاذب» على فاتورة المبيعات:
-   (أ) __v1504rej بيفكّ قفل أزرار الحفظ (كان بيرجع والزرار مقفول «استنى لحظة»).
-   (ب) حارس الحفظ v1491: القفل بيتفكّ لما نداءات الحفظ تخلص (inflight<=base) + سقف 3 ثوانى + فك عند أى تنقّل.
-   (ج) فاتورة المبيعات: رد 200 من غير {invoice|sale} = فشل ظاهر، ممنوع النقل للقائمة (v195 + v701).
-   (د) الرواتب: مسير جزئى مسموح + رفض التقاطع بنصه + partialNote/prorated/ratio ظاهرين. */
+<script>
+/* v1510: مسارات الإلغاء الأربعة. سبب إلزامى (الواجهة تمنع قبل ما تنادى القاعدة) + تأكيد + نص الرفض بالحرف
+   + تحديث الصف فى مكانه. الباراميترات بأسماء القاعدة بالظبط من migrations/1070 و1071. */
+(function(){
+ if(window.__void1510)return; window.__void1510=1;
+ var MAP={
+  expense:{fn:'rpc_void_expense',arg:'p_expense_id',label:'المصروف'},
+  payment_voucher:{fn:'rpc_void_payment_voucher',arg:'p_voucher_id',label:'سند الصرف'},
+  receipt_voucher:{fn:'rpc_void_receipt_voucher',arg:'p_voucher_id',label:'سند القبض'},
+  journal:{fn:'rpc_void_journal_entry',arg:'p_header_id',label:'القيد'}
+ };
+ function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+ function msgOf(e){
+  if(!e)return 'خطأ غير معروف';
+  var p=[e.message,e.details,e.hint].filter(function(x){return x&&String(x).trim()});
+  return p.length?String(p[0]):String(e);
+ }
+ function codeOf(e){ try{ return String((e&&(e.code||(e.error&&e.error.code)))||'') }catch(x){ return '' } }
+ function say(m){ try{ if(typeof toast==='function')toast(m); else console.log('[v1510]',m) }catch(e){} }
+ function open(cfg){
+  cfg=cfg||{};
+  var spec=MAP[String(cfg.kind||'')];
+  if(!spec){ say('نوع المستند مش معروف للإلغاء'); return }
+  if(!cfg.id){ say('مفيش معرّف للمستند — جرّب تحديث الشاشة'); return }
+  var old=document.getElementById('v1510ov'); if(old){ try{old.remove()}catch(e){} }
+  var w=document.createElement('div'); w.id='v1510ov';
+  w.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.5);display:flex;align-items:flex-start;justify-content:center;z-index:99999;overflow:auto;padding:24px 12px';
+  w.innerHTML='<div class="card sec" style="width:min(560px,96vw);background:var(--card,#fff);border-radius:14px;padding:18px 20px">'
+   +'<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px">'
+   +'<b style="font-size:15px">إلغاء '+esc(spec.label)+(cfg.no?(' '+esc(cfg.no)):'')+'</b>'
+   +'<button class="b" type="button" data-v1510x="1">إغلاق</button></div>'
+   +'<div class="note" style="border-inline-start:4px solid #b45309;line-height:1.9;margin-bottom:12px">'
+   +'هيتعمل <b>قيد عكس</b> حقيقى وبيتربط بالمستند. المستند <b>مش هيتمسح</b> — حالته هتبقى «ملغي» والسبب هيتسجل. متأكد؟</div>'
+   +'<div class="field2" style="margin-bottom:10px"><label>سبب الإلغاء *</label>'
+   +'<textarea class="ctl" id="v1510r" rows="3" placeholder="اكتب سبب واضح — إجبارى"></textarea></div>'
+   +'<div id="v1510e" style="color:#b91c1c;font-size:12.5px;min-height:18px;line-height:1.9"></div>'
+   +'<div style="margin-top:10px"><button class="b p" id="v1510go" type="button">تأكيد الإلغاء</button></div></div>';
+  document.body.appendChild(w);
+  var ta=w.querySelector('#v1510r'), go=w.querySelector('#v1510go'), err=w.querySelector('#v1510e');
+  function close(){ try{ w.remove() }catch(e){} }
+  w.addEventListener('click',function(e){ if(e.target===w||(e.target.closest&&e.target.closest('[data-v1510x]')))close() });
+  document.addEventListener('keydown',function esc2(e){ if(e.key==='Escape'){ close(); document.removeEventListener('keydown',esc2) } });
+  go.addEventListener('click',function(){
+   var why=String(ta.value||'').trim();
+   if(!why){ err.textContent='سبب الإلغاء إلزامي — اكتب سبب واضح'; return }
+   go.disabled=true; go.textContent='بيتم الإلغاء…'; err.textContent='';
+   var args={}; args[spec.arg]=cfg.id; args.p_reason=why;
+   var p;
+   try{ p=SB.rpc(spec.fn,args) }catch(e){ p=Promise.reject(e) }
+   Promise.resolve(p).then(function(r){
+    var o=Array.isArray(r)?r[0]:(r||{});
+    if(o&&o.ok===false){
+     err.textContent=String(o.message||o.error||'القاعدة رفضت الإلغاء');
+     go.disabled=false; go.textContent='تأكيد الإلغاء';
+     console.warn('[v1510] '+spec.fn+' رفض',o);
+     return;
+    }
+    close();
+    try{ if(cfg.onDone)cfg.onDone(o) }catch(e){ console.warn('[v1510] onDone',e) }
+   }).catch(function(e){
+    var m=msgOf(e), c=codeOf(e);
+    /* التطبيق بيضيف « — اسم الدالة» على e.message (سطر 53096). بنشيل لاحقتنا بس، والنص الأصلى بيفضل زى ما هو. */
+    var _sfx=' \u2014 '+spec.fn;
+    if(m.length>_sfx.length&&m.slice(-_sfx.length)===_sfx)m=m.slice(0,-_sfx.length);
+    if(c==='42501') err.textContent='مش عندك صلاحية كافية — '+m;
+    else err.textContent=m;
+    go.disabled=false; go.textContent='تأكيد الإلغاء';
+    if(c==='P0001'||c==='22023'||c==='P0002'||c==='42501') console.warn('[v1510] '+spec.fn,c,m);
+    else console.error('[v1510] '+spec.fn,e);
+   });
+  });
+  try{ ta.focus() }catch(e){}
+ }
+ window.__void1510={open:open,MAP:MAP};
+})();
+</script>
+
+<script id="v1510fix">
+/* v1510: أزرار الإلغاء الأربعة + قسم آخر المصروفات + البيان على السندات.
+   كل التعديلات محقونة فى v1510base.html — الملف ده حامل علامة النسخة بس. */
 
 </script>
-<script id="v1509mark">window.__v1509='1509';</script>
+<script id="v1510mark">window.__v1510='1510';</script>
