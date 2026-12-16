@@ -53640,3 +53640,80 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
 
 </script>
 <script id="v1451mark">window.__v1451='1451';</script>
+
+<script id="v1452fix">
+/* v1452 — #47: تركيب الاسم بقى على حدث input نفسه (بدون شرط الوضع) + #49: توست/تحويل مضمون بعد الحفظ. */
+(function(){
+ if(window.__v1452init)return; window.__v1452init=1;
+ window.__v1452log=[];
+ function L(m){ try{ window.__v1452log.push(String(m)); if(window.__v1452log.length>50)window.__v1452log.shift(); console.log('[v1452]',m) }catch(e){} }
+ function route(){ try{ return String(window.__lastRoute||'') }catch(e){ return '' } }
+ function scr(){ return document.getElementById('screen') }
+ function byPh(re){
+  var s=scr(); if(!s)return null;
+  var l=s.querySelectorAll('input');
+  for(var i=0;i<l.length;i++){ if(re.test(String(l[i].placeholder||'')))return l[i] }
+  return null;
+ }
+ function compose(){
+  try{
+   var r=route();
+   if(r!=='customers/new'&&r!=='suppliers/new')return;
+   var first=byPh(/^الاسم الأول$/), last=byPh(/^اسم العائلة$/);
+   if(!first&&!last)return;
+   var full=[String((first&&first.value)||'').trim(),String((last&&last.value)||'').trim()].filter(Boolean).join(' ').trim();
+   if(!full)return;
+   var nameInp=byPh(/^اسم العميل$/)||byPh(/^اسم الشركة$/)||byPh(/^اسم المورد$/);
+   if(!nameInp){ try{ nameInp=scr().querySelector('[data-company] input') }catch(e){} }
+   if(!nameInp){ L('no name input'); return }
+   if(String(nameInp.value||'')!==full){
+    nameInp.value=full;
+    try{ nameInp.dispatchEvent(new Event('input',{bubbles:true})); nameInp.dispatchEvent(new Event('change',{bubbles:true})) }catch(e){}
+    L('composed='+full);
+   }
+   try{ nameInp.removeAttribute('required') }catch(e){}
+  }catch(e){ L('compose err '+e) }
+ }
+ /* على كل كتابة فى الاسم الأول/العائلة */
+ document.addEventListener('input',function(ev){
+  var t=ev.target;
+  if(!t||t.tagName!=='INPUT')return;
+  var ph=String(t.placeholder||'');
+  if(ph==='الاسم الأول'||ph==='اسم العائلة'){ compose() }
+ },true);
+ document.addEventListener('change',function(ev){
+  var t=ev.target;
+  if(!t||t.tagName!=='INPUT')return;
+  var ph=String(t.placeholder||'');
+  if(ph==='الاسم الأول'||ph==='اسم العائلة'){ compose() }
+ },true);
+ document.addEventListener('click',function(ev){
+  var b=ev.target&&ev.target.closest?ev.target.closest('[data-act="save"]'):null;
+  if(b)compose();
+ },true);
+ try{ setInterval(compose,400) }catch(e){}
+ /* #49: نجاح الحفظ → توست + تحويل */
+ try{
+  var _t=window.toast;
+  if(typeof _t==='function'&&!_t.__v1452){
+   var w=function(m){
+    var res=_t.apply(window,arguments);
+    try{
+     var s=String(m||'');
+     if(/اتحفظ|تم إنشاء|اتعمل|اتضاف|نجح/.test(s)){
+      var r=route();
+      if(/^(customers|suppliers)\/new$/.test(r)){
+       var to=(r.indexOf('customers')===0)?'customers':'suppliers';
+       setTimeout(function(){ try{ if(route()===r) window.openRoute(to) }catch(e){} },350);
+      }
+     }
+    }catch(e){}
+    return res;
+   };
+   w.__v1452=1; window.toast=w;
+  }
+ }catch(e){}
+})();
+
+</script>
+<script id="v1452mark">window.__v1452='1452';</script>
