@@ -9148,7 +9148,8 @@ if(CBUSY)return;
 var company=valOf(/^اسم الشركة/);
 /* v1186: الاسم الأول والعائلة اتشالوا من الفورم — customers ملهاش أعمدة ليهم،
    والقاعدة بتاخد p_name واحد. الاسم بقى من «اسم الشركة» بس. */
-var name=(company||'').trim();
+var _fn=valOf(/^الاسم الأول/),_ln=valOf(/^اسم العائلة/);
+var name=(company||'').trim()||[_fn,_ln].filter(Boolean).join(' ').trim();
 var emailEl=document.querySelector('#screen input[type="email"]');
 var email=emailEl?String(emailEl.value||'').trim():'';
 var gEl=document.getElementById('custGroup'), tEl=document.getElementById('custTerr');
@@ -53571,151 +53572,10 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
 </script>
 <script id="v1450mark">window.__v1450='1450';</script>
 
-<script id="v1451fix">
-/* v1451 — (1) #47: فى وضع فرد نبنى الاسم الكامل من «الاسم الأول + اسم العائلة» ونحطه فى حقل الاسم
-   اللى الفاليديشن بتقراه، ونشيل عنه required. (2) زر الرجوع: pushState بدل replaceState. */
-(function(){
- if(window.__v1451init)return; window.__v1451init=1;
- function route(){ try{ return String(window.__lastRoute||'') }catch(e){ return '' } }
- function scr(){ return document.getElementById('screen') }
- function byPh(re){
-  var s=scr(); if(!s)return null;
-  var l=s.querySelectorAll('input');
-  for(var i=0;i<l.length;i++){ if(re.test(String(l[i].placeholder||'')))return l[i] }
-  return null;
- }
- function personMode(){
-  try{
-   var s=scr(); if(!s)return false;
-   var on=s.querySelector('.pills button.on[data-kind]');
-   return !!(on&&on.getAttribute('data-kind')==='person');
-  }catch(e){ return false }
- }
- function compose(){
-  try{
-   if(route()!=='customers/new')return;
-   if(!personMode())return;
-   var first=byPh(/^الاسم الأول$/), last=byPh(/^اسم العائلة$/);
-   if(!first&&!last)return;
-   var full=[String((first&&first.value)||'').trim(),String((last&&last.value)||'').trim()].filter(Boolean).join(' ').trim();
-   if(!full)return;
-   var nameInp=byPh(/^اسم العميل$/)||byPh(/^اسم الشركة$/);
-   if(!nameInp){ try{ nameInp=scr().querySelector('[data-company] input') }catch(e){} }
-   if(!nameInp)return;
-   if(String(nameInp.value||'')!==full){
-    nameInp.value=full;
-    try{ nameInp.dispatchEvent(new Event('input',{bubbles:true})); nameInp.dispatchEvent(new Event('change',{bubbles:true})) }catch(e){}
-   }
-   try{ nameInp.removeAttribute('required'); nameInp.setAttribute('aria-required','false') }catch(e){}
-  }catch(e){}
- }
- document.addEventListener('click',function(ev){
-  var b=ev.target&&ev.target.closest?ev.target.closest('[data-act="save"]'):null;
-  if(!b)return;
-  compose();
- },true);
- try{ setInterval(compose,500) }catch(e){}
- var _o=window.openRoute;
- if(typeof _o==='function'&&!_o.__v1451){
-  window.openRoute=function(r){
-   var ret=_o.apply(this,arguments);
-   try{
-    var rr=String(r||'');
-    if(rr&&rr!=='login'){
-     var cur=''; try{ cur=decodeURIComponent(String(location.hash||'').replace(/^#\/?/,'')) }catch(e){ cur=String(location.hash||'') }
-     if(cur!==rr){ try{ history.pushState({r:rr},'','#'+encodeURIComponent(rr)) }catch(e){} }
-    }
-   }catch(e){}
-   return ret;
-  };
-  window.openRoute.__v1451=1;
- }
- window.addEventListener('popstate',function(){
-  try{
-   var h=decodeURIComponent(String(location.hash||'').replace(/^#\/?/,''));
-   if(h&&typeof window.openRoute==='function')window.openRoute(h);
-  }catch(e){}
- },false);
-})();
 
-</script>
 <script id="v1451mark">window.__v1451='1451';</script>
 
-<script id="v1452fix">
-/* v1452 — #47: تركيب الاسم بقى على حدث input نفسه (بدون شرط الوضع) + #49: توست/تحويل مضمون بعد الحفظ. */
-(function(){
- if(window.__v1452init)return; window.__v1452init=1;
- window.__v1452log=[];
- function L(m){ try{ window.__v1452log.push(String(m)); if(window.__v1452log.length>50)window.__v1452log.shift(); console.log('[v1452]',m) }catch(e){} }
- function route(){ try{ return String(window.__lastRoute||'') }catch(e){ return '' } }
- function scr(){ return document.getElementById('screen') }
- function byPh(re){
-  var s=scr(); if(!s)return null;
-  var l=s.querySelectorAll('input');
-  for(var i=0;i<l.length;i++){ if(re.test(String(l[i].placeholder||'')))return l[i] }
-  return null;
- }
- function compose(){
-  try{
-   var r=route();
-   if(r!=='customers/new'&&r!=='suppliers/new')return;
-   var first=byPh(/^الاسم الأول$/), last=byPh(/^اسم العائلة$/);
-   if(!first&&!last)return;
-   var full=[String((first&&first.value)||'').trim(),String((last&&last.value)||'').trim()].filter(Boolean).join(' ').trim();
-   if(!full)return;
-   var nameInp=byPh(/^اسم العميل$/)||byPh(/^اسم الشركة$/)||byPh(/^اسم المورد$/);
-   if(!nameInp){ try{ nameInp=scr().querySelector('[data-company] input') }catch(e){} }
-   if(!nameInp){ L('no name input'); return }
-   if(String(nameInp.value||'')!==full){
-    nameInp.value=full;
-    try{ nameInp.dispatchEvent(new Event('input',{bubbles:true})); nameInp.dispatchEvent(new Event('change',{bubbles:true})) }catch(e){}
-    L('composed='+full);
-   }
-   try{ nameInp.removeAttribute('required') }catch(e){}
-  }catch(e){ L('compose err '+e) }
- }
- /* على كل كتابة فى الاسم الأول/العائلة */
- document.addEventListener('input',function(ev){
-  var t=ev.target;
-  if(!t||t.tagName!=='INPUT')return;
-  var ph=String(t.placeholder||'');
-  if(ph==='الاسم الأول'||ph==='اسم العائلة'){ compose() }
- },true);
- document.addEventListener('change',function(ev){
-  var t=ev.target;
-  if(!t||t.tagName!=='INPUT')return;
-  var ph=String(t.placeholder||'');
-  if(ph==='الاسم الأول'||ph==='اسم العائلة'){ compose() }
- },true);
- document.addEventListener('click',function(ev){
-  var b=ev.target&&ev.target.closest?ev.target.closest('[data-act="save"]'):null;
-  if(b)compose();
- },true);
- try{ setInterval(compose,400) }catch(e){}
- /* #49: نجاح الحفظ → توست + تحويل */
- try{
-  var _t=window.toast;
-  if(typeof _t==='function'&&!_t.__v1452){
-   var w=function(m){
-    var res=_t.apply(window,arguments);
-    try{
-     var s=String(m||'');
-     if(/اتحفظ|تم إنشاء|اتعمل|اتضاف|نجح/.test(s)){
-      var r=route();
-      if(/^(customers|suppliers)\/new$/.test(r)){
-       var to=(r.indexOf('customers')===0)?'customers':'suppliers';
-       setTimeout(function(){ try{ if(route()===r) window.openRoute(to) }catch(e){} },350);
-      }
-     }
-    }catch(e){}
-    return res;
-   };
-   w.__v1452=1; window.toast=w;
-  }
- }catch(e){}
-})();
 
-</script>
 <script id="v1452mark">window.__v1452='1452';</script>
 
 <script id="v1453fix">
@@ -53753,3 +53613,32 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
 
 </script>
 <script id="v1453mark">window.__v1453='1453';</script>
+
+<script id="v1454fix">
+/* v1454 — #49: توست النجاح على فورم عميل/مورد جديد → تحويل للقايمة. */
+(function(){
+ if(window.__v1454init)return; window.__v1454init=1;
+ function route(){ try{ return String(window.__lastRoute||'') }catch(e){ return '' } }
+ try{
+  var _t=window.toast;
+  if(typeof _t==='function'&&!_t.__v1454){
+   var w=function(m){
+    var res=_t.apply(window,arguments);
+    try{
+     if(/اتحفظ|تم إنشاء|اتعمل|اتضاف|نجح/.test(String(m||''))){
+      var r=route();
+      if(/^(customers|suppliers)\/new$/.test(r)){
+       var to=(r.indexOf('customers')===0)?'customers':'suppliers';
+       setTimeout(function(){ try{ if(route()===r)window.openRoute(to) }catch(e){} },350);
+      }
+     }
+    }catch(e){}
+    return res;
+   };
+   w.__v1454=1; window.toast=w;
+  }
+ }catch(e){}
+})();
+
+</script>
+<script id="v1454mark">window.__v1454='1454';</script>
