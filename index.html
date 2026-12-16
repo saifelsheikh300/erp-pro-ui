@@ -56166,3 +56166,131 @@ function dnPaint(){
 
 </script>
 <script id="v1498mark">window.__v1498='1498';</script>
+<script id="v1499saves">
+/* v1499: 20 شاشة فورم كان زرار الحفظ فيها بيقول «الحفظ فى الشاشة دى لسه مش مبني».
+   12 منهم اتوصلوا بدوال حفظ حقيقية من القاعدة، و8 اتشالوا (مفيش دالة تحفظهم).
+   كل حفظ: تحقق محلى → RPC → توست نجاح + رجوع للقايمة؛ الرفض من القاعدة بيظهر كنص عربى بدون خطأ أحمر. */
+(function(){
+ if(window.__v1499)return; window.__v1499=1;
+ function log(o){try{console.log('[v1499] save',JSON.stringify(o))}catch(e){}}
+ function el(k,i){ var e=document.getElementById('f-'+k+'-'+i); return e?String(e.value||'').trim():'' }
+ function num(x){ var v=String(x==null?'':x).replace(/,/g,'').trim(); return v===''?null:Number(v) }
+ function digits(x){ var m=String(x||'').match(/\d+/); return m?Number(m[0]):null }
+ function say(m){ try{ if(window.toast)window.toast(m) }catch(e){} }
+
+ /* key: {rpc, to, req:[[idx,label]], args(v)}
+    v = مصفوفة قيم الحقول بالترتيب */
+ var W={
+  'applicant-new':{rpc:'rpc_hr_applicant_save',to:'applicants',req:[[0,'الاسم']],
+   args:function(v){return {p_id:null,p_name:v[0],p_position:v[1]||null,p_department_id:v[2]||null,p_source:v[4]||null,p_status:'جديد'}}},
+  'offer-new':{rpc:'rpc_hr_offer_save',to:'offers',req:[[0,'المتقدم'],[2,'الراتب المعروض']],
+   args:function(v){return {p_id:null,p_applicant_id:v[0]||null,p_position:v[1]||null,p_salary:num(v[2]),p_offer_date:v[3]||null,p_status:'مرسل'}}},
+  'join-new':{rpc:'rpc_hr_onboarding_save',to:'onboarding',req:[[0,'الموظف']],
+   args:function(v){return {p_id:null,p_employee_id:v[0]||null,p_department_id:v[1]||null,p_job_title_id:v[2]||null,p_grade_id:v[3]||null,p_start_date:v[4]||null,p_status:'قيد التنفيذ'}}},
+  'transfer-new':{rpc:'rpc_hr_transfer_save',to:'transfers',req:[[0,'الموظف'],[2,'إلى قسم']],
+   args:function(v){return {p_id:null,p_employee_id:v[0]||null,p_to_department_id:v[2]||null,p_effective_date:v[3]||null,p_status:'معتمد'}}},
+  'appraisal-new':{rpc:'rpc_hr_appraisal_save',to:'appraisals',req:[[0,'الموظف'],[4,'الدرجة']],
+   args:function(v){return {p_id:null,p_employee_id:v[0]||null,p_period_from:v[2]||null,p_period_to:v[3]||null,p_score:num(v[4]),p_status:'مسودة'}}},
+  'maint-sched-new':{rpc:'rpc_mfg_maint_save',to:'maint-sched',req:[[0,'الماكينة']],
+   args:function(v){return {p_id:null,p_kind:'schedule',p_workstation_id:v[0]||null,p_recurrence_days:digits(v[1]),p_next_due_date:v[2]||null,p_status:'مجدول'}}},
+  'maint-log-new':{rpc:'rpc_mfg_maint_save',to:'maint-logs',req:[[0,'الماكينة']],
+   args:function(v){return {p_id:null,p_kind:'log',p_workstation_id:v[0]||null,p_maint_type:v[1]||null,p_performed_date:v[2]||null,p_cost:num(v[3]),p_status:'تم'}}},
+  'rework-new':{rpc:'rpc_mfg_rework_save',to:'rework',req:[[0,'أمر التشغيل الأصلي'],[2,'الكمية']],
+   args:function(v){return {p_id:null,p_work_order_id:v[0]||null,p_variant_id:v[1]||null,p_qty:num(v[2]),p_status:'مفتوح'}}},
+  'downtime-new':{rpc:'rpc_mfg_downtime_save',to:'downtime',req:[[0,'الماكينة'],[2,'المدة (دقيقة)']],
+   args:function(v){return {p_id:null,p_workstation_id:v[0]||null,p_downtime_date:v[1]||null,p_minutes:num(v[2]),p_reason:v[3]||null}}},
+  'crm-note-new':{rpc:'rpc_crm_note_save',to:'crm-notes',req:[[0,'الموضوع']],
+   args:function(v){return {p_id:null,p_subject:v[0],p_body:v[3]||null,p_status:v[4]||'مفتوحة',p_link_type:v[1]||null,p_link_id:null}}},
+  'crm-call-new':{rpc:'rpc_crm_activity_save',to:'crm-calls',req:[[0,'العميل']],
+   args:function(v){return {p_id:null,p_activity_type:'call',p_customer_id:v[0]||null,p_subject:v[1]||'مكالمة',p_due_date:v[3]||null,p_outcome:v[4]||null,p_status:'مكتملة'}}},
+  'asset-reval-new':{rpc:'rpc_asset_reval_save',to:'asset-reval',req:[[0,'الأصل'],[2,'القيمة الجديدة']],
+   args:function(v){return {p_id:null,p_asset_id:v[0]||null,p_new_value:num(v[2]),p_reason:v[3]||null,p_reval_date:v[4]||null}}}
+ };
+ var REMOVED=['template-new','promotion-new','exit-new','training-new','prod-order-new','crm-team-new','veh-stock-new','carrier-settle-new'];
+
+ Object.keys(W).forEach(function(k){
+  var w=W[k];
+  try{
+   ACT['sv-'+k]=function(){
+    var v=[]; for(var i=0;i<12;i++){ var e=document.getElementById('f-'+k+'-'+i); if(!e)break; v.push(String(e.value||'').trim()) }
+    for(var r=0;r<w.req.length;r++){ var idx=w.req[r][0]; if(!v[idx]){ say('حقل «'+w.req[r][1]+'» مطلوب'); return } }
+    var args=w.args(v);
+    var btn=document.querySelector('[data-act="sv-'+k+'"]');
+    if(btn){ if(btn.disabled)return; btn.disabled=true }
+    var rel=function(){ try{ if(btn&&btn.isConnected)btn.disabled=false }catch(e){} };
+    log({key:k,rpc:w.rpc,act:'call'});
+    try{
+     window.SB.rpc(w.rpc,args).then(function(res){
+      var o=Array.isArray(res)?res[0]:(res||{});
+      if(o&&o.ok===false){ say('القاعدة رفضت: '+String(o.message||o.error||'مرفوض')); rel(); return }
+      say('اتحفظ');
+      log({key:k,rpc:w.rpc,act:'ok'});
+      setTimeout(function(){ try{ openRoute(w.to) }catch(e){} },400);
+     },function(e){
+      var m=String((e&&(e.message||e.details||e.hint))||'');
+      say(/صلاحي|permission|42501/i.test(m)?'مش عندك صلاحية الحفظ هنا.':('الحفظ اترفض: '+(m||'خطأ غير معروف')));
+      log({key:k,rpc:w.rpc,act:'reject',msg:m});
+      rel();
+     });
+    }catch(e){ rel(); say('تعذّر إرسال الحفظ'); try{console.warn('[v1499]',k,e)}catch(_){} }
+   };
+  }catch(e){ try{console.warn('[v1499] wire',k,e)}catch(_){} }
+ });
+
+ /* الشاشات اللى مالهاش دالة: تتشال هى وزرار «جديد» بتاعها */
+ try{
+  REMOVED.forEach(function(k){
+   try{ delete PAGES[k] }catch(e){}
+   try{ if(window.ROUTES_ONE) delete window.ROUTES_ONE[k] }catch(e){}
+   try{ delete ACT['sv-'+k] }catch(e){}
+  });
+  try{
+   for(var key in LISTS){ var L=LISTS[key]; if(!L)continue;
+    if(L.addTo&&REMOVED.indexOf(L.addTo)>=0){ L.addTo=''; L.add=''; }
+   }
+  }catch(e){}
+  window.__removedForms=REMOVED.slice();
+  try{console.log('[v1499] wired',JSON.stringify({wired:Object.keys(W).length,removed:REMOVED.length}))}catch(e){}
+ }catch(e){ try{console.warn('[v1499] remove',e)}catch(_){} }
+})();
+</script>
+<script id="v1499boot">
+/* v1499: أولوية المسار عند التحميل: الـhash هو الحكم.
+   hash صالح → هو اللى يفتح (localStorage مايتقراش). مفيش hash → localStorage بديل.
+   hash غير معروف → لوحة التحكم + warn (مش آخر شاشة محفوظة). ومفيش كتابة فوق الـhash بعد التحميل. */
+(function(){
+ if(window.__v1499boot)return; window.__v1499boot=1;
+ var H='';
+ try{ H=String(location.hash||'').replace(/^#\/?/,'') }catch(e){}
+ if(H){ try{ H=decodeURIComponent(H) }catch(e){} }
+ if(H==='login'||H.indexOf('/reset-password')>=0)H='';
+ window.__bootHash=H;
+ if(H){ try{ window.__lastRoute=H }catch(e){} }
+ function known(r){ try{ if(typeof PAGES!=='undefined'&&PAGES&&PAGES[r])return true }catch(e){} try{ if(typeof LISTS!=='undefined'&&LISTS&&LISTS[r])return true }catch(e){} return false }
+ function fix(tag){
+  try{
+   var h=window.__bootHash;
+   if(!h)return;                                  /* مفيش hash → سايبين localStorage */
+   if(!known(h)){
+    try{console.warn('[v1499] boot-hash-unknown',JSON.stringify({tag:tag,hash:h}))}catch(e){}
+    window.__lastRoute='overview';
+    try{ if(typeof openRoute==='function')openRoute('overview') }catch(e){}
+    return;
+   }
+   if(String(window.__lastRoute||'')!==h){
+    window.__lastRoute=h;
+    try{ if(typeof openRoute==='function')openRoute(h) }catch(e){}
+   }
+  }catch(e){}
+ }
+ setTimeout(function(){fix('t1')},1200);
+ setTimeout(function(){fix('t2')},3000);
+})();
+</script>
+
+
+<script id="v1499fix">
+/* v1499 — بلوك رفع النسخة بس؛ كل الإصلاحات فى المصدر (v1499base.html). */
+
+</script>
+<script id="v1499mark">window.__v1499='1499';</script>
