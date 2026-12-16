@@ -55303,3 +55303,155 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
 
 </script>
 <script id="v1470mark">window.__v1470='1470';</script>
+
+<script id="v1471fix">
+/* v1471 — تأكيد نجاح عام لكل حفظ + تحديث القايمة من غير ريفريش.
+   (أ) كارت نجاح واحد بيغطى كل الشاشات (اسم/كود السجل) — مش شاشة العملاء بس.
+   (ب) بعد أى حفظ ناجح: القايمة تتبطّل وتتحدّث لو إحنا على قايمة، والسجل الجديد يبان.
+   (ج) أدوات قياس: window.__okLast / window.__v1471log. */
+(function(){
+ if(window.__v1471init)return; window.__v1471init=1;
+
+ function routeOf(){ try{ return String(typeof ROUTE!=='undefined'?(ROUTE||''):'') }catch(e){ return '' } }
+ function E(v){ return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') }
+
+ /* ---------- (أ) الكارت ---------- */
+ var ASSERT={until:0,title:'',name:'',sub:'',verb:'اتحفظ',route:''};
+ function paintCard(){
+  try{
+   if(Date.now()>ASSERT.until)return;
+   if(String(window.__lastRoute||'')!==ASSERT.route)return;
+   var sc=document.getElementById('screen'); if(!sc)return;
+   if(document.getElementById('v1471ok'))return;
+   var el=document.createElement('div');
+   el.id='v1471ok'; el.className='card sec'; el.setAttribute('role','status');
+   el.style.cssText='border:1px solid #bbf7d0;background:#f0fdf4;margin-bottom:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap';
+   el.innerHTML='<b style="color:#166534;font-size:13px">'+E(ASSERT.verb)+' ✓ '+E(ASSERT.title)+(ASSERT.name?(': '+E(ASSERT.name)):'')+'</b>'
+     +(ASSERT.sub?('<span class="mut" style="font-size:12px">'+E(ASSERT.sub)+'</span>'):'')
+     +'<button class="b sq g" style="margin-inline-start:auto" aria-label="إغلاق">✕</button>';
+   try{ el.querySelector('button').addEventListener('click',function(){ el.remove() }) }catch(e){}
+   var h=sc.querySelector('.phead');
+   if(h&&h.parentNode===sc)sc.insertBefore(el,h.nextSibling); else sc.insertBefore(el,sc.firstChild);
+  }catch(e){ try{console.error('[v1471] paintCard',e)}catch(_){} }
+ }
+ window.__okCard=function(title,name,sub,verb){
+  try{
+   ASSERT={until:Date.now()+7000,title:String(title||'السجل'),name:String(name||''),sub:String(sub||''),verb:String(verb||'اتحفظ'),route:routeOf()};
+   var old=document.getElementById('v1471ok'); if(old)old.remove();
+   paintCard();
+   window.__okLast={title:ASSERT.title,name:ASSERT.name,route:ASSERT.route,at:new Date().toISOString()};
+   window.__v1471log=(window.__v1471log||[]).concat([window.__okLast]).slice(-20);
+   setTimeout(function(){ try{ var x=document.getElementById('v1471ok'); if(x)x.remove() }catch(e){} },9000);
+  }catch(e){}
+ };
+ try{
+  new MutationObserver(function(){
+   try{ if(Date.now()<ASSERT.until&&!document.getElementById('v1471ok'))paintCard() }catch(e){}
+  }).observe(document.documentElement,{childList:true,subtree:true});
+ }catch(e){}
+
+ /* ---------- (ب) التسمية + القايمة ---------- */
+ /* دوال ليها كارت خاص بيها أو بتتنقّل لوحدها — مش عايزين كارت مكرر */
+ var SKIP={rpc_pos_sale:1,rpc_add_customer:1};
+ var MAP=[
+  [/department_save/i,'القسم','departments'],
+  [/job_title|jobtitle/i,'المسمى الوظيفي','job-titles'],
+  [/employee_save/i,'الموظف','employees'],
+  [/customer_save|update_customer/i,'العميل','customers'],
+  [/supplier_save|add_supplier/i,'المورد','suppliers'],
+  [/product_save|item_save/i,'الصنف','items'],
+  [/project_save/i,'المشروع','projects'],
+  [/task_save/i,'المهمة','tasks'],
+  [/warehouse_save/i,'المخزن','warehouses'],
+  [/branch_save/i,'الفرع','branches'],
+  [/vehicle_save/i,'المركبة','vehicles'],
+  [/asset_save|add_asset/i,'الأصل','assets'],
+  [/team_save/i,'الفريق','teams'],
+  [/create_invoice|add_invoice|quick_invoice/i,'الفاتورة','invoices'],
+  [/quotation/i,'عرض السعر','quotations'],
+  [/sales_order/i,'أمر البيع','sales-orders'],
+  [/purchase_order/i,'أمر الشراء','purchase-orders'],
+  [/purchase_receipt/i,'إذن الاستلام','receipts'],
+  [/delivery_note/i,'إذن التسليم','delivery-notes'],
+  [/payment_voucher/i,'سند الصرف','payment-vouchers'],
+  [/receipt_voucher/i,'سند القبض','receipt-vouchers'],
+  [/journal/i,'القيد','journals'],
+  [/expense/i,'المصروف','expenses'],
+  [/crm_opportunity|opportunity/i,'الفرصة','crm-opportunities'],
+  [/crm_activity|activity/i,'النشاط','crm-activities'],
+  [/lead/i,'العميل المحتمل','crm-leads'],
+  [/payroll/i,'الراتب','payroll'],
+  [/hr_leave/i,'الإجازة','hr-leaves'],
+  [/stock_adjustment|adjust/i,'التسوية','stock-adjustments'],
+  [/transfer_stock/i,'التحويل','stock-transfers']
+ ];
+ function verbOf(nm){
+  if(/(del|delete|void|cancel|close|reverse|reject)/i.test(nm))return 'اتنفّذ';
+  if(/approve|confirm/i.test(nm))return 'اتعتمد';
+  return 'اتحفظ';
+ }
+ function labelOf(nm){
+  for(var i=0;i<MAP.length;i++){ if(MAP[i][0].test(nm))return {title:MAP[i][1],key:MAP[i][2]} }
+  return {title:'السجل',key:''};
+ }
+ function nameOf(r,a){
+  var o=Array.isArray(r)?r[0]:(r||{});
+  var cands=[o.name,o.full_name,o.customer_name,o.product_name,o.supplier_name,o.employee_name,
+             o.code,o.order_no,o.orderNo,o.invoice_no,o.invoice_number,o.doc_no,o.number,
+             a&&a.p_name,a&&a.p_code,a&&a.p_customer_name,a&&a.p_product_name,a&&a.p_full_name];
+  for(var i=0;i<cands.length;i++){ var v=cands[i]; if(v!=null&&String(v).trim()!=='')return String(v).trim().slice(0,60) }
+  if(o.id)return '#'+String(o.id).slice(0,8);
+  return '';
+ }
+ var WRITE=/^rpc_(add|save|create|update|set|del|delete|void|cancel|close|approve|confirm|post|assign|link|unlink|adjust|transfer|pay|refund|apply)/i;
+ var NOPE=/list|_get|_show|_search|_check|_preview|_calc|_test/i;
+ function afterSave(nm,a,r){
+  try{
+   if(SKIP[nm])return;
+   var info=labelOf(nm);
+   /* القايمة: بطّل الكاش بتاعها */
+   try{ if(window.__lstReset&&info.key)window.__lstReset(info.key) }catch(e){}
+   var onList='';
+   try{ if(typeof L!=='undefined'&&L&&L.key)onList=String(L.key) }catch(e){}
+   window.__okCard(info.title,nameOf(r,a),'',verbOf(nm));
+   /* تحديث القايمة من غير ريفريش — بس لو إحنا واقفين على قايمة */
+   if(onList){
+    setTimeout(function(){
+     try{
+      if(window.__lstGo)window.__lstGo(onList,1);
+      else if(window.__liveList)window.__liveList(onList,'',1);
+     }catch(e){}
+     setTimeout(paintCard,400);
+    },600);
+   }
+  }catch(e){ try{console.error('[v1471] afterSave',e)}catch(_){} }
+ }
+
+ /* ---------- الغلاف الخارجى (آخر واحد = بيشوف كل نداء) ---------- */
+ try{
+  if(typeof SB!=='undefined'&&typeof SB.rpc==='function'&&!SB.rpc.__v1471){
+   var inner=SB.rpc;
+   var w=function(n,a){
+    var nm=String(n||'');
+    var p=inner.apply(this,arguments);
+    if(WRITE.test(nm)&&!NOPE.test(nm)&&p&&typeof p.then==='function'){
+     p.then(function(r){
+      try{
+       var o=Array.isArray(r)?r[0]:r;
+       if(o&&o.ok===false)return;
+       afterSave(nm,a,r);
+      }catch(e){}
+     },function(){});
+    }
+    return p;
+   };
+   w.__v1471=1; SB.rpc=w;
+  }
+ }catch(e){ try{console.error('[v1471] rpc wrap',e)}catch(_){} }
+
+ /* ---------- شبكة أمان: لو الشاشة اتعادت والحفظ خلص قبل الرسم ---------- */
+ try{ setTimeout(paintCard,300); }catch(e){}
+})();
+
+</script>
+<script id="v1471mark">window.__v1471='1471';</script>
