@@ -57171,8 +57171,128 @@ function dnPaint(){
 })();
 </script>
 
-<script id="v1515fix">
+<script id="v1516err">
+/* v1516 — الرفض بيقول إيه اللى اترفض، ومش بيتنقل لشاشة تانية.
+   1) كل نداء RPC فاشل بيتسجّل فى window.__rejLog (الدالة · الشاشة اللى بدأ منها · كود · نص القاعدة · أسماء الوسائط).
+   2) أى رسالة خطأ بتوصل خلال 2 ثانية بعد تنقّل بتتشال من الشاشة وتفضل فى __rejLog — رسالة شاشة قديمة مش هتعوم على شاشة جديدة.
+   3) رسالة «القاعدة رفضت من غير ما توضّح السبب» بتتحوّل لرسالة تقول اسم الدالة والشاشة والوسائط.
+   4) #debug بيورى آخر 20 رفض. */
+(function(){
+ if(window.__v1516)return; window.__v1516=1;
+ window.__rejLog=window.__rejLog||[];
+ window.__navAt=window.__navAt||Date.now();
+ function cur(){ try{ return String((typeof ROUTE!=='undefined'?ROUTE:'')||'') }catch(e){ return '' } }
+ function last(){ try{ return window.__rejLog[window.__rejLog.length-1]||null }catch(e){ return null } }
+ function detail(rec){
+  if(!rec)return '';
+  var a=(rec.args&&rec.args.length)?(' · الوسائط: '+rec.args.join(', ')):'';
+  return ' · الدالة: '+rec.rpc+' · الشاشة: '+(rec.screen||'—')+a;
+ }
+ /* 1) تسجيل كل فشل */
+ function wrapRpc(){
+  try{
+   var sb=window.SB; if(!sb||typeof sb.rpc!=='function'||sb.__v1516w)return;
+   var orig=sb.rpc;
+   sb.rpc=function(name,args){
+    var r0=cur(), keys=[]; try{ keys=Object.keys(args||{}) }catch(e){}
+    var p=orig.apply(this,arguments);
+    try{
+     if(p&&typeof p.then==='function'){
+      p.then(null,function(e){
+       try{
+        window.__rejLog.push({at:new Date().toISOString().slice(11,19),rpc:String(name||''),screen:r0,
+         screenNow:cur(),code:(e&&(e.code||e.status))||null,
+         msg:String((e&&(e.message||e.details||e.hint))||'').slice(0,240),args:keys});
+        if(window.__rejLog.length>20)window.__rejLog.shift();
+        try{ console.warn('[v1516] رفض',String(name||''),'شاشة',r0,e&&(e.message||e.details)) }catch(_){}
+       }catch(_){}
+      });
+     }
+    }catch(e){}
+    return p;
+   };
+   sb.__v1516w=1;
+  }catch(e){ try{console.warn('[v1516] wrapRpc',e)}catch(_){} }
+ }
+ /* 2+3) فلترة الرسائل */
+ var DEF=/من غير ما توضّح السبب|مقدرناش نحفظ: مرفوض|رفضت العملية/;
+ var ERRLIKE=/مقدرناش|رفض|خطأ|مرفوض|فشل|تعذّر/;
+ function rewrite(txt){
+  var t=String(txt||'');
+  if(!DEF.test(t))return t;
+  var rec=last();
+  if(!rec)return t+' (مسجّلش تفاصيل — افتح #debug)';
+  return 'فشل '+rec.rpc+' على شاشة '+(rec.screen||'—')+' — القاعدة ما رجعتش سبب.'+detail(rec);
+ }
+ function killBanners(){
+  try{
+   var ids=['v1470banner','toast','v676toast'];
+   for(var i=0;i<ids.length;i++){ var el=document.getElementById(ids[i]); if(el){ el.hidden=true; el.textContent=''; el.style.display='none'; } }
+   var al=document.querySelectorAll('[role=alert]');
+   for(var j=0;j<al.length;j++){ if(al[j].id==='v1516log')continue; try{ al[j].style.display='none'; al[j].textContent=''; }catch(e){} }
+  }catch(e){}
+ }
+ function wrapToast(){
+  try{
+   if(typeof window.toast!=='function'||window.toast.__v1516)return;
+   var orig=window.toast;
+   var w=function(msg){
+    var t=String(msg==null?'':msg);
+    var rec0=last();
+    var fromOther = !!(rec0&&rec0.screen&&rec0.screen!==cur());
+    if(ERRLIKE.test(t)&&fromOther){
+     try{ window.__rejLog.push({at:new Date().toISOString().slice(11,19),rpc:'(رسالة)',screen:cur(),
+       msg:t.slice(0,240),dropped:true,args:[]}); if(window.__rejLog.length>20)window.__rejLog.shift() }catch(_){}
+     return; /* رسالة من شاشة قبل التنقّل — متعومش على الشاشة الجديدة */
+    }
+    return orig.call(this,rewrite(t));
+   };
+   w.__v1516=1;
+   window.toast=w;
+   try{ if(typeof window.say==='function'&&!window.say.__v1516){ var os=window.say; var ws=function(m){ return os.call(this,rewrite(m)) }; ws.__v1516=1; window.say=ws } }catch(_){}
+  }catch(e){ try{console.warn('[v1516] wrapToast',e)}catch(_){} }
+ }
+ /* 4) #debug */
+ function debugView(){
+  try{
+   if(String(location.hash||'').indexOf('#debug')<0)return;
+   if(document.getElementById('v1516log'))return;
+   var d=document.createElement('div'); d.id='v1516log';
+   d.style.cssText='position:fixed;inset:0;z-index:100001;background:#0f172a;color:#e2e8f0;padding:16px;overflow:auto;direction:rtl;font-size:12.5px';
+   var rows=(window.__rejLog||[]).slice().reverse().map(function(r){
+    return '<tr><td>'+String(r.at||'')+'</td><td dir="ltr">'+String(r.rpc||'')+'</td><td>'+String(r.screen||'')+'</td><td>'+String(r.code||'')+'</td><td dir="rtl">'+String(r.msg||'')+'</td><td dir="ltr">'+String((r.args||[]).join(','))+'</td></tr>';
+   }).join('');
+   d.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b>آخر 20 رفض</b><button id="v1516x" style="background:#334155;color:#fff;border:0;border-radius:8px;padding:6px 12px">إغلاق</button></div>'
+    +'<table style="width:100%;border-collapse:collapse"><thead><tr style="background:#1e293b"><th>الوقت</th><th>الدالة</th><th>الشاشة</th><th>كود</th><th>النص</th><th>الوسائط</th></tr></thead><tbody>'+(rows||'<tr><td colspan="6">مفيش رفوض مسجلة</td></tr>')+'</tbody></table>';
+   document.body.appendChild(d);
+   d.querySelector('#v1516x').onclick=function(){ try{d.remove()}catch(e){} };
+  }catch(e){}
+ }
+ function hookNav(){
+  try{
+   if(typeof window.openRoute!=='function'||window.openRoute.__v1516)return;
+   var orig=window.openRoute;
+   var w=function(){
+    window.__navAt=Date.now();
+    killBanners();
+    var ret=orig.apply(this,arguments);
+    setTimeout(function(){ killBanners(); },80);
+    setTimeout(debugView,120);
+    return ret;
+   };
+   w.__v1516=1;
+   window.openRoute=w;
+  }catch(e){}
+ }
+ function boot(){ wrapRpc(); wrapToast(); hookNav(); debugView(); }
+ boot();
+ var ts=[150,600,1500,3000];
+ for(var i=0;i<ts.length;i++)setTimeout(boot,ts[i]);
+})();
+</script>
+
+<script id="v1516fix">
 /* v1515: بيان على فتح/إقفال نقطة البيع — التعديل فى المصدر مباشرة (سطر 7963 و7967) + بلوك v1515notes */
 
 </script>
-<script id="v1515mark">window.__v1515='1515';</script>
+<script id="v1516mark">window.__v1516='1516';</script>
