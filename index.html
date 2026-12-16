@@ -37193,7 +37193,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
     }).join('')+XC.map(function(c){var t='';try{t=String(c.fn(x)==null?'':c.fn(x))}catch(e){};return '<td>'+E(t)+'</td>'}).join('')+(sp.stateCol?'<td>'+((typeof sp.statusFn==='function')?E(sp.statusFn(x)):stateCell(x,sp))+'</td>':'')+
      '<td style="white-space:nowrap"><button class="b sq g" type="button" data-v707edit="'+i+'" style="font-size:11px;padding:2px 7px">تعديل</button>'+
      (sp.apply?'<button class="b sq p" type="button" data-v707apply="'+i+'" style="font-size:11px;padding:2px 7px;margin-inline-start:6px">'+E(sp.apply.label)+'</button>':'')+
-     (sp.del?'<button class="b sq g" type="button" data-v707del="'+i+'" style="font-size:11px;padding:2px 7px;margin-inline-start:6px">حذف</button>':'')+
+     (sp.del?'<button class="b sq g" type="button" data-v707del="'+i+'" style="font-size:11px;padding:2px 7px;margin-inline-start:6px">'+E((window.__v1379lab&&window.__v1379lab[typeof ROUTE!=="undefined"?ROUTE:""])||'حذف')+'</button>':'')+
      '</td></tr>';
    });
    h+='</tbody></table></div><div class="mut" style="font-size:11.5px;margin-top:8px">'+S.rows.length+' سجل</div></div>';
@@ -42371,7 +42371,8 @@ window.__rpcErr=window.__rpcErr||function(where,e){
      if(!row||!uuid(row.id))continue;
      var td=document.createElement('td'); td.className='v975d'; td.style.whiteSpace='nowrap';
      var b=document.createElement('button');
-     b.type='button'; b.className='b d'; b.textContent='حذف';
+     b.type='button'; b.className='b g';
+     b.textContent=(window.__v1379lab&&window.__v1379lab[typeof ROUTE!=='undefined'?ROUTE:''])||'حذف'; /* v1380: اسم الإجراء الصح، ومش أحمر */
      b.style.cssText='height:24px;font-size:10.5px;padding:0 10px';
      b.setAttribute('data-v975del','1');
      b.setAttribute('data-v975row',String(i));
@@ -47942,7 +47943,8 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
         continue;
       }
       var b=document.createElement('button');
-      b.type='button'; b.className='b d'; b.textContent='حذف';
+      b.type='button'; b.className='b g';
+     b.textContent=(window.__v1379lab&&window.__v1379lab[typeof ROUTE!=='undefined'?ROUTE:''])||'حذف'; /* v1380: اسم الإجراء الصح، ومش أحمر */
       b.style.cssText='height:24px;font-size:10.5px;margin-inline-start:8px;padding:0 10px;white-space:nowrap';
       b.setAttribute('data-v1230-del','1');
       (function(row){
@@ -50881,6 +50883,17 @@ html.dark #setupBanner, html.dark #setupBanner b, html.dark #setupBanner span, h
 <script id="v1374mark">window.__v1374='1374';</script>
 <script id="v1375mark">window.__v1375='1375';</script>
 <script id="v1377mark">window.__v1377='1377';</script>
+<script id="v1379mark">window.__v1379='1379';</script>
+<script id="v1380mark">window.__v1380='1380';</script>
+<script id="v1379lab">
+/* v1379 — اسم إجراء الحذف على الشاشة بيوصف اللى بيحصل فعلاً.
+   أوامر البيع: «إلغاء الأمر» لأن الدالة rpc_sales_order_cancel بتفك حجز الكميات وبتسأل عن سبب. */
+window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء عرض السعر','invoices':'إلغاء الفاتورة',
+ 'credit-notes':'إلغاء الإشعار','debit-notes':'إلغاء الإشعار','delivery-notes':'إلغاء إذن التسليم',
+ 'receipts':'إلغاء إذن الاستلام','purchase-invoices':'إلغاء الفاتورة','purchase-orders':'إلغاء أمر الشراء',
+ 'payment-orders':'إلغاء أمر الدفع'};
+</script>
+
 <script id="v1377orders">
 /* v1377 — قايمة أوامر البيع المنسّقة بدل جدول البيانات الخام.
    العناوين عربى من تعريف القايمة، والصفوف من نفس الـRPC بدون أى فلتر (عدد الصفوف لازم يطابق الجدول الخام).
