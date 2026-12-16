@@ -23184,11 +23184,6 @@ if(typeof _o==='function'&&!_o.__cc531){
     return {p_employee_id:val(L,'الموظف')||null,p_to_department_id:val(L,'إلى قسم')||null,p_effective_date:date(L,'تاريخ السريان')};},need:['الموظف','إلى قسم']}
  };
  var BLOCK={
-  'dept-new':'الحفظ موقوف: الدالة rpc_hr_department_save بتطلب «كود القسم» و«مدير القسم» كقيم إلزامية، والحقلين دول مش موجودين في الشاشة. محتاجين نضيفهم الأول.',
-  'crm-act-new':'الحفظ موقوف: الدالة rpc_crm_activity_save بتطلب «موضوع النشاط»، والشاشة فيها النوع والتاريخ والمسؤول بس.',
-  'appraisal-new':'الحفظ موقوف: الدالة rpc_hr_appraisal_save بتطلب بداية ونهاية فترة التقييم، والشاشة فيها اختيار فترة واحد. محتاجين تاريخين.',
-  'payroll-new':'الحفظ موقوف: الدالة rpc_payroll_prepare بتطلب بداية ونهاية فترة المسير، والشاشة فيها اسم الشهر بس.',
-  'timelog-new':'الحفظ موقوف: rpc_attendance_save بتطلب تاريخ الحضور وحالته، والشاشة فيها الموظف والأوقات بس.',
   'join-new':'الحفظ مش مدعوم: مفيش دالة تعيين في القاعدة. الموجود rpc_hr_offer_accept ودي بتحول عرض عمل مقبول لتعيين، مش بتعين موظف موجود.',
  };
  var NOSUPPORT={
@@ -23209,7 +23204,7 @@ if(typeof _o==='function'&&!_o.__cc531){
  var DUAL={
   'crm-team-new':'الحفظ مش مدعوم: الشاشة بتسجل «عضو فريق» (دور وبريد وحالة)، والدوال الموجودة rpc_add_sales_team وrpc_update_sales_team بتضيف/تعدل فريق باسم — مفيش دالة لعضو فريق.',
   'template-new':'الحفظ مش مدعوم: الشاشة دي «قالب تهيئة موظفين» (اسم وقسم وعدد مهام). الدالتان الموجودتان قالب طباعة (rpc_print_template_save) وقالب فحص جودة (rpc_qm_template_save) — مفيش دالة لقالب التهيئة.',
-  'trip-settle-new':'الحفظ موقوف: rpc_delivery_trip_close بتقفل الرحلة بمعرّفها بس، ومفيش فيها مكان للنقدية المسلَّمة والمصروف اللي في الشاشة. مش هنحفظ رحلة ونضيّع المبالغ.'
+  'trip-settle-new':'تسوية الرحلة مش متاحة من الواجهة: rpc_delivery_trip_close بتقفل الرحلة بمعرّفها بس — مفيش فيها مكان للنقدية المسلَّمة والمصروف اللي في الشاشة. مش هنحفظ رحلة ونضيّع المبالغ.'
  };
  function idemStore(){ window.__idemKeys=window.__idemKeys||{}; return window.__idemKeys; }
  function idemKey(r){ var m=idemStore(); window.__idemUnc=window.__idemUnc||{}; if(window.__idemUnc[r]&&m[r])return m[r]; m[r]=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():('k-'+Date.now().toString(36)+Math.random().toString(36).slice(2,8)); return m[r]; }
@@ -54887,3 +54882,80 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
 
 </script>
 <script id="v1466mark">window.__v1466='1466';</script>
+
+<script id="v1467fix">
+/* v1467 — شبكة أمان أزرار الحفظ بقت محافظة: البانر مش بيظهر إلا لو مفيش أى تغيير فى الشاشة
+   (MutationObserver) ولا مودال اتفتح ولا رسالة ظاهرة، ومرة واحدة لكل زرار. التحذير بيتسجل دايمًا فى الكونسول. */
+(function(){
+ if(window.__v1467init)return; window.__v1467init=1;
+
+ var SAVEISH=/حفظ|إضافة|أضف|تأكيد|اعتماد|إنشاء|تسجيل|ترحيل/;
+ var warned={};          /* لكل (راوت + نص الزرار): مرة واحدة */
+ var domChanged=false;
+
+ try{
+  var mo=new MutationObserver(function(){ domChanged=true });
+  mo.observe(document.documentElement,{childList:true,subtree:true,characterData:true,attributes:true});
+ }catch(e){}
+
+ function visibleError(){
+  try{
+   var sc=document.getElementById('screen'); if(!sc)return '';
+   var els=sc.querySelectorAll('[role=alert],.field2.bad,[data-v1457err],#dnErr,#pos489merr,#posErr');
+   for(var i=0;i<els.length;i++){
+    var t=String(els[i].textContent||'').trim();
+    if(t&&els[i].offsetHeight>0)return t;
+   }
+  }catch(e){}
+  return '';
+ }
+ function overlayOpen(){
+  try{ return !!(document.querySelector('.over, [role=dialog], #pos489modal, #posReceiptOverlay, .modal')) }catch(e){ return false }
+ }
+
+ document.addEventListener('click',function(ev){
+  try{
+   var t=ev.target; if(!t||!t.closest)return;
+   var b=t.closest('#screen button, .over button, [role=dialog] button');
+   if(!b||b.disabled)return;
+   var txt=String(b.textContent||'').trim();
+   if(!txt||!SAVEISH.test(txt))return;
+   var route=String(window.__lastRoute||'');
+   var key=route+'|'+txt;
+   var calls0=window.__v1466rpcCount||0;
+   domChanged=false;
+   setTimeout(function(){
+    try{
+     var called=(window.__v1466rpcCount||0)>calls0;
+     var moved=String(window.__lastRoute||'')!==route;
+     var err=visibleError();
+     var ov=overlayOpen();
+     var toast=document.getElementById('toast');
+     var toastOn=toast&&!toast.hidden&&String(toast.textContent||'').trim();
+     var dead=!called&&!moved&&!domChanged&&!err&&!toastOn&&!ov;
+     if(!dead)return;
+     /* سجّل دايمًا — الإحصائية للتقرير */
+     try{ console.warn('[v1467] save button with no effect', {route:route,label:txt,at:new Date().toISOString()}) }catch(_){}
+     try{ window.__v1467dead=window.__v1467dead||[]; window.__v1467dead.push({route:route,label:txt,at:Date.now()}) }catch(_){}
+     if(warned[key])return;            /* بانر مرة واحدة لكل زرار */
+     warned[key]=1;
+     var sc=document.getElementById('screen'); if(!sc)return;
+     var b2=document.getElementById('v1467banner');
+     if(!b2){
+      b2=document.createElement('div'); b2.id='v1467banner'; b2.setAttribute('role','status');
+      b2.style.cssText='border:1px solid #f0b429;background:#fffbea;color:#7a5b00;border-radius:10px;padding:9px 12px;margin:0 0 10px;font-size:12px';
+      var h=sc.querySelector('.phead');
+      if(h&&h.parentNode===sc)sc.insertBefore(b2,h.nextSibling); else sc.insertBefore(b2,sc.firstChild);
+     }
+     b2.textContent='الزرار «'+txt.slice(0,28)+'» مفيهوش إجراء متصل — مفيش حاجة اتحفظت.';
+    }catch(e){}
+   },2000);
+  }catch(e){}
+ },true);
+
+ function flags(){ try{ window.__v1467={build:'1467',deadSaveGuard:'conservative',staleLockMsgsRemoved:5} }catch(e){} }
+ try{ if(document.readyState==='loading'){ document.addEventListener('DOMContentLoaded',flags) } else { flags() } }catch(e){}
+})();
+
+</script>
+<script id="v1467mark">window.__v1467='1467';</script>
