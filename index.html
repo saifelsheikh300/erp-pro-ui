@@ -51010,7 +51010,69 @@ html.dark #setupBanner, html.dark #setupBanner b, html.dark #setupBanner span, h
 <script id="v1382mark">window.__v1382='1382';</script>
 <script id="v1384mark">window.__v1384='1384';</script>
 <script id="v1385mark">window.__v1385='1385';</script>
-<script id="v1386mark">window.__v1386='1386';window.__v1387='1387';window.__v1388='1388';window.__v1389='1389';window.__v1391='1391';window.__v1392='1392';window.__v1393='1393';window.__v1394='1394';window.__v1395='1395';window.__v1396='1396';window.__v1397='1397';window.__v1398='1398';window.__v1399='1399';window.__v1400='1400';window.__v1401='1401';window.__v1402='1402';window.__v1403='1403';window.__v1404='1404';window.__v1405='1405';window.__v1406='1406';window.__v1407='1407';window.__v1408='1408';window.__v1409='1409';window.__v1410='1410';window.__v1411='1411';window.__v1412='1412';window.__v1413='1413';window.__v1414='1414';window.__v1415='1415';window.__v1416='1416';window.__v1417='1417';window.__v1418='1418';window.__v1419='1419';</script>
+<script id="v1420invf">
+/* v1420 — فلتر فواتير المبيعات: حالة · من/إلى تاريخ · المفتوحة فقط (rpc_invoices_list)
+   التوقيع من الكتالوج الكامل: p_search, p_status, p_from, p_to, p_only_open, p_page, p_size */
+(function(){
+ if(window.__v1420invf)return; window.__v1420invf=1;
+ var F={status:'',from:'',to:'',open:false};
+ window.__invF=F;
+ function g(id){return document.getElementById(id)}
+ function route(){try{return String(ROUTE||'')}catch(e){return ''}}
+ try{
+  if(window.LIVE&&LIVE.invoices&&!LIVE.invoices.__v1420){
+   var _orig=LIVE.invoices.args;
+   LIVE.invoices.args=function(q,pg){
+    var a=_orig(q,pg)||{};
+    a.p_status=F.status||null; a.p_from=F.from||null; a.p_to=F.to||null;
+    if(F.open)a.p_only_open=true;
+    return a;
+   };
+   LIVE.invoices.__v1420=1;
+  }
+ }catch(e){}
+ function q(){ var e=g('q'); return e?String(e.value||'').trim():'' }
+ function reload(){
+  try{ if(window.__lstReset)window.__lstReset('invoices') }catch(e){}
+  try{ if(typeof window.__liveList==='function'){ window.__liveList('invoices',q(),1); return } }catch(e){}
+  try{ if(typeof window.__lstGo==='function')window.__lstGo('invoices',1) }catch(e){}
+ }
+ function read(){ var a=g('v1420from'),b=g('v1420to'),s=g('v1420st'),o=g('v1420open');
+  F.from=a?a.value:''; F.to=b?b.value:''; F.status=s?s.value:''; F.open=!!(o&&o.checked); }
+ function build(){
+  if(route()!=='invoices')return;
+  if(g('v1420bar'))return;
+  var sc=document.getElementById('screen'); if(!sc)return;
+  var head=sc.querySelector('.phead'); if(!head)return;
+  var OPTS=[['','الكل'],['مفتوحة','مفتوحة'],['مدفوعة بالكامل','مدفوعة بالكامل'],['مدفوعة جزئياً','مدفوعة جزئياً'],['مسودة','مسودة'],['ملغاة','ملغاة']];
+  var bar=document.createElement('div');
+  bar.id='v1420bar'; bar.className='card sec'; bar.style.cssText='padding:10px;margin-bottom:10px';
+  bar.innerHTML='<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end">'
+   +'<div class="field2" style="flex:1 1 130px;margin:0"><label style="font-size:11.5px">من تاريخ</label><input class="ctl" type="date" id="v1420from" dir="ltr"></div>'
+   +'<div class="field2" style="flex:1 1 130px;margin:0"><label style="font-size:11.5px">إلى تاريخ</label><input class="ctl" type="date" id="v1420to" dir="ltr"></div>'
+   +'<div class="field2" style="flex:1 1 140px;margin:0"><label style="font-size:11.5px">الحالة</label><select class="ctl" id="v1420st">'
+   +OPTS.map(function(x){return '<option value="'+x[0]+'"'+(F.status===x[0]?' selected':'')+'>'+x[1]+'</option>'}).join('')+'</select></div>'
+   +'<label style="display:flex;gap:6px;align-items:center;font-size:12px;margin:0 4px 8px"><input type="checkbox" id="v1420open"'+(F.open?' checked':'')+'> المفتوحة فقط</label>'
+   +'<button class="b p" type="button" id="v1420apply">تطبيق الفلتر</button>'
+   +'<button class="b g" type="button" id="v1420clear">مسح</button></div>';
+  head.parentNode.insertBefore(bar, head.nextSibling);
+  var ap=g('v1420apply'), cl=g('v1420clear');
+  if(ap)ap.addEventListener('click',function(ev){ev.preventDefault();ev.stopPropagation();read();reload()},true);
+  if(cl)cl.addEventListener('click',function(ev){ev.preventDefault();ev.stopPropagation();
+   F.status='';F.from='';F.to='';F.open=false;
+   ['v1420from','v1420to'].forEach(function(i){var e=g(i);if(e)e.value=''});
+   var s=g('v1420st');if(s)s.value='';var o=g('v1420open');if(o)o.checked=false;
+   reload()},true);
+ }
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__v1420invf){
+  window.openRoute=function(){ var r=_o.apply(this,arguments); try{ setTimeout(build,150); setTimeout(build,700) }catch(e){} return r };
+  try{_o.__v1420invf=1}catch(e){}
+ }
+ setTimeout(build,900);
+})();
+</script>
+<script id="v1386mark">window.__v1386='1386';window.__v1387='1387';window.__v1388='1388';window.__v1389='1389';window.__v1391='1391';window.__v1392='1392';window.__v1393='1393';window.__v1394='1394';window.__v1395='1395';window.__v1396='1396';window.__v1397='1397';window.__v1398='1398';window.__v1399='1399';window.__v1400='1400';window.__v1401='1401';window.__v1402='1402';window.__v1403='1403';window.__v1404='1404';window.__v1405='1405';window.__v1406='1406';window.__v1407='1407';window.__v1408='1408';window.__v1409='1409';window.__v1410='1410';window.__v1411='1411';window.__v1412='1412';window.__v1413='1413';window.__v1414='1414';window.__v1415='1415';window.__v1416='1416';window.__v1417='1417';window.__v1418='1418';window.__v1419='1419';window.__v1420='1420';</script>
 <script id="v1386flag">
 /* v1386 — شاشة «جاري تحميل بيانات الشركة» مرتبطة بأول تحميل بعد الدخول بس.
    بعد أول تحميل بيتحط علم فى الجلسة، والريفريش بعد كده بيبقى تحميل صامت من غير شاشة. */
