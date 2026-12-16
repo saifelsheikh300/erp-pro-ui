@@ -53200,3 +53200,47 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
 
 </script>
 <script id="v1441mark">window.__v1441='1441';</script>
+
+<script id="v1442fix">
+/* v1442 — الأقسام: المستخدمون · الأدوار · الإعدادات كانت تحت «المحاسبة» (غلط).
+   بقت تحت «الإدارة». وبيتصحّح النص الظاهر فى الـbreadcrumb كمان لو اترسم قبل التصحيح. */
+(function(){
+ if(window.__v1442init)return; window.__v1442init=1;
+ var MAP={users:'الإدارة',roles:'الإدارة',settings:'الإدارة','settings-company':'الإدارة',
+   backup:'الإدارة',integrations:'الإدارة',permissions:'الإدارة','audit-log':'الإدارة',
+   companies:'الإدارة',branches:'الإدارة','fiscal-periods':'الإدارة'};
+ function fixSec(){
+  try{
+   if(typeof SEC==='object'&&SEC){ for(var k in MAP){ if(SEC[k]!==undefined)SEC[k]=MAP[k] } }
+  }catch(e){}
+  try{
+   if(window.PAGES){ for(var k2 in MAP){ if(PAGES[k2]){ PAGES[k2].sec=MAP[k2] } } }
+  }catch(e){}
+  try{
+   if(window.LISTS){ for(var k3 in MAP){ if(LISTS[k3]){ LISTS[k3].sec=MAP[k3] } } }
+  }catch(e){}
+ }
+ function fixCrumb(){
+  try{
+   var nodes=document.querySelectorAll('header .crumb,header [class*=crumb],#screen .crumb,.crumb');
+   for(var i=0;i<nodes.length;i++){
+    var el=nodes[i];
+    var t=el.textContent||'';
+    if(t.indexOf('المحاسبة')<0)continue;
+    if(!/المستخدمون|الأدوار|الإعدادات|النسخ الاحتياطي|التكاملات|الصلاحيات/.test(t))continue;
+    var html=el.innerHTML.replace(/المحاسبة/g,'الإدارة');
+    if(html!==el.innerHTML)el.innerHTML=html;
+   }
+  }catch(e){}
+ }
+ function tick(){ fixSec(); fixCrumb() }
+ try{ setInterval(tick,700); setTimeout(tick,500); setTimeout(tick,1500) }catch(e){}
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__v1442){
+  window.openRoute=function(){ var r=_o.apply(this,arguments); try{ setTimeout(tick,60); setTimeout(tick,600) }catch(e){} return r };
+  window.openRoute.__v1442=1;
+ }
+})();
+
+</script>
+<script id="v1442mark">window.__v1442='1442';</script>
