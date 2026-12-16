@@ -2944,7 +2944,7 @@ if(d&&d.after)d.after();
 };
 ACT.refresh=()=>{try{openRoute(ROUTE)}catch(e){try{window.__swallow&&window.__swallow('L2220',e)}catch(_){}}};
 const emps0=[];
-L2('employees',{t:'الموظفون',nocount:1,add:'موظف جديد',addTo:'employee-view',pills:['نشط','منتهي الخدمة'],pillCol:3,crumb:crumbs(HR,'الموظفون'),
+L2('employees',{t:'الموظفون',nocount:1,add:'موظف جديد',addTo:'employee-new',pills:['نشط','منتهي الخدمة'],pillCol:3,crumb:crumbs(HR,'الموظفون'),
 stats:[['users','violet','لم يُسجَّل','إجمالي الموظفين'],['user-check','green','لم يُسجَّل','نشط'],['ban','orange','لم يُسجَّل','منتهي الخدمة']],
 cols:[['الاسم',170],['القسم',130],['التسمية',130],['الحالة',100],['تاريخ الالتحاق',130]]},
 []);
@@ -3054,7 +3054,10 @@ cols:[['المعرف',130],['الاسم',230],['الحالة',100],['تاريخ 
 prj.map(([a,b,c,d])=>[a,b,tgo('مفتوح','blue'),AD(c),AD(d),'0%']));
 const stp=['تعريف المشروع','تحديد مواعيد التسليم','اختيار الفريق','الحفظ وتخطيط المهام'];
 const stepper=n=>`<div class="stepper cards" id="pstep">${stp.map((x,i)=>`<span class="${i<n?'done':i==n?'on':''}"><i>${i<n?'✓':i+1}</i>${x}</span>`).join('')}</div>`;
-const prjFields=(v={})=>[['',4,[['اسم المشروع',input('اسم المشروع',v.n||'','data-pname'),1],['الحالة',sel('اختر...',['*مفتوح','مكتمل','ملغي'])],['شركة',sel('اختر...',['*'+__CO()])],['نوع المشروع',sel('اختر...',['أخرى','خارجي','داخلي'])],['المشروع الرئيسي',sel('اختر...')],['الأولوية',sel('اختر...',['منخفضة','*متوسطة','عالية'])],['العميل',sel('اختر...')],['تاريخ البداية',dt(v.s||'')],['تاريخ النهاية',dt(v.e||'')],['قالب المشروع',sel('اختر...')]]]];
+const prjFields=(v={})=>[['',4,[
+/* v1462: كود المشروع بقى حقل فى الفورم نفسه — كان بيتحقن بعد الرسم بـboxOf (مطابقة label حرفية)
+   فكان بيختفى مع أول إعادة رسم، وsaveProject كان بيرفض «كود المشروع مطلوب» ومفيش خانة أصلاً. */
+['كود المشروع',input('PRJ-001',v.code||'','id="prjCode" dir="ltr"'),1],['اسم المشروع',input('اسم المشروع',v.n||'','data-pname'),1],['الحالة',sel('اختر...',['*مفتوح','مكتمل','ملغي'])],['شركة',sel('اختر...',['*'+__CO()])],['نوع المشروع',sel('اختر...',['أخرى','خارجي','داخلي'])],['المشروع الرئيسي',sel('اختر...')],['الأولوية',sel('اختر...',['منخفضة','*متوسطة','عالية'])],['العميل',sel('اختر...')],['تاريخ البداية',dt(v.s||'')],['تاريخ النهاية',dt(v.e||'')],['قالب المشروع',sel('اختر...')]]]];
 P2('project-new','مشروع جديد',()=>frm('مشروع جديد',prjFields(),{badge:false,note:'حدّد العميل والمواعيد وهدف التسليم. نظّم المراحل بمهام مجمّعة ثم أضف أعمالاً قابلة للإسناد. يناسب المشاريع الخدمية والإنشائية والداخلية.',mid:stepper(0)}),{up:'projects',crumb:crumbs(PJ,['المشاريع','projects'],'مشروع'),
 after:()=>{$('[data-pname]').addEventListener('input',e=>{$('#pstep').outerHTML=stepper(e.target.value.trim()?1:0)})}});
 const kpi=(ic,c,v,l)=>`<div class="card stat"><span class="chip ${c}">${icon(ic,13)}</span><b>${v}</b><span class="l">${l}</span></div>`;
@@ -9188,8 +9191,7 @@ SB.rpc('rpc_add_customer',{p_name:name,p_phone:phone,p_address:addr||null,p_cred
 .then(function(r){
 CBUSY=false;if(b)b.disabled=false;
 stale('customers');
-/* v1455: توست النجاح فورًا — قبل أى تحويل، وبنص فيه اسم العميل */
-try{ toast('اتحفظ العميل: '+name); window.__v1455toast={m:'اتحفظ العميل: '+name,at:Date.now()} }catch(e){}
+/* v1462: توست النجاح اتشال من هنا — كارت النجاح على القايمة هو الإشارة الوحيدة (التوست كان بيطلع فاضى). */
 /* v1203: الحفظ كان بيسكت — المستخدم بس بيلاحظ إنه رجع للقايمة. بنقول الكود والاسم
    وبنكتبهم فى الشاشة كمان، والرجوع للقايمة بعد ما الرسالة تتشاف. */
 var _code='';
@@ -9213,7 +9215,8 @@ function _paint(code){
  scr.insertBefore(d, scr.firstChild);
 }
 function _done(code){
- toastMsg(code?('العميل اتضاف · '+code+' · '+name):('تمت إضافة العميل: '+name));
+ /* v1462: مفيش توست — الكود بيتحفظ للكارت الأخضر على القايمة */
+ window.__custCode=String(code||'');
  _paint(code);
  /* v1305: الحفظ بيظهر بعد دقايق فى القايمة (تأخير قراءة من الـAPI) — بنعرض العميل فورًا فى الجدول
     ونشيله أول ما القايمة الحقيقية تجيبه، وكمان بنعيد التحميل مرتين. */
@@ -22081,7 +22084,7 @@ function custModal(){
  ov.innerHTML='<div style="background:#fff;border-radius:14px;padding:18px;width:min(420px,92vw);direction:rtl">'+
   '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><b style="font-size:15px">عميل جديد</b><button type="button" class="b sq g" id="pos489x">×</button></div>'+
   '<div class="field2" style="margin-bottom:10px"><label>اسم العميل *</label><input class="ctl" id="pos489name" placeholder="اسم العميل"></div>'+
-  '<div class="field2" style="margin-bottom:10px"><label>رقم الموبايل *</label><input class="ctl" id="pos489phone" inputmode="tel" placeholder="01xxxxxxxxx"></div>'+
+  '<div class="field2" style="margin-bottom:10px"><label>رقم الموبايل (اختيارى — فاضى = بيعة نقدية)</label><input class="ctl" id="pos489phone" inputmode="tel" placeholder="01xxxxxxxxx"></div>'+
   '<div class="field2" style="margin-bottom:10px"><label>العنوان (اختيارى)</label><input class="ctl" id="pos489addr" placeholder="العنوان"></div>'+
   '<div id="pos489merr" style="color:#b91c1c;font-size:12.5px;min-height:16px"></div>'+
   '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px"><button type="button" class="b g" id="pos489cancel">إلغاء</button><button type="button" class="b p" id="pos489save">حفظ العميل</button></div>'+
@@ -22096,8 +22099,15 @@ function custModal(){
   var ad=(document.getElementById('pos489addr').value||'').trim();
   var me=document.getElementById('pos489merr');
   if(!n){me.textContent='اسم العميل مطلوب';return}
-  /* v1461: الموبايل اختيارى هنا — الكاشير لازم يقدر يبيع لعميل مارّة من غير رقم.
-     لو متعبّى بيتحقق منه الحارس (قايمة بيضا)؛ الفاضى بيعدّى. */
+  /* v1462: القاعدة بترفض p_phone = '' («تليفون العميل مطلوب») وعمود customers.phone عليه UNIQUE.
+     فلو الرقم فاضى: مفيش عميل خالص — البيعة بتكمل نقدية بـ p_customer_id = null. الاسم بيضيع، وده مقصود. */
+  if(!ph){
+   var sel0=document.getElementById('posCust');
+   if(sel0){ try{ sel0.value=''; sel0.dispatchEvent(new Event('change',{bubbles:true})) }catch(e){} }
+   close(); err('');
+   try{ toast('بيعة نقدية — من غير عميل') }catch(e){}
+   return;
+  }
   var bt=this; bt.disabled=true; bt.textContent='بيتحفظ…';
   SB.rpc('rpc_add_customer',{p_name:n,p_phone:ph,p_address:ad||null,p_credit_limit:null,p_price_list_id:null})
   .then(function(){
@@ -23178,9 +23188,6 @@ if(typeof _o==='function'&&!_o.__cc531){
  };
  var BLOCK={
   'dept-new':'الحفظ موقوف: الدالة rpc_hr_department_save بتطلب «كود القسم» و«مدير القسم» كقيم إلزامية، والحقلين دول مش موجودين في الشاشة. محتاجين نضيفهم الأول.',
-  'grade-new':'الحفظ موقوف: الدالة rpc_hr_grade_save بتطلب «كود الدرجة»، والشاشة مفيهاش خانة كود. محتاجين نضيفها الأول.',
-  'jobtitle-new':'الحفظ موقوف: الدالة rpc_job_title_save بتطلب «كود المسمى الوظيفي»، والشاشة فيها الاسم بس. محتاجين خانة كود.',
-  'bom-new':'الحفظ موقوف: الدالة rpc_bom_save بتطلب «كود قائمة المواد»، والشاشة مفيهاش خانة كود. محتاجين نضيفها.',
   'crm-act-new':'الحفظ موقوف: الدالة rpc_crm_activity_save بتطلب «موضوع النشاط»، والشاشة فيها النوع والتاريخ والمسؤول بس.',
   'appraisal-new':'الحفظ موقوف: الدالة rpc_hr_appraisal_save بتطلب بداية ونهاية فترة التقييم، والشاشة فيها اختيار فترة واحد. محتاجين تاريخين.',
   'payroll-new':'الحفظ موقوف: الدالة rpc_payroll_prepare بتطلب بداية ونهاية فترة المسير، والشاشة فيها اسم الشهر بس.',
@@ -27250,7 +27257,8 @@ window.__svSAVE['bom-new'].pre=function(L,a){
  function saveProject(btn){
   var name=valOf('اسم المشروع');
   var code=valOf('كود المشروع');
-  if(!code){ failMsg('كود المشروع مطلوب',btn); return }
+  /* v1462: الحقل بقى موجود، ولو لسه فاضى (توليد فشل) بنرفض برسالة واضحة */
+  if(!code){ fillProjectCode(); failMsg('كود المشروع مطلوب — لو مظهرش تلقائيًا اكتبه بصيغة PRJ-001',btn); return }
   if(!name){ failMsg('اسم المشروع مطلوب',btn); return }
   var cust=valOf('العميل');
   var st=valOf('الحالة');
@@ -27431,23 +27439,28 @@ window.__svSAVE['bom-new'].pre=function(L,a){
  function today(){var d=new Date();var p=function(x){return ('0'+x).slice(-2)};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
  function daysAgo(n){var d=new Date();d.setDate(d.getDate()-n);var p=function(x){return ('0'+x).slice(-2)};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
 
- /* ============ project-new: كود إلزامي + حالات الدالة ============ */
+ /* ============ project-new: كود المشروع يتولّد تلقائيًا ============ */
+ function fillProjectCode(){
+  try{
+   if(route()!=='project-new')return;
+   var el=document.getElementById('prjCode'); if(!el)return;
+   if(String(el.value||'').trim())return;
+   SB.rpc('rpc_projects_list',{p_search:null,p_status:null,p_customer_id:null,p_page:1,p_size:200}).then(function(r){
+    var rows=rowsOf(r),mx=0;
+    for(var i=0;i<rows.length;i++){ var m=/^PRJ-(\d+)$/.exec(String((rows[i]||{}).code||'')); if(m){ var n=parseInt(m[1],10); if(isFinite(n)&&n>mx)mx=n } }
+    var next='PRJ-'+('00'+(mx+1)).slice(-3);
+    var e2=document.getElementById('prjCode');
+    if(e2&&!String(e2.value||'').trim()){ e2.value=next; e2.setAttribute('readonly','readonly') }
+   }).catch(function(){ try{ var e3=document.getElementById('prjCode'); if(e3)e3.removeAttribute('readonly') }catch(_){} });
+  }catch(e){}
+ }
+ /* ============ project-new: حالات الدالة ============ */
  function projectFix(){
   try{
    if(route()!=='project-new')return;
    var s=scr(); if(!s)return;
-   /* كود المشروع */
-   if(!document.getElementById('v637pcode')){
-    var b=boxOf('اسم المشروع');
-    if(b&&b.parentNode){
-     var w=document.createElement('div'); w.className='field2';
-     var l=document.createElement('label'); l.textContent='كود المشروع *';
-     var inp=document.createElement('input'); inp.className='ctl'; inp.id='v637pcode'; inp.placeholder='مثال: PRJ-001'; inp.setAttribute('dir','ltr');
-     var m=document.createElement('small'); m.className='mut'; m.textContent='إلزامي — الدالة بترفض المشروع من غيره';
-     w.appendChild(l); w.appendChild(inp); w.appendChild(m);
-     b.parentNode.insertBefore(w,b);
-    }
-   }
+   /* v1462: الحقن الهش اتشال — الحقل بقى فى prjFields، والكود بيتولّد تلقائيًا */
+   fillProjectCode();
    /* الحالات المقبولة في الدالة */
    var st=selIn('الحالة');
    if(st&&st.getAttribute('data-v637')!=='1'){
@@ -54053,3 +54066,133 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
 
 </script>
 <script id="v1461mark">window.__v1461='1461';</script>
+
+<script id="v1462fix">
+/* v1462 — (أ) رسالة الفاليديشن تظهر فعلاً: نستخدم آلية التطبيق نفسها (.field2.bad + span.err)
+   + بانر أعلى الشاشة كسطح تانى مضمون + تسجيل تشخيصى فى __v1462err.
+   (ب) شاشة «طلب إجازة» بتعرض بيانات الطلب الحقيقية بدل «لم يُسجَّل».
+   (ج) كارت النجاح بياخد كود العميل. */
+(function(){
+ if(window.__v1462init)return; window.__v1462init=1;
+ function E(v){ return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;') }
+
+ /* ---------- (أ) رسالة تحت الحقل، مضمونة الظهور ---------- */
+ window.__v1457err=function(re,msg){
+  var out={found:false,label:'',at:Date.now(),msg:String(msg||'')};
+  try{
+   var sc=document.getElementById('screen');
+   if(sc){
+    var boxes=[].slice.call(sc.querySelectorAll('.field2'));
+    for(var i=0;i<boxes.length;i++){
+     var lb=boxes[i].querySelector('label');
+     var t=lb?String(lb.textContent||'').replace(/\*/g,'').replace(/\s+/g,' ').trim():'';
+     if(!t||!re.test(t))continue;
+     out.found=true; out.label=t;
+     try{ boxes[i].classList.add('bad') }catch(e){}
+     var e=boxes[i].querySelector('span.err');
+     if(e){ e.textContent=msg; try{ e.style.display='block' }catch(_){} }
+     else{
+      var d=boxes[i].querySelector('[data-v1457err]');
+      if(!d){ d=document.createElement('div'); d.setAttribute('data-v1457err','1'); d.style.cssText='color:#b91c1c;font-size:11.5px;margin-top:4px;font-weight:600'; boxes[i].appendChild(d) }
+      d.textContent=msg;
+     }
+     var f=boxes[i].querySelector('input,textarea,select');
+     if(f){ try{ f.style.borderColor='#dc2626' }catch(_){}; try{ f.focus({preventScroll:true}) }catch(_){} }
+     break;
+    }
+    /* بانر أعلى الشاشة — سطح تانى مضمون حتى لو الحقل مش موجود */
+    var b=document.getElementById('v1462banner');
+    if(!b){
+     b=document.createElement('div'); b.id='v1462banner'; b.setAttribute('role','alert');
+     b.style.cssText='border:1px solid #fca5a5;background:#fef2f2;color:#991b1b;border-radius:10px;padding:10px 12px;margin:0 0 10px;font-size:12.5px;font-weight:600';
+     var h=sc.querySelector('.phead');
+     if(h&&h.parentNode===sc)sc.insertBefore(b,h.nextSibling); else sc.insertBefore(b,sc.firstChild);
+    }
+    b.textContent=msg;
+   }
+  }catch(e){ out.err=String((e&&e.message)||e) }
+  try{ window.__v1462err=out }catch(_){}
+  return out.found;
+ };
+
+ /* أول ما المستخدم يكتب تانى، الرسالة بتتشال */
+ document.addEventListener('input',function(ev){
+  try{
+   var t=ev.target; if(!t||!t.closest)return;
+   var b=t.closest('.field2');
+   if(b){ try{ b.classList.remove('bad') }catch(e){}; var e2=b.querySelector('[data-v1457err]'); if(e2)e2.remove() }
+   var bn=document.getElementById('v1462banner'); if(bn)bn.remove();
+  }catch(e){}
+ },true);
+
+ /* ---------- (ب) طلب إجازة: بيانات حقيقية ---------- */
+ function lvRow(){
+  return '<div class="phead"><div class="ptitle"><button class="b sq g" data-go="leave-requests" aria-label="رجوع">←</button><h2>طلب إجازة</h2></div></div>'
+   +'<div id="lvBody"><div class="card"><div class="mut">بيتم التحميل…</div></div></div>';
+ }
+ function lvPaint(html){
+  var b=document.getElementById('lvBody');
+  if(b)b.innerHTML=html;
+ }
+ function lvLoad(){
+  try{
+   if(String(window.__lastRoute||'')!=='leave-view')return;
+   var body=document.getElementById('lvBody'); if(!body)return;
+   var id=String(window.__docId||'');
+   if(!id){ lvPaint('<div class="card"><div class="mut">افتح الطلب من قائمة «طلبات الإجازة».</div></div>'); return }
+   if(body.getAttribute('data-loading')==='1')return;
+   body.setAttribute('data-loading','1');
+   window.SB.rpc('rpc_hr_leaves_list',{p_search:null,p_page:1,p_size:200}).then(function(r){
+    var rows=Array.isArray(r)?r:((r&&(r.rows||r.data))||[]);
+    var hit=null;
+    for(var i=0;i<rows.length;i++){ if(String((rows[i]||{}).id||'')===id){ hit=rows[i]; break } }
+    if(!hit){ lvPaint('<div class="card" style="border-color:#fca5a5;background:#fef2f2;color:#991b1b">الطلب مش موجود فى القايمة — ممكن اتمسح. ارجع للقايمة وحدّث.</div>'); return }
+    function g(v){ return (v==null||v==='')?'لم يُسجَّل':E(v) }
+    var rowsHtml=[['الموظف',g(hit.employeeName)],['نوع الإجازة',g(hit.leaveTypeName)],['من',g(hit.fromDate)],['إلى',g(hit.toDate)],['عدد الأيام',g(hit.days)],['الحالة',g(hit.status)],['السبب',g(hit.reason||hit.notes)]];
+    lvPaint('<div class="card sec"><div class="tw"><table><tbody>'+rowsHtml.map(function(x){return '<tr><td>'+x[0]+'</td><td dir="auto"><b>'+x[1]+'</b></td></tr>'}).join('')+'</tbody></table></div></div>'
+      +'<div class="mut" style="font-size:11.5px">المعرّف: <bdi dir="ltr">'+E(id)+'</bdi></div>');
+   }).catch(function(e){
+    lvPaint('<div class="card" style="border-color:#f0b429;background:#fffbea;color:#7a5b00">تعذّر تحميل الطلب: '+E((e&&e.message)||e)+'</div>');
+   });
+  }catch(e){ try{console.error('[v1462] leave-view',e)}catch(_){} }
+ }
+ try{
+  if(window.PAGES){
+   PAGES['leave-view']=PAGES['leave-view']||{};
+   PAGES['leave-view'].t='طلب إجازة';
+   PAGES['leave-view'].up='leave-requests';
+   PAGES['leave-view'].html=lvRow;
+  }
+ }catch(e){}
+
+ /* ---------- (ج) الكارت ياخد الكود ---------- */
+ function decorateCard(){
+  try{
+   var el=document.getElementById('v1459ok'); if(!el)return;
+   if(el.getAttribute('data-code')==='1')return;
+   var code=String(window.__custCode||'');
+   if(!code)return;
+   var b=el.querySelector('b');
+   if(b){ b.textContent=b.textContent+' · كود: '+code; el.setAttribute('data-code','1') }
+  }catch(e){}
+ }
+
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__v1462){
+  window.openRoute=function(){
+   var ret=_o.apply(this,arguments);
+   try{ setTimeout(lvLoad,120); setTimeout(lvLoad,700); setTimeout(decorateCard,400); setTimeout(decorateCard,1200) }catch(e){}
+   return ret;
+  };
+  try{ window.openRoute.__v1462=1 }catch(e){}
+ }
+ document.addEventListener('click',function(){ try{ setTimeout(lvLoad,300); setTimeout(decorateCard,600) }catch(e){} },true);
+
+ function flags(){
+  try{ window.__v1462={build:'1462',inlineErr:true,leaveView:true,posCashSale:true,projectCode:true,employeeAdd:'employee-new'} }catch(e){}
+ }
+ try{ if(document.readyState==='loading'){ document.addEventListener('DOMContentLoaded',flags) } else { flags() } }catch(e){}
+})();
+
+</script>
+<script id="v1462mark">window.__v1462='1462';</script>
