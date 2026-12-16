@@ -57053,8 +57053,126 @@ function dnPaint(){
 })();
 </script>
 
-<script id="v1514fix">
-/* v1514: الـURL والمسار المحفوظ يتبعوا الشاشة الظاهرة بعد كل تنقّل + الـhash هو المصدر عند الريفريش. */
+<script id="v1515notes">
+/* v1515: حقل «بيان» على سبع شاشات مستندات.
+   الطريقة: الحقل بيترسم على الشاشة، والتمرير بيحصل عند حدود النداء (SB.rpc) للدالة الصح و الشاشة الصح بس.
+   لو الحقل فاضى، الوسيط زى ما هو — مفيش تغيير فى أى نص افتراضى موجود.
+   الدوال المتأكد إنها بتقبل p_notes من ميجريشنات الريبو:
+     rpc_shift_open (591/959) · rpc_shift_close (944/945) · rpc_pos_session_open (921) · rpc_pos_session_close (218)
+     rpc_fin_budget_save (960) · rpc_mfg_rework_save (960) · rpc_hr_offer_save (268) · rpc_delivery_trip_create (047)
+   rpc_asset_reval_save مش موجودة فى ميجريشنات الريبو (الريبو متأخر) — الحقل بيتبنى حسب جدول وكيل القاعدة. */
+(function(){
+ if(window.__v1515notes)return; window.__v1515notes=1;
+ var FID='v1515Note';
+ var MAP={
+  'pos-opening-new':['rpc_pos_session_open','rpc_shift_open'],
+  'pos-closing-new':['rpc_shift_close','rpc_pos_session_close'],
+  'asset-reval-new':['rpc_asset_reval_save'],
+  'budget-new':['rpc_fin_budget_save'],
+  'trip-new':['rpc_delivery_trip_create'],
+  'offer-new':['rpc_hr_offer_save'],
+  'rework-new':['rpc_mfg_rework_save']
+ };
+ function cur(){ try{ return String((typeof ROUTE!=='undefined'?ROUTE:'')||'') }catch(e){ return '' } }
+ function field(){ var el=document.getElementById(FID); return el?String(el.value||'').trim():'' }
+ function add(){
+  try{
+   var r=cur(); if(!MAP[r])return; if(document.getElementById(FID))return;
+   var host=document.querySelector('#screen .card.sec')||document.querySelector('#screen');
+   if(!host)return;
+   var w=document.createElement('div');
+   w.className='field2'; w.setAttribute('data-v1515','1'); w.style.marginTop='10px';
+   w.innerHTML='<label>بيان (اختياري)</label><textarea class="ctl" id="'+FID+'" rows="2" placeholder="أى ملاحظة تتحفظ مع المستند — اختيارى"></textarea>';
+   host.appendChild(w);
+  }catch(e){ try{console.warn('[v1515] field',e)}catch(_){} }
+ }
+ function wrap(){
+  try{
+   var sb=window.SB; if(!sb||typeof sb.rpc!=='function'||sb.__v1515w)return;
+   var orig=sb.rpc;
+   sb.rpc=function(name,args){
+    try{
+     var r=cur(), list=MAP[r];
+     if(list&&list.indexOf(String(name))>-1){
+      var v=field();
+      if(v){ args=(args&&typeof args==='object')?args:{}; args.p_notes=v; }
+     }
+    }catch(e){ try{console.warn('[v1515] rpc wrap',e)}catch(_){} }
+    return orig.apply(this,arguments);
+   };
+   sb.__v1515w=1;
+  }catch(e){}
+ }
+ try{
+  var mo=new MutationObserver(function(){add();wrap()});
+  var sc=document.getElementById('screen'); if(sc)mo.observe(sc,{childList:true,subtree:true});
+  document.addEventListener('click',function(){setTimeout(function(){add();wrap()},60)},true);
+  var t=[200,600,1200,2500];
+  for(var i=0;i<t.length;i++)setTimeout(function(){add();wrap()},t[i]);
+ }catch(e){ try{console.warn('[v1515] boot',e)}catch(_){} }
+})();
+</script>
+
+<script id="v1515nav">
+/* v1515: التنقّل بينضّف نفسه.
+   1) #screen بيتفضّى بالكامل قبل كل رسم — مفيش محتوى شاشة قديمة بيفضل.
+   2) أى توست/بانر ظاهر بيتشال فى أول كل تنقّل — رسالة خطأ من شاشة تانية مش هتعوم على الشاشة الجديدة.
+   3) أى رد قراءة (rpc_*_list / _current / _get) بيرجع بعد التنقّل بيتجاهل نفسه: ما بيرسمش وما بيطلّعش توست.
+   الراوت نفسه ما اتلمسش. */
+(function(){
+ if(window.__v1515nav)return; window.__v1515nav=1;
+ window.__navEpoch = window.__navEpoch||0;
+ var READ=/^rpc_.*(_list|_current|_get|_levels)$/i;
+ function curRoute(){ try{ return String((typeof ROUTE!=='undefined'?ROUTE:'')||'') }catch(e){ return '' } }
+ function killToasts(){
+  try{
+   ['toast','v676toast'].forEach(function(id){
+    var t=document.getElementById(id);
+    if(!t)return;
+    try{ t.hidden=true; t.textContent=''; t.style.display='none'; }catch(e){}
+   });
+   var els=document.querySelectorAll('[class*="toast"],.toastbox,.snack');
+   for(var i=0;i<els.length;i++){ try{ els[i].style.display='none'; els[i].textContent=''; }catch(e){} }
+  }catch(e){ try{console.warn('[v1515] toasts',e)}catch(_){} }
+ }
+ function clearScreen(){
+  try{ var sc=document.getElementById('screen'); if(sc) sc.innerHTML=''; }catch(e){ try{console.warn('[v1515] clear',e)}catch(_){} }
+ }
+ var prev=window.openRoute;
+ if(typeof prev==='function'&&!prev.__v1515){
+  var w=function(){
+   window.__navEpoch++;
+   killToasts();
+   clearScreen();
+   return prev.apply(this,arguments);
+  };
+  w.__v1515=1;
+  try{ w.__v1515orig=prev }catch(e){}
+  window.openRoute=w;
+ }
+ try{
+  var sb=window.SB;
+  if(sb&&typeof sb.rpc==='function'&&!sb.__v1515rpc){
+   var orig=sb.rpc;
+   sb.rpc=function(name,args){
+    var e=window.__navEpoch, r0=curRoute();
+    var p=orig.apply(this,arguments);
+    if(!READ.test(String(name||''))) return p;
+    return new Promise(function(res,rej){
+     p.then(function(v){
+      /* بنبلّغ الرد لو الشاشة ما اتغيرتش (حتى لو النقلة اتزادت) — كده الكاش ما بيتسمّش */
+      if(window.__navEpoch===e || curRoute()===r0) res(v);
+     },function(err){ if(window.__navEpoch===e || curRoute()===r0) rej(err); });
+    });
+   };
+   sb.__v1515rpc=1;
+  }
+ }catch(e){ try{console.warn('[v1515] rpc epoch',e)}catch(_){} }
+})();
+</script>
+
+<script id="v1515fix">
+/* v1515: بيان على فتح/إقفال نقطة البيع — التعديل فى المصدر مباشرة (سطر 7963 و7967) + بلوك v1515notes */
 
 </script>
-<script id="v1514mark">window.__v1514='1514';</script>
+<script id="v1515mark">window.__v1515='1515';</script>
