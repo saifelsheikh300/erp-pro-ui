@@ -245,6 +245,8 @@ window.__v1299=1;
 (function(){
 try{ window.__erpIsRefresh=!!sessionStorage.getItem('erp_seen'); sessionStorage.setItem('erp_seen','1'); }catch(e){}
 try{ var _s=localStorage.getItem('erp.lastRoute'); if(_s&&String(_s).length&&String(_s)!=='login') window.__lastRoute=String(_s); }catch(e){}
+/* v1491: الـhash بيغلب آخر مسار محفوظ — عشان الريفريش يفتح نفس الشاشة */
+try{ var _hh=String(location.hash||'').replace(/^#\/?/,''); if(_hh&&_hh!=='login'&&_hh.indexOf('/reset-password')<0) window.__lastRoute=_hh; }catch(e){}
 try{
  var _hs=false;
  try{ var _r=sessionStorage.getItem('erp_sess_v1'); _hs=!!(_r&&_r.length>20); }catch(e){}
@@ -680,7 +682,89 @@ html.dark .setnav .setgrp{color:#94a1b8}
    بتتفتح بتاريخ 14/12 والمستند بيتسجل INV-20261214-001 — تاريخ غلط للأبد. */
 window.__todayLocal=function(){var d=new Date(),p=function(x){return ('0'+x).slice(-2)};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())};
 </script>
-<body><div class="app" id="app"><aside><div class="logo"></div><div class="org"><i></i><b data-var="user.company"></b></div><nav id="nav"></nav><div class="foot"><div><span data-icon="settings"></span><span>الإعدادات</span></div><div><span data-icon="languages"></span><span>English</span><button id="toggle" aria-label="طي القائمة" data-icon="panel-right-close"></button></div></div></aside><div id="shade"></div><main><header><button class="ico" id="menuBtn" aria-label="القائمة" data-icon="menu"></button><h1>لوحة التحكم</h1><div class="field search"><span data-icon="search"></span><span>بحث…</span><kbd>⌘K</kbd></div><button class="field ai"><span data-icon="sparkles"></span><span>منجز، مساعدك الذكي</span></button><button class="ico" aria-label="الوضع الليلي" data-icon="moon"></button><button class="ico" aria-label="الحساب" data-icon="user" style="border:1px solid var(--line)"></button></header><div id="scroll"><div class="page"><div id="home"><div class="hello"><div><p class="kicker">مركز إدارة الأعمال</p><h2 id="greetH">صباح الخير</h2><p class="mut"><span data-var="user.company" id="coName"></span><span id="coSep" style="display:none"> · </span><span>ملخص مالي وتشغيلي مباشر</span></p></div><div class="tools"><div class="seg" id="seg"><button class="on">هذا الشهر</button><button>هذا الربع</button><button>هذا العام</button><button>مخصص</button></div></div></div><div class="card tabs" id="tabs" role="tablist"></div><div id="pane"></div></div><div id="screen" hidden></div></div></div></main></div><div id="tip" hidden></div><div id="toast" role="status" hidden></div><script>
+<body><script id="v1491selfupd">
+/* v1491 self-update: البرنامج بيحدّث نفسه — مفيش ريفريش قسرى على المستخدم.
+   بيقرا build.json بـno-store، ويقارن بالأحدث نسخة شغالة، وبيعمل reload بـ?v=&t= لكسر الكاش.
+   ممنوع reload وفيه فورم/مودال مفتوح، وممنوع حلقة لنفس النسخة. */
+(function(){
+ if(window.__v1491selfupd)return; window.__v1491selfupd=1;
+ var SKEY='erp.selfupd', tick=0;
+ function log(o){try{console.log('[v1491] self-update',JSON.stringify(o))}catch(e){}}
+ function running(){
+  var best=0;
+  try{
+   for(var k in window){
+    if(!/^__v\d{3,5}$/.test(k))continue;
+    var v=Number(String(window[k]||'').replace(/[^0-9]/g,''));
+    if(isFinite(v)&&v>best)best=v;
+   }
+  }catch(e){}
+  return best;
+ }
+ function busy(){
+  try{
+   if(document.querySelector('.over'))return true;
+   var a=document.activeElement;
+   if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(String(a.tagName||'')))return true;
+   if(a&&a.isContentEditable)return true;
+  }catch(e){}
+  return false;
+ }
+ function bar(v){
+  try{
+   if(document.getElementById('v1491bar'))return;
+   var d=document.createElement('div');
+   d.id='v1491bar';
+   d.setAttribute('style','position:fixed;top:0;left:0;right:0;z-index:2147483647;background:#1f2937;color:#fff;font:13px/1.7 Arial,sans-serif;padding:9px 14px;display:flex;gap:12px;align-items:center;justify-content:center;direction:rtl;box-shadow:0 2px 8px rgba(0,0,0,.25)');
+   var t=document.createElement('span'); t.textContent='فيه نسخة أحدث ('+v+') — بيتم التحديث…';
+   var b=document.createElement('button'); b.type='button'; b.textContent='حدّث دلوقتى';
+   b.setAttribute('style','background:#2f7bf0;color:#fff;border:0;border-radius:6px;padding:4px 12px;font:inherit;cursor:pointer');
+   b.addEventListener('click',function(){ go(v) },true);
+   d.appendChild(t); d.appendChild(b);
+   document.body.appendChild(d);
+  }catch(e){}
+ }
+ function go(v){
+  try{
+   var done=''; try{done=sessionStorage.getItem(SKEY)||''}catch(e){}
+   if(String(done)===String(v)){ log({running:running(),server:v,action:'skip-loop'}); return }
+   try{sessionStorage.setItem(SKEY,String(v))}catch(e){}
+   log({running:running(),server:v,action:'reload'});
+   var u=location.pathname+'?v='+encodeURIComponent(v)+'&t='+Date.now();
+   try{location.replace(u)}catch(e){location.href=u}
+  }catch(e){ log({running:running(),server:v,action:'error'}) }
+ }
+ var checking=false;
+ function check(){
+  if(checking)return; checking=true;
+  var opts={cache:'no-store'};
+  try{ if(typeof AbortController==='function'){ var c=new AbortController(); opts.signal=c.signal; setTimeout(function(){try{c.abort()}catch(e){}},8000) } }catch(e){}
+  var p;
+  try{ p=fetch('build.json?t='+Date.now(),opts) }catch(e){ checking=false; log({running:running(),server:'',action:'fetch-throw'}); return }
+  p.then(function(r){ return r&&r.ok?r.json():null }).then(function(j){
+   checking=false;
+   var srv=Number(String((j&&j.version)||'').replace(/[^0-9]/g,''))||0;
+   var run=running();
+   if(!srv||!run||srv<=run){ log({running:run,server:srv,action:'same'}); return }
+   if(busy()){
+    log({running:run,server:srv,action:'defer-busy'});
+    var w=setInterval(function(){
+     tick+=1000;
+     if(tick>600000){ clearInterval(w); log({running:run,server:srv,action:'defer-timeout'}); return }
+     if(!busy()){ clearInterval(w); bar(srv); setTimeout(function(){go(srv)},1200) }
+    },1000);
+    return;
+   }
+   bar(srv);
+   setTimeout(function(){go(srv)},1200);
+  }).catch(function(e){ checking=false; log({running:running(),server:'',action:'fetch-fail'}) });
+ }
+ function boot(){ check(); try{setInterval(check,60000)}catch(e){} }
+ if(document.readyState==='complete')setTimeout(boot,400);
+ else{ window.addEventListener('load',function(){setTimeout(boot,400)}); setTimeout(function(){ if(!window.__v1491booted){window.__v1491booted=1; boot()} },4000) }
+})();
+</script>
+<div class="app" id="app"><aside><div class="logo"></div><div class="org"><i></i><b data-var="user.company"></b></div><nav id="nav"></nav><div class="foot"><div><span data-icon="settings"></span><span>الإعدادات</span></div><div><span data-icon="languages"></span><span>English</span><button id="toggle" aria-label="طي القائمة" data-icon="panel-right-close"></button></div></div></aside><div id="shade"></div><main><header><button class="ico" id="menuBtn" aria-label="القائمة" data-icon="menu"></button><h1>لوحة التحكم</h1><div class="field search"><span data-icon="search"></span><span>بحث…</span><kbd>⌘K</kbd></div><button class="field ai"><span data-icon="sparkles"></span><span>منجز، مساعدك الذكي</span></button><button class="ico" aria-label="الوضع الليلي" data-icon="moon"></button><button class="ico" aria-label="الحساب" data-icon="user" style="border:1px solid var(--line)"></button></header><div id="scroll"><div class="page"><div id="home"><div class="hello"><div><p class="kicker">مركز إدارة الأعمال</p><h2 id="greetH">صباح الخير</h2><p class="mut"><span data-var="user.company" id="coName"></span><span id="coSep" style="display:none"> · </span><span>ملخص مالي وتشغيلي مباشر</span></p></div><div class="tools"><div class="seg" id="seg"><button class="on">هذا الشهر</button><button>هذا الربع</button><button>هذا العام</button><button>مخصص</button></div></div></div><div class="card tabs" id="tabs" role="tablist"></div><div id="pane"></div></div><div id="screen" hidden></div></div></div></main></div><div id="tip" hidden></div><div id="toast" role="status" hidden></div><script>
 const ICONS={"arrow-down-right": "<path d=\"m7 7 10 10\" /><path d=\"M17 7v10H7\" />", "arrow-left": "<path d=\"m12 19-7-7 7-7\" /><path d=\"M19 12H5\" />", "arrow-right": "<path d=\"M5 12h14\" /><path d=\"m12 5 7 7-7 7\" />", "arrow-up-down": "<path d=\"m21 16-4 4-4-4\" /><path d=\"M17 20V4\" /><path d=\"m3 8 4-4 4 4\" /><path d=\"M7 4v16\" />", "arrow-up-right": "<path d=\"M7 7h10v10\" /><path d=\"M7 17 17 7\" />", "ban": "<circle cx=\"12\" cy=\"12\" r=\"10\" /><path d=\"M4.929 4.929 19.07 19.071\" />", "banknote": "<rect width=\"20\" height=\"12\" x=\"2\" y=\"6\" rx=\"2\" /><circle cx=\"12\" cy=\"12\" r=\"2\" /><path d=\"M6 12h.01M18 12h.01\" />", "bell": "<path d=\"M10.268 21a2 2 0 0 0 3.464 0\" /><path d=\"M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326\" />", "bookmark": "<path d=\"M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z\" />", "box": "<path d=\"M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z\" /><path d=\"m3.3 7 8.7 5 8.7-5\" /><path d=\"M12 22V12\" />", "boxes": "<path d=\"M2.97 12.92A2 2 0 0 0 2 14.63v3.24a2 2 0 0 0 .97 1.71l3 1.8a2 2 0 0 0 2.06 0L12 19v-5.5l-5-3z\" /><path d=\"m7 16.5-4.74-2.85\" /><path d=\"m7 16.5 5-3\" /><path d=\"M7 16.5v5.17\" /><path d=\"M12 13.5V19l3.97 2.38a2 2 0 0 0 2.06 0l3-1.8a2 2 0 0 0 .97-1.71v-3.24a2 2 0 0 0-.97-1.71L17 10.5z\" /><path d=\"m17 16.5-5-3\" /><path d=\"m17 16.5 4.74-2.85\" /><path d=\"M17 16.5v5.17\" /><path d=\"M7.97 4.42A2 2 0 0 0 7 6.13v4.37l5 3 5-3V6.13a2 2 0 0 0-.97-1.71l-3-1.8a2 2 0 0 0-2.06 0z\" /><path d=\"M12 8 7.26 5.15\" /><path d=\"m12 8 4.74-2.85\" /><path d=\"M12 13.5V8\" />", "briefcase": "<path d=\"M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16\" /><rect width=\"20\" height=\"14\" x=\"2\" y=\"6\" rx=\"2\" />", "building-2": "<path d=\"M10 12h4\" /><path d=\"M10 8h4\" /><path d=\"M14 21v-3a2 2 0 0 0-4 0v3\" /><path d=\"M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2\" /><path d=\"M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16\" />", "calculator": "<rect width=\"16\" height=\"20\" x=\"4\" y=\"2\" rx=\"2\" /><line x1=\"8\" x2=\"16\" y1=\"6\" y2=\"6\" /><line x1=\"16\" x2=\"16\" y1=\"14\" y2=\"18\" /><path d=\"M16 10h.01\" /><path d=\"M12 10h.01\" /><path d=\"M8 10h.01\" /><path d=\"M12 14h.01\" /><path d=\"M8 14h.01\" /><path d=\"M12 18h.01\" /><path d=\"M8 18h.01\" />", "calendar": "<path d=\"M8 2v3\" /><path d=\"M16 2v3\" /><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\" /><path d=\"M3 9h18\" />", "chart-column": "<path d=\"M3 3v16a2 2 0 0 0 2 2h16\" /><path d=\"M18 17V9\" /><path d=\"M13 17V5\" /><path d=\"M8 17v-3\" />", "chart-line": "<path d=\"M3 3v16a2 2 0 0 0 2 2h16\" /><path d=\"m19 9-5 5-4-4-3 3\" />", "check": "<path d=\"M20 6 9 17l-5-5\" />", "chevron-down": "<path d=\"m6 9 6 6 6-6\" />", "chevron-left": "<path d=\"m15 18-6-6 6-6\" />", "chevron-right": "<path d=\"m9 18 6-6-6-6\" />", "circle-alert": "<circle cx=\"12\" cy=\"12\" r=\"10\" /><line x1=\"12\" x2=\"12\" y1=\"8\" y2=\"12\" /><line x1=\"12\" x2=\"12.01\" y1=\"16\" y2=\"16\" />", "circle-check": "<circle cx=\"12\" cy=\"12\" r=\"10\" /><path d=\"m16 9-5.5 5.5L8 12\" />", "circle-dollar-sign": "<circle cx=\"12\" cy=\"12\" r=\"10\" /><path d=\"M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8\" /><path d=\"M12 18V6\" />", "circle-x": "<circle cx=\"12\" cy=\"12\" r=\"10\" /><path d=\"m15 9-6 6\" /><path d=\"m9 9 6 6\" />", "clock": "<circle cx=\"12\" cy=\"12\" r=\"10\" /><path d=\"M12 6v6l4 2\" />", "database": "<ellipse cx=\"12\" cy=\"5\" rx=\"9\" ry=\"3\" /><path d=\"M3 5v14a9 3 0 0 0 18 0V5\" /><path d=\"M3 12a9 3 0 0 0 18 0\" />", "download": "<path d=\"M12 15V3\" /><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\" /><path d=\"m7 10 5 5 5-5\" />", "ellipsis-vertical": "<circle cx=\"12\" cy=\"12\" r=\"1\" /><circle cx=\"12\" cy=\"5\" r=\"1\" /><circle cx=\"12\" cy=\"19\" r=\"1\" />", "eye": "<path d=\"M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0\" /><circle cx=\"12\" cy=\"12\" r=\"3\" />", "factory": "<path d=\"M12 16h.01\" /><path d=\"M16 16h.01\" /><path d=\"M3 19a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8.5a.5.5 0 0 0-.769-.422l-4.462 2.844A.5.5 0 0 1 15 10.5v-2a.5.5 0 0 0-.769-.422L9.77 10.922A.5.5 0 0 1 9 10.5V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2z\" /><path d=\"M8 16h.01\" />", "file-chart-column": "<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\" /><path d=\"M14 2v5a1 1 0 0 0 1 1h5\" /><path d=\"M8 18v-1\" /><path d=\"M12 18v-6\" /><path d=\"M16 18v-3\" />", "file-text": "<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\" /><path d=\"M14 2v5a1 1 0 0 0 1 1h5\" /><path d=\"M10 9H8\" /><path d=\"M16 13H8\" /><path d=\"M16 17H8\" />", "folder-kanban": "<path d=\"M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2\" /><path d=\"M8 10v4\" /><path d=\"M12 10v2\" /><path d=\"M16 10v6\" />", "import": "<path d=\"M12 3v12\" /><path d=\"m8 11 4 4 4-4\" /><path d=\"M8 5H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-4\" />", "inbox": "<polyline points=\"22 12 16 12 14 15 10 15 8 12 2 12\" /><path d=\"M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11\" />", "landmark": "<path d=\"M10 18v-7\" /><path d=\"M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z\" /><path d=\"M14 18v-7\" /><path d=\"M18 18v-7\" /><path d=\"M3 22h18\" /><path d=\"M6 18v-7\" />", "languages": "<path d=\"m5 8 6 6\" /><path d=\"m4 14 6-6 2-3\" /><path d=\"M2 5h12\" /><path d=\"M7 2h1\" /><path d=\"m22 22-5-10-5 10\" /><path d=\"M14 18h6\" />", "layout-dashboard": "<rect width=\"7\" height=\"9\" x=\"3\" y=\"3\" rx=\"1\" /><rect width=\"7\" height=\"5\" x=\"14\" y=\"3\" rx=\"1\" /><rect width=\"7\" height=\"9\" x=\"14\" y=\"12\" rx=\"1\" /><rect width=\"7\" height=\"5\" x=\"3\" y=\"16\" rx=\"1\" />", "layout-list": "<rect width=\"7\" height=\"7\" x=\"3\" y=\"3\" rx=\"1\" /><rect width=\"7\" height=\"7\" x=\"3\" y=\"14\" rx=\"1\" /><path d=\"M14 4h7\" /><path d=\"M14 9h7\" /><path d=\"M14 15h7\" /><path d=\"M14 20h7\" />", "life-buoy": "<circle cx=\"12\" cy=\"12\" r=\"10\" /><path d=\"m4.93 4.93 4.24 4.24\" /><path d=\"m14.83 9.17 4.24-4.24\" /><path d=\"m14.83 14.83 4.24 4.24\" /><path d=\"m9.17 14.83-4.24 4.24\" /><circle cx=\"12\" cy=\"12\" r=\"4\" />", "map-pin": "<path d=\"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0\" /><circle cx=\"12\" cy=\"10\" r=\"3\" />", "menu": "<path d=\"M4 5h16\" /><path d=\"M4 12h16\" /><path d=\"M4 19h16\" />", "moon": "<path d=\"M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401\" />", "package": "<path d=\"M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z\" /><path d=\"M12 22V12\" /><polyline points=\"3.29 7 12 12 20.71 7\" /><path d=\"m7.5 4.27 9 5.15\" />", "panel-right-close": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" /><path d=\"M15 3v18\" /><path d=\"m8 9 3 3-3 3\" />", "pencil": "<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\" /><path d=\"m15 5 4 4\" />", "percent": "<line x1=\"19\" x2=\"5\" y1=\"5\" y2=\"19\" /><circle cx=\"6.5\" cy=\"6.5\" r=\"2.5\" /><circle cx=\"17.5\" cy=\"17.5\" r=\"2.5\" />", "person": "<path d=\"M12 8v6\" /><path d=\"m15 21-.578-1.734A26.6 26.6 0 0 0 12 14a26.6 26.6 0 0 0-2.422 5.266L9 21\" /><path d=\"M7 13s2.415-5 5-5 5 5 5 5\" /><circle cx=\"12\" cy=\"4\" r=\"1\" fill=\"currentColor\" />", "play": "<path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\" />", "plug": "<path d=\"M12 22v-5\" /><path d=\"M15 8V2\" /><path d=\"M17 8a1 1 0 0 1 1 1v4a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1z\" /><path d=\"M9 8V2\" />", "plus": "<path d=\"M5 12h14\" /><path d=\"M12 5v14\" />", "radio": "<path d=\"M16.247 7.761a6 6 0 0 1 0 8.478\" /><path d=\"M19.075 4.933a10 10 0 0 1 0 14.134\" /><path d=\"M4.925 19.067a10 10 0 0 1 0-14.134\" /><path d=\"M7.753 16.239a6 6 0 0 1 0-8.478\" /><circle cx=\"12\" cy=\"12\" r=\"2\" />", "receipt": "<path d=\"M12 17V7\" /><path d=\"M16 8h-6a2 2 0 0 0 0 4h4a2 2 0 0 1 0 4H8\" /><path d=\"M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z\" />", "rotate-ccw": "<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\" /><path d=\"M3 3v5h5\" />", "save": "<path d=\"M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z\" /><path d=\"M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7\" /><path d=\"M7 3v4a1 1 0 0 0 1 1h7\" />", "scroll": "<path d=\"M19 17V5a2 2 0 0 0-2-2H4\" /><path d=\"M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3\" />", "search": "<path d=\"m21 21-4.34-4.34\" /><circle cx=\"11\" cy=\"11\" r=\"8\" />", "send": "<path d=\"M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z\" /><path d=\"M20.7 3.3 9.34 14.66\" />", "settings": "<path d=\"M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915\" /><circle cx=\"12\" cy=\"12\" r=\"3\" />", "shield": "<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\" />", "shield-check": "<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\" /><path d=\"m9 12 2 2 4-4\" />", "shopping-bag": "<path d=\"M16 10a4 4 0 0 1-8 0\" /><path d=\"M3.103 6.034h17.794\" /><path d=\"M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z\" />", "shopping-cart": "<path d=\"m2.05 2.05 1.099-.028a1 1 0 0 1 1.008.815l2.69 14.347A1 1 0 0 0 7.83 18H18\" /><path d=\"M4.563 5h16.435a1 1 0 0 1 .981 1.204l-1.026 6.226A2 2 0 0 1 18.962 14H6.25\" /><circle cx=\"18\" cy=\"20\" r=\"2\" /><circle cx=\"8\" cy=\"20\" r=\"2\" />", "sliders-horizontal": "<path d=\"M10 5H3\" /><path d=\"M12 19H3\" /><path d=\"M14 3v4\" /><path d=\"M16 17v4\" /><path d=\"M21 12h-9\" /><path d=\"M21 19h-5\" /><path d=\"M21 5h-7\" /><path d=\"M8 10v4\" /><path d=\"M8 12H3\" />", "sparkles": "<path d=\"M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z\" /><path d=\"M20 2v4\" /><path d=\"M22 4h-4\" /><circle cx=\"4\" cy=\"20\" r=\"2\" />", "store": "<path d=\"M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5\" /><path d=\"M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244\" /><path d=\"M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05\" />", "table": "<path d=\"M12 3v18\" /><rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" /><path d=\"M3 9h18\" /><path d=\"M3 15h18\" />", "target": "<circle cx=\"12\" cy=\"12\" r=\"10\" /><circle cx=\"12\" cy=\"12\" r=\"6\" /><circle cx=\"12\" cy=\"12\" r=\"2\" />", "trash-2": "<path d=\"M10 11v6\" /><path d=\"M14 11v6\" /><path d=\"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6\" /><path d=\"M3 6h18\" /><path d=\"M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2\" />", "trending-down": "<path d=\"M16 17h6v-6\" /><path d=\"m22 17-8.5-8.5-5 5L2 7\" />", "truck": "<path d=\"M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2\" /><path d=\"M15 18H9\" /><path d=\"M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14\" /><circle cx=\"17\" cy=\"18\" r=\"2\" /><circle cx=\"7\" cy=\"18\" r=\"2\" />", "upload": "<path d=\"M12 3v12\" /><path d=\"m17 8-5-5-5 5\" /><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\" />", "user": "<path d=\"M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2\" /><circle cx=\"12\" cy=\"7\" r=\"4\" />", "user-check": "<path d=\"m16 11 2 2 4-4\" /><path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\" /><circle cx=\"9\" cy=\"7\" r=\"4\" />", "user-cog": "<path d=\"M10 15H6a4 4 0 0 0-4 4v2\" /><path d=\"m14.305 16.53.923-.382\" /><path d=\"m15.228 13.852-.923-.383\" /><path d=\"m16.852 12.228-.383-.923\" /><path d=\"m16.852 17.772-.383.924\" /><path d=\"m19.148 12.228.383-.923\" /><path d=\"m19.53 18.696-.382-.924\" /><path d=\"m20.772 13.852.924-.383\" /><path d=\"m20.772 16.148.924.383\" /><circle cx=\"18\" cy=\"15\" r=\"3\" /><circle cx=\"9\" cy=\"7\" r=\"4\" />", "users": "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\" /><path d=\"M16 3.128a4 4 0 0 1 0 7.744\" /><path d=\"M22 21v-2a4 4 0 0 0-3-3.87\" /><circle cx=\"9\" cy=\"7\" r=\"4\" />", "x": "<path d=\"M18 6 6 18\" /><path d=\"m6 6 12 12\" />", "zap": "<path d=\"M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z\" />"};
 const MENU=[["briefcase", "المبيعات", "العملاء|عروض الأسعار|أوامر البيع|إذونات التسليم|فواتير المبيعات|إشعارات دائنة|فاتورة نقدية|مناديب المبيعات|فرق المبيعات|مصروفات المناديب|إعدادات المبيعات"], ["shopping-bag", "المشتريات", "الموردون|أوامر الشراء|إذونات الاستلام|مرتجعات المشتريات|فواتير المشتريات|إشعارات مدينة|مصروفات نقدية|إعدادات المشتريات"], ["boxes", "المخزون", "الأصناف|رصيد افتتاحي للمخزون|طلبات المواد|الأذون المخزنية|الجرد|تحميل المندوب|تسوية عهدة المندوبين|تسوية المخزون|المستودعات|السيريالات|التشغيلات|تنبيهات المخزون|إعدادات المخزون"], ["truck", "إدارة الأسطول", "السائقين|المركبات|رحلات التوصيل|تحميل مخزون المركبة|تسوية الناقل|الأسطول"], ["store", "نقاط البيع", "شاشة البيع|فتح نقطة البيع|إقفال نقطة البيع|فواتير نقاط البيع|دمج الفواتير|إعدادات نقاط البيع"], ["banknote", "المالية", "أرصدة أول المدة|سندات القبض والصرف|الحسابات البنكية والخزائن|المستفيدون|أوامر الدفع|عهد الموظفين|تسليم نقدية المناديب|التسوية البنكية|تسوية المدفوعات|حقوق الملكية وتوزيع الأرباح|إعدادات المالية"], ["calculator", "المحاسبة", "قيود اليومية|شجرة الحسابات|مراكز التكلفة|خطابات المطالبة|إعدادات المحاسبة"], ["target", "إدارة العملاء", "لوحة التحكم|العملاء المحتملين|الصفقات|جهات الاتصال|أعضاء الفريق|الحسابات|المهام والأنشطة|سجل المكالمات|التقويم|إعدادات إدارة العملاء"], ["user-cog", "الموارد البشرية", "الموظفون|الإجازات والحضور|مسيرات الرواتب|صرف الرواتب|الخصومات والجزاءات|طلبات الموظفين|المتقدمون|عروض العمل|التعيين|قوالب تهيئة الموظفين|التنقلات|الترقيات|العمل الإضافي|تعيين الورديات|جداول العمل|شرائح المكافأة|تسجيل التدريب|إنهاء الخدمة|التقييمات|الدورات التدريبية|إعدادات الموارد البشرية"], ["factory", "التصنيع", "تكلفة الصنف|بدء التشغيل|أوامر التشغيل|أوامر التشغيل المرحلية|منصة ورشة العمل|مراكز العمل|قائمة المواد|خطط الإنتاج|بطاقات العمل|جداول الصيانة|سجلات الصيانة|أوامر إعادة التصنيع|سجلات التوقف|إعدادات التصنيع"], ["folder-kanban", "المشاريع", "المشاريع|المهام|سجلات الوقت|مراحل المشاريع|الميزانيات|إعدادات المشاريع"], ["landmark", "الأصول", "الأصول|حركة الأصول|إصلاحات الأصول|تعديل قيمة الأصول|رسملة الأصول|إعدادات الأصول"], ["shield", "الجودة", ""], ["plug", "الربط مع المتاجر", ""], ["file-chart-column", "التقارير", ""], ["database", "بيانات رئيسية", "العناوين|الدول والمدن|المسميات الوظيفية"], ["settings", "الإعدادات المتقدمة", "ضبط المصنع"]];
 const MONTHS=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'].map(m=>m+' 26');
@@ -1323,7 +1407,7 @@ let ROUTE='';
 var GHOSTROUTE={'customer-new':'customers/new','pos':'pos-screen','journal':'journal-entries','purchases':'purchase-orders','stock_moves':'stock-entries','returns':'credit-notes','customers-new':'customers/new','supplier-new':'suppliers/new','suppliers-new':'suppliers/new','start-production':'wo-new','ledger':'account-ledger','driver-load-new':'driver-load','driver-loads':'driver-load','store-connections':'m-store-connections','store_connections':'m-store-connections','approvals':'approval-workflows','ai':'ai-analytics','ai-insights':'ai-analytics','products':'items','report':'report-sales','preview':'dashboard','busy':'dashboard','data':'dashboard','fileName':'dashboard','filters':'dashboard','head':'dashboard','map':'dashboard','page':'dashboard','rows':'dashboard','size':'dashboard','tok':'dashboard','total':'dashboard'};
 function openRoute(r,title){
 /* v1297: نحفظ آخر صفحة عشان الريفريش يرجع لها */
-try{ if(r&&String(r)!=='login'&&String(r)!==''){ window.__lastRoute=String(r); try{localStorage.setItem('erp.lastRoute',String(r))}catch(e){} } }catch(e){}
+try{ if(r&&String(r)!=='login'&&String(r)!==''){ window.__lastRoute=String(r); try{localStorage.setItem('erp.lastRoute',String(r))}catch(e){}  } }catch(e){}
 /* v875: مفيش مسار يشتغل من غير جلسة — الرفض هنا جوه الدالة نفسها */
 try{
  var _ss=null; try{_ss=JSON.parse(sessionStorage.getItem('erp_sess_v1')||'null')}catch(_){_ss=null}
@@ -55537,3 +55621,120 @@ function dnPaint(){
 
 </script>
 <script id="v1490mark">window.__v1490='1490';</script>
+<script id="v1491saveguard">
+/* v1491: دبل كليك على أى زرار حفظ = سجل واحد بس.
+   (1) قفل فورى على الزرار قبل أى await. (2) حارس __saving على مستوى البرنامج.
+   (3) الفك لما كل نداءات SB.rpc تخلص (بنعدّها من مكان واحد). */
+(function(){
+ if(window.__v1491save)return; window.__v1491save=1;
+ var inflight=0;
+ function wrap(){
+  try{
+   var sb=window.SB;
+   if(!sb||typeof sb.rpc!=='function')return false;
+   if(sb.rpc.__v1491)return true;
+   var orig=sb.rpc;
+   sb.rpc=function(){
+    var p=orig.apply(this,arguments);
+    try{
+     if(p&&typeof p.then==='function'){ inflight++; var dec=function(){inflight=Math.max(0,inflight-1)}; p.then(dec,dec) }
+    }catch(e){}
+    return p;
+   };
+   try{sb.rpc.__v1491=1}catch(e){}
+   return true;
+  }catch(e){return false}
+ }
+ if(!wrap()){var n=0;(function b(){if(wrap()||++n>60)return;setTimeout(b,250)})()}
+ function log(o){try{console.log('[v1491] save-guard',JSON.stringify(o))}catch(e){}}
+ document.addEventListener('click',function(e){
+  var btn=e.target&&e.target.closest?e.target.closest('[data-act="save"]'):null;
+  if(!btn)return;
+  if(window.__saving){
+   e.preventDefault();e.stopPropagation();
+   try{ if(window.toast)window.toast('الحفظ شغال — استنى لحظة') }catch(_){}
+   log({act:'blocked'});
+   return;
+  }
+  window.__saving=1;
+  try{ btn.disabled=true; btn.setAttribute('aria-busy','true') }catch(_){}
+  var t0=Date.now();
+  log({act:'lock',inflight:inflight});
+  var w=setInterval(function(){
+   var el=Date.now()-t0;
+   if(!((el>700&&inflight===0)||el>20000))return;
+   clearInterval(w); window.__saving=0;
+   try{ if(btn.isConnected){ btn.disabled=false; btn.removeAttribute('aria-busy') } }catch(_){}
+   log({act:'release',ms:el});
+  },200);
+ },true);
+})();
+</script>
+<script id="v1491dnreset">
+/* v1491: شاشة «إذن تسليم جديد» بتبدأ بسطر واحد فاضى كل مرة — مفيش تراكم. */
+(function(){
+ if(window.__v1491dn)return; window.__v1491dn=1;
+ function reset(){
+  try{
+   var h=document.getElementById('dnLines'); if(!h)return;
+   var rows=h.querySelectorAll('.dnRow').length;
+   if(rows===1)return;
+   var act=document.activeElement;
+   if(act&&h.contains(act)&&/^(INPUT|SELECT|TEXTAREA)$/.test(String(act.tagName||'')))return;
+   h.innerHTML='';
+   if(typeof window.__dnAdd==='function')window.__dnAdd();
+   try{console.log('[v1491] dn-lines-reset',JSON.stringify({was:rows,now:h.querySelectorAll('.dnRow').length}))}catch(e){}
+  }catch(e){}
+ }
+ function hook(){
+  try{
+   var _o=window.openRoute;
+   if(typeof _o!=='function')return false;
+   if(_o.__v1491dn)return true;
+   window.openRoute=function(r){
+    var ret=_o.apply(this,arguments);
+    if(String(r||'')==='delivery-notes/new'){ setTimeout(reset,60); setTimeout(reset,350) }
+    return ret;
+   };
+   try{window.openRoute.__v1491dn=1}catch(e){}
+   return true;
+  }catch(e){return false}
+ }
+ if(!hook()){var n=0;(function b(){if(hook()||++n>60)return;setTimeout(b,250)})()}
+})();
+</script>
+<script id="v1491route">
+/* v1491: الريفريش لازم يرجّع نفس الشاشة. لو الإقلاع وقع على شاشة بديلة
+   (setup-wizard / dashboard / فاضى) وفيه hash فى الـURL، بنرجّع الشاشة المطلوبة. */
+(function(){
+ if(window.__v1491route)return; window.__v1491route=1;
+ function want(){
+  var h=''; try{h=String(location.hash||'')}catch(e){}
+  h=h.replace(/^#\/?/,''); if(!h)return '';
+  try{h=decodeURIComponent(h)}catch(e){}
+  if(h==='login'||h.indexOf('/reset-password')>=0)return '';
+  return h;
+ }
+ var FALLBACK={'':'1','dashboard':'1','overview':'1','setup-wizard':'1','first-setup':'1'};
+ function apply(tag){
+  try{
+   var w=want(); if(!w)return;
+   var cur=String(window.__lastRoute||'');
+   if(cur===w)return;
+   if(!FALLBACK[cur])return;              /* مش هنخطف المستخدم من شاشة اختارها */
+   if(document.querySelector('.over'))return;
+   try{console.log('[v1491] route-restore',JSON.stringify({tag:tag,want:w,was:cur}))}catch(e){}
+   if(typeof window.openRoute==='function')window.openRoute(w);
+  }catch(e){}
+ }
+ setTimeout(function(){apply('t1')},2500);
+ setTimeout(function(){apply('t2')},6000);
+})();
+</script>
+
+
+<script id="v1491fix">
+/* v1491 — بلوك رفع النسخة بس؛ كل الإصلاحات فى المصدر (v1491base.html). */
+
+</script>
+<script id="v1491mark">window.__v1491='1491';</script>
