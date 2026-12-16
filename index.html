@@ -26067,6 +26067,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
 /* v627: تعليم أزرار الحفظ اللي أنا موصّلها بعلامة data-wired=1 (عشان مسح الأزرار الميتة مايغلطش) */
 (function(){
  if(window.__v627)return; window.__v627=1;
+ function isMeUser(u){ return isMe(u) }
  function mark(){
   try{
    var s=document.getElementById('screen'); if(!s)return;
@@ -57558,8 +57559,128 @@ function dnPaint(){
 })();
 </script>
 
-<script id="v1518fix">
+<script id="v1519self">
+/* v1519 — «مش ممكن تعطّل حسابك انت» لازم تتحقق قبل ما الديالوج يفتح أصلاً،
+   وكشف المستخدم الحالى بيتم من أكتر من مصدر وبانّ على الصف نفسه. */
+(function(){
+ if(window.__v1519)return; window.__v1519=1;
+ var ME='', SRC='', CANDS={};
+ function cur(){ try{ var r=String(window.__lastRoute||''); if(!r){ try{ r=String((typeof ROUTE!=='undefined'?ROUTE:'')||'') }catch(e){} } return r }catch(e){ return '' } }
+ function toast2(m){ try{ if(typeof window.toast==='function')window.toast(String(m)) }catch(e){} }
+ function emailUser(){
+  try{
+   var u=null;
+   if(window.SB&&typeof SB.session==='function'){ var s=SB.session(); if(s&&s.user)u=s.user }
+   if(!u){
+    var keys=Object.keys(localStorage).filter(function(k){return /^sb-.*-auth-token$/.test(k)});
+    for(var i=0;i<keys.length;i++){ try{ var o=JSON.parse(localStorage.getItem(keys[i])); var uu=o&&(o.user||(o.currentSession&&o.currentSession.user)); if(uu){u=uu;break} }catch(e){} }
+   }
+   if(u&&u.email)return String(u.email).split('@')[0];
+  }catch(e){}
+  return '';
+ }
+ function addCand(v,src){
+  var t=String(v||'').trim(); if(!t)return;
+  if(t.indexOf('@')>-1)t=t.split('@')[0];
+  if(!t)return; CANDS[t.toLowerCase()]={username:t,source:src};
+  if(!ME){ ME=t; SRC=src }
+ }
+ function isMe(uname){ try{ return !!CANDS[String(uname||'').toLowerCase()] }catch(e){ return false } }
+ function resolve(){
+  addCand(emailUser(),'session');
+  try{ var mu=window.__ME&&(window.__ME.username||window.__ME.user_name); if(mu)addCand(mu,'__ME') }catch(e){}
+  if(ME)return Promise.resolve(ME);
+  var p=null;
+  try{ p=window.SB&&window.SB.rpc?window.SB.rpc('rpc_me',{}):null }catch(e){ p=null }
+  if(!p||typeof p.then!=='function'){ ME=emailUser(); SRC=ME?'session':'none'; return Promise.resolve(ME) }
+  return p.then(function(r){
+   var o=Array.isArray(r)?(r[0]||{}):(r||{});
+   var cand=String(o.username||o.user_name||o.userName||(o.user&&o.user.username)||(o.profile&&o.profile.username)||'');
+   if(!cand&&o.email)cand=String(o.email).split('@')[0];
+   if(cand)addCand(cand,'rpc_me');
+   try{ if(o&&o.email)addCand(String(o.email),'rpc_me.email') }catch(e){}
+   if(!ME){ ME=emailUser(); SRC=ME?'session':'none' }
+   try{ window.__meWho={username:ME,source:SRC,candidates:Object.keys(CANDS),raw:o} }catch(e){}
+   return ME;
+  },function(){ ME=emailUser(); SRC=ME?'session':'none'; try{ window.__meWho={username:ME,source:SRC} }catch(e){} return ME });
+ }
+ function rowUser(tr){
+  try{
+   for(var c=0;c<tr.cells.length;c++){ var t=String((tr.cells[c]||{}).textContent||'').trim(); if(t&&t.length<64&&/^[a-z0-9._-]+$/i.test(t))return t }
+  }catch(e){}
+  return '';
+ }
+ function mark(){
+  try{
+   if(cur()!=='users')return;
+   var sc=document.getElementById('screen'); if(!sc)return;
+   var trs=sc.querySelectorAll('table tbody tr');
+   for(var i=0;i<trs.length;i++){
+    var tr=trs[i];
+    var uname='';
+    for(var c=0;c<tr.cells.length;c++){ var t=String((tr.cells[c]||{}).textContent||'').trim(); if(t&&MAPUSER(t)){ uname=t; break } }
+    if(!uname)continue;
+    var isMe=isMeUser(uname);
+    if(isMe&&!tr.getAttribute('data-v1519me')){
+     tr.setAttribute('data-v1519me','1');
+     try{
+      var cell=null;
+      for(var c2=0;c2<tr.cells.length;c2++){ if(String((tr.cells[c2]||{}).textContent||'').trim()===uname){ cell=tr.cells[c2]; break } }
+      if(cell){ var ch=document.createElement('span'); ch.textContent=' (انت)'; ch.style.cssText='background:#e0e7ff;color:#3730a3;border-radius:999px;padding:0 7px;font-size:11px;margin-inline-start:6px'; cell.appendChild(ch) }
+     }catch(e){}
+     var b=tr.querySelector('button');
+     if(b){ b.disabled=true; b.textContent='—'; b.title='مش ممكن تعطّل حسابك انت'; }
+    }
+   }
+  }catch(e){ try{console.warn('[v1519] mark',e)}catch(_){} }
+ }
+ var UMAP={};
+ function MAPUSER(u){ return !!UMAP[u] }
+ function loadUsers(){
+  var p=null;
+  try{ p=window.SB&&window.SB.rpc?window.SB.rpc('rpc_users_list',{}):null }catch(e){ p=null }
+  if(!p||typeof p.then!=='function')return Promise.resolve();
+  return p.then(function(r){
+   var rows=Array.isArray(r)?r:((r&&(r.users||r.rows))||[]);
+   UMAP={}; for(var i=0;i<rows.length;i++){ var u=rows[i]||{}; if(u.username)UMAP[String(u.username)]=u }
+  },function(){});
+ }
+ /* اعتراض الضغط: لو الصف بتاعى، نمنع الديالوج ونقول السبب */
+ function guardClick(){
+  if(window.__v1519click)return; window.__v1519click=1;
+  document.addEventListener('click',function(ev){
+   try{
+    var b=ev.target&&ev.target.closest?ev.target.closest('#screen table tbody button'):null;
+    if(!b)return;
+    if(cur()!=='users')return;
+    var tr=b.closest('tr'); if(!tr)return;
+    var uname='';
+    for(var c=0;c<tr.cells.length;c++){ var t=String((tr.cells[c]||{}).textContent||'').trim(); if(t&&MAPUSER(t)){ uname=t; break } }
+    if(!uname)return;
+    if(isMe(uname)){
+     ev.preventDefault(); ev.stopPropagation(); ev.stopImmediatePropagation();
+     toast2('مش ممكن تعطّل حسابك انت');
+    }
+   }catch(e){}
+  },true);
+ }
+ function refresh(){
+  if(cur()!=='users')return;
+  Promise.all([resolve(),loadUsers()]).then(function(){
+   var t=[30,150,300,600,900,1400,2000];
+   for(var i=0;i<t.length;i++)setTimeout(mark,t[i]);
+  });
+ }
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__v1519){ var w=function(){ var r=_o.apply(this,arguments); setTimeout(refresh,60); setTimeout(refresh,700); return r }; w.__v1519=1; window.openRoute=w }
+ guardClick();
+ try{ var mo=new MutationObserver(function(){ mark() }); var sc=document.getElementById('screen'); if(sc)mo.observe(sc,{childList:true,subtree:true}) }catch(e){}
+ setTimeout(refresh,400);
+})();
+</script>
+
+<script id="v1519fix">
 /* v1515: بيان على فتح/إقفال نقطة البيع — التعديل فى المصدر مباشرة (سطر 7963 و7967) + بلوك v1515notes */
 
 </script>
-<script id="v1518mark">window.__v1518='1518';</script>
+<script id="v1519mark">window.__v1519='1519';</script>
