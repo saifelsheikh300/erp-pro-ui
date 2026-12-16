@@ -3073,7 +3073,7 @@ P2('budget-new','إنشاء ميزانية',()=>frm('إنشاء ميزانية',
 ['قواعد ومحددات الميزانية',2,[['الإجراء عند تجاوز الميزانية السنوية',sel('اختر...')],['الإجراء عند تجاوز الميزانية الشهرية',sel('اختر...')]],'<span class="tag2 violet">'+sw2()+'</span>']],
 {note:'حدّد الإغلاق والمشروع والحساب والسنة. راجع قواعد التحكم أو المنع ثم اعتمد الميزانية. المسودة لا تفرض شروط الإنفاق. الميزانية خطة بس: مفيش رقابة على الإنفاق ولا حجز ولا قيد — اعتمادها بيسجّل الحالة.'}),{up:'budgets',crumb:crumbs(PJ,['الميزانيات','budgets'],'إنشاء ميزانية')});
 function sw2(){return 'تطبيق الرقابة على المصروفات الفعلية'}
-P2('prj-settings','إعدادات المشاريع',()=>`${formHead('إعدادات المشاريع',btn('حفظ','save','p','data-act="save"'))}
+P2('prj-settings-form','إعدادات المشاريع',()=>`${formHead('إعدادات المشاريع',btn('حفظ','save','p','data-act="save"'))}
 <div class="note">إعدادات عامة لسجلات الوقت وفوترة المشاريع. لا تطبّق التغييرات إلا عند الحفظ.</div><div class="card sec"><h4>التحقق من تداخل الوقت</h4><div class="acts">${['السماح بتداخل وقت محطة العمل','السماح بتداخل وقت المستخدم','السماح بتداخل وقت الموظف'].map(t=>`<label class="sw2 sw"><input type="checkbox">${t}${icon('info',12)}</label>`).join('')}</div></div><div class="card sec"><h4>فاتورة المشاريع</h4><div class="acts"><label class="sw2 sw"><input type="checkbox">جلب سجلات الوقت إلى فواتير المبيعات${icon('info',12)}</label></div></div>`,
 {up:'prj-config',crumb:crumbs(['الإعدادات والبيانات الأساسية','prj-config'],'إعدادات المشاريع')});
 P2('prj-config','الإعدادات والبيانات الأساسية',()=>cfgHub('folder-kanban','المشاريع','إعدادات المشاريع',[['إعدادات الوحدة',[['settings','إعدادات المشاريع','تهيئة إعدادات المشاريع لهذه الوحدة.','prj-settings','إعداد']],],['البيانات الأساسية',[['tag','أنواع المشاريع','عرض وإدارة أنواع المشاريع.','project-types']]]]),{crumb:crumbs(PJ,'الإعدادات والبيانات الأساسية')});
@@ -3110,7 +3110,7 @@ const kd=(ic,c,v,l)=>`<div class="card bigk"><span class="chip ${c}">${icon(ic,1
 P2('crm-dashboard','لوحة التحكم',()=>`<div class="phead"><div class="ptitle"><div><h2 style="font-size:22px">لوحة التحكم</h2><small>مساء الخير 🌙</small></div></div><div class="acts"><div class="seg2">${['هذا الأسبوع','هذا الشهر','هذه السنة','مخصص','كل الأوقات'].map((x,i)=>``).join('')}</div></div></div><div class="card crmg" data-guide><button class="b sq g x" data-act="hideguide" aria-label="إغلاق">${icon('x',12)}</button><h5 style="display:flex;gap:8px;align-items:center">${icon('sparkles',14)} دليل البدء في CRM <small class="mut" style="font-weight:400">أكمل هذه الخطوات لإعداد خطوط البيع وفريقك.</small></h5><div class="stats5">${[['cloud-upload','استيراد البيانات'],['globe','التقاط العملاء من الويب'],['users','دعوة فريقك'],['workflow','توجيه العملاء'],['layers','مراحل المبيعات']].map(([i,t])=>``).join('')}</div></div><div class="stats5">${kd('user-plus','violet','—','إجمالي العملاء المحتملين')}${kd('briefcase','blue','—','إجمالي الصفقات')}${kd('building','green','—','الحسابات')}${kd('square-check','orange','—','المهام')}${kd('phone','blue','—','سجل المكالمات')}</div>`,{crumb:crumbs(CR,'لوحة التحكم')});
 const sc=[['Qualification','تأهيل','#6b7280','مفتوح',10],['Making','عرض/تصنيع','#f97316','مستمر',25],['Proposal/Quotation','عرض سعر/اقتراح','#2563eb','مستمر',50]];
 const stg=sc.map(([a,b,c,t,p])=>`<div class="rowc"><span style="color:var(--mut)">${icon('grip-vertical',14)}</span><span class="dots" style="background:${c}"></span><span class="grow"><b>${a}</b><br><small class="mut">${b}</small></span><span class="mut">${t}</span><span style="width:70px;text-align:end"><bdi dir="ltr">${p}</bdi> %</span></div>`).join('');
-P2('sales-path','مسار المبيعات',()=>`<div class="phead"><div class="ptitle"><div><h2>مسار المبيعات</h2><small>تكوين مراحل الصفقات والاحتمالات ونتائج الإغلاق.</small></div></div>${btn('حفظ المسار','save','p','data-act="save"')}</div><div class="card sec"><h4>مراحل الصفقات</h4><p class="mut" style="margin-bottom:10px">تكوين مراحل الصفقات والاحتمالات ونتائج الإغلاق.</p><div class="rowc" style="color:var(--mut);font-size:10px"><span style="width:14px"></span><span style="width:10px">اللون</span><span class="grow">اسم المرحلة</span><span>النوع</span><span style="width:70px;text-align:end">الاحتمال</span><span style="width:32px"></span></div>${stg}</div>`,{up:'crm-settings',crumb:crumbs(CR,['إعدادات إدارة العملاء','crm-settings'],'مسار المبيعات')});
+P2('sales-path-form','مسار المبيعات',()=>`<div class="phead"><div class="ptitle"><div><h2>مسار المبيعات</h2><small>تكوين مراحل الصفقات والاحتمالات ونتائج الإغلاق.</small></div></div>${btn('حفظ المسار','save','p','data-act="save"')}</div><div class="card sec"><h4>مراحل الصفقات</h4><p class="mut" style="margin-bottom:10px">تكوين مراحل الصفقات والاحتمالات ونتائج الإغلاق.</p><div class="rowc" style="color:var(--mut);font-size:10px"><span style="width:14px"></span><span style="width:10px">اللون</span><span class="grow">اسم المرحلة</span><span>النوع</span><span style="width:70px;text-align:end">الاحتمال</span><span style="width:32px"></span></div>${stg}</div>`,{up:'crm-settings',crumb:crumbs(CR,['إعدادات إدارة العملاء','crm-settings'],'مسار المبيعات')});
 const lst=[['جديد','#6b7280','رمادي'],['تم التواصل','#f97316','برتقالي'],['متابعة مستمرة','#2563eb','أزرق'],['مؤهل','#16a34a','أخضر'],['محول','#0d9488','أزرق مخضر'],['غير مؤهل','#dc2626','أحمر']];
 const CS=[['حالات العملاء المحتملين','list-filter'],['حالات الصفقات','square-check'],['حالات الحسابات','settings'],['مصادر العملاء','tag'],['أسباب الخسارة','x'],['القطاعات','building'],['المناطق','map-pin'],['تخطيط الحلول','layers'],['مسار المبيعات','workflow'],['WhatsApp','message-circle'],['الإعدادات العامة','globe']];
 P2('crm-settings','إعدادات إدارة العملاء',()=>`<div class="ptitle"><h2 style="font-size:20px">إعدادات إدارة العملاء</h2></div><div class="set" style="grid-template-columns:200px minmax(0,1fr);margin-top:6px"><nav class="card setnav">${CS.map(([x,i],k)=>`<button data-crm="${x}" class="${k?'':'on'}" style="display:flex;align-items:center;gap:9px">${icon(i,13)}${x}</button>`).join('')}</nav><div class="card sec"><div class="phead" style="margin-bottom:10px"><div><h3 style="font-size:15px">حالات العملاء المحتملين</h3><small class="mut">إدارة مراحل العملاء المحتملين.</small></div></div>${lst.map(([n,c,t])=>`<div class="rowc"><span style="color:var(--mut)">${icon('grip-vertical',14)}</span><span class="dots" style="background:${c}"></span><b class="grow">${n}</b><input class="ctl" value="${t}" aria-label="اللون"></div>`).join('')}</div></div>`,{crumb:crumbs(CR,'إعدادات إدارة العملاء')});
@@ -50935,7 +50935,7 @@ html.dark #setupBanner, html.dark #setupBanner b, html.dark #setupBanner span, h
 <script id="v1382mark">window.__v1382='1382';</script>
 <script id="v1384mark">window.__v1384='1384';</script>
 <script id="v1385mark">window.__v1385='1385';</script>
-<script id="v1386mark">window.__v1386='1386';window.__v1387='1387';window.__v1388='1388';window.__v1389='1389';</script>
+<script id="v1386mark">window.__v1386='1386';window.__v1387='1387';window.__v1388='1388';window.__v1389='1389';window.__v1391='1391';</script>
 <script id="v1386flag">
 /* v1386 — شاشة «جاري تحميل بيانات الشركة» مرتبطة بأول تحميل بعد الدخول بس.
    بعد أول تحميل بيتحط علم فى الجلسة، والريفريش بعد كده بيبقى تحميل صامت من غير شاشة. */
@@ -51503,5 +51503,37 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
    if(b){ e.preventDefault(); e.stopPropagation(); try{ window.openRoute('cost-center-new') }catch(x){ try{console.warn('[v1389] ccnew',x)}catch(_){} } }
   },true);
  }catch(e){ try{console.warn('[v1389]',e)}catch(_){} }
+})();
+</script>
+
+<script id="v1391fix">
+/* v1391 — شاشتين كانتا مدفونتين تحت مسار شاشة تانية:
+   prj-settings (فورم إعدادات المشاريع) و sales-path (فورم تكوين مسار المبيعات).
+   اتنقلوا لمسارات خاصة بيهم، وبيتعرضوا كمدخل جوه الهَب بتاعهم. القوايم ما اتلمستش. */
+(function(){
+ try{
+  if(window.__v1391)return; window.__v1391=1;
+  var HUB=[['prj-config','prj-settings-form','إعدادات المشاريع'],['crm-settings','sales-path-form','تكوين مسار المبيعات']];
+  function inject(r){
+   for(var i=0;i<HUB.length;i++){
+    if(HUB[i][0]!==r)continue;
+    var host=document.querySelector('#screen .phead .acts');
+    if(!host||document.getElementById('v1391b_'+i))continue;
+    var b=document.createElement('button');
+    b.type='button'; b.className='b p'; b.id='v1391b_'+i; b.textContent=HUB[i][2];
+    b.addEventListener('click',function(ev){ ev.preventDefault(); ev.stopPropagation(); try{ window.openRoute(HUB[i][1]) }catch(e){ try{console.warn('[v1391]',e)}catch(_){} } });
+    host.appendChild(b);
+   }
+  }
+  var _o=window.openRoute;
+  if(typeof _o==='function'&&!_o.__v1391){
+   window.openRoute=function(r){
+    var ret=_o.apply(this,arguments);
+    try{ setTimeout(function(){inject(String(r||''))},120); setTimeout(function(){inject(String(r||''))},600); }catch(e){}
+    return ret;
+   };
+   try{_o.__v1391=1}catch(e){}
+  }
+ }catch(e){ try{console.warn('[v1391]',e)}catch(_){} }
 })();
 </script>
