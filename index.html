@@ -57715,9 +57715,10 @@ function dnPaint(){
  function cur(){ try{ var r=String(window.__lastRoute||''); if(!r){ try{ r=String((typeof ROUTE!=='undefined'?ROUTE:'')||'') }catch(e){} } return r }catch(e){ return '' } }
  function toast2(m){ try{ if(typeof window.toast==='function')window.toast(String(m)) }catch(e){} }
  function addId(v,src){ var t=String(v||'').trim(); if(!t)return; IDS[t]=src;
-  var better=!window.__meWho.id || (src==='rpc_me.id'&&window.__meWho.idSource!=='rpc_me.id');
+  var better=!window.__meWho.id || (String(src).indexOf('rpc_me')===0 && String(window.__meWho.idSource||'').indexOf('rpc_me')!==0);
   if(better){ window.__meWho.id=t; window.__meWho.idSource=src } }
  function addUser(v,src){ var t=String(v||'').trim(); if(!t)return; if(t.indexOf('@')>-1)t=t.split('@')[0]; if(!t)return; USERS[t.toLowerCase()]=src; if(!window.__meWho.username){ window.__meWho.username=t; window.__meWho.usernameSource=src } }
+ function addName(v,src){ var t=String(v||'').trim(); if(!t)return; try{ window.__meWho.fullName=t; window.__meWho.fullNameSource=src }catch(e){} }
  function sessionUser(){
   try{ if(window.SB&&typeof SB.session==='function'){ var s=SB.session(); if(s&&s.user)return s.user } }catch(e){}
   try{
@@ -57731,10 +57732,10 @@ function dnPaint(){
   if(u){ addId(u.id,'session.id'); if(u.email)addUser(u.email,'session.email'); }
   try{
    var m=window.__ME||{};
-   addId(m.id||m.profile_id||m.user_id,'__ME.id');
-   addUser(m.username||m.user_name,'__ME.username');
+   addId(m.user_id||m.id,'__ME.id');
+   addUser(m.username,'__ME.username');
    if(m.email)addUser(m.email,'__ME.email');
-   if(m.profile){ addId(m.profile.id,'__ME.profile.id'); addUser(m.profile.username,'__ME.profile.username') }
+   addName(m.full_name,'__ME.full_name');
   }catch(e){}
  }
  function fromMe(){
@@ -57743,11 +57744,12 @@ function dnPaint(){
   if(!p||typeof p.then!=='function')return Promise.resolve();
   return p.then(function(r){
    var o=Array.isArray(r)?(r[0]||{}):(r||{});
-   addId(o.id,'rpc_me.id'); addId(o.profile_id,'rpc_me.profile_id'); addId(o.user_id,'rpc_me.user_id');
-   if(o.profile)addId(o.profile.id,'rpc_me.profile.id');
-   addUser(o.username||o.user_name||o.userName,'rpc_me.username');
-   if(o.profile&&o.profile.username)addUser(o.profile.username,'rpc_me.profile.username');
+   /* v1524: أسماء الحقول الحقيقية فى رد rpc_me: user_id · username · email · full_name */
+   addId(o.user_id,'rpc_me.user_id');
+   addId(o.id,'rpc_me.id');
+   addUser(o.username,'rpc_me.username');
    if(o.email)addUser(o.email,'rpc_me.email');
+   addName(o.full_name,'rpc_me.full_name');
    try{ if(window.__ME)window.__ME=o }catch(e){}
   },function(){});
  }
@@ -57874,8 +57876,106 @@ function dnPaint(){
 })();
 </script>
 
-<script id="v1523fix">
+<script id="v1524login">
+/* v1524 — شاشة الدخول نضيفة: أى رفض بسبب «محتاج تسجيل دخول / JWT / 401» وانت مش داخل حالة عادية، مش خطأ.
+   بيمسك قبل __errShow وقبل banner وقبل toast. وبيتسجل فى __rejLog كـdropped عشان #debug يفضل صادق. */
+(function(){
+ if(window.__v1524)return; window.__v1524=1;
+ var AUTH=/محتاج تسجيل دخول|تسجيل الدخول|Invalid JWT|JWT expired|jwt|token.*expired|401|not authenticated|غير مصادق/i;
+ function loginVisible(){
+  try{ var el=document.getElementById('lgw'); if(!el)return false; var r=el.getBoundingClientRect(); return !!(r.height>0&&el.offsetParent!==null) }catch(e){ return false }
+ }
+ function hasToken(){
+  try{
+   if(sessionStorage.getItem('erp_sess_v1'))return true;
+   var keys=Object.keys(localStorage).filter(function(k){return /^sb-.*-auth-token$/.test(k)});
+   for(var i=0;i<keys.length;i++){ try{ var o=JSON.parse(localStorage.getItem(keys[i])); if(o&&(o.access_token||(o.currentSession&&o.currentSession.access_token)))return true }catch(e){} }
+  }catch(e){}
+  return false;
+ }
+ function blocked(txt){
+  try{ if(!AUTH.test(String(txt||'')))return false; return loginVisible()||!hasToken() }catch(e){ return false }
+ }
+ function sweep(){
+  try{
+   if(!(loginVisible()||!hasToken()))return;
+   var cands=document.querySelectorAll('[id$="banner"],[role=alert],#toast,#lg-err,#lgw [class*="err"],#lgw [id*="err"]');
+   for(var i=0;i<cands.length;i++){
+    var el=cands[i]; if(!el||el.id==='v1516log')continue;
+    var t=String(el.textContent||'');
+    if(t&&AUTH.test(t)){ log(t); try{ el.style.display='none'; el.textContent='' }catch(e){} }
+   }
+  }catch(e){}
+ }
+ function log(txt){
+  try{
+   window.__rejLog=window.__rejLog||[];
+   window.__rejLog.push({at:new Date().toISOString().slice(11,19),rpc:'(دخول)',screen:String(window.__lastRoute||''),msg:String(txt||'').slice(0,120),args:[],dropped:true});
+   if(window.__rejLog.length>40)window.__rejLog.shift();
+  }catch(e){}
+ }
+ function wrapToast(){
+  try{
+   if(typeof window.toast!=='function'||window.toast.__v1524)return;
+   var o=window.toast;
+   var w=function(m){ var t=String(m==null?'':m); if(blocked(t)){ log(t); try{ var el=document.getElementById('toast'); if(el){ el.hidden=true; el.textContent=''; el.style.display='none' } }catch(e){} return } return o.apply(this,arguments) };
+   w.__v1524=1; window.toast=w;
+  }catch(e){}
+ }
+ function wrapSay(){
+  try{
+   if(typeof window.say!=='function'||window.say.__v1524)return;
+   var o=window.say;
+   var w=function(m){ var t=String(m==null?'':m); if(blocked(t)){ log(t); return } return o.apply(this,arguments) };
+   w.__v1524=1; window.say=w;
+  }catch(e){}
+ }
+ function wrapErrShow(){
+  try{
+   if(typeof window.__errShow!=='function'||window.__errShow.__v1524)return;
+   var o=window.__errShow;
+   var w=function(msg,err,rpcName){ if(blocked(String(msg||'')+' '+String((err&&(err.message||err.details))||''))){ log(String(msg||'')+' — '+(rpcName||'')); return } return o.apply(this,arguments) };
+   w.__v1524=1; window.__errShow=w;
+  }catch(e){}
+ }
+ /* أى بانر بيتضاف ولسه مش داخل: يتشال فورًا */
+ function watchBanner(){
+  try{
+   if(window.__v1524ac)return; window.__v1524ac=1;
+   var orig=Node.prototype.appendChild;
+   var w=function(node){
+    var r=orig.apply(this,arguments);
+    try{
+     if(node&&node.nodeType===1&&(/banner/i.test(String(node.id||''))||(node.getAttribute&&node.getAttribute('role')==='alert'))){
+      setTimeout(function(){
+       try{ var t=String(node.textContent||''); if(t&&blocked(t)){ log(t); node.style.display='none'; node.textContent='' } }catch(e){}
+      },0);
+     }
+    }catch(e){}
+    return r;
+   };
+   Node.prototype.appendChild=w;
+  }catch(e){}
+ }
+ function watchLogin(){
+  try{
+   if(window.__v1524lg)return; window.__v1524lg=1;
+   var mo=new MutationObserver(function(){ sweep() });
+   var lg=document.getElementById('lgw');
+   if(lg)mo.observe(lg,{childList:true,subtree:true,characterData:true});
+   setInterval(function(){ try{ var el=document.getElementById('lgw'); if(el&&!window.__v1524lgOn){ window.__v1524lgOn=1; mo.observe(el,{childList:true,subtree:true,characterData:true}) } }catch(e){} sweep() },700);
+  }catch(e){}
+ }
+ function boot(){ wrapToast(); wrapSay(); wrapErrShow(); watchBanner(); watchLogin(); sweep() }
+ boot();
+ var ts=[100,400,1000,2000,3500,6000];
+ for(var i=0;i<ts.length;i++)setTimeout(boot,ts[i]);
+ setInterval(boot,2000);
+})();
+</script>
+
+<script id="v1524fix">
 /* v1515: بيان على فتح/إقفال نقطة البيع — التعديل فى المصدر مباشرة (سطر 7963 و7967) + بلوك v1515notes */
 
 </script>
-<script id="v1523mark">window.__v1523='1523';</script>
+<script id="v1524mark">window.__v1524='1524';</script>
