@@ -8066,6 +8066,16 @@ function batchesCard(){
 }
 async function loadItem(){
  var w=document.getElementById('iv-wrap'); if(!w)return;
+ /* v1457: النقر على الصف بقى بيبعت المعرّف فى __docId — بنبنى منه PEND بدل ما الشاشة ترفض */
+ try{
+  if(!PEND||!PEND.code){
+   var _c=String(window.__docId||'');
+   if(_c){
+    var _r=null; try{ var _ix=-1; if(RAW&&RAW.length){ for(var _i=0;_i<RAW.length;_i++){ var _x=RAW[_i]||{}; if(String(_x.product_code||_x.variant_code||_x.code||'')===_c){ _r=_x; break } } } }catch(e){}
+    PEND={code:(_r&&(_r.product_code||_r.variant_code))||_c,vcode:(_r&&_r.variant_code)||'',name:(_r&&_r.product_name)||'',label:(_r&&_r.variant_label)||'',wh:(_r&&_r.warehouse_name)||'',uom:(_r&&_r.uom)||'',alt:(_r&&(_r.alt_uom||_r.alt_unit))||'',fac:(_r&&_r.alt_factor!=null)?_r.alt_factor:null};
+   }
+  }
+ }catch(e){}
  if(!PEND||!PEND.code){w.innerHTML='<div class="card blank"><h3>اختار صنف من قائمة الأصناف</h3></div>';return}
  if(BUSY)return; BUSY=true;
  ITEM=null;BATCHES=null;ERR='';
@@ -9158,8 +9168,14 @@ var email=emailEl?String(emailEl.value||'').trim():'';
 var gEl=document.getElementById('custGroup'), tEl=document.getElementById('custTerr');
 var gid=gEl?String(gEl.value||''):'', tid=tEl?String(tEl.value||''):'';
 var phone=valOf(/^رقم الموبايل/);
-if(!name){toastMsg('اسم العميل مطلوب');return;}
-if(!phone){toastMsg('رقم الموبايل مطلوب');return;}
+/* v1457: التحقق هنا جوه الحفظ — مش على الضغطة. حاجز الضغطة القديم كان بيتجاوز لأن مستمع الحفظ
+   مسجّل قبله، فسجل اتعمل بموبايل «123». الرسالة تحت الحقل، والحفظ بيقف. */
+if(!name){ try{ window.__v1457err(/^اسم الشركة|^الاسم الأول/,'اسم العميل مطلوب') }catch(e){ toastMsg('اسم العميل مطلوب') } return; }
+if(!phone){ try{ window.__v1457err(/^رقم الموبايل/,'رقم الموبايل مطلوب') }catch(e){ toastMsg('رقم الموبايل مطلوب') } return; }
+if(!(window.__v1457phoneOk&&window.__v1457phoneOk(phone))){
+ try{ window.__v1457err(/^رقم الموبايل/,'رقم غير صحيح — 11 رقم ويبدأ بـ01 (أو +20 وبعدها 10 أرقام)') }catch(e){ toastMsg('رقم الموبايل غير صحيح') }
+ return;
+}
 var addr=[valOf(/^العنوان/),valOf(/^المدينة/)].filter(Boolean).join('، ');
 CBUSY=true;if(b)b.disabled=true;
 SB.rpc('rpc_add_customer',{p_name:name,p_phone:phone,p_address:addr||null,p_credit_limit:null,p_price_list_id:null,
@@ -17138,7 +17154,13 @@ function reload(){var r=String(ROUTE||'');try{window.openRoute(r)}catch(e){try{w
 var SAVERS={
  'suppliers/new':function(btn){
    var name=val('اسم الشركة')||val('الاسم الأول');
-   if(!name){say('اسم المورد مطلوب');return}
+   if(!name){ try{ window.__v1457err(/^اسم الشركة|^الاسم الأول/,'اسم المورد مطلوب') }catch(e){ say('اسم المورد مطلوب') } return }
+   /* v1457: لو فيه موبايل لازم يكون صح — الرسالة تحت الحقل والحفظ بيقف */
+   var _mob=String(val('رقم الموبايل')||'').trim();
+   if(_mob&&!(window.__v1457phoneOk&&window.__v1457phoneOk(_mob))){
+    try{ window.__v1457err(/^رقم الموبايل/,'رقم غير صحيح — 11 رقم ويبدأ بـ01 (أو +20 وبعدها 10 أرقام)') }catch(e){ say('رقم الموبايل غير صحيح') }
+    return;
+   }
    var contact=[val('الاسم الأول'),val('اسم العائلة')].filter(Boolean).join(' ');
    var args={p_name:name,p_contact:contact||null,p_supplier_group:val('مجموعة الموردين')||null,
              p_supplier_type:'شركة',p_country:val('الدولة')||null,
@@ -43634,6 +43656,22 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    }
    if(_miss.length){ say('الحفظ محتاج «'+_miss.join('» و«')+'» — اكتبه الأول (السيرفر بيرفض التعديل من غيره)','error'); return }
   }
+  /* v1457: نفس تحقق الموبايل على التعديل — قبل النداء، والرسالة تحت الحقل */
+  try{
+   var _pk=(CUR==='customers/edit')?'phone':((CUR==='suppliers/edit')?'mobile_no':null);
+   if(_pk){
+    var _pv=changed.hasOwnProperty(_pk)?String(changed[_pk]||''):String(ROW[_pk]==null?'':ROW[_pk]);
+    if(_pv&&!(window.__v1457phoneOk&&window.__v1457phoneOk(_pv))){
+     var _pe=document.querySelector('[data-v991f="'+_pk+'"]');
+     var _pb=_pe?_pe.parentNode:null;
+     var _e2=_pb?_pb.querySelector('[data-v1457err]'):null;
+     if(_pb&&!_e2){ _e2=document.createElement('div'); _e2.setAttribute('data-v1457err','1'); _e2.style.cssText='color:#b91c1c;font-size:11.5px;margin-top:4px'; _pb.appendChild(_e2) }
+     if(_e2)_e2.textContent='رقم غير صحيح — 11 رقم ويبدأ بـ01 (أو +20 وبعدها 10 أرقام)';
+     if(_pe){ try{_pe.focus()}catch(_){}; _pe.style.borderColor='#dc2626' }
+     return;
+    }
+   }
+  }catch(e){}
   BUSY=true;
   var why=document.getElementById('v991why'); if(why)why.textContent='بيتحفظ…';
   window.SB.rpc(c.upd,args).then(function(){
@@ -53358,18 +53396,8 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
   if(!PH.test(v))phoneErr(i,'رقم غير صحيح — من 8 لـ15 رقم، أرقام بس (مسموح + فى الأول).');
   else phoneErr(i,null);
  },true);
- document.addEventListener('click',function(ev){
-  var b=ev.target&&ev.target.closest?ev.target.closest('[data-act="save"]'):null;
-  if(!b)return;
-  var s=scr(); if(!s)return;
-  var bad=null;
-  [].slice.call(s.querySelectorAll('input')).forEach(function(i){
-   if(!isPhone(i))return;
-   var v=String(i.value||'').trim();
-   if(v&&!PH.test(v))bad=i;
-  });
-  if(bad){ ev.preventDefault(); ev.stopPropagation(); phoneErr(bad,'رقم غير صحيح — من 8 لـ15 رقم، أرقام بس.'); try{ toast('مقدرناش نحفظ: رقم التليفون غير صحيح') }catch(e){} }
- },true);
+ /* v1457: حاجز الضغطة اتشال (زى v1448 وv1450) — التحقق بقى جوه دوال الحفظ، والرسالة inline.
+    التحقق أثناء الكتابة (phoneErr فوق) سايب زى ما هو كتنبيه خفيف، مش بيمنع حفظ. */
  /* ---- 49 تأكيد + تحويل بعد الحفظ ---- */
  document.addEventListener('click',function(ev){
   var b=ev.target&&ev.target.closest?ev.target.closest('[data-act="save"]'):null;
@@ -53525,27 +53553,8 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
    }
   }catch(e){}
  }
- document.addEventListener('click',function(ev){
-  var b=ev.target&&ev.target.closest?ev.target.closest('[data-act="save"]'):null;
-  if(!b)return;
-  var s=document.getElementById('screen'); if(!s)return;
-  var bad=null;
-  [].slice.call(s.querySelectorAll('input')).forEach(function(i){
-   var v=String(i.value||'').replace(/\s|-/g,'');
-   if(/^\+?\d{16,}$/.test(v))bad=i;
-   else if(looksPhone(i)&&v&&!/^\+?\d{8,15}$/.test(v))bad=i;
-  });
-  if(bad){
-   ev.preventDefault(); ev.stopPropagation();
-   var box=bad.closest('.field2,.field,.cols>div')||bad.parentElement;
-   var e=box?box.querySelector('[data-v1448tel]'):null;
-   if(box&&!e){ e=document.createElement('div'); e.setAttribute('data-v1448tel','1'); e.style.cssText='color:#b91c1c;font-size:11.5px;margin-top:4px'; box.appendChild(e) }
-   if(e)e.textContent='رقم غير صحيح — من 8 لـ15 رقم. مش هنقصه بالسكوت، عدّله.';
-   bad.style.borderColor='#dc2626';
-   try{ toast('مقدرناش نحفظ: رقم التليفون غير صحيح') }catch(_){}
-   try{ bad.focus() }catch(_){}
-  }
- },true);
+ /* v1457: حاجز الضغطة القديم اتشال — التحقق بقى جوه دوال الحفظ نفسها (رسالة تحت الحقل).
+    السبب: مستمع الحفظ مسجّل قبل الحاجز، فالحاجز كان بيتنفذ بعد ما السجل يتعمل. */
  function tick(){ fixCrumb(); phoneScan() }
  try{ setInterval(tick,600); setTimeout(tick,400); setTimeout(tick,1500) }catch(e){}
  var _o=window.openRoute;
@@ -53608,26 +53617,7 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
    }
   }catch(e){}
  },true);
- document.addEventListener('click',function(ev){
-  var b=ev.target&&ev.target.closest?ev.target.closest('[data-act="save"]'):null;
-  if(!b)return;
-  var s=scr(); if(!s)return;
-  var bad=null;
-  [].slice.call(s.querySelectorAll('input')).forEach(function(i){
-   if(!isPhoneField(i))return;
-   var v=String(i.value||'').replace(/[\s-]/g,'');
-   if(v&&!/^\+?\d{8,15}$/.test(v))bad=i;
-  });
-  if(bad){
-   ev.preventDefault(); ev.stopPropagation();
-   var box=bad.closest('.field2,.field,.cols>div,.phone')||bad.parentElement;
-   var e=box?box.querySelector('[data-v1450tel]'):null;
-   if(box&&!e){ e=document.createElement('div'); e.setAttribute('data-v1450tel','1'); e.style.cssText='color:#b91c1c;font-size:11.5px;margin-top:4px'; box.appendChild(e) }
-   if(e)e.textContent='رقم غير صحيح — من 8 لـ15 رقم.';
-   bad.style.borderColor='#dc2626';
-   try{ toast('مقدرناش نحفظ: رقم التليفون غير صحيح') }catch(_){}
-  }
- },true);
+ /* v1457: اتشال زى حاجز v1448 — التحقق بقى فى دوال الحفظ (رسالة inline، مفيش توست مكرر). */
 })();
 
 </script>
@@ -53830,3 +53820,72 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
 
 </script>
 <script id="v1456mark">window.__v1456='1456';</script>
+
+<script id="v1457fix">
+/* v1457 — تحقق الموبايل (أدوات مشتركة) + رسالة خطأ تحت الحقل + أعلام القياس.
+   التحقق نفسه بيتنادى من دوال الحفظ فى المصدر (حفظ العميل · حفظ المورد · تعديل العميل/المورد). */
+(function(){
+ if(window.__v1457init)return; window.__v1457init=1;
+
+ /* موبايل مصرى: 11 رقم ويبدأ 01 · أو +20/0020 وبعدها 10 أرقام. الأرقام العربية بتتحول. */
+ window.__v1457phoneOk=function(v){
+  var s=String(v==null?'':v).replace(/[\s\-()]/g,'');
+  try{ s=s.replace(/[\u0660-\u0669]/g,function(d){ return String(d.charCodeAt(0)-0x0660) }) }catch(e){}
+  if(!s)return false;
+  if(/^01\d{9}$/.test(s))return true;
+  if(/^\+20\d{10}$/.test(s))return true;
+  if(/^0020\d{10}$/.test(s))return true;
+  return false;
+ };
+
+ /* رسالة تحت الحقل نفسه — بندوّر على الصندوق بالـlabel. بترجع true لو لقيت الحقل. */
+ window.__v1457err=function(re,msg){
+  try{
+   var sc=document.getElementById('screen'); if(!sc)return false;
+   var boxes=[].slice.call(sc.querySelectorAll('.field2,.field,.cols>div,label'));
+   for(var i=0;i<boxes.length;i++){
+    var b=boxes[i];
+    var lb=b.querySelector?b.querySelector('label'):null;
+    var t=lb?String(lb.textContent||''):(b.tagName==='LABEL'?String(b.textContent||''):'');
+    t=t.replace(/\*/g,'').replace(/\s+/g,' ').trim();
+    if(!t||!re.test(t))continue;
+    var f=b.querySelector?b.querySelector('input,textarea,select'):null;
+    if(!f)continue;
+    var e=b.querySelector('[data-v1457err]');
+    if(!e){
+     e=document.createElement('div'); e.setAttribute('data-v1457err','1');
+     e.style.cssText='color:#b91c1c;font-size:11.5px;margin-top:4px;font-weight:600';
+     b.appendChild(e);
+    }
+    e.textContent=msg;
+    try{ f.style.borderColor='#dc2626' }catch(_){}
+    try{ f.focus({preventScroll:true}) }catch(_){}
+    try{ b.scrollIntoView({block:'center',behavior:'smooth'}) }catch(_){}
+    try{ window.__v1457lastErr={label:t,msg:msg,at:Date.now()} }catch(_){}
+    return true;
+   }
+   try{ if(window.toast)window.toast(msg) }catch(_){}
+  }catch(e){ try{ if(window.toast)window.toast(msg) }catch(_){} }
+  return false;
+ };
+
+ /* أول ما المستخدم يكتب تانى، الرسالة تحت الحقل بتتشال */
+ document.addEventListener('input',function(ev){
+  try{
+   var t=ev.target; if(!t||!t.closest)return;
+   var b=t.closest('.field2,.field,.cols>div,label'); if(!b)return;
+   var e=b.querySelector('[data-v1457err]'); if(e)e.remove();
+   try{ t.style.borderColor='' }catch(_){}
+  }catch(e){}
+ },true);
+
+ /* أعلام القياس — بتتحط بعد ما سكريبت العلامة (window.__vNNNN='NNNN') يشتغل، فبتفضل أوبجكت */
+ function flags(){
+  try{ window.__v1456={build:'1456',optimisticRow:true,rendererRealId:true,errToastOnce:true} }catch(e){}
+  try{ window.__v1457={build:'1457',phoneValidation:true,saveTimeValidation:true,itemViewDocId:true} }catch(e){}
+ }
+ try{ if(document.readyState==='loading'){ document.addEventListener('DOMContentLoaded',flags) } else { flags() } }catch(e){}
+})();
+
+</script>
+<script id="v1457mark">window.__v1457='1457';</script>
