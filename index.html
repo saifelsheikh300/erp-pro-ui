@@ -9225,7 +9225,7 @@ function _done(code){
   setTimeout(function(){ _snap(tag); _optimistic(); },600);
  }
  setTimeout(function(){
-  try{openRoute('customers');}catch(e){try{window.__swallow&&window.__swallow('L7424',e)}catch(_){}}
+  try{openRoute(window.__lastRoute||'customers');}catch(e){try{window.__swallow&&window.__swallow('L7424',e)}catch(_){}} /* v1385: الريفريش يفضل على نفس الصفحة */
   _refetch('nav');
   setTimeout(function(){ _refetch('retry1') },250);
   setTimeout(function(){ _refetch('retry2') },600);
@@ -50897,6 +50897,36 @@ html.dark #setupBanner, html.dark #setupBanner b, html.dark #setupBanner span, h
 <script id="v1381mark">window.__v1381='1381';</script>
 <script id="v1382mark">window.__v1382='1382';</script>
 <script id="v1384mark">window.__v1384='1384';</script>
+<script id="v1385mark">window.__v1385='1385';</script>
+<script id="v1385boot">
+/* v1385:
+   (1) الريفريش يفضل على نفس الصفحة — أى نداء إقلاع بيروح لـ«العملاء» بيتحوّل لآخر مسار محفوظ.
+   (2) شاشة «جاري تحميل بيانات الشركة» تختفى أول ما التطبيق يبقى جاهز، بدل ما تفضل فوق الشاشة. */
+(function(){
+ if(window.__v1385)return; window.__v1385='1385';
+ var t0=Date.now();
+ function hideSplash(){
+  try{
+   if(!document.getElementById('nav'))return;
+   var ls=document.querySelectorAll('.loader,.splash,.boot,[data-boot]');
+   for(var i=0;i<ls.length;i++){ ls[i].style.display='none' }
+  }catch(e){}
+ }
+ function ready(){
+  try{
+   if(typeof ROUTE!=='undefined'&&ROUTE)return;
+   var lr=window.__lastRoute||null;
+   if(!lr)return;
+   if(typeof openRoute==='function') openRoute(lr);
+  }catch(e){}
+ }
+ var iv=setInterval(function(){ hideSplash(); ready(); if(Date.now()-t0>6000)clearInterval(iv) },120);
+ setTimeout(function(){hideSplash();ready()},400);
+ setTimeout(function(){hideSplash();ready()},1200);
+ setTimeout(function(){hideSplash();ready()},2500);
+})();
+</script>
+
 <script id="v1384norm">
 /* v1384 — تمريرة تطبيع مركزية: النص الظاهر والكلاس بس، مفيش تغيير بنية ولا لمّ مستمعات.
    الاسم بيوصف اللى الزرار بيعمله فعلاً — والأدلة من خريطة الإجراءات:
