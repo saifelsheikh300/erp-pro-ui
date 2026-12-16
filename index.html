@@ -19869,6 +19869,7 @@ var ON=true, KEY=null;
 /* v1470: الدوال اللى بتقبل p_idempotency_key فعلاً (48 من كتالوج RPC).
    قبل كده أى دالة add او create كانت تتبعت بمفتاح فيرد 404 PGRST202 ثم يعيد النداء = نداء مهدور. */
 var IDEM_OK={"rpc_add_capital_movement":1,"rpc_add_customer_opening_balance":1,"rpc_add_expense":1,"rpc_add_items_to_invoice":1,"rpc_add_opening_inventory":1,"rpc_add_partner_opening_capital":1,"rpc_asset_dispose":1,"rpc_bundle_assemble":1,"rpc_convert_quotation":1,"rpc_create_credit_note":1,"rpc_create_debit_note":1,"rpc_create_invoice":1,"rpc_create_purchase_invoice":1,"rpc_create_purchase_order":1,"rpc_create_purchase_receipt":1,"rpc_create_purchase_request":1,"rpc_create_quick_invoice":1,"rpc_customer_refund":1,"rpc_hr_applicant_save_idem":1,"rpc_import_journal":1,"rpc_import_purchases":1,"rpc_invoice_amend":1,"rpc_journal_entry_create":1,"rpc_journal_entry_create_try":1,"rpc_open_invoice":1,"rpc_payment_voucher":1,"rpc_payment_voucher_ex":1,"rpc_payroll_pay":1,"rpc_pos_sale":1,"rpc_post_manual_journal":1,"rpc_profit_distribute":1,"rpc_purchase_invoice_create":1,"rpc_purchase_receipt_create":1,"rpc_receipt_voucher":1,"rpc_receipt_voucher_ex":1,"rpc_record_return":1,"rpc_record_sale":1,"rpc_record_standalone_return":1,"rpc_record_standalone_supplier_return":1,"rpc_record_supplier_return":1,"rpc_sales_order_convert":1,"rpc_sales_order_create":1,"rpc_stock_adjustment":1,"rpc_stock_issue":1,"rpc_stock_receipt":1,"rpc_transfer_stock":1,"rpc_update_sales_order":1,"rpc_withdraw_admin_right":1};
+try{window.__IDEM_OK=IDEM_OK}catch(e){}
 function newKey(){ try{ if(window.crypto&&window.crypto.randomUUID) return window.crypto.randomUUID(); }catch(e){try{window.__swallow&&window.__swallow('L17073',e)}catch(_){}} return 'k-'+Date.now()+'-'+Math.random().toString(36).slice(2) }
 function install(){
  if(!window.SB||typeof SB.rpc!=='function')return false;
@@ -45536,6 +45537,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    }
    return null;
  }
+ function escq(v){ return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;') }
  function fillSel(sc,label,rpcName,goRoute,emptyTxt,enable){
    var box=fieldBox(sc,label); if(!box)return;
    var sel=box.querySelector('select'); if(!sel)return;
@@ -45543,7 +45545,11 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    sel.setAttribute('data-org','1');
    if(enable){ try{sel.disabled=false;sel.removeAttribute('disabled')}catch(e){} }
    rpc(rpcName,{p_search:null,p_page:1,p_size:200}).then(function(res){
-     var rows=rowsOf(res);
+     /* v1473: أى استثناء هنا كان بيحوّل رد ناجح لرسالة «مش قادر أجيب القايمة».
+        بقى الرسم معزول: لو الرسم فشل بنطبع السبب ونكمّل، والخطأ الحقيقى هو بس اللى بيظهر. */
+     var rows=[];
+     try{ rows=rowsOf(res) }catch(e){ console.error('[v1473] fillSel rowsOf',label,rpcName,e) }
+     try{ console.log('[v1473] fillSel',label,rpcName,'rows',rows.length) }catch(e){}
      if(!rows.length){
        sel.innerHTML='<option value="">'+emptyTxt+'</option>';
        var note=box.querySelector('[data-orgnote]');
@@ -45556,13 +45562,28 @@ window.__rpcErr=window.__rpcErr||function(where,e){
        return;
      }
      var cur=String(sel.value||'');
-     sel.innerHTML='<option value="">اختر...</option>'+rows.map(function(r){
+     try{
+      var opts=[];
+      rows.forEach(function(r){
        var id=String(r.id||''); var nm=String(r.name||r.title||r.code||id);
-       return '<option value="'+esc(id)+'">'+esc(nm)+'</option>';
-     }).join('');
-     if(cur&&sel.querySelector('option[value="'+cur+'"]'))sel.value=cur;
-     if(enable){ try{sel.disabled=false;sel.removeAttribute('disabled')}catch(e){} }
-   }).catch(function(){
+       if(!id)return;
+       opts.push('<option value="'+escq(id)+'">'+escq(nm)+'</option>');
+      });
+      if(opts.length){
+       sel.innerHTML='<option value="">اختر...</option>'+opts.join('');
+       if(cur&&sel.querySelector('option[value="'+cur+'"]'))sel.value=cur;
+       if(enable){ try{sel.disabled=false;sel.removeAttribute('disabled')}catch(e){} }
+       try{ window.__v1473fill=(window.__v1473fill||[]).concat([{label:label,rpc:rpcName,n:opts.length,at:new Date().toISOString()}]).slice(-20) }catch(e){}
+      }else{
+       console.error('[v1473] fillSel rows بلا معرّفات',label,rpcName,rows[0]);
+       sel.innerHTML='<option value="">القايمة رجعت بدون معرّفات — راجع الكونسول</option>';
+      }
+     }catch(e){
+      console.error('[v1473] fillSel render',label,rpcName,e);
+      if(!sel.options.length)sel.innerHTML='<option value="">تعذّر عرض القايمة — راجع الكونسول</option>';
+     }
+   }).catch(function(e){
+     console.error('[v1473] fillSel request failed',label,rpcName,e);
      sel.setAttribute('data-org','0');
      sel.innerHTML='<option value="">مش قادر أجيب القايمة من القاعدة</option>';
    });
@@ -50712,7 +50733,18 @@ html.dark #setupBanner, html.dark #setupBanner b, html.dark #setupBanner span, h
      var m=url.match(/\/rest\/v1\/rpc\/([A-Za-z0-9_]+)/);
      if(m&&o&&String(o.method||'').toUpperCase()==='POST'&&o.body&&typeof o.body==='string'){
       nm=m[1];
-      if(/^rpc_(create|add|record|save)_/.test(nm)&&!noKey[nm]){
+      /* v1472: القايمة البيضا هى الحاكم — الدوال اللى مش بتقبل p_idempotency_key مابتبعتوش مفتاح خالص.
+         (كان أى دالة add او create تتبعت بمفتاح → 404 PGRST202 → إعادة = نداء مهدور قبل كل حفظ.) */
+      var _okIdem=!!(window.__IDEM_OK&&window.__IDEM_OK[nm]);
+      if(!_okIdem&&o.body&&o.body.indexOf('p_idempotency_key')>=0){
+       var _b=null; try{ _b=JSON.parse(o.body) }catch(e){}
+       if(_b&&typeof _b==='object'&&('p_idempotency_key' in _b)){
+        delete _b.p_idempotency_key;
+        o=Object.assign({},o,{body:JSON.stringify(_b)});
+        try{ window.__idemStripped=(window.__idemStripped||0)+1 }catch(e){}
+       }
+      }
+      if(_okIdem&&!noKey[nm]){
        var body=null; try{ body=JSON.parse(o.body) }catch(e){ body=null }
        if(body&&typeof body==='object'&&!('p_idempotency_key' in body)){
         var sig=nm+'|'+o.body, now=Date.now(), hit=last[sig];
@@ -54482,20 +54514,36 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
  function dnSave2(){
   var errEl=document.getElementById('dnErr');
   function fail(m){ if(errEl)errEl.textContent=m; try{ if(window.toast)window.toast(m) }catch(e){} }
-  if(DN.busy)return;
+  /* v1472: ممنوع خروج صامت — كل return بيطبع سببه، والسطور بتتطبع من الـDOM نفسه */
+  function exit(why){ try{ console.warn('[v1470] dn-save-exit',why) }catch(e){} }
+  try{
+   var _rows=[]; [].slice.call(document.querySelectorAll('#dnRows tr')).forEach(function(tr){
+    _rows.push({item:String((tr.querySelector('.dnItem')||{}).value||''),
+                qty:String((tr.querySelector('.dnQty')||{}).value||''),
+                price:String((tr.querySelector('.dnPrice')||{}).value||'')});
+   });
+   console.log('[v1470] dn-save-rows',JSON.stringify(_rows));
+  }catch(e){}
+  if(DN.busy){
+   if(Date.now()-(DN.busyAt||0)>8000){ DN.busy=false; exit('busy-stale-reset') }
+   else { exit('busy'); return }
+  }
+  DN.busyAt=Date.now();
   var c=document.getElementById('dnCust');
-  if(!c||!c.value){ fail('اختر العميل الأول'); return }
+  if(!c){ exit('no-dnCust'); return }
+  if(!c.value){ fail('اختر العميل الأول'); exit('no-customer'); return }
   var opt=c.options[c.selectedIndex], it=DN.cust[Number(opt.getAttribute('data-i'))]||{};
   var items=[];
   [].slice.call(document.querySelectorAll('#dnRows tr')).forEach(function(tr){
    var code=String((tr.querySelector('.dnItem')||{}).value||'');
    var q=Number(String((tr.querySelector('.dnQty')||{}).value||'').replace(/,/g,''));
    var p=Number(String((tr.querySelector('.dnPrice')||{}).value||'').replace(/,/g,''));
-   if(!code)return;
-   if(!isFinite(q)||q<=0){ return }
+   if(!code){ try{console.warn('[v1470] dn-row-skip','no-code')}catch(e){} return }
+   if(!isFinite(q)||q<=0){ try{console.warn('[v1470] dn-row-skip','bad-qty',q)}catch(e){} return }
    items.push({variant_code:code,qty:q,price:(isFinite(p)?p:0)});
   });
-  if(!items.length){ fail('ضيف سطر واحد على الأقل بكمية أكبر من صفر'); return }
+  try{ console.log('[v1470] dn-items',JSON.stringify(items)) }catch(e){}
+  if(!items.length){ fail('ضيف سطر واحد على الأقل بكمية أكبر من صفر'); exit('no-items'); return }
   var btn=document.getElementById('dnSave');
   DN.busy=true; if(btn){btn.disabled=true;btn.textContent='بيتحفظ…'}
   if(errEl)errEl.textContent='';
@@ -55151,7 +55199,8 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
   return out;
  }
  window.__errShow=function(msg,err,rpcName){
-  var text=String(msg||'خطأ');
+  var text=String(msg||'حصل خطأ');
+  try{ if(window.__humanErr)text=window.__humanErr(text,rpcName,err) }catch(e){}
   try{ console.error('[v1470] rpc-error',String(rpcName||''),(err&&err.status)||'',text,(err&&err.code)||'') }catch(e){}
   try{ window.__lastErr={msg:text,rpc:String(rpcName||''),status:(err&&err.status)||null,code:(err&&err.code)||'',at:new Date().toISOString()} }catch(e){}
   var placed=false;
@@ -55290,7 +55339,7 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
    var r=ev&&ev.reason;
    if(r&&(r.__v1457validation||r.__surfaced))return;
    var m=String((r&&(r.message||r.details||r.hint))||r||'');
-   if(m&&!window.__errShownRecent){ window.__errShownRecent=Date.now(); window.__errShow('خطأ غير معالج: '+m,r,'unhandled') }
+   if(m&&!window.__errShownRecent){ window.__errShownRecent=Date.now(); window.__errShow(m,r,(window.__lastForm&&window.__lastForm.rpc)||'') }
   }catch(e){}
  });
  window.addEventListener('error',function(ev){
@@ -55338,8 +55387,13 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
  window.__okCard=function(title,name,sub,verb){
   try{
    ASSERT={until:Date.now()+7000,title:String(title||'السجل'),name:String(name||''),sub:String(sub||''),verb:String(verb||'اتحفظ'),route:routeOf()};
-   var old=document.getElementById('v1471ok'); if(old)old.remove();
-   paintCard();
+   /* v1472: القرار — توست فيه اسم/كود السجل بدل كارت منفصل (أرخص وأوضح وبيغطى كل الشاشات) */
+   var _msg=String(verb||'اتحفظ')+(title?(': '+title):'')+(name?(' — '+name):'');
+   try{ if(typeof window.toast==='function')window.toast(_msg);
+        else if(typeof window.say==='function')window.say(_msg);
+        else if(typeof window.__notify==='function')window.__notify(_msg,'success'); }catch(e){}
+   try{ console.log('[v1472] save-ok-toast',_msg) }catch(e){}
+   ASSERT.msg=_msg;
    window.__okLast={title:ASSERT.title,name:ASSERT.name,route:ASSERT.route,at:new Date().toISOString()};
    window.__v1471log=(window.__v1471log||[]).concat([window.__okLast]).slice(-20);
    setTimeout(function(){ try{ var x=document.getElementById('v1471ok'); if(x)x.remove() }catch(e){} },9000);
@@ -55457,7 +55511,7 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
 </script>
 <script id="v1471mark">window.__v1471='1471';</script>
 
-<script id="v1472fix">
+<script id="v1473fix">
 /* v1472 — ممنوع HTML خام يوصل للمستخدم كنص.
    (أ) حارس عام على textContent: أى وسم بيتشال قبل الكتابة + يتسجل فى window.__v1472raw.
    (ب) window.__plain() للاستخدام الصريح.
@@ -55576,7 +55630,8 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
    b.style.cssText='margin:0 0 10px';
    b.addEventListener('click',function(){
     try{ window.__docId=code; window.__docIdAt=Date.now() }catch(e){}
-    try{ window.openRoute('items/edit') }catch(e){ try{console.error('[v1472] open items/edit',e)}catch(_){} }
+    /* v1473: راوت items/edit كان بيفتح فورم «صنف جديد» فاضى — بقى مودال مستقل */
+    try{ if(window.__editItem)window.__editItem(code); else console.error('[v1473] __editItem missing') }catch(e){ try{console.error('[v1473] edit modal',e)}catch(_){} }
    });
    w.parentNode.insertBefore(b,w);
    try{ window.__v1472editBtn={code:code,at:Date.now()} }catch(e){}
@@ -55591,5 +55646,164 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
  setTimeout(add,800);
 })();
 
+/* ================= v1472 (ز) نصوص الأخطاء بشرية ================= */
+(function(){
+ if(window.__v1472human)return; window.__v1472human=1;
+ var ENT=[
+  [/department|قسم/i,'القسم'],[/job_?title|مسمى/i,'المسمى الوظيفي'],[/employee|موظف/i,'الموظف'],
+  [/customer|عميل/i,'العميل'],[/supplier|مورد/i,'المورد'],[/product|item|صنف/i,'الصنف'],
+  [/project|مشروع/i,'المشروع'],[/warehouse|مخزن|مستودع/i,'المخزن'],[/branch|فرع/i,'الفرع'],
+  [/invoice|فاتورة/i,'الفاتورة'],[/quotation|عرض/i,'عرض السعر'],[/sales_order|أمر بيع/i,'أمر البيع'],
+  [/purchase_order|أمر شراء/i,'أمر الشراء'],[/delivery_note|تسليم/i,'إذن التسليم'],
+  [/purchase_receipt|استلام/i,'إذن الاستلام'],[/payment_voucher|صرف/i,'سند الصرف'],
+  [/receipt_voucher|قبض/i,'سند القبض'],[/journal|قيد/i,'القيد'],[/expense|مصروف/i,'المصروف'],
+  [/asset|أصل/i,'الأصل'],[/vehicle|مركب/i,'المركبة'],[/team|فريق/i,'الفريق'],[/task|مهم/i,'المهمة'],
+  [/activity|نشاط/i,'النشاط'],[/opportunity|فرص/i,'الفرصة'],[/lead/i,'العميل المحتمل'],
+  [/leave|إجاز/i,'الإجازة'],[/payroll|راتب/i,'الراتب'],[/transfer|تحويل/i,'التحويل'],
+  [/adjust|تسوي/i,'التسوية'],[/setting|إعداد/i,'الإعداد'],[/category|مجموعة/i,'المجموعة'],
+  [/stock|مخزون/i,'المخزون'],[/pos_sale|بيعة/i,'البيعة'],[/sale|بيع/i,'البيعة']
+ ];
+ function entity(s){ for(var i=0;i<ENT.length;i++){ if(ENT[i][0].test(String(s||'')))return ENT[i][1] } return '' }
+ function verb(s){
+  s=String(s||'');
+  if(/(del|delete|void|cancel|reverse|reject|purge)/i.test(s))return 'نلغي';
+  if(/(update|edit|amend|set_)/i.test(s))return 'نعدّل';
+  if(/(pay|refund|receipt|distribute)/i.test(s))return 'نسجّل';
+  if(/(approve|confirm)/i.test(s))return 'نعتمد';
+  if(/(post|transfer|submit|recalc)/i.test(s))return 'نرحّل';
+  return 'نحفظ';
+ }
+ function clean(t){
+  var s=String(t==null?'':t);
+  s=s.replace(/\(?خطأ\s*\d{3}\)?/g,'').replace(/PGRST\d+/g,'').replace(/P0001/g,'')
+     .replace(/schema cache/gi,'').replace(/Could not find the function[^.]*/gi,'')
+     .replace(/duplicate key value violates unique constraint/gi,'البيانات مكرّرة')
+     .replace(/null value in column "([^"]+)" violates not-null constraint/gi,'حقل مطلوب ناقص')
+     .replace(/permission denied[^.]*/gi,'مالكش صلاحية على العملية دي')
+     .replace(/[ \t]+/g,' ').replace(/^[\s:،.\-]+|[\s:،.\-]+$/g,'').trim();
+  if(s.length>200)s=s.slice(0,200)+'…';
+  return s;
+ }
+ window.__humanErr=function(msg,rpcName,err){
+  try{
+   var name=String(rpcName||'');
+   if(!name){ try{ name=String((window.__lastForm&&window.__lastForm.rpc)||'') }catch(e){} }
+   var body=clean(msg);
+   if(!body||/^(unhandled|error|failed)$/i.test(body))body='حصلت مشكلة ومفيش تفاصيل من السيرفر';
+   var ent=entity(name)||entity(body);
+   var head;
+   if(name&&name!=='unhandled'&&name!=='v1468'&&name!=='unhandledrejection'){
+    head='مقدرناش '+verb(name)+(ent?(' '+ent):'');
+   }else{
+    head='حصل خطأ';
+   }
+   var out=head+': '+body;
+   try{ console.error('[v1472] human-error',name,'→',out) }catch(e){}
+   return out;
+  }catch(e){ return String(msg||'حصل خطأ') }
+ };
+})();
+
+/* v1473 — «تعديل الصنف» بمودال مستقل (راوت items/edit كان بيفتح فورم «صنف جديد» فاضي).
+   المودال: بيقرا الصف بالكود من rpc_items_list، بيعرض الحقول مليانة، وبيحفظ بـrpc_update_product.
+   لو الكود مش موجود: رسالة «مش قادر أحدد الصنف» ومفيش فورم — عشان مستحيل يتحفظ صنف جديد بالغلط. */
+(function(){
+ if(window.__v1473edit)return; window.__v1473edit=1;
+
+ function E(v){ return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;') }
+ function rowsOf(r){ if(Array.isArray(r))return r; if(!r)return []; var k=['rows','data','items']; for(var i=0;i<k.length;i++){ if(Array.isArray(r[k[i]]))return r[k[i]] } return [] }
+ function codeOf(r){ return String((r&&(r.product_code||r.code||r.variant_code))||'') }
+ function say(m){ try{ if(typeof window.toast==='function')window.toast(m); else if(typeof window.__notify==='function')window.__notify(m,'info') }catch(e){} }
+
+ function open(code){
+  code=String(code||'');
+  if(!code){ say('مش قادر أحدد الصنف — افتح الصنف من القايمة وجرّب تانى'); return }
+  var ov=document.createElement('div');
+  ov.id='v1473ov'; ov.className='over';
+  ov.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;z-index:9998;padding:16px';
+  ov.innerHTML='<div style="background:#fff;border-radius:14px;padding:18px;width:min(560px,96vw);direction:rtl">'
+   +'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b style="font-size:15px">تعديل الصنف</b>'
+   +'<button type="button" class="b sq g" id="v1473x">×</button></div>'
+   +'<div id="v1473body" style="font-size:13px"><div class="mut">بيتم تحميل بيانات الصنف…</div></div>'
+   +'<div id="v1473err" style="color:#b91c1c;font-size:12.5px;min-height:18px;margin-top:6px"></div>'
+   +'</div>';
+  document.body.appendChild(ov);
+  function close(){ try{ov.remove()}catch(e){} }
+  ov.querySelector('#v1473x').addEventListener('click',close);
+
+  var body=document.getElementById('v1473body');
+  var errEl=document.getElementById('v1473err');
+
+  window.SB.rpc('rpc_items_list',{p_search:null,p_category_code:null,p_warehouse_id:null,p_status:'active',p_low_stock:false,p_sort:'code',p_dir:'asc',p_page:1,p_size:500})
+   .then(function(res){
+    var rows=rowsOf(res), row=null;
+    for(var i=0;i<rows.length;i++){ if(codeOf(rows[i])===code){ row=rows[i]; break } }
+    if(!row){
+     body.innerHTML='<div class="card" style="border:1px solid #fca5a5;background:#fef2f2;color:#991b1b;padding:10px 12px;border-radius:10px">'
+      +'مش قادر أحدد الصنف «'+E(code)+'» فى قايمة الأصناف — ممكن يكون متوقف أو اتمسح. رجع للقايمة وحدّث.</div>';
+     try{ console.warn('[v1473] item not found',code) }catch(e){}
+     return;
+    }
+    var f=function(lbl,key,val,ltr){
+     return '<label style="display:block;margin-bottom:9px;font-size:12.5px">'+E(lbl)
+      +'<input class="ctl" data-v1473f="'+E(key)+'" style="width:100%;margin-top:4px"'+(ltr?' dir="ltr"':'')
+      +' value="'+E(val==null?'':String(val))+'"></label>';
+    };
+    body.innerHTML=f('اسم الصنف','product_name',row.product_name||row.name)
+      +f('السعر الأساسى','base_price',row.base_price)
+      +f('كود التصنيف الفرعى','sub_category_code',row.sub_category_code)
+      +f('الوصف','description',row.description)
+      +'<div class="mut" style="font-size:11.5px">الكود: <bdi dir="ltr">'+E(code)+'</bdi> — بيتغيّر من شاشة الأصناف مش من هنا.</div>'
+      +'<div style="margin-top:12px"><button type="button" class="b p" id="v1473save">حفظ التعديلات</button></div>';
+    document.getElementById('v1473save').addEventListener('click',function(){
+     var btn=this;
+     var v={};
+     [].slice.call(body.querySelectorAll('[data-v1473f]')).forEach(function(i){ v[i.getAttribute('data-v1473f')]=String(i.value||'').trim() });
+     var changed={}, n=0;
+     for(var k in v){
+      var old=row[k]==null?'':String(row[k]).trim();
+      if(v[k]!==old){ changed[k]=v[k]; n++ }
+     }
+     if(!n){ errEl.textContent='مفيش تغيير — مفيش حاجة اتبعتت'; return }
+     if(!v.product_name){ errEl.textContent='اسم الصنف مطلوب'; return }
+     var price=Number(String(v.base_price||'').replace(/,/g,''));
+     if(!isFinite(price)||price<0){ errEl.textContent='السعر لازم رقم صحيح (صفر أو أكتر)'; return }
+     var args={p_code:code,p_name:v.product_name,p_base_price:price,
+               p_sub_category_code:v.sub_category_code||row.sub_category_code||null,
+               p_image:row.image||null,p_description:v.description||null};
+     btn.disabled=true; btn.textContent='بيتحفظ…'; errEl.textContent='';
+     window.SB.rpc('rpc_update_product',args).then(function(r){
+      var o=Array.isArray(r)?r[0]:(r||{});
+      if(o&&o.ok===false){ btn.disabled=false; btn.textContent='حفظ التعديلات'; errEl.textContent='القاعدة رفضت: '+String(o.message||o.error||'مرفوض'); return }
+      /* تحقق بالقراءة */
+      return window.SB.rpc('rpc_items_list',{p_search:v.product_name,p_category_code:null,p_warehouse_id:null,p_status:null,p_low_stock:false,p_sort:'code',p_dir:'asc',p_page:1,p_size:100}).then(function(rr){
+       var rows2=rowsOf(rr), now=null;
+       for(var i=0;i<rows2.length;i++){ if(codeOf(rows2[i])===code){ now=rows2[i]; break } }
+       btn.disabled=false; btn.textContent='حفظ التعديلات';
+       if(!now){ errEl.textContent='الحفظ رجع من غير خطأ، بس الصنف مش لاقيه بعد الحفظ — راجع القايمة'; return }
+       var got=now.product_name==null?'':String(now.product_name).trim();
+       var gotP=Number(now.base_price);
+       if(got!==v.product_name){ errEl.textContent='السيرفر رجع اسم مختلف: «'+got+'» — راجع'; return }
+       if(isFinite(price)&&isFinite(gotP)&&Math.abs(gotP-price)>0.001){ errEl.textContent='السعر رجع '+gotP+' بدل '+price+' — راجع'; return }
+       try{ console.log('[v1473] item-updated',code,JSON.stringify({name:got,price:gotP})) }catch(e){}
+       close();
+       say('اتعدّل الصنف: '+v.product_name);
+       try{ if(window.__lstReset)window.__lstReset('items') }catch(e){}
+      });
+     }).catch(function(e){
+      btn.disabled=false; btn.textContent='حفظ التعديلات';
+      var m=String((e&&(e.message||e.details||e.hint))||'');
+      errEl.textContent=(window.__humanErr?window.__humanErr(m,'rpc_update_product',e):('مقدرناش نعدّل الصنف: '+m));
+     });
+    });
+   }).catch(function(e){
+    var m=String((e&&(e.message||e.details||e.hint))||'');
+    body.innerHTML='<div class="card" style="border:1px solid #fca5a5;background:#fef2f2;color:#991b1b;padding:10px 12px;border-radius:10px">'
+     +'مش قادر أجيب بيانات الصنف: '+E(m)+'</div>';
+   });
+ }
+ window.__editItem=open;
+})();
+
 </script>
-<script id="v1472mark">window.__v1472='1472';</script>
+<script id="v1473mark">window.__v1473='1473';</script>
