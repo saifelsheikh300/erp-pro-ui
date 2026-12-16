@@ -866,6 +866,9 @@ $('#tabs').innerHTML=Object.entries(PANES).map(([k,[n,i]])=>`<button class="tab"
 let toastTimer;
 var __tLastMsg='',__tLastAt=0;function __tStem(m){try{return String(m).split(/[:·—(\[]/)[0].replace(/\s+/g,' ').trim()}catch(e){return String(m)}}
 function toast(msg){const t=$('#toast');const m=String(msg==null?'':msg);const now=Date.now();
+ /* v1456: توست واحد للخطأ — لو شبكة الأمان (v1056) طلّعت نفس نص الخطأ قبل كده، الشاشة متكررهوش.
+    توستات النجاح مش بتتأثر (نصها مش فيه نص الخطأ). */
+ try{var _le=window.__lastErrToast;if(_le&&m&&(Date.now()-_le.at)<3000&&String(m).indexOf(String(_le.m))>=0&&String(m)!==String(_le.m)){return}}catch(_){}
  /* v1084: تسجيل من بينادى التوست ومن فين — عشان نعرف مين بيطبع المكرر */
  try{(window.__toastLog=window.__toastLog||[]).push({m:m,st:String(new Error().stack||'').split('\n').slice(1,4).join(' | '),at:Date.now()});if(window.__toastLog.length>80)window.__toastLog.splice(0,40)}catch(_){}
  try{var _v6=document.getElementById('v676toast');if(_v6&&_v6.style&&_v6.style.display==='block'&&String(_v6.textContent||'').trim()){(window.__toastLog=window.__toastLog||[]).push({m:m,st:'SECOND-TOAST-#v676toast VISIBLE',at:Date.now()})}}catch(_){}
@@ -1062,7 +1065,7 @@ const from=L.page*20,r=all.slice(from,from+20),cols=d.cols.map((c,i)=>i).filter(
 const w=widths[L.key]||(widths[L.key]=d.cols.map(c=>c[1]));
 const total=cols.reduce((s,i)=>s+w[i],42);
 const head=`<th class="ck"><input type="checkbox" data-all aria-label="تحديد الكل" ${r.length&&r.every(x=>L.sel.has(x.id))?'checked':''}></th>`+cols.map(i=>`<th data-col="${i}" style="width:${w[i]}px">${d.cols[i][0]} ${L.sort===i?(L.dir>0?'↑':'↓'):''}<span class="rz" data-rz="${i}"></span></th>`).join('');
-const body=r.map(x=>`<tr class="${L.sel.has(x.id)?'sel':''}" data-row="${x.id}" data-id="${x.id||x.product_code||x.productCode||x.code||''}"><td class="ck"><input type="checkbox" data-ck="${x.id}" ${L.sel.has(x.id)?'checked':''} aria-label="تحديد"></td>${cols.map(i=>`<td class="${i===0?'k':''}">${x.cells[i]}</td>`).join('')}</tr>`).join('');
+const body=r.map(x=>`<tr class="${L.sel.has(x.id)?'sel':''}" data-row="${x.id}" data-id="${(function(){var _r=(L.raw&&L.raw[x.id])||{};return _r.id||_r.customer_id||_r.product_code||_r.productCode||_r.code||''})()}"><td class="ck"><input type="checkbox" data-ck="${x.id}" ${L.sel.has(x.id)?'checked':''} aria-label="تحديد"></td>${cols.map(i=>`<td class="${i===0?'k':''}">${x.cells[i]}</td>`).join('')}</tr>`).join('');
 $('#tbl').innerHTML=`<div class="tw ${L.paper?'paper':''}"><table style="min-width:${total}px"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>${r.length?'':(d.emptyHTML?d.emptyHTML():(empty()+(d.add?`<div style="text-align:center;margin-top:-4px;padding-bottom:8px"><button class="b p" data-act="add">${d.add}</button></div>`:'')))}</div>
 ${L.sel.size?`<div class="bulk" style="margin-top:10px"><span class="grow">${L.sel.size} عناصر محددة ${'<button data-act="unsel" aria-label="إلغاء التحديد">✕</button>'}</span>${btn('إرسال','send','','data-act="bulkSend" disabled title="الإرسال الجماعي مش مدعوم من الـAPI"')}${btn('إلغاء','ban','','data-act="bulkCancel" disabled title="إلغاء المستندات جماعيًا مش مدعوم من الـAPI — افتح المستند واعمله إلغاء"')}${btn('حذف','trash-2','','data-act="bulkDel"')}</div>`:''}
 <div class="pager" style="margin-top:10px"><span>عرض ${r.length?`<bdi dir="ltr">${_base+from+1}–${_base+from+r.length}</bdi> من ${_srv?(_st.total==null?'لم يُسجَّل':_st.total):all.length}`:'0'}</span><span class="acts">${btn('السابق','chevron-right','',`data-act="prev" ${(L.page||(_srv&&_st.spage))?'':'disabled'}`)}${btn('التالي','chevron-left','',`data-act="next" ${(L.page<pages-1||(_srv&&_st.total!=null&&_base+all.length<_st.total))?'':'disabled'}`)}</span></div>`;
@@ -9175,6 +9178,8 @@ try{
   var _k=['customer_code','code','customer_no','number','ref','reference'];
   for(var _i=0;_i<_k.length;_i++){ var _v=_row[_k[_i]]; if(_v!=null&&String(_v).trim()!==''){_code=String(_v).trim();break} }
   if(!_code&&typeof _row==='string')_code='';
+  /* v1456: معرّف العميل الجديد — الصف المتفائل محتاجه عشان زرار «مشاركة كشف» يبان والصف يفتح التعديل */
+  try{ var _cid0=(_row&&(_row.id||_row.customer_id||_row.customerId))||''; if(_cid0)window.__custNewId=String(_cid0) }catch(e){}
  }
 }catch(e){}
 function _paint(code){
@@ -9208,7 +9213,12 @@ function _done(code){
    if(String(name||'')&&txt.indexOf(String(name))>=0)return; /* القايمة جابت العميل خلاص */
    var old=tb.querySelector('tr[data-v1305new]'); if(old)old.remove();
    var tr=document.createElement('tr'); tr.setAttribute('data-v1305new','1');
-   tr.innerHTML='<td></td><td><b>'+String(name||'').replace(/[<>&"]/g,'')+'</b></td><td>'+(String(phone||'').replace(/[<>&"]/g,'')||'لم يُسجَّل')+'</td><td>لم يُسجَّل</td><td>0.00</td><td>0</td><td>0</td><td>0.00</td><td>0.00</td><td></td>';
+   /* v1456: العمود الأخير كان فاضى فى الصف المتفائل — بنحط نفس زرار «مشاركة كشف» اللى الراسم بيحطه،
+      وخانة الاسم بتاخد data-k بالمعرّف عشان الصف يفتح التعديل من غير ما نستنى إعادة الرسم. */
+   var _cid=''; try{ _cid=String(window.__custNewId||'') }catch(e){}
+   var _kSpan=_cid?('<span data-k="'+_cid.replace(/"/g,'')+'" style="display:none"></span>'):'';
+   var _act=_cid?('<button class="b" type="button" data-share-cust="'+_cid.replace(/"/g,'')+'">مشاركة كشف</button>'):'<span class="mut">—</span>';
+   tr.innerHTML='<td>'+_kSpan+'</td><td><b>'+String(name||'').replace(/[<>&"]/g,'')+'</b></td><td>'+(String(phone||'').replace(/[<>&"]/g,'')||'لم يُسجَّل')+'</td><td>لم يُسجَّل</td><td>0.00</td><td>0</td><td>0</td><td>0.00</td><td>0.00</td><td>'+_act+'</td>';
    tb.insertBefore(tr, tb.firstChild);
    /* v1307: العدّاد يكبر مع الصف المتفائل */
    try{
@@ -44678,6 +44688,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   var now=Date.now();
   if(m===lastMsg&&now-lastAt<2500)return;
   lastMsg=m; lastAt=now;
+  try{ window.__lastErrToast={m:m,at:now} }catch(e){}   /* v1456: عشان الشاشة متكررش نفس الخطأ */
   try{ if(window.toast)toast('خطأ: '+m); else console.error('[rpc]',m) }catch(e){}
  }
  function msgOf(e){
@@ -53803,3 +53814,19 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
 
 </script>
 <script id="v1455mark">window.__v1455='1455';</script>
+
+<script id="v1456fix">
+/* v1456 — علامة قياس للجولة: إيه اللى بقى شغال وإيه اللى اتصلح، من غير أى سلوك إضافى.
+   (الإصلاحات نفسها فى المصدر: صف العميل المتفائل · data-id الحقيقى فى الراسم · توست خطأ واحد.) */
+(function(){
+ if(window.__v1456init)return; window.__v1456init=1;
+ window.__v1456={
+  build:'1456',
+  optimisticRow:true,      /* الصف المتفائل بقى فيه زرار «مشاركة كشف» + data-k */
+  rendererRealId:true,     /* data-id = معرّف السجل من L.raw[index] */
+  errToastOnce:true        /* شبكة الأمان v1056 هى اللى بتطبع الخطأ مرة واحدة */
+ };
+})();
+
+</script>
+<script id="v1456mark">window.__v1456='1456';</script>
