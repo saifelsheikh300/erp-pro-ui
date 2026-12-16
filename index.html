@@ -51003,7 +51003,7 @@ html.dark #setupBanner, html.dark #setupBanner b, html.dark #setupBanner span, h
 <script id="v1382mark">window.__v1382='1382';</script>
 <script id="v1384mark">window.__v1384='1384';</script>
 <script id="v1385mark">window.__v1385='1385';</script>
-<script id="v1386mark">window.__v1386='1386';window.__v1387='1387';window.__v1388='1388';window.__v1389='1389';window.__v1391='1391';window.__v1392='1392';window.__v1393='1393';window.__v1394='1394';window.__v1395='1395';window.__v1396='1396';window.__v1397='1397';window.__v1398='1398';window.__v1399='1399';window.__v1400='1400';window.__v1401='1401';window.__v1402='1402';window.__v1403='1403';window.__v1404='1404';window.__v1405='1405';window.__v1406='1406';window.__v1407='1407';window.__v1408='1408';window.__v1409='1409';window.__v1410='1410';window.__v1411='1411';window.__v1412='1412';window.__v1413='1413';window.__v1414='1414';window.__v1415='1415';window.__v1416='1416';</script>
+<script id="v1386mark">window.__v1386='1386';window.__v1387='1387';window.__v1388='1388';window.__v1389='1389';window.__v1391='1391';window.__v1392='1392';window.__v1393='1393';window.__v1394='1394';window.__v1395='1395';window.__v1396='1396';window.__v1397='1397';window.__v1398='1398';window.__v1399='1399';window.__v1400='1400';window.__v1401='1401';window.__v1402='1402';window.__v1403='1403';window.__v1404='1404';window.__v1405='1405';window.__v1406='1406';window.__v1407='1407';window.__v1408='1408';window.__v1409='1409';window.__v1410='1410';window.__v1411='1411';window.__v1412='1412';window.__v1413='1413';window.__v1414='1414';window.__v1415='1415';window.__v1416='1416';window.__v1417='1417';</script>
 <script id="v1386flag">
 /* v1386 — شاشة «جاري تحميل بيانات الشركة» مرتبطة بأول تحميل بعد الدخول بس.
    بعد أول تحميل بيتحط علم فى الجلسة، والريفريش بعد كده بيبقى تحميل صامت من غير شاشة. */
@@ -51961,7 +51961,8 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
  var MODAR={Assets:'الأصول',Capital:'رأس المال',Dashboard:'لوحة التحكم',Expenses:'المصروفات',Finance:'المالية',HR:'الموارد البشرية',Inventory:'المخزون',Invoices:'الفواتير',Orders:'الأوامر',POS:'نقاط البيع',PettyCash:'العهد النقدية',Projects:'المشاريع',Purchases:'المشتريات',Quality:'الجودة',Reports:'التقارير',Sales:'المبيعات',Settings:'الإعدادات',Suppliers:'الموردون',Users:'المستخدمون'};
  var LEVELS=['مخفي','عرض','إضافة','تعديل','حذف','ترحيل'];
  function E(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
- window.__permGrid=function(id,disabled){
+ var GRIDS={};
+ function permRender(id,disabled){
   var h=document.getElementById(id); if(!h)return;
   var html='<div style="font-size:11.5px;color:#64748b;margin-bottom:6px">صلاحيات الموديولات — كل موديول مستوى واحد.</div>';
   MODS.forEach(function(m){
@@ -51970,7 +51971,30 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
     +LEVELS.map(function(l){return '<option value="'+E(l)+'">'+E(l)+'</option>'}).join('')+'</select></div>';
   });
   h.innerHTML=html;
- };
+ }
+ window.__permGrid=function(id,disabled){ GRIDS[id]=!!disabled; permRender(id,disabled) };
+ /* v1417: القايمة بقت من جدول permission_modules — الاحتياطى المكتوب فوق لو النداء فشل */
+ function permRefresh(){
+  Object.keys(GRIDS).forEach(function(gid){
+   var h=document.getElementById(gid); if(!h||h.tagName==='SCRIPT')return;
+   var prev={}; h.querySelectorAll('select[data-perm]').forEach(function(s){ if(s.value&&s.value!=='مخفي')prev[s.getAttribute('data-perm')]=s.value });
+   permRender(gid,GRIDS[gid]);
+   h.querySelectorAll('select[data-perm]').forEach(function(s){ var p=prev[s.getAttribute('data-perm')]; if(p)s.value=p });
+  });
+ }
+ (function permLoad(){
+  try{
+   if(!window.SB||typeof SB.table!=='function')return;
+   SB.table('permission_modules','select=code,label_ar,sort_order,is_active&order=sort_order.asc&limit=200').then(function(rows){
+    var list=(rows||[]).filter(function(x){return x&&x.code&&x.is_active!==false});
+    if(!list.length)return;
+    list.forEach(function(x){ if(x.label_ar)MODAR[String(x.code)]=String(x.label_ar) });
+    MODS=list.map(function(x){return String(x.code)});
+    try{ window.__permMods=MODS.slice() }catch(e){}
+    permRefresh();
+   },function(){});
+  }catch(e){}
+ })();
  window.__permRead=function(id){
   var h=document.getElementById(id); if(!h)return {};
   var out={}; h.querySelectorAll('select[data-perm]').forEach(function(s){ if(s.value&&s.value!=='مخفي')out[s.getAttribute('data-perm')]=s.value });
