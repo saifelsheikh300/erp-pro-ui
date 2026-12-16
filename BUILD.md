@@ -244,3 +244,6 @@
 
 ## v1482 — 16/12/2026
 - md5: `dbceeeb4035a9d329ed65a90d786a1c8` · 4,158,058 بايت · build.json `{"version":"1482"}` · bad 0 من 575. (الـprelude فى أول الملف سطر 1–20 قبل أى سكربت تانى.)
+
+## v1483 — 16/12/2026
+- md5: `b638e527b88c2a083bf3615d83272b73` · 4,103,569 بايت · build.json `{"version":"1483"}` · bad 0 من 574. (`__v1472init`/`__v1463init`/`__v662init` = 1 · markSaleError · fillProjectCode · ensureDlgCss على window.)
