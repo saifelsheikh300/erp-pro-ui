@@ -52406,3 +52406,72 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
  }
 })();
 </script>
+
+<script id="v1427live">
+/* v1427 — الطبقة الحية: ممنوع شاشة فاضية بصمت.
+   الحارس _ls[key] فى __liveList بيتصفّر جوه .then بس، ومفيش .catch على SB.rpc.
+   فأى نداء ما بيكملش بيسيب _ls[key]=1 للأبد، وكل فتح بعد كده يرجع فوراً بصفر نداء
+   وصفر صفوف و«مفيش بيانات مسجّلة» — المستخدم يفتكر إن مفيش فواتير.
+   هنا: (1) تصفير الحارس عند كل دخول، (2) لو مفيش نداء RPC خرج للشاشة نعرض خطأ صريح
+   جوه #tbl مع «إعادة المحاولة»، مش «مفيش بيانات». */
+(function(){
+ if(window.__v1427)return; window.__v1427=1;
+ var WATCH={};
+ try{
+  if(window.SB&&typeof SB.rpc==='function'&&!SB.rpc.__v1427){
+   var _o=SB.rpc.bind(SB);
+   SB.rpc=function(n,a){ try{ WATCH[String(n)]=Date.now() }catch(e){} return _o(n,a) };
+   SB.rpc.__v1427=1;
+  }
+ }catch(e){}
+ function cur(){ try{ return String(window.__lastRoute||'') }catch(e){ return '' } }
+ function scr(){ return document.getElementById('screen') }
+ function cfgRpc(r){ try{ return (window.LIVE&&LIVE[r]&&LIVE[r].rpc)||null }catch(e){ return null } }
+ function clearErr(){ var b=document.getElementById('v1427err'); if(b&&b.parentNode){ try{ b.parentNode.removeChild(b) }catch(e){} } }
+ function errBox(msg){
+  var s=scr(); if(!s)return;
+  var t=s.querySelector('#tbl'); if(!t)return;
+  var box=document.getElementById('v1427err');
+  if(!box){ box=document.createElement('div'); box.id='v1427err'; box.className='card sec';
+   box.style.cssText='margin:14px 0;padding:16px;text-align:center;border:1px solid #f0c0b0;background:#fff7f4';
+   t.appendChild(box); }
+  box.innerHTML='<div style="font-weight:700;color:#9a3412;margin-bottom:8px">مقدرناش نحمّل القايمة: '+msg+'</div>';
+  var b=document.createElement('button'); b.className='b p'; b.type='button'; b.textContent='إعادة المحاولة';
+  b.addEventListener('click',function(ev){ ev.preventDefault(); ev.stopPropagation();
+   clearErr();
+   var r=cur();
+   try{ window.__lstReset&&window.__lstReset(r) }catch(e){}
+   try{ window.__liveList&&window.__liveList(r,'',1) }catch(e){}
+  },true);
+  box.appendChild(b);
+ }
+ var _o2=window.openRoute;
+ if(typeof _o2==='function'&&!_o2.__v1427){
+  window.openRoute=function(r){
+   var rr=String(r||'');
+   try{ clearErr(); window.__lstReset&&window.__lstReset(rr) }catch(e){}
+   var ret=_o2.apply(this,arguments);
+   try{
+    var nm=cfgRpc(rr);
+    if(nm){
+     var t0=Date.now();
+     setTimeout(function(){
+      try{
+       if(cur()!==rr)return;
+       var s=scr(); if(!s)return;
+       if(s.querySelectorAll('tbody tr').length>0){ clearErr(); return }
+       if(s.querySelector('#v980body'))return;
+       if(WATCH[nm]&&WATCH[nm]>=t0)return;
+       if(/جاري التحميل/.test(s.textContent||''))return;
+       errBox('مفيش استجابة من القاعدة (مفيش نداء اتصال)');
+      }catch(e){}
+     },4500);
+    }
+   }catch(e){}
+   return ret;
+  };
+  window.openRoute.__v1427=1;
+ }
+})();
+</script>
+<script id="v1427mark">window.__v1427='1427';</script>
