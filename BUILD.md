@@ -44,3 +44,4 @@
 | v1407 | efad1e23fd2be0f557a748117b065c2a | 3,902,338 | 16 Dec 2026 10:37 | شاشة النسخ الاحتياطى: الحقول الحقيقية (createdAt/bytes/tablesCount/restorable/reason) |
 | v1408 | cee92141a2e07e9dbd5cfc96bd5d7b1d | 3,902,363 | 16 Dec 2026 10:57 | استبدال 5 نصوص بريد placeholder بـexample.com |
 | v1410 | e081d3e70cc2d7d1dc2914aac7a1de5b | 3,909,332 | 16 Dec 2026 11:04 | خانة فاتورة الشراء فى أمر الدفع + toastSaved + عدّاد مستمعين مؤقت |
+| v1411 | 44f9c86d073786fa96bbf758e019fcde | 3,907,117 | 16 Dec 2026 11:07 | إصلاح كاش المستفيدين + فلتر remaining_amount + شيل العدّاد |
