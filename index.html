@@ -12025,10 +12025,14 @@ if(window.__invGuard){ var _invMsg=await window.__invGuard(c.lines); if(_invMsg)
 var btn=document.querySelector('#screen [data-act="save"]');
 if(btn)btn.disabled=true;
 try{
-var _res=await call('rpc_journal_entry_create_try',{p_entry_date:c.date,p_description:desc,p_lines:c.lines,p_reference:'',p_doc_status:status});
+/* v1422: الحفظ بقى بينده دالة الإنشاء الحقيقية rpc_journal_entry_create.
+   كان بينده rpc_journal_entry_create_try (نسخة تحقق) — ونسخة التحقق بترفض حسابات القاعدة نفسها بتقبلها
+   (مثال: 5.001 تكلفة البضاعة المباعة اترفضت «حساب مخزون» من _try واتقبلت من create).
+   القاعدة هى الحكم — الواجهة متكررش التحقق. */
+var _res=await call('rpc_journal_entry_create',{p_entry_date:c.date,p_description:desc,p_lines:c.lines,p_reference:'',p_doc_status:status});
 var _o=Array.isArray(_res)?_res[0]:(_res||{});
 if(_o&&_o.ok===false){ if(err)err.textContent='القاعدة رفضت القيد: '+String(_o.error||_o.message||'مرفوض')+(_o.sqlstate?(' · '+_o.sqlstate):''); return }
-var uuid=_o&&(_o.id||_o.entry_id||_o.entryId);
+var uuid=(typeof _o==='string')?_o:((_o&&(_o.id||_o.entry_id||_o.entryId))||(_o&&_o.entry&&(_o.entry.id))||null);
 var numtxt='';
 try{var j=await call('rpc_journal_get',{p_id:(uuid&&uuid.id)?uuid.id:uuid});var row=(Array.isArray(j)?j[0]:j)||{};numtxt=row.number||row.entry_number||row.entryNumber||'';
 var _pl=row.lines||row.details||[];
@@ -19532,16 +19536,10 @@ window.__dbMsg=function(s){
    MAP=m; LOADING=false; return m;
   }).catch(function(){ LOADING=false; MAP={}; return MAP });
  }
- window.__invGuard=function(lines){
-  return loadMap().then(function(m){
-   if(!m) return null;
-   for(var i=0;i<(lines||[]).length;i++){
-    var id=String((lines[i]&&lines[i].account_id)||'');
-    if(m[id]) return 'السطر '+(i+1)+': حساب «'+m[id]+'» حساب مخزون — مش مسموح فى قيد يدوى. حرّك المخزون من شاشة حركة مخزنية.';
-   }
-   return null;
-  });
- };
+ /* v1423: الحارس ده كان بيصنّف الحساب من **اسمه** (أى اسم فيه «مخزون/مخازن/بضاعة»)،
+    فكان بيمنع «5.001 تكلفة البضاعة المباعة» — وده حساب مصروفات مش مخزون، والقاعدة بتقبله.
+    الواجهة مبقتش تكرر التحقق: القاعدة هى الحكم، ورسالتها هى اللى بتظهر للمستخدم. */
+ window.__invGuard=function(lines){ return Promise.resolve(null) };
 })();
 </script>
 
@@ -51104,7 +51102,7 @@ html.dark #setupBanner, html.dark #setupBanner b, html.dark #setupBanner span, h
  }catch(e){}
 })();
 </script>
-<script id="v1386mark">window.__v1386='1386';window.__v1387='1387';window.__v1388='1388';window.__v1389='1389';window.__v1391='1391';window.__v1392='1392';window.__v1393='1393';window.__v1394='1394';window.__v1395='1395';window.__v1396='1396';window.__v1397='1397';window.__v1398='1398';window.__v1399='1399';window.__v1400='1400';window.__v1401='1401';window.__v1402='1402';window.__v1403='1403';window.__v1404='1404';window.__v1405='1405';window.__v1406='1406';window.__v1407='1407';window.__v1408='1408';window.__v1409='1409';window.__v1410='1410';window.__v1411='1411';window.__v1412='1412';window.__v1413='1413';window.__v1414='1414';window.__v1415='1415';window.__v1416='1416';window.__v1417='1417';window.__v1418='1418';window.__v1419='1419';window.__v1420='1420';window.__v1421='1421';</script>
+<script id="v1386mark">window.__v1386='1386';window.__v1387='1387';window.__v1388='1388';window.__v1389='1389';window.__v1391='1391';window.__v1392='1392';window.__v1393='1393';window.__v1394='1394';window.__v1395='1395';window.__v1396='1396';window.__v1397='1397';window.__v1398='1398';window.__v1399='1399';window.__v1400='1400';window.__v1401='1401';window.__v1402='1402';window.__v1403='1403';window.__v1404='1404';window.__v1405='1405';window.__v1406='1406';window.__v1407='1407';window.__v1408='1408';window.__v1409='1409';window.__v1410='1410';window.__v1411='1411';window.__v1412='1412';window.__v1413='1413';window.__v1414='1414';window.__v1415='1415';window.__v1416='1416';window.__v1417='1417';window.__v1418='1418';window.__v1419='1419';window.__v1420='1420';window.__v1421='1421';window.__v1422='1422';window.__v1423='1423';</script>
 <script id="v1386flag">
 /* v1386 — شاشة «جاري تحميل بيانات الشركة» مرتبطة بأول تحميل بعد الدخول بس.
    بعد أول تحميل بيتحط علم فى الجلسة، والريفريش بعد كده بيبقى تحميل صامت من غير شاشة. */
