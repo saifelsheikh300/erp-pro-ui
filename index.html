@@ -1882,7 +1882,7 @@ ACT.expense=function(){
  modal('تأكيد تسجيل المصروف','<div style="line-height:2">المبلغ: <b>'+amt+' ج.م</b><br>الفئة: <b>'+txt('ce-cat')+'</b><br>مدفوع من: <b>'+txt('ce-treasury')+'</b><br>طريقة الدفع: <b>'+pm+'</b><br>التاريخ: <b>'+d+'</b></div>','تسجيل المصروف',function(){
   SB.rpc('rpc_add_expense',{p_main_category:null,p_amount:Number(amt),p_sub_category:null,p_description:desc||null,p_is_recurring:false,p_recurrence_days:null,p_is_fixed_asset:false,p_payment_method:pm,p_employee_id:null,p_bonus:null,p_expense_date:d||null,p_treasury_account_id:treId,p_useful_life_months:null,p_depreciation_method:null,p_entry_date:d||null,p_category_id:catId}).then(function(res){if(window.__v1504ok&&!window.__v1504ok(res)){try{window.__v1504rej(res,'rpc_add_expense')}catch(_){}return}
    var dd=(res&&(res.data||res))||{};
-   toast('اتسجل المصروف'+(dd.expenseNo?(' رقم '+dd.expenseNo):''));
+   toast('اتسجل المصروف'+(dd.number||dd.expenseNo?(' رقم '+(dd.number||dd.expenseNo)):''));
    openRoute('cash-expense');
   }).catch(function(e){ toast(window.__failText(e)); });
  });
@@ -2398,8 +2398,8 @@ if (!r) return;
 if (!r.supplier_name || !r.warehouse_name) {
 try {
 const need = [];
-if (!r.supplier_name) need.push(SB.rpc('rpc_suppliers_list', { p_search: null, p_page: 1, p_size: 500 }).then(function (x) { return { k: 'sup', rows: rowsOf(x) }; }).catch(function () { return null; }));
-if (!r.warehouse_name) need.push(SB.rpc('rpc_warehouses_select_list',{}).then(function (x) { return { k: 'wh', rows: rowsOf(x) }; }).catch(function () { return null; }));
+if (!r.supplier_name) need.push(SB.rpc('rpc_suppliers_list', { p_search: null, p_page: 1, p_size: 500 }).then(function (x) { return { k: 'sup', rows: rowsOf(x) }; }).catch(function(e1505){try{window.__v1505miss&&window.__v1505miss(e1505)}catch(_){}return null}));
+if (!r.warehouse_name) need.push(SB.rpc('rpc_warehouses_select_list',{}).then(function (x) { return { k: 'wh', rows: rowsOf(x) }; }).catch(function(e1505){try{window.__v1505miss&&window.__v1505miss(e1505)}catch(_){}return null}));
 const got = await Promise.all(need);
 if (tok !== TOK) return;
 got.forEach(function (g) {
@@ -5968,7 +5968,7 @@ document.addEventListener('keydown',function(ev){if(ev.key==='Escape')closeMenu(
 (function(){
 var pad=function(x){return ('0'+x).slice(-2)};
 function n(v){if(v===null||v===undefined||v==='')return null;var x=Number(v);return isFinite(x)?x:null}
-function q(name,args){try{return window.SB.rpc(name,args).catch(function(){return null})}catch(e){return Promise.resolve(null)}}
+function q(name,args){try{return window.SB.rpc(name,args).catch(function(e){try{window.__v1505miss&&window.__v1505miss(e)}catch(_){}return null})}catch(e){return Promise.resolve(null)}}
 function rng(kind){
   var d=new Date(),y=d.getFullYear(),m=d.getMonth(),to=y+'-'+pad(m+1)+'-'+pad(d.getDate());
   if(kind==='quarter'){var qq=Math.floor(m/3)*3;return {p_from:y+'-'+pad(qq+1)+'-01',p_to:to}}
@@ -10001,11 +10001,11 @@ REP = r;
 const dateEl = document.getElementById('obDate');
 if (dateEl && r.openingDate && !dateEl.value) dateEl.value = String(r.openingDate).slice(0, 10);
 const list = await Promise.all([
-SB.rpc('rpc_customers_list', { p_search: null, p_page: 1, p_size: 1000 }).catch(function () { return []; }),
-SB.rpc('rpc_suppliers_list', { p_search: null, p_page: 1, p_size: 1000 }).catch(function () { return []; }),
-SB.rpc('rpc_treasury_accounts_list', { p_include_inactive: false }).catch(function () { return []; }),
-SB.rpc('rpc_items_for_picker', { p_search: null, p_limit: 500 }).catch(function () { return []; }),
-SB.rpc('rpc_accounts_picker', { p_search: null, p_type: null }).catch(function () { return []; })
+SB.rpc('rpc_customers_list', { p_search: null, p_page: 1, p_size: 1000 }).catch(function (e) { try{window.__v1505miss&&window.__v1505miss(e)}catch(_){} return []; }),
+SB.rpc('rpc_suppliers_list', { p_search: null, p_page: 1, p_size: 1000 }).catch(function (e) { try{window.__v1505miss&&window.__v1505miss(e)}catch(_){} return []; }),
+SB.rpc('rpc_treasury_accounts_list', { p_include_inactive: false }).catch(function (e) { try{window.__v1505miss&&window.__v1505miss(e)}catch(_){} return []; }),
+SB.rpc('rpc_items_for_picker', { p_search: null, p_limit: 500 }).catch(function (e) { try{window.__v1505miss&&window.__v1505miss(e)}catch(_){} return []; }),
+SB.rpc('rpc_accounts_picker', { p_search: null, p_type: null }).catch(function (e) { try{window.__v1505miss&&window.__v1505miss(e)}catch(_){} return []; })
 ]);
 if (tok !== TOK) return;
 SRC.cust = rowsOf(list[0]).map(function (x) { return { id: x.id, name: x.name, phone: x.mobile_no || x.phone, balance: x.balance }; });
@@ -16553,8 +16553,8 @@ function load(){
   var host=document.getElementById('icBody');
   if(host)host.innerHTML='<div class="mut" style="padding:16px">بيتم التحميل…</div>';
   Promise.all([
-    SB.rpc('rpc_item_groups_list',{p_search:null,p_type:'رئيسية',p_page:1,p_size:500}).catch(function(){return []}),
-    SB.rpc('rpc_item_groups_list',{p_search:null,p_type:'فرعية',p_page:1,p_size:1000}).catch(function(){return []})
+    SB.rpc('rpc_item_groups_list',{p_search:null,p_type:'رئيسية',p_page:1,p_size:500}).catch(function(e){try{window.__v1505miss&&window.__v1505miss(e)}catch(_){}return []}),
+    SB.rpc('rpc_item_groups_list',{p_search:null,p_type:'فرعية',p_page:1,p_size:1000}).catch(function(e){try{window.__v1505miss&&window.__v1505miss(e)}catch(_){}return []})
   ]).then(function(res){
     if(!res)return; /* v1040 */
     ROOTS=rowsOf(res[0]);SUBS=rowsOf(res[1]);
@@ -19182,7 +19182,7 @@ window.__dbMsg=function(s){
  var CACHE=[];
  function loadTreas(){
   if(!window.SB||typeof SB.rpc!=='function') return Promise.resolve([]);
-  return SB.rpc('rpc_treasury_accounts_list',{}).then(function(r){ CACHE=rowsOf(r); return CACHE }).catch(function(){ return [] });
+  return SB.rpc('rpc_treasury_accounts_list',{}).then(function(r){ CACHE=rowsOf(r); return CACHE }).catch(function(e1505){try{window.__v1505miss&&window.__v1505miss(e1505)}catch(_){}return []});
  }
  function paint(){
   if(route()!=='bank-accounts') return;
@@ -19291,11 +19291,11 @@ window.__dbMsg=function(s){
 
  function loadPM(){
   if(!window.SB||typeof SB.rpc!=='function') return Promise.resolve([]);
-  return SB.rpc('rpc_payment_methods_list',{p_include_inactive:false}).then(function(r){ PMS=rowsOf(r); return PMS }).catch(function(){ return [] });
+  return SB.rpc('rpc_payment_methods_list',{p_include_inactive:false}).then(function(r){ PMS=rowsOf(r); return PMS }).catch(function(e1505){try{window.__v1505miss&&window.__v1505miss(e1505)}catch(_){}return []});
  }
  function loadCredit(){
   if(!window.SB||typeof SB.rpc!=='function') return Promise.resolve(false);
-  return SB.rpc('rpc_pos_settings',{}).then(function(d){ ALLOWCREDIT=!!(d&&d.allowCreditSales); return ALLOWCREDIT }).catch(function(){ return false });
+  return SB.rpc('rpc_pos_settings',{}).then(function(d){ ALLOWCREDIT=!!(d&&d.allowCreditSales); return ALLOWCREDIT }).catch(function(e1505){try{window.__v1505miss&&window.__v1505miss(e1505)}catch(_){}return false});
  }
  function optsHTML(){
   return PMS.filter(function(m){
@@ -19595,8 +19595,8 @@ window.__dbMsg=function(s){
   var f=document.getElementById('brFrom'), t=document.getElementById('brTo');
   if(f&&f.value) a.p_from=f.value; if(t&&t.value) a.p_to=t.value;
   Promise.all([
-   SB.rpc('rpc_bank_recon_list',a).catch(function(){return null}),
-   SB.rpc('rpc_treasury_accounts_list',{}).catch(function(){return null})
+   SB.rpc('rpc_bank_recon_list',a).catch(function(e){try{window.__v1505miss&&window.__v1505miss(e)}catch(_){}return null}),
+   SB.rpc('rpc_treasury_accounts_list',{}).catch(function(e){try{window.__v1505miss&&window.__v1505miss(e)}catch(_){}return null})
   ]).then(function(res){
    if(!res)return; /* v1040 */
    var st=res[0]||{}, tt=res[1];
@@ -19659,8 +19659,8 @@ window.__dbMsg=function(s){
  function loadRefs(){
   if(!window.SB||typeof SB.rpc!=='function') return Promise.resolve();
   return Promise.all([
-   SB.rpc('rpc_expense_categories',{}).catch(function(){return null}),
-   SB.rpc('rpc_treasury_accounts_list',{}).catch(function(){return null})
+   SB.rpc('rpc_expense_categories',{}).catch(function(e){try{window.__v1505miss&&window.__v1505miss(e)}catch(_){}return null}),
+   SB.rpc('rpc_treasury_accounts_list',{}).catch(function(e){try{window.__v1505miss&&window.__v1505miss(e)}catch(_){}return null})
   ]).then(function(r){
    if(!r)return; /* v1040 */
    CATS=rowsOf(r[0]); TREAS=rowsOf(r[1]);
@@ -19741,7 +19741,7 @@ window.__dbMsg=function(s){
    if(b)b.disabled=false;
    CE_KEY=ceNewKey(); /* المستند اللى بعده مستند جديد */
    var num='';
-   try{ if(id&&typeof id==='object'){ num=String(id.expenseNo||id.expense_no||id.number||id.doc_no||'') } }catch(e){}
+   try{ if(id&&typeof id==='object'){ num=String(id.number==null?'':id.number) } }catch(e){}
    var ref=num||''; /* v1370: ممنوع عرض UUID كرقم مستند */
    var out=document.getElementById('ceOut');
    if(out) out.innerHTML='<div class="card sec" style="margin-top:10px;border:1px solid #bbf7d0"><b>اتسجل المصروف</b>'+
@@ -19752,7 +19752,7 @@ window.__dbMsg=function(s){
    var _said=false;
    function _say1(r){ if(_said)return; _said=true; var v=r||ref; say('اتسجل المصروف'+(v?(' · '+v):'')) }
    setTimeout(function(){ _say1('') },1500);
-   try{ ceReadNumber(String(id||''),_say1) }catch(e){ _say1('') }
+   try{ ceReadNumber(String((id&&id.id)||id||''),_say1) }catch(e){ _say1('') }
   }).catch(function(e){
    CE_BUSY=false;
    if(b)b.disabled=false;
@@ -44987,10 +44987,10 @@ window.__rpcErr=window.__rpcErr||function(where,e){
  }
  function loadState(){
   return Promise.all([
-   rpc('rpc_treasury_accounts_list',{p_include_inactive:false}).then(countOf).catch(function(){return null}),
-   rpc('rpc_warehouses_list',{p_search:null,p_page:1,p_size:5}).then(countOf).catch(function(){return null}),
-   rpc('rpc_items_list',{p_search:null,p_page:1,p_size:5}).then(countOf).catch(function(){return null}),
-   rpc('rpc_customers_list',{p_search:null,p_page:1,p_size:5}).then(countOf).catch(function(){return null}),
+   rpc('rpc_treasury_accounts_list',{p_include_inactive:false}).then(countOf).catch(function(e){try{window.__v1505miss&&window.__v1505miss(e)}catch(_){}return null}),
+   rpc('rpc_warehouses_list',{p_search:null,p_page:1,p_size:5}).then(countOf).catch(function(e){try{window.__v1505miss&&window.__v1505miss(e)}catch(_){}return null}),
+   rpc('rpc_items_list',{p_search:null,p_page:1,p_size:5}).then(countOf).catch(function(e){try{window.__v1505miss&&window.__v1505miss(e)}catch(_){}return null}),
+   rpc('rpc_customers_list',{p_search:null,p_page:1,p_size:5}).then(countOf).catch(function(e){try{window.__v1505miss&&window.__v1505miss(e)}catch(_){}return null}),
    (function(){try{
      /* v1325: المفتاح بيتقرأ بأكتر من اسم (pos_default_warehouse_id / defaultOnlineWarehouseId / default_warehouse_id)
         ولو مفيش أى مفتاح منهم متسجل بترجع null = «مش معروف» مش «ناقص». */
@@ -49961,7 +49961,7 @@ body.pos-full #app>main{flex:1 1 auto;min-width:0!important;width:auto!important
    '<div class="field2"><label>اسم الفريق *</label><input class="ctl" id="v1310name" value="'+E(nm)+'" placeholder="اسم الفريق"></div>'+
    '<div class="field2" style="margin-top:8px"><label>هدف الفريق</label><input class="ctl" id="v1310target" value="'+E(tg)+'" placeholder="0" inputmode="decimal"></div>'+
    '<div class="field2" style="margin-top:8px"><label>ملاحظات</label><textarea class="ctl" id="v1310notes" rows="2" placeholder="اختياري">'+E(nt)+'</textarea></div>';
-  modal(isEdit?'تعديل فريق مبيعات':'فريق مبيعات', html, 'حفظ', function(__r1504){
+  modal(isEdit?'تعديل فريق مبيعات':'فريق مبيعات', html, 'حفظ', function(){
    var n=(document.getElementById('v1310name')||{}).value||'';
    n=String(n).trim();
    if(!n){ try{toast('اسم الفريق مطلوب')}catch(e){} return }
@@ -50184,7 +50184,7 @@ html.dark #setupBanner, html.dark #setupBanner b, html.dark #setupBanner span, h
     var a=Array.isArray(rows)?rows:((rows&&(rows.rows||rows.data))||[]);
     for(var i=0;i<a.length;i++){ if(a[i]&&String(a[i].key)===k)return a[i].value }
     return null;
-   }).catch(function(){return null});
+   }).catch(function(e){try{window.__v1505miss&&window.__v1505miss(e)}catch(_){}return null});
   }catch(e){ return Promise.resolve(null) }
  }
  async function firstOf(list){
@@ -55372,7 +55372,7 @@ function dnPaint(){
       /* تحقق بالقراءة من نفس المصدر */
       return Promise.all([
        window.SB.rpc('rpc_items_list',{p_search:v.product_name,p_category_code:null,p_warehouse_id:null,p_status:null,p_low_stock:false,p_sort:'code',p_dir:'asc',p_page:1,p_size:100}),
-       window.SB.rpc('rpc_item_stock',{p_variant_id:null,p_code:code}).catch(function(){ return null })
+       window.SB.rpc('rpc_item_stock',{p_variant_id:null,p_code:code}).catch(function(e1505){try{window.__v1505miss&&window.__v1505miss(e1505)}catch(_){}return null})
       ]).then(function(rr){
        var rows2=rowsOf(rr[0]), now=null;
        for(var i=0;i<rows2.length;i++){ if(codeOf(rows2[i])===code){ now=rows2[i]; break } }
@@ -56477,10 +56477,30 @@ function dnPaint(){
 })();
 </script>
 
-<script id="v1504fix">
-/* v1504 — جذر مشكلة الـ208 catch: شبكة أمان واحدة على كل نداء كتابة فاشل (SB.rpc wrapper).
-   الرفض بيتسجل + المستخدم بيشوف رسالة عربية، إلا لو الكود عرض رسالة بنفسه خلال 150 مللى.
-   الشبكة بتراقب ولا بتاكل الرفض. */
+<script id="v1505miss">
+/* v1505 — القوايم الصامتة: 23 catch كانوا بيرجّعوا [] / null من غير ما يقولوا للمستخدم إن القايمة
+   ماوصلتش. مش هنطلع 23 توست — بنجمعهم فى إشعار واحد مؤجّل 600 مللى، ونسجّل التفاصيل فى الكونسول. */
+(function(){
+ if(window.__v1505miss)return;
+ window.__v1505miss=function(e){
+  try{ (window.__missList=window.__missList||[]).push(String((e&&(e.message||e.details||e.hint))||e||'').slice(0,120)) }catch(_){}
+  if(window.__missT)return;
+  window.__missT=setTimeout(function(){
+   window.__missT=0;
+   var n=(window.__missList||[]).length;
+   try{ console.warn('[v1505] pickers-missing',n,JSON.stringify(window.__missList)) }catch(_){}
+   window.__missList=[];
+   if(!n)return;
+   try{ if(typeof window.toast==='function'){ window.toast('بعض القوايم ماوصلتش من القاعدة — الفورم هيفتح بقايمة ناقصة. جرّب تحديث الشاشة.') } }catch(_){}
+  },600);
+ };
+})();
+</script>
+
+<script id="v1505fix">
+/* v1505 — (1) ربط رقم المصروف بالرد الجديد: rpc_add_expense بقى يرجّع {id, number}.
+   (2) ceReadNumber بياخد المعرّف الصح مش "[object Object]". (3) اسم الحقل number بالظبط بدل سلسلة ||.
+   (4) 23 قايمة صامتة → إشعار واحد مجمّع بدل صمت. (5) تنظيف باراميتر زيادة. */
 
 </script>
-<script id="v1504mark">window.__v1504='1504';</script>
+<script id="v1505mark">window.__v1505='1505';</script>
