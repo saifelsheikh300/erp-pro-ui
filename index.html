@@ -35863,6 +35863,14 @@ window.fillProjectCode=fillProjectCode; /* v1483: النسخة الحقيقية 
   p.then(function(res){
    var o=Array.isArray(res)?res[0]:(res||{});
    if(o&&o.ok===false){say('القاعدة رفضت الإلغاء: '+String(o.message||o.error||'مرفوض'));return}
+   try{
+    var _lsk=(o&&(o.legacy_reversal_skipped===true||o.legacyReversalSkipped===true));
+    if(_lsk){
+     var _lr=String((o&&(o.legacy_reversal_reason||o.legacyReversalReason))||'بدون سبب');
+     try{console.warn('[v1507] legacy-reversal-skipped',_lr)}catch(_){}
+     window.__v1507warn('اتلغى المستند، بس فيه قيد قديم محتاج مراجعة يدوية — كلّم المحاسب.');
+    }
+   }catch(_){}
    say('اتلغت البيعة '+(no||String(r.id).slice(0,8)));
    if(typeof after==='function'){try{after()}catch(e){console.warn('[v726] after',e)};return}
    try{if(route()==='pos-invoices'&&window.openRoute)window.openRoute('pos-invoices')}catch(e){console.warn('[v724] reload',e)}
@@ -56497,9 +56505,103 @@ function dnPaint(){
 })();
 </script>
 
-<script id="v1506fix">
-/* v1506 — قرار المالك (ج): الـ252 زوج camelCase/snake_case احتياطى مقصود — كل زوج عليه تعليق
-   «عقد مختلط — الاحتياطى مقصود» عشان محدش يشيله. القاعدة الجديدة للحقول الجديدة بس: اسم واحد بلا ||. */
+<script id="v1507ui">
+/* v1507 — (1) قائمة منسدلة منسّقة (xselbtn) بتفضل تقول «اختر...» بعد الاختيار.
+       السبب: المزامنة بتحصل جوه pick() بس؛ أى تعيين برمجى لـ select.value أو selectedIndex
+       مابيطلقش change، فالنص المكتوب على الزرار بيفضل القديم. الحل: هوك على الـsetter نفسه.
+   (2) حقل مطلوب فاضى كان بيمنع الحفظ بصمت — بقى بيظهر تحته نص أحمر + تركيز.
+   (3) تحذير أصفر للقيد القديم اللى فشل عقسه بعد إلغاء مستند (العملية نجحت). */
+(function(){
+ if(window.__v1507ui)return; window.__v1507ui=1;
+
+ /* ---------- (1) مزامنة القائمة المنسّقة ---------- */
+ function syncSel(sel){
+  try{
+   if(!sel||sel.tagName!=='SELECT')return;
+   var w=sel.parentElement; if(!w)return;
+   var b=w.querySelector('.xselbtn'); if(!b)return;
+   var lbl=b.querySelector('span'); if(!lbl)return;
+   var o=sel.options[sel.selectedIndex];
+   var txt=o?String(o.textContent||''):'';
+   if(lbl.textContent!==txt)lbl.textContent=txt;
+   lbl.style.color=(sel.value===''||sel.value==null)?'var(--mut)':'var(--ink)';
+  }catch(_){}
+ }
+ window.__v1507syncSel=syncSel;
+ function hookProp(proto,name){
+  try{
+   var d=Object.getOwnPropertyDescriptor(proto,name);
+   if(!d||!d.set||d.set.__v1507)return;
+   var setter=function(v){ d.set.call(this,v); syncSel(this) };
+   try{setter.__v1507=1}catch(_){}
+   Object.defineProperty(proto,name,{get:d.get,set:setter,configurable:true,enumerable:d.enumerable});
+  }catch(_){}
+ }
+ hookProp(HTMLSelectElement.prototype,'value');
+ hookProp(HTMLSelectElement.prototype,'selectedIndex');
+ document.addEventListener('change',function(e){ var t=e.target; if(t&&t.tagName==='SELECT')syncSel(t) },true);
+ document.addEventListener('input',function(e){ var t=e.target; if(t&&t.tagName==='SELECT')syncSel(t) },true);
+ /* إعادة مزامنة دورية خفيفة (مرة كل 700 مللى) لأى select اتغيّرت خياراته بـinnerHTML */
+ try{ setInterval(function(){ try{ var sels=document.querySelectorAll('select[data-xsel]'); for(var i=0;i<sels.length;i++)syncSel(sels[i]) }catch(_){} },700) }catch(_){}
+
+ /* ---------- (2) حقل مطلوب فاضى ---------- */
+ function markField(f,name){
+  try{
+   var old=f.querySelector('[data-v1507req]'); if(old)old.remove();
+   var d=document.createElement('div'); d.setAttribute('data-v1507req','1');
+   d.style.cssText='color:#b91c1c;font-size:12px;margin-top:4px';
+   d.textContent=name+' مطلوب';
+   f.appendChild(d);
+  }catch(_){}
+ }
+ function clearMarks(scope){
+  try{ [].slice.call(scope.querySelectorAll('[data-v1507req]')).forEach(function(x){x.remove()}) }catch(_){}
+ }
+ document.addEventListener('click',function(e){
+  try{
+   var t=e.target; if(!t||!t.closest)return;
+   var b=t.closest('#screen [data-act="save"],#screen [data-v650save],#screen [data-save]');
+   if(!b)return;
+   var sc=document.getElementById('screen'); if(!sc)return;
+   clearMarks(sc);
+   var miss=[];
+   var fs=sc.querySelectorAll('.field2');
+   for(var i=0;i<fs.length;i++){
+    var f=fs[i], lb=f.querySelector('label'); if(!lb)continue;
+    var raw=String(lb.textContent||'');
+    if(raw.indexOf('*')<0)continue;
+    var el=f.querySelector('input,select,textarea'); if(!el)continue;
+    if(el.type==='checkbox'||el.type==='hidden'||el.disabled)continue;
+    if(String(el.value||'').trim()!=='')continue;
+    miss.push({f:f,el:el,name:raw.replace(/[*:]/g,'').replace(/\s+/g,' ').trim()||'الحقل'});
+   }
+   if(!miss.length)return;
+   for(var k=0;k<miss.length;k++)markField(miss[k].f,miss[k].name);
+   try{ miss[0].el.focus() }catch(_){}
+   try{ console.warn('[v1507] save-blocked-empty',miss.map(function(m){return m.name})) }catch(_){}
+  }catch(_){}
+ },true);
+
+ /* ---------- (3) تحذير أصفر ---------- */
+ window.__v1507warn=function(msg){
+  try{
+   var sc=document.getElementById('screen')||document.body;
+   var old=document.getElementById('v1507legacy'); if(old)old.remove();
+   var d=document.createElement('div'); d.id='v1507legacy';
+   d.style.cssText='margin:10px 0;padding:11px 13px;border:1px solid #f0c060;background:#fffbeb;color:#7a5b00;border-radius:10px;font-size:12.5px;line-height:1.9';
+   d.textContent=String(msg||'');
+   var ph=sc.querySelector('.phead');
+   try{ if(ph&&ph.parentNode===sc)sc.insertBefore(d,ph.nextSibling); else sc.insertBefore(d,sc.firstChild) }catch(_){ try{sc.appendChild(d)}catch(__){} }
+   setTimeout(function(){ try{d.remove()}catch(_){} },12000);
+  }catch(_){}
+ };
+})();
+</script>
+
+<script id="v1507fix">
+/* v1507 — (1) xselbtn بيمزامن النص مع select.value/selectedIndex (هوك على الـsetter) + change/input + إعادة مزامنة دورية.
+   (2) حقل مطلوب فاضى: نص أحمر تحت الحقل + تركيز (كان بيمنع الحفظ بصمت).
+   (3) legacy_reversal_skipped → تحذير أصفر + console.warn بالسبب؛ لو المفتاح مش موجود مفيش أى أثر. */
 
 </script>
-<script id="v1506mark">window.__v1506='1506';</script>
+<script id="v1507mark">window.__v1507='1507';</script>
