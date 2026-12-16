@@ -274,3 +274,6 @@
 
 ## v1492 — 16/12/2026
 - md5: `31256fe3708a5615106b40ecda24a661` · 4,113,206 بايت · build.json `{"version":"1492"}` · bad 0 من 598.
+
+## v1493 — 16/12/2026
+- md5: `0fdbb8b1616c4060812140c5336f6438` · 4,114,435 بايت · build.json `{"version":"1493"}` · bad 0 من 600. (`__dnBusy`=4 · `dn-rows-reset`=1 · `loading-watch`=1 warn.)

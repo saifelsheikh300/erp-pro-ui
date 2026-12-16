@@ -4010,7 +4010,8 @@ window.__loadingWatch=function(){
    if(!el||!el.parentNode)return;
    el.innerHTML='<div style="border:1px solid #f0b429;background:#fffbea;color:#5a4300;border-radius:10px;padding:10px;font-size:12.5px">التحميل أخد وقت أطول من المسموح — القاعدة قطعت الاستعلام أو بترد ببطء. مفيش بيانات هتتعرض ناقصة. جرّب «تحديث».</div>';
   });
-  try{ window.__swallow&&window.__swallow('loading-watch:'+r,new Error('loading timeout')); }catch(_){}
+  /* v1493: بطء التحميل مش خطأ — warn بس، ومفيش Error بيرفع علَم أحمر */
+  try{ console.warn('[v1493] loading-watch:'+r,'التحميل بطيء'); }catch(_){}
  }catch(e){}
 };
 window.__rpcSettled=function(ok){ try{ window.__rpcSettledAt=Date.now(); if(ok) window.__loadSince=Date.now(); }catch(e){} };
@@ -55409,8 +55410,14 @@ function dnPaint(){
  if(window.__v1477fb)return; window.__v1477fb=1;
  function say(m){ try{ if(typeof window.toast==='function')window.toast(m); else if(typeof window.__notify==='function')window.__notify(m,'info') }catch(e){} }
  window.__dnSaveFallback=function(){
+  /* v1493: الحفظ المزدوج — الإذن بيتحفظ من هنا (window capture) مش من [data-act="save"] */
+  if(window.__dnBusy){ try{ if(window.toast)window.toast('الحفظ شغال — استنى لحظة') }catch(e){}; return }
+  window.__dnBusy=1;
+  var _dnBtn=document.getElementById('dnSave'); if(_dnBtn){ try{_dnBtn.disabled=true}catch(e){} }
+  function _dnRel(){ window.__dnBusy=0; try{ if(_dnBtn&&_dnBtn.isConnected)_dnBtn.disabled=false }catch(e){} }
+  setTimeout(function(){ try{ if(window.__dnBusy){ window.__dnBusy=0; try{ if(_dnBtn&&_dnBtn.isConnected)_dnBtn.disabled=false }catch(e){} } }catch(e){} },20000);
   var err=document.getElementById('dnErr');
-  function fail(m){ if(err)err.textContent=m; say(m); try{ console.warn('[v1477] dn-fallback-fail',m) }catch(e){} }
+  function fail(m){ try{_dnRel()}catch(e){}; if(err)err.textContent=m; say(m); try{ console.warn('[v1477] dn-fallback-fail',m) }catch(e){} }
   var c=document.getElementById('dnCust');
   if(!c){ fail('مفيش حقل عميل على الشاشة'); return }
   if(!c.value){ fail('اختر العميل الأول'); return }
@@ -55450,6 +55457,7 @@ function dnPaint(){
    try{ console.log('[v1477] dn-fallback-ok',JSON.stringify(o)) }catch(e){}
    try{ if(window.toast)window.toast('اتعمل إذن تسليم') }catch(e){}
    try{ window.openRoute('delivery-notes') }catch(e){}
+   try{_dnRel()}catch(e){}
   }).catch(function(e){
    var m=String((e&&(e.message||e.details||e.hint))||'');
    fail(window.__humanErr?window.__humanErr(m,'rpc_create_delivery_note',e):('الحفظ اترفض: '+m));
@@ -55678,33 +55686,36 @@ function dnPaint(){
  },true);
 })();
 </script>
-<script id="v1491dnreset">
-/* v1491: شاشة «إذن تسليم جديد» بتبدأ بسطر واحد فاضى كل مرة — مفيش تراكم. */
+<script id="v1493dnrows">
+/* v1493: شاشة «إذن تسليم جديد» بتبدأ بسطر واحد — مصدر واحد على #dnRows (الجدول اللى الحفظ بيقراه).
+   البلوك القديم كان بيشتغل على #dnLines (فورم تانى) فمكانش بيعمل حاجة. */
 (function(){
- if(window.__v1491dn)return; window.__v1491dn=1;
+ if(window.__v1493dn)return; window.__v1493dn=1;
  function reset(){
   try{
-   var h=document.getElementById('dnLines'); if(!h)return;
-   var rows=h.querySelectorAll('.dnRow').length;
-   if(rows===1)return;
-   var act=document.activeElement;
-   if(act&&h.contains(act)&&/^(INPUT|SELECT|TEXTAREA)$/.test(String(act.tagName||'')))return;
-   h.innerHTML='';
-   if(typeof window.__dnAdd==='function')window.__dnAdd();
-   try{console.log('[v1491] dn-lines-reset',JSON.stringify({was:rows,now:h.querySelectorAll('.dnRow').length}))}catch(e){}
+   var tb=document.getElementById('dnRows');
+   if(!tb)return;
+   var had=tb.children.length;
+   tb.innerHTML='';
+   tb.removeAttribute('data-f');          /* نخلى dnFill يعيد التحميل ويضيف سطر واحد */
+   setTimeout(function(){
+    var t2=document.getElementById('dnRows');
+    if(t2&&!t2.children.length){ var b=document.getElementById('dnAddRow'); if(b){try{b.click()}catch(e){}} }
+    try{console.log('[v1493] dn-rows-reset',JSON.stringify({was:had,now:(document.getElementById('dnRows')||{children:[]}).children.length}))}catch(e){}
+   },420);
   }catch(e){}
  }
  function hook(){
   try{
    var _o=window.openRoute;
    if(typeof _o!=='function')return false;
-   if(_o.__v1491dn)return true;
+   if(_o.__v1493dn)return true;
    window.openRoute=function(r){
     var ret=_o.apply(this,arguments);
-    if(String(r||'')==='delivery-notes/new'){ setTimeout(reset,60); setTimeout(reset,350) }
+    if(String(r||'')==='delivery-notes/new'){ reset() }
     return ret;
    };
-   try{window.openRoute.__v1491dn=1}catch(e){}
+   try{window.openRoute.__v1493dn=1}catch(e){}
    return true;
   }catch(e){return false}
  }
@@ -55800,3 +55811,9 @@ function dnPaint(){
 
 </script>
 <script id="v1492mark">window.__v1492='1492';</script>
+
+<script id="v1493fix">
+/* v1493 — بلوك رفع النسخة بس؛ كل الإصلاحات فى المصدر (v1493base.html). */
+
+</script>
+<script id="v1493mark">window.__v1493='1493';</script>
