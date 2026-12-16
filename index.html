@@ -22101,7 +22101,8 @@ function custModal(){
    var sel0=document.getElementById('posCust');
    if(sel0){ try{ sel0.value=''; sel0.dispatchEvent(new Event('change',{bubbles:true})) }catch(e){} }
    close(); err('');
-   try{ toast('بيعة نقدية — من غير عميل') }catch(e){}
+   /* v1466: إغلاق صامت ممنوع — تأكيد ظاهر على شاشة البيع إن البيعة هتتم نقدية بلا عميل */
+   try{ if(window.__v1466cashNote)window.__v1466cashNote() }catch(e){}
    return;
   }
   var bt=this; bt.disabled=true; bt.textContent='بيتحفظ…';
@@ -54759,3 +54760,130 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
 
 </script>
 <script id="v1465mark">window.__v1465='1465';</script>
+
+<script id="v1466fix">
+/* v1466 — (أ) شبكة أمان لكل زرار حفظ: ممنوع إغلاق صامت. لو ضغطة «حفظ/تأكيد/إضافة»
+   عدّت 1.6 ثانية من غير أى نداء للشبكة ومن غير رسالة خطأ ظاهرة، بيظهر بانر صريح.
+   (ب) مودال نقطة البيع بلا رقم: كارت تأكيد «بيعة نقدية بلا عميل» بدل الإغلاق الصامت.
+   (ج) عدّاد القوايم مايبانش 0 قبل وصول البيانات — «…» بدل الصفر. */
+(function(){
+ if(window.__v1466init)return; window.__v1466init=1;
+ function E(v){ return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;') }
+
+ /* ---------- عدّاد نداءات الشبكة ---------- */
+ window.__v1466rpcCount = window.__v1466rpcCount || 0;
+ function wrapCount(){
+  try{
+   if(!window.SB||typeof window.SB.rpc!=='function')return false;
+   if(window.SB.rpc.__v1466)return true;
+   var inner=window.SB.rpc;
+   var w=function(){ try{ window.__v1466rpcCount++ }catch(e){}; return inner.apply(this,arguments) };
+   w.__v1466=1; window.SB.rpc=w; return true;
+  }catch(e){ return false }
+ }
+ if(!wrapCount()){ try{ setTimeout(wrapCount,300); setTimeout(wrapCount,1500) }catch(e){} }
+
+ /* ---------- بانر عام ---------- */
+ function banner(msg,kind){
+  try{
+   var sc=document.getElementById('screen'); if(!sc)return;
+   var b=document.getElementById('v1466banner');
+   if(!b){
+    b=document.createElement('div'); b.id='v1466banner'; b.setAttribute('role','alert');
+    b.style.cssText='border-radius:10px;padding:10px 12px;margin:0 0 10px;font-size:12.5px;font-weight:600';
+    var h=sc.querySelector('.phead');
+    if(h&&h.parentNode===sc)sc.insertBefore(b,h.nextSibling); else sc.insertBefore(b,sc.firstChild);
+   }
+   if(kind==='warn'){ b.style.cssText+=';border:1px solid #f0b429;background:#fffbea;color:#7a5b00' }
+   else{ b.style.cssText+=';border:1px solid #fca5a5;background:#fef2f2;color:#991b1b' }
+   b.textContent=msg;
+   try{ window.__v1466last={msg:msg,at:Date.now()} }catch(e){}
+  }catch(e){}
+ }
+
+ /* ---------- شبكة أمان أزرار الحفظ ---------- */
+ var SAVEISH=/حفظ|إضافة|أضف|تأكيد|اعتماد|إنشاء|تسجيل|ترحيل/;
+ function visibleError(){
+  try{
+   var sc=document.getElementById('screen'); if(!sc)return '';
+   var sels=['[role=alert]','.field2.bad','[data-v1457err]','#dnErr','#pos489merr','#posErr','.err'];
+   for(var i=0;i<sels.length;i++){
+    var els=sc.querySelectorAll(sels[i]);
+    for(var j=0;j<els.length;j++){
+     var t=String(els[j].textContent||'').trim();
+     if(t&&els[j].offsetHeight>0)return t;
+    }
+   }
+  }catch(e){}
+  return '';
+ }
+ document.addEventListener('click',function(ev){
+  try{
+   var t=ev.target; if(!t||!t.closest)return;
+   var b=t.closest('#screen button, .over button, [role=dialog] button');
+   if(!b)return;
+   if(b.disabled)return;
+   var txt=String(b.textContent||'').trim();
+   if(!txt||!SAVEISH.test(txt))return;
+   var mark={at:Date.now(),txt:txt,calls:window.__v1466rpcCount||0,route:String(window.__lastRoute||'')};
+   window.__v1466mark=mark;
+   setTimeout(function(){
+    try{
+     if(window.__v1466mark!==mark)return;
+     if((window.__v1466rpcCount||0)>mark.calls)return;              /* نداء اتبعت */
+     if(String(window.__lastRoute||'')!==mark.route)return;         /* الشاشة اتغيرت */
+     if(visibleError())return;                                      /* فيه رسالة ظاهرة */
+     var live=document.getElementById('toast');
+     if(live&&!live.hidden&&String(live.textContent||'').trim())return;
+     banner('الزرار «'+txt.slice(0,28)+'» مش موصّل بأى إجراء — مفيش حاجة اتحفظت.', 'warn');
+     try{ console.warn('[v1466] dead save button', txt) }catch(_){}
+    }catch(e){}
+   },1600);
+  }catch(e){}
+ },true);
+
+ /* ---------- كارت «بيعة نقدية بلا عميل» ---------- */
+ window.__v1466cashNote=function(){
+  try{
+   var sc=document.getElementById('screen'); if(!sc)return;
+   var old=document.getElementById('v1466cash'); if(old)old.remove();
+   var el=document.createElement('div');
+   el.id='v1466cash'; el.className='card sec'; el.setAttribute('role','status');
+   el.style.cssText='border:1px solid #bfdbfe;background:#eff6ff;color:#1e40af;margin-bottom:12px;font-size:12.5px;font-weight:600';
+   el.textContent='مفيش عميل — البيعة هتتم نقدية (من غير ربط بعميل). الاسم مش هيتسجل.';
+   var h=sc.querySelector('.phead');
+   if(h&&h.parentNode===sc)sc.insertBefore(el,h.nextSibling); else sc.insertBefore(el,sc.firstChild);
+   setTimeout(function(){ try{ var x=document.getElementById('v1466cash'); if(x)x.remove() }catch(e){} },8000);
+  }catch(e){ try{console.error('[v1466] cashNote',e)}catch(_){} }
+ };
+
+ /* ---------- عدّاد القوايم: «…» بدل 0 قبل البيانات ---------- */
+ function fixZeroCounts(){
+  try{
+   var sc=document.getElementById('screen'); if(!sc)return;
+   var bs=sc.querySelectorAll('.stat b');
+   for(var i=0;i<bs.length;i++){
+    var b=bs[i];
+    if(b.getAttribute('data-live')==='1')continue;
+    if(String(b.textContent||'').trim()==='0')b.textContent='…';
+   }
+   var c=sc.querySelector('.ptitle .count');
+   if(c&&String(c.textContent||'').trim()==='0'&&!sc.querySelector('table tbody tr'))c.textContent='…';
+  }catch(e){}
+ }
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__v1466){
+  window.openRoute=function(){
+   var ret=_o.apply(this,arguments);
+   try{ setTimeout(fixZeroCounts,80); setTimeout(fixZeroCounts,400); setTimeout(fixZeroCounts,1400) }catch(e){}
+   return ret;
+  };
+  try{ window.openRoute.__v1466=1 }catch(e){}
+ }
+
+ function flags(){ try{ window.__v1466={build:'1466',deadSaveGuard:true,cashNote:true,countPlaceholder:true} }catch(e){} }
+ try{ if(document.readyState==='loading'){ document.addEventListener('DOMContentLoaded',flags) } else { flags() } }catch(e){}
+})();
+
+</script>
+<script id="v1466mark">window.__v1466='1466';</script>
