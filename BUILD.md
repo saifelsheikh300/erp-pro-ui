@@ -337,3 +337,6 @@
 
 ## v1513 — 16/12/2026
 - md5: `fad95615f6a2f0defe2a30cade46ceb5` · 4,217,452 بايت · build.json `{"version":"1513"}`.
+
+## v1514 — 16/12/2026
+- md5: `9dfa837d065cd7fa8111653ba61e92e2` · 4,218,473 بايت · build.json `{"version":"1514"}`.

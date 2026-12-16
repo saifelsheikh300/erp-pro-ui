@@ -57028,8 +57028,33 @@ function dnPaint(){
 })();
 </script>
 
-<script id="v1513fix">
-/* v1513: زرار «مستخدم جديد» مفعّل من أول رسم + رسالة نجاح باسم المستخدم جوه المودال + رسالة صريحة لو الأدوار مش متاحة. */
+<script id="v1514nav">
+/* v1514: «آخر مسار محفوظ» لازم يتبع الشاشة الظاهرة.
+   القياس: بعد openRoute('invoices') من #customers كان الـhash صح (#invoices)
+   لكن window.__lastRoute و localStorage['erp.lastRoute'] فضلوا 'customers'.
+   وبلوكات كتير بتقفل شغلها على __lastRoute → شاشات بترسم جزئى، والريفريش من غير hash بيرجع لشاشة قديمة.
+   التعديل هنا بيكتب المسار المحفوظ بس — مش بيلمس الـURL ولا بيعمل مستمعين جدد. */
+(function(){
+ if(window.__v1514nav)return; window.__v1514nav=1;
+ var prev=window.openRoute;
+ if(typeof prev!=='function')return;
+ window.openRoute=function(r){
+  var ret=prev.apply(this,arguments);
+  try{
+   var want=String(r||'');
+   if(want&&want!=='login'){
+    window.__lastRoute=want;
+    try{ localStorage.setItem('erp.lastRoute',want) }catch(e){}
+   }
+  }catch(e){}
+  return ret;
+ };
+ try{window.__v1514.__w=1}catch(e){}
+})();
+</script>
+
+<script id="v1514fix">
+/* v1514: الـURL والمسار المحفوظ يتبعوا الشاشة الظاهرة بعد كل تنقّل + الـhash هو المصدر عند الريفريش. */
 
 </script>
-<script id="v1513mark">window.__v1513='1513';</script>
+<script id="v1514mark">window.__v1514='1514';</script>
