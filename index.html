@@ -2197,7 +2197,7 @@ p_order_id: poId,
 p_lines: lines,
 p_receipt_date: date,
 p_warehouse_id: wh ? (wh.id || null) : null,
-p_notes: '',
+p_notes: (function(){ var el=document.getElementById('prNotes'); return el?String(el.value||'').trim():'' })(),
 p_move_stock: true
 });
 const rows = rowsOf(res);
@@ -2271,7 +2271,8 @@ PAGES['receipts-new'] = { t: 'إذن استلام جديد', sec: 'المشتر�
 field('أمر الشراء', '<select class="ctl" id="prOrder"><option value="">جاري التحميل…</option></select>', 1) +
 field('تاريخ الاستلام', '<input class="ctl" id="prDate" type="date" lang="en-GB" value="' + todayLocal() + '">', 1) +
 field('المستودع', '<select class="ctl" id="prWh"><option value="">المستودع الافتراضي</option></select>') +
-'</div><div id="prHead"></div></div>' +
+'</div><div class="field2" style="margin-top:10px"><label>البيان / ملاحظات</label><textarea class="ctl" id="prNotes" rows="2" placeholder="مثلاً: استلام جزئى — باقى الكمية الأسبوع الجاى"></textarea>' +
+'<small class="mut">بيتحفظ مع الإذن وبيظهر فى قايمة إذونات الاستلام.</small></div><div id="prHead"></div></div>' +
 '<div class="card sec"><div class="top"><h4>بنود أمر الشراء</h4></div>' +
 '<div class="tw"><table style="width:100%;min-width:900px"><thead><tr><th>كود الصنف</th><th>الصنف</th><th style="width:100px">المطلوب</th><th style="width:110px">المستلم قبل كده</th><th style="width:100px">المتبقي</th><th style="width:120px">المستلم دلوقتى *</th><th style="width:130px">سعر الوحدة</th></tr></thead><tbody id="prLines"></tbody></table></div>' +
 '<div style="display:flex;gap:18px;margin-top:14px;font-size:13.5px"><span>الإجمالي: <b id="prTotal">0 وحدة · 0.00</b></span></div>' +
@@ -40494,7 +40495,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
  mk('report-trial-balance','ميزان المراجعة','<div style="display:flex;gap:8px;align-items:end">'+dateInputs('v899tb',true)+'<button class="b p" type="button" id="v899tbGo">عرض</button></div>','v899tb',tbLoad);
  mk('report-balance-sheet','الميزانية العمومية','<div style="display:flex;gap:8px;align-items:end">'+dateInputs('v899bs',false)+'<button class="b p" type="button" id="v899bsGo">عرض</button></div>','v899bs',bsLoad);
  mk('report-income','قائمة الدخل','<div style="display:flex;gap:8px;align-items:end">'+dateInputs('v899is',true)+'<button class="b p" type="button" id="v899isGo">عرض</button></div>','v899is',isLoad);
- mk('users','المستخدمون','<button class="b g" type="button" id="v899usGo">تحديث</button><button class="b p" type="button" id="v899usNew" disabled>مستخدم جديد</button>','v899us',usLoad);
+ mk('users','المستخدمون','<button class="b g" type="button" id="v899usGo">تحديث</button><button class="b p" type="button" id="v899usNew">مستخدم جديد</button>','v899us',usLoad);
  mk('roles','الأدوار','<button class="b g" type="button" id="v899rlGo">تحديث</button><button class="b p" type="button" id="v899rlNew">دور جديد</button>','v899rl',rlLoad);
  /* v1388: «دور جديد» على rpc_role_create(p_name,p_label_ar,p_sort_order,p_pos_eligible) */
  function roleNew(){
@@ -52526,20 +52527,32 @@ window.ensureDlgCss=ensureDlgCss; /* v1483: النسخة الحقيقية */
    SB.rpc('rpc_user_create',{p_username:u,p_password:p,p_full_name:n||null,p_role:r,p_permissions:perms,p_active:true}).then(function(res){
     var o=(Array.isArray(res)?res[0]:res)||{};
     if(o&&o.ok===false){ b.disabled=false; b.textContent='حفظ'; err.style.display=''; err.textContent='القاعدة رفضت: '+String(o.message||o.error||'مرفوض'); return }
-    close();
-    try{ if(typeof window.toast==='function')window.toast('اتعمل المستخدم «'+u+'» — ادخل باسم المستخدم مش الإيميل'); }catch(e){}
-    try{ window.openRoute('users') }catch(e){}
+    /* v1513: كان بيقفل المودال وينقّل للقايمة على طول — المستخدم مابيشوفش نتيجة. بقى النتيجة
+       بتتعرض فى نفس المودال باسم المستخدم والدور، والقايمة بتتحدّث لما يقفل بنفسه. */
+    try{ if(typeof window.toast==='function')window.toast('اتعمل المستخدم «'+u+'»'); }catch(e){}
+    var _lb=r; try{ var _o2=dd.querySelector('#v1402r'); if(_o2&&_o2.selectedIndex>=0)_lb=String(_o2.options[_o2.selectedIndex].textContent||r).trim() }catch(e){}
+    var _ok=document.createElement('div');
+    _ok.style.cssText='border:1px solid #bbf7d0;background:#f0fdf4;color:#166534;border-radius:10px;padding:14px;font-size:13px;line-height:1.9';
+    _ok.innerHTML='<b>اتعمل المستخدم «'+u+'»</b>'
+      +'<div>الدور: <b>'+String(_lb||'—')+'</b></div>'
+      +'<div class="mut" style="margin-top:4px">يدخل باسم المستخدم <bdi dir="ltr">'+u+'</bdi> — مش بالإيميل.</div>'
+      +'<div style="margin-top:10px"><button class="b p" type="button" id="v1402done">تمام — افتح القايمة</button></div>';
+    try{ dd.innerHTML=''; dd.appendChild(_ok) }catch(e){}
+    var _dn=dd.querySelector('#v1402done');
+    if(_dn)_dn.addEventListener('click',function(ev){ ev.preventDefault(); ev.stopPropagation(); close(); try{ window.openRoute('users') }catch(e){} },true);
    },function(e2){ b.disabled=false; b.textContent='حفظ'; err.style.display=''; err.textContent=String((e2&&e2.message)||e2).slice(0,140) });
   });
   setTimeout(function(){
    var sel=d.querySelector('#v1402r');
    try{ SB.rpc('rpc_roles_list',{}).then(function(r){
     var rows=Array.isArray(r)?r:((r&&(r.rows||r.items))||[]);
+    /* v1513: لو مفيش أدوار، بنقولها — بدل قايمة فيها «اختر الدور» بس */
+    if(!rows.length){ sel.innerHTML='<option value="">مفيش أدوار معرّفة — اعمل دور الأول من شاشة الأدوار</option>'; return }
     sel.innerHTML='<option value="">اختر الدور</option>'+rows.map(function(x){
      var nm=String(x.name||x.key||'');
      var lb=String(x.labelAr /* عقد مختلط — الاحتياطى مقصود */ ||x.label_ar||x.label||nm);
      return '<option value="'+E(nm)+'">'+E(lb)+'</option>'}).join('');
-   }) }catch(e){}
+   }) }catch(e){ sel.innerHTML='<option value="">تعذّر تحميل الأدوار — جرّب تحديث الشاشة</option>' }
    var tpl=d.querySelector('#v1402tpl'), box=d.querySelector('#v1402perms');
    window.__permGrid('v1402perms',true);
    tpl.addEventListener('change',function(){
@@ -57015,8 +57028,8 @@ function dnPaint(){
 })();
 </script>
 
-<script id="v1512fix">
-/* v1512: رسالة «نفس حساب الأستاذ — مفيش قيد يومية» لما journal_number يبقى null والتحويل ناجح. */
+<script id="v1513fix">
+/* v1513: زرار «مستخدم جديد» مفعّل من أول رسم + رسالة نجاح باسم المستخدم جوه المودال + رسالة صريحة لو الأدوار مش متاحة. */
 
 </script>
-<script id="v1512mark">window.__v1512='1512';</script>
+<script id="v1513mark">window.__v1513='1513';</script>
