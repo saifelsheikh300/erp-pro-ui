@@ -53135,3 +53135,50 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
 
 </script>
 <script id="v1439mark">window.__v1439='1439';</script>
+
+<script id="v1440fix">
+/* v1440 — تحذير المطابقة على لوحة التحكم: كان بيقارن حساب 4.001 لوحده بإجمالى الفواتير،
+   والمحرك بيقسّم الإيراد بين 4.001 و4.005 → رقم غلط على اللوحة.
+   الحل: مفيش رقم مضلّل. التحذير يظهر بس لو فيه فرق فعلى، ونصه يوجّه للميزان. */
+(function(){
+ if(window.__v1440init)return; window.__v1440init=1;
+ function neutral(diff){
+  var d=(diff==null||isNaN(Number(diff)))?null:Math.abs(Number(diff));
+  if(d!=null&&d<0.01)return '';
+  var link='<a href="#report-trial-balance" style="margin-inline-start:8px;font-weight:700;text-decoration:underline">افتح ميزان المراجعة</a>';
+  return '<div class="card" id="v1440gl" style="border-color:#fca5a5;background:#fef2f2;color:#991b1b;padding:10px 12px;margin:0 0 10px">'+
+   '<b>فيه فرق بين الأستاذ والمستندات</b>'+
+   '<span style="margin-inline-start:8px">المطابقة على حساب إيراد واحد مش كافية (المحرك بيقسّم الإيراد بين 4.001 و4.005). راجع الفرق من الميزان.</span>'+
+   link+'</div>';
+ }
+ try{
+  if(typeof window.glBanner==='function'){
+   window.glBanner=function(){
+    try{
+     var D=(typeof DASH!=='undefined')?DASH:null; if(!D||!D.gl)return '';
+     var g=D.gl; if(g.is_consistent===true)return '';
+     return neutral(g.difference);
+    }catch(e){ return '' }
+   };
+  }
+ }catch(e){}
+ function scrub(){
+  try{
+   var nodes=document.querySelectorAll('#screen div,#home div');
+   for(var i=0;i<nodes.length;i++){
+    var el=nodes[i];
+    if(el.getAttribute('data-v1440'))continue;
+    var t=el.textContent||'';
+    if(t.indexOf('الأستاذ 4.001')<0)continue;
+    if(el.children.length>3)continue;
+    el.setAttribute('data-v1440','1');
+    el.innerHTML='<b>فيه فرق بين الأستاذ والمستندات</b> — المطابقة على حساب إيراد واحد مش كافية. '+
+      '<a href="#report-trial-balance" style="font-weight:700;text-decoration:underline">افتح ميزان المراجعة</a>';
+   }
+  }catch(e){}
+ }
+ try{ setInterval(scrub,900); setTimeout(scrub,1200) }catch(e){}
+})();
+
+</script>
+<script id="v1440mark">window.__v1440='1440';</script>
