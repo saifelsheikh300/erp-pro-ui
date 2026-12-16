@@ -1,4 +1,4 @@
-<!doctype html><html lang="ar" dir="rtl"><head>
+<!doctype html><html lang="ar" dir="rtl"><head><script id="v1386boot">try{ if(sessionStorage.getItem("erp.companyLoaded")==="1"){ document.documentElement.className+=" v1386skip" } }catch(e){}</script><style id="v1386css">html.v1386skip .loader,html.v1386skip .splash,html.v1386skip .boot{display:none!important}</style>
 <script id="v1331sess">
 /* v1331 — الجلسة كانت فى sessionStorage بس، فقفل التاب = خروج كل مرة.
    1) استرجاع فورى من localStorage قبل أى حارس جلسة (من غير لمعة شاشة دخول).
@@ -50898,6 +50898,28 @@ html.dark #setupBanner, html.dark #setupBanner b, html.dark #setupBanner span, h
 <script id="v1382mark">window.__v1382='1382';</script>
 <script id="v1384mark">window.__v1384='1384';</script>
 <script id="v1385mark">window.__v1385='1385';</script>
+<script id="v1386mark">window.__v1386='1386';</script>
+<script id="v1386flag">
+/* v1386 — شاشة «جاري تحميل بيانات الشركة» مرتبطة بأول تحميل بعد الدخول بس.
+   بعد أول تحميل بيتحط علم فى الجلسة، والريفريش بعد كده بيبقى تحميل صامت من غير شاشة. */
+(function(){
+ if(window.__v1386)return; window.__v1386='1386';
+ var done=false;
+ function mark(){
+  try{
+   if(done)return;
+   if(!document.getElementById('nav'))return;
+   if(typeof SB==='undefined'||!SB)return;
+   done=true;
+   try{ sessionStorage.setItem('erp.companyLoaded','1') }catch(e){}
+  }catch(e){}
+ }
+ var t0=Date.now();
+ var iv=setInterval(function(){ mark(); if(Date.now()-t0>8000)clearInterval(iv) },200);
+ setTimeout(mark,600); setTimeout(mark,1500); setTimeout(mark,3000);
+})();
+</script>
+
 <script id="v1385boot">
 /* v1385:
    (1) الريفريش يفضل على نفس الصفحة — أى نداء إقلاع بيروح لـ«العملاء» بيتحوّل لآخر مسار محفوظ.
