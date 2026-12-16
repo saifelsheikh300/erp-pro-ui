@@ -50935,7 +50935,7 @@ html.dark #setupBanner, html.dark #setupBanner b, html.dark #setupBanner span, h
 <script id="v1382mark">window.__v1382='1382';</script>
 <script id="v1384mark">window.__v1384='1384';</script>
 <script id="v1385mark">window.__v1385='1385';</script>
-<script id="v1386mark">window.__v1386='1386';window.__v1387='1387';window.__v1388='1388';window.__v1389='1389';window.__v1391='1391';</script>
+<script id="v1386mark">window.__v1386='1386';window.__v1387='1387';window.__v1388='1388';window.__v1389='1389';window.__v1391='1391';window.__v1392='1392';window.__v1393='1393';window.__v1394='1394';</script>
 <script id="v1386flag">
 /* v1386 — شاشة «جاري تحميل بيانات الشركة» مرتبطة بأول تحميل بعد الدخول بس.
    بعد أول تحميل بيتحط علم فى الجلسة، والريفريش بعد كده بيبقى تحميل صامت من غير شاشة. */
@@ -51535,5 +51535,239 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
    try{_o.__v1391=1}catch(e){}
   }
  }catch(e){ try{console.warn('[v1391]',e)}catch(_){} }
+})();
+</script>
+
+<script id="v1392payroll">
+/* v1392 — مسير الرواتب (شاشة حقيقية)
+   التوقيعات من وكيل القاعدة:
+   rpc_payroll_prepare(p_month_label,p_period_start,p_period_end,p_payable_account,p_treasury_account,
+                       p_payment_method,p_payable_account_id,p_treasury_account_id)
+   rpc_payroll_entries_list(p_page,p_size,p_search,p_status)
+   rpc_payroll_recalc(p_entry_id) · rpc_payroll_submit(p_entry_id)
+   rpc_payroll_pay(p_entry_id,p_entry_date,p_idempotency_key) · rpc_payroll_void(p_entry_id,p_reason)
+   rpc_payroll_bank_sheet(p_month_label)                                                        */
+(function(){
+ if(window.__v1392)return; window.__v1392=1;
+ function E(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+ function say(m){try{ if(typeof window.toast==='function')window.toast(m); else console.log('[v1392]',m) }catch(e){console.warn('[v1392] toast',e)}}
+ function arr(r){ if(Array.isArray(r))return r; if(!r)return []; return r.rows||r.data||r.items||r.entries||[] }
+ function pick(o,ks){ for(var i=0;i<ks.length;i++){ if(o&&o[ks[i]]!=null&&o[ks[i]]!=='')return o[ks[i]] } return null }
+ function keyFor(id){
+  window.__payKeys=window.__payKeys||{};
+  if(!window.__payKeys[id]){ try{ window.__payKeys[id]=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():('pay-'+id+'-'+Date.now()) }catch(e){ window.__payKeys[id]='pay-'+id+'-'+Date.now() } }
+  return window.__payKeys[id];
+ }
+ function rowId(r){ return String(pick(r,['id','entry_id','entryId','payroll_id'])||'') }
+ function rowMonth(r){ return String(pick(r,['month_label','monthLabel','month','period_label'])||'لم يُسجَّل') }
+ function rowStatus(r){ return String(pick(r,['status','state'])||'لم يُسجَّل') }
+ function rowTotal(r){ var v=pick(r,['total','net_total','netTotal','amount','total_amount']); return v==null?'لم يُسجَّل':Number(v).toFixed(2) }
+
+ var LS={rows:[],loading:false,err:''};
+ function paint(){
+  var host=document.getElementById('v1392host'); if(!host)return;
+  if(LS.err){ host.innerHTML='<div class="card sec" style="padding:12px;color:#b91c1c">'+E(LS.err)+'</div>'; return }
+  if(LS.loading&&!LS.rows.length){ host.innerHTML='<div class="mut" style="padding:14px">جاري التحميل…</div>'; return }
+  if(!LS.rows.length){ host.innerHTML='<div class="mut" style="padding:14px">مفيش مسيرات رواتب مسجلة</div>'; return }
+  var h='<div class="card sec" style="padding:10px"><div class="mut" style="font-size:11.5px;margin-bottom:8px">'+LS.rows.length+' مسير</div>'
+   +'<div class="tw"><table style="min-width:520px"><thead><tr><th>الشهر</th><th>الحالة</th><th>الإجمالى</th><th>إجراءات</th></tr></thead><tbody>';
+  LS.rows.forEach(function(r){
+   var id=rowId(r);
+   h+='<tr><td>'+E(rowMonth(r))+'</td><td>'+E(rowStatus(r))+'</td><td dir="ltr">'+E(rowTotal(r))+'</td>'
+    +'<td style="white-space:nowrap">'
+    +'<button class="b sq g" type="button" data-pr="recalc" data-id="'+E(id)+'" style="font-size:11px;padding:2px 6px">إعادة حساب</button> '
+    +'<button class="b sq g" type="button" data-pr="submit" data-id="'+E(id)+'" style="font-size:11px;padding:2px 6px">اعتماد</button> '
+    +'<button class="b sq g" type="button" data-pr="pay" data-id="'+E(id)+'" style="font-size:11px;padding:2px 6px">صرف</button> '
+    +'<button class="b sq g" type="button" data-pr="void" data-id="'+E(id)+'" style="font-size:11px;padding:2px 6px">إلغاء</button> '
+    +'<button class="b sq g" type="button" data-pr="sheet" data-month="'+E(rowMonth(r))+'" style="font-size:11px;padding:2px 6px">كشف بنك</button>'
+    +'</td></tr>';
+  });
+  h+='</tbody></table></div><div id="v1392msg" style="font-size:12px;margin-top:8px"></div></div>';
+  host.innerHTML=h;
+ }
+ function load(){
+  LS.loading=true; LS.err=''; paint();
+  try{
+   SB.rpc('rpc_payroll_entries_list',{p_page:1,p_size:50,p_search:null,p_status:null}).then(function(r){
+    LS.loading=false; LS.rows=arr(r); paint();
+   },function(e){ LS.loading=false; LS.err='تعذّر تحميل المسيرات: '+String((e&&e.message)||e); paint() });
+  }catch(e){ LS.loading=false; LS.err=String(e); paint() }
+ }
+ function msg(t){ var d=document.getElementById('v1392msg'); if(d)d.textContent=t; say(t) }
+
+ function doAction(act,id,month){
+  if(act==='recalc'){
+   SB.rpc('rpc_payroll_recalc',{p_entry_id:id}).then(function(){ msg('تمت إعادة الحساب'); load() },function(e){ msg('فشل: '+String((e&&e.message)||e)) });
+  } else if(act==='submit'){
+   SB.rpc('rpc_payroll_submit',{p_entry_id:id}).then(function(){ msg('تم الاعتماد'); load() },function(e){ msg('فشل: '+String((e&&e.message)||e)) });
+  } else if(act==='pay'){
+   var d=new Date(); var iso=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+   var k=keyFor(id);
+   SB.rpc('rpc_payroll_pay',{p_entry_id:id,p_entry_date:iso,p_idempotency_key:k}).then(function(){ delete window.__payKeys[id]; msg('تم الصرف'); load() },function(e){ msg('فشل الصرف (المفتاح محفوظ لإعادة المحاولة): '+String((e&&e.message)||e)) });
+  } else if(act==='void'){
+   var reason=window.prompt?window.prompt('سبب إلغاء المسير:',''):'';
+   if(reason==null)return;
+   if(!String(reason).trim()){ msg('السبب مطلوب'); return }
+   SB.rpc('rpc_payroll_void',{p_entry_id:id,p_reason:String(reason).trim()}).then(function(){ msg('تم الإلغاء'); load() },function(e){ msg('فشل: '+String((e&&e.message)||e)) });
+  } else if(act==='sheet'){
+   SB.rpc('rpc_payroll_bank_sheet',{p_month_label:month}).then(function(r){
+    var rows=arr(r); var host=document.getElementById('v1392msg');
+    if(host){ host.innerHTML='<b>كشف بنك '+E(month)+'</b> — '+rows.length+' سطر<br>'+rows.slice(0,20).map(function(x){return E(JSON.stringify(x)).slice(0,160)}).join('<br>') }
+   },function(e){ msg('فشل كشف البنك: '+String((e&&e.message)||e)) });
+  }
+ }
+ document.addEventListener('click',function(e){
+  var b=e.target&&e.target.closest?e.target.closest('[data-pr]'):null;
+  if(!b)return;
+  e.preventDefault(); e.stopPropagation();
+  doAction(b.getAttribute('data-pr'), b.getAttribute('data-id')||'', b.getAttribute('data-month')||'');
+ },true);
+
+ /* شاشة القايمة */
+ PAGES['payroll']={t:'مسير الرواتب',sec:'الموارد البشرية',up:'payroll-new',html:function(){
+  setTimeout(load,60);
+  return '<div class="phead"><div class="ptitle"><div><h2 style="font-size:19px">مسير الرواتب</h2>'
+   +'<small>تجهيز المسير · إعادة الحساب · الاعتماد · الصرف · كشف البنك.</small></div></div>'
+   +'<div class="acts"><button class="b g" type="button" id="v1392rel">تحديث</button>'
+   +'<button class="b p" type="button" id="v1392new">مسير جديد</button></div></div>'
+   +'<div id="v1392host" style="margin-top:10px"></div>';
+ }};
+
+ /* شاشة الإنشاء */
+ PAGES['payroll-new']={t:'مسير رواتب جديد',sec:'الموارد البشرية',html:function(){
+  setTimeout(function(){
+   var acc=document.getElementById('v1392payAcc'), tre=document.getElementById('v1392treAcc');
+   try{
+    SB.rpc('rpc_accounts_tree',{}).then(function(r){
+     var rows=arr(r).filter(function(x){return !x.isGroup && !(Number(x.childrenCount)>0)});
+     if(acc) acc.innerHTML='<option value="">— اختر حساب الرواتب —</option>'+rows.map(function(x){return '<option value="'+E(x.id)+'" data-code="'+E(x.code||'')+'">'+E((x.code||'')+' — '+(x.name||''))+'</option>'}).join('');
+    });
+    SB.rpc('rpc_treasury_accounts_list',{}).then(function(r){
+     var rows=arr(r);
+     if(tre) tre.innerHTML='<option value="">— اختر الخزنة/البنك —</option>'+rows.map(function(x){return '<option value="'+E(x.id)+'" data-code="'+E(x.code||x.name||'')+'">'+E(x.name||x.code||'')+'</option>'}).join('');
+    });
+   }catch(e){}
+  },80);
+  return '<div class="phead"><div class="ptitle"><div><h2 style="font-size:19px">مسير رواتب جديد</h2>'
+   +'<small>الحسابات بتتبعت بالمعرّف، والكود كنص بديل.</small></div></div>'
+   +'<div class="acts"><button class="b g" type="button" data-go="payroll">رجوع</button></div></div>'
+   +'<div class="card sec" style="max-width:760px;margin-inline:auto;padding:14px">'
+   +'<div class="cols" style="--n:2">'
+   +'<div class="field2"><label>اسم الشهر *</label><input class="ctl" id="v1392m" placeholder="2026-12"></div>'
+   +'<div class="field2"><label>طريقة الدفع</label><input class="ctl" id="v1392pm" value="تحويل بنكى"></div>'
+   +'<div class="field2"><label>من تاريخ *</label><input class="ctl" type="date" id="v1392s"></div>'
+   +'<div class="field2"><label>إلى تاريخ *</label><input class="ctl" type="date" id="v1392e"></div>'
+   +'<div class="field2"><label>حساب الرواتب (مدين)</label><select class="ctl" id="v1392payAcc"><option value="">جاري التحميل…</option></select></div>'
+   +'<div class="field2"><label>الخزنة/البنك (دائن)</label><select class="ctl" id="v1392treAcc"><option value="">جاري التحميل…</option></select></div>'
+   +'</div>'
+   +'<div id="v1392err" style="color:#b91c1c;font-size:12.5px;min-height:16px;margin-top:8px"></div>'
+   +'<div style="margin-top:10px"><button class="b p" type="button" id="v1392save">تجهيز المسير</button></div></div>';
+ }};
+
+ document.addEventListener('click',function(e){
+  var b=e.target&&e.target.closest?e.target.closest('#v1392new,#v1392rel,#v1392save'):null;
+  if(!b)return;
+  e.preventDefault(); e.stopPropagation();
+  if(b.id==='v1392new'){ try{ window.openRoute('payroll-new') }catch(x){} return }
+  if(b.id==='v1392rel'){ load(); return }
+  var g=function(id){var el=document.getElementById(id);return el?String(el.value||'').trim():''};
+  var err=document.getElementById('v1392err');
+  var m=g('v1392m'), s=g('v1392s'), en=g('v1392e');
+  if(!m||!s||!en){ if(err)err.textContent='اسم الشهر وتاريخ البداية والنهاية مطلوبين'; return }
+  var accEl=document.getElementById('v1392payAcc'), treEl=document.getElementById('v1392treAcc');
+  var accId=accEl?accEl.value:'', treId=treEl?treEl.value:'';
+  var accCode=accEl&&accEl.selectedIndex>=0?(accEl.options[accEl.selectedIndex].getAttribute('data-code')||''):'';
+  var treCode=treEl&&treEl.selectedIndex>=0?(treEl.options[treEl.selectedIndex].getAttribute('data-code')||''):'';
+  b.disabled=true;
+  SB.rpc('rpc_payroll_prepare',{p_month_label:m,p_period_start:s,p_period_end:en,
+    p_payable_account:accCode||null,p_treasury_account:treCode||null,p_payment_method:g('v1392pm')||null,
+    p_payable_account_id:accId||null,p_treasury_account_id:treId||null}).then(function(){
+    say('اتجهّز المسير '+m); try{ window.openRoute('payroll') }catch(x){}
+  },function(e2){ b.disabled=false; if(err)err.textContent='فشل التجهيز: '+String((e2&&e2.message)||e2) });
+ },true);
+})();
+</script>
+
+<script id="v1393contacts">
+/* v1393 — شاشة «جهات الاتصال» كانت صفحة «قريبًا». بقت قايمة حقيقية على rpc_addresses_list،
+   والإضافة بتروح للفورم الموجود address-new (rpc_address_save). */
+(function(){
+ if(window.__v1393)return; window.__v1393=1;
+ function E(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+ function arr(r){ if(Array.isArray(r))return r; if(!r)return []; return r.rows||r.data||r.items||[] }
+ function pk(o,ks){ for(var i=0;i<ks.length;i++){ if(o&&o[ks[i]]!=null&&o[ks[i]]!=='')return o[ks[i]] } return null }
+ var S={rows:[],loading:false,err:''};
+ function paint(){
+  var h=document.getElementById('v1393host'); if(!h)return;
+  if(S.err){ h.innerHTML='<div class="card sec" style="padding:12px;color:#b91c1c">'+E(S.err)+'</div>'; return }
+  if(S.loading&&!S.rows.length){ h.innerHTML='<div class="mut" style="padding:14px">جاري التحميل…</div>'; return }
+  if(!S.rows.length){ h.innerHTML='<div class="mut" style="padding:14px">مفيش جهات اتصال مسجلة</div>'; return }
+  var out='<div class="card sec" style="padding:10px"><div class="mut" style="font-size:11.5px;margin-bottom:8px">'+S.rows.length+' جهة اتصال</div>'
+   +'<div class="tw"><table style="min-width:520px"><thead><tr><th>الاسم</th><th>الهاتف</th><th>المدينة</th><th>النوع</th></tr></thead><tbody>';
+  S.rows.forEach(function(r){
+   out+='<tr><td>'+E(pk(r,['name','full_name','fullName','label'])||'لم يُسجَّل')+'</td>'
+    +'<td dir="ltr">'+E(pk(r,['phone','mobile','phone_number','phoneNumber'])||'لم يُسجَّل')+'</td>'
+    +'<td>'+E(pk(r,['city','city_name','address_city'])||'لم يُسجَّل')+'</td>'
+    +'<td>'+E(pk(r,['type','kind','label_type'])||'لم يُسجَّل')+'</td></tr>';
+  });
+  h.innerHTML=out+'</tbody></table></div></div>';
+ }
+ function load(){
+  S.loading=true; S.err=''; paint();
+  try{
+   SB.rpc('rpc_addresses_list',{p_customer_id:null,p_company_id:null}).then(function(r){
+    S.loading=false; S.rows=arr(r); paint();
+   },function(e){ S.loading=false; S.err='تعذّر تحميل جهات الاتصال: '+String((e&&e.message)||e); paint() });
+  }catch(e){ S.loading=false; S.err=String(e); paint() }
+ }
+ PAGES['contacts']={t:'جهات الاتصال',sec:'إدارة العملاء',up:'crm-settings',html:function(){
+  setTimeout(load,60);
+  return '<div class="phead"><div class="ptitle"><div><h2 style="font-size:19px">جهات الاتصال</h2>'
+   +'<small>دليل جهات الاتصال — إضافة وتعديل.</small></div></div>'
+   +'<div class="acts"><button class="b g" type="button" id="v1393rel">تحديث</button>'
+   +'<button class="b p" type="button" id="v1393add">جهة اتصال جديدة</button></div></div>'
+   +'<div id="v1393host" style="margin-top:10px"></div>';
+ }};
+ document.addEventListener('click',function(e){
+  var b=e.target&&e.target.closest?e.target.closest('#v1393rel,#v1393add'):null;
+  if(!b)return; e.preventDefault(); e.stopPropagation();
+  if(b.id==='v1393rel'){ load(); return }
+  try{ window.openRoute('address-new') }catch(x){ try{console.warn('[v1393]',x)}catch(_){} }
+ },true);
+})();
+</script>
+
+<script id="v1394dnv">
+/* v1394 — إذن التسليم (delivery-notes/view) كان صفر أزرار: مفيش رجوع ولا طباعة ولا إلغاء.
+   ضفنا شريط أزرار تحت الشاشة، والإلغاء بينادي rpc_delivery_note_cancel(p_note_id). */
+(function(){
+ if(window.__v1394)return; window.__v1394=1;
+ var P=(window.PAGES&&PAGES['delivery-notes/view'])?PAGES['delivery-notes/view']:null;
+ if(!P||typeof P.html!=='function')return;
+ var orig=P.html;
+ P.html=function(){
+  var h=orig.apply(this,arguments);
+  var id=''; try{ id=String(window.__docId||'') }catch(e){}
+  var bar='<div class="acts" style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">'
+   +'<button class="b g" type="button" data-go="delivery-notes">رجوع</button>'
+   +'<button class="b g" type="button" id="v1394print">طباعة</button>'
+   +'<button class="b g" type="button" id="v1394cancel" data-note="'+id.replace(/"/g,'')+'"'+(id?'':' disabled title="افتح الإذن من القايمة الأول"')+'>إلغاء الإذن</button>'
+   +'<span id="v1394msg" style="font-size:12px;align-self:center"></span></div>';
+  return h+bar;
+ };
+ document.addEventListener('click',function(e){
+  var b=e.target&&e.target.closest?e.target.closest('#v1394print,#v1394cancel'):null;
+  if(!b)return; e.preventDefault(); e.stopPropagation();
+  var m=document.getElementById('v1394msg');
+  if(b.id==='v1394print'){ try{ window.print() }catch(x){} return }
+  var id=b.getAttribute('data-note')||'';
+  if(!id){ if(m)m.textContent='مفيش رقم إذن مفتوح'; return }
+  if(window.confirm&&!window.confirm('تأكيد إلغاء إذن التسليم '+id+'؟'))return;
+  b.disabled=true;
+  SB.rpc('rpc_delivery_note_cancel',{p_note_id:id}).then(function(){
+   if(m)m.textContent='اتلغى الإذن';
+   try{ window.openRoute('delivery-notes') }catch(x){}
+  },function(err){ b.disabled=false; if(m)m.textContent='فشل الإلغاء: '+String((err&&err.message)||err).slice(0,120) });
+ },true);
 })();
 </script>
