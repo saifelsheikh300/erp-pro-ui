@@ -56266,7 +56266,7 @@ function dnPaint(){
  if(H==='login'||H.indexOf('/reset-password')>=0)H='';
  window.__bootHash=H;
  if(H){ try{ window.__lastRoute=H }catch(e){} }
- function known(r){ try{ if(typeof PAGES!=='undefined'&&PAGES&&PAGES[r])return true }catch(e){} try{ if(typeof LISTS!=='undefined'&&LISTS&&LISTS[r])return true }catch(e){} return false }
+ function known(r){ if(r==='overview'||r==='dashboard'||r==='home')return true; try{ if(typeof PAGES!=='undefined'&&PAGES&&PAGES[r])return true }catch(e){} try{ if(typeof LISTS!=='undefined'&&LISTS&&LISTS[r])return true }catch(e){} return false }
  function fix(tag){
   try{
    var h=window.__bootHash;
@@ -56294,3 +56294,81 @@ function dnPaint(){
 
 </script>
 <script id="v1499mark">window.__v1499='1499';</script>
+<script id="v1500lists">
+/* v1500: مسارين كانوا بلا شاشة وليهما دالة قراءة فى القاعدة — locations · treasuries.
+   الجدول بيتبنى من مفاتيح الصف نفسه (مفيش أعمدة مخترعة). */
+(function(){
+ if(window.__v1500)return; window.__v1500=1;
+ function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+ function log(o){try{console.log('[v1500] list',JSON.stringify(o))}catch(e){}}
+ function head(title,sub,id){
+  return '<div class="phead"><div class="ptitle"><div><h2>'+esc(title)+'</h2><small>'+esc(sub)+'</small></div></div>'
+   +'<div class="acts"><div class="sbox" style="max-width:220px">'+icon('search')+'<input id="'+id+'q" placeholder="بحث…"></div>'
+   +'<button class="b p" type="button" id="'+id+'Run">تحديث</button></div></div>'
+   +'<div id="'+id+'Body" class="card sec" style="padding:12px"><span class="mut">بيتم التحميل…</span></div>';
+ }
+ function table(rows,empty){
+  if(!rows.length)return '<div class="mut" style="padding:14px;text-align:center">'+esc(empty)+'</div>';
+  var cols=Object.keys(rows[0]||{}).filter(function(k){return !/^(id|uuid|created_at|updated_at|deleted_at)$/i.test(k)}).slice(0,6);
+  if(!cols.length)cols=Object.keys(rows[0]||{}).slice(0,4);
+  return '<div class="tw" style="overflow:auto"><table style="width:100%"><thead><tr>'+cols.map(function(c){return '<th>'+esc(c)+'</th>'}).join('')+'</tr></thead><tbody>'
+   +rows.map(function(r){return '<tr>'+cols.map(function(c){return '<td dir="auto">'+esc(r[c])+'</td>'}).join('')+'</tr>'}).join('')
+   +'</tbody></table></div>';
+ }
+ function load(which){
+  var map={
+   loc:{rpc:'rpc_locations_list',args:function(q){return {p_search:q||null,p_page:1,p_size:200,p_kind:null,p_parent_id:null}},body:'locBody',q:'locq',empty:'مفيش مواقع مسجّلة.'},
+   tre:{rpc:'rpc_cash_accounts',args:function(q){return {p_search:q||null,p_page:1,p_size:200}},body:'treBody',q:'treq',empty:'مفيش خزائن أو بنوك مسجّلة.'}
+  };
+  var m=map[which]; if(!m)return;
+  var b=document.getElementById(m.body); if(!b)return;
+  var q=String((document.getElementById(m.q)||{}).value||'');
+  b.innerHTML='<span class="mut">بيتم التحميل…</span>';
+  window.SB.rpc(m.rpc,m.args(q)).then(function(r){
+   var rows=Array.isArray(r)?r:((r&&(r.rows||r.data))||[]);
+   b.innerHTML=table(rows,m.empty);
+   log({which:which,rpc:m.rpc,rows:rows.length});
+  }).catch(function(e){
+   var msg=String((e&&(e.message||e.details||e.hint))||'');
+   b.innerHTML='<div class="mut" style="padding:12px">'+(/صلاحي|permission|42501/i.test(msg)?'مش عندك صلاحية الشاشة دى.':'تعذّر التحميل: '+esc(msg))+'</div>';
+   log({which:which,rpc:m.rpc,err:msg});
+  });
+ }
+ try{
+  if(typeof PAGES==='object'&&PAGES){
+   PAGES['locations']={t:'المواقع',sec:'بيانات رئيسية',html:function(){return head('المواقع','كل المواقع المسجّلة فى القاعدة.','loc')}};
+   PAGES['treasuries']={t:'الخزائن والبنوك',sec:'المالية',html:function(){return head('الخزائن والبنوك','أرصدة الخزائن والحسابات البنكية.','tre')}};
+   log({registered:['locations','treasuries']});
+  }
+ }catch(e){try{console.warn('[v1500] reg',e)}catch(_){}}
+ document.addEventListener('click',function(e){
+  var id=(e.target&&e.target.id)||'';
+  if(id==='locRun'){ load('loc'); return }
+  if(id==='treRun'){ load('tre'); return }
+ },true);
+ document.addEventListener('keydown',function(e){
+  if(e.key!=='Enter')return;
+  if(e.target&&e.target.id==='locq'){ load('loc') }
+  if(e.target&&e.target.id==='treq'){ load('tre') }
+ },true);
+ try{
+  var _o=window.openRoute;
+  if(typeof _o==='function'&&!_o.__v1500){
+   window.openRoute=function(r){
+    var ret=_o.apply(this,arguments);
+    if(String(r||'')==='locations')setTimeout(function(){load('loc')},120);
+    if(String(r||'')==='treasuries')setTimeout(function(){load('tre')},120);
+    return ret;
+   };
+   try{window.openRoute.__v1500=1}catch(e){}
+  }
+ }catch(e){}
+})();
+</script>
+
+
+<script id="v1500fix">
+/* v1500 — بلوك رفع النسخة بس؛ كل الإصلاحات فى المصدر (v1500base.html). */
+
+</script>
+<script id="v1500mark">window.__v1500='1500';</script>
