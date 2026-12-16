@@ -50880,6 +50880,73 @@ html.dark #setupBanner, html.dark #setupBanner b, html.dark #setupBanner span, h
 <script id="v1372mark">window.__v1372='1372';</script>
 <script id="v1374mark">window.__v1374='1374';</script>
 <script id="v1375mark">window.__v1375='1375';</script>
+<script id="v1377mark">window.__v1377='1377';</script>
+<script id="v1377orders">
+/* v1377 — قايمة أوامر البيع المنسّقة بدل جدول البيانات الخام.
+   العناوين عربى من تعريف القايمة، والصفوف من نفس الـRPC بدون أى فلتر (عدد الصفوف لازم يطابق الجدول الخام).
+   الجدول الخام بيتنقل ورا زرار «بيانات مباشرة (للدعم)». */
+(function(){
+ if(window.__v1377)return; window.__v1377='1377';
+ var COLS=[['رقم الطلب','order_number'],['العميل','customer_name'],['الحالة','status'],['قناة البيع','channel'],
+  ['التاريخ','order_date'],['تاريخ التسليم','delivery_date'],['المبلغ','total'],['نسبة التسليم','delivered_pct'],['نسبة الفوترة','invoiced_pct']];
+ var BUILDING=false, SHOWN=false;
+ function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+ function money(v){var n=Number(v);if(v==null||v===''||!isFinite(n))return 'لم يُسجَّل';return n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
+ function dateOf(v){if(!v)return 'لم يُسجَّل';var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(v));return m?(m[3]+'/'+m[2]+'/'+m[1]):String(v).slice(0,10)}
+ function rawCards(s){var out=[];var all=s.querySelectorAll('.card');for(var i=0;i<all.length;i++){var t=String(all[i].textContent||'');if(t.indexOf('بيانات مباشرة')>=0)out.push(all[i])}return out}
+ function applyToggle(){
+  var s=document.getElementById('screen'); if(!s)return;
+  var cs=rawCards(s);
+  for(var i=0;i<cs.length;i++) cs[i].style.display=SHOWN?'':'none';
+  var head=s.querySelector('.phead .acts');
+  if(head&&!head.querySelector('[data-rawtoggle]')){
+   var b=document.createElement('button');
+   b.className='b g'; b.type='button'; b.setAttribute('data-rawtoggle','1');
+   b.textContent='بيانات مباشرة (للدعم)';
+   b.addEventListener('click',function(){SHOWN=!SHOWN;var h=document.querySelectorAll('[data-rawtoggle]');for(var k=0;k<h.length;k++)h[k].remove();applyToggle()});
+   head.appendChild(b);
+  }
+ }
+ function build(){
+  if(BUILDING)return;
+  try{
+   if(typeof ROUTE==='undefined'||ROUTE!=='orders')return;
+   var s=document.getElementById('screen'); if(!s)return;
+   if(s.querySelector('[data-v1377]')){ applyToggle(); return }
+   BUILDING=true;
+   SB.rpc('rpc_sales_orders_list',{p_status:null,p_limit:200,p_offset:0}).then(function(res){
+    var rows=(res&&(res.orders||res.rows||res.data))||[];
+    var html='<div class="card sec" data-v1377="1"><h4>أوامر البيع</h4>'
+     +'<div class="tw"><table style="min-width:760px"><thead><tr>'
+     +COLS.map(function(c){return '<th>'+c[0]+'</th>'}).join('')
+     +'</tr></thead><tbody>'
+     +rows.map(function(r){
+       return '<tr>'+COLS.map(function(c){
+        var v=r[c[1]];
+        if(v==null&&c[1]==='customer_name') v=r.customer_name||r.party_name;
+        if(v==null&&c[1]==='delivery_date') v=r.delivery_date||r.due_date;
+        if(c[1]==='total') return '<td data-label="'+c[0]+'"><bdi dir="ltr">'+money(v)+'</bdi></td>';
+        if(c[1]==='order_date'||c[1]==='delivery_date') return '<td data-label="'+c[0]+'"><bdi dir="ltr">'+dateOf(v)+'</bdi></td>';
+        if(v==null||v==='') return '<td data-label="'+c[0]+'">لم يُسجَّل</td>';
+        return '<td data-label="'+c[0]+'">'+esc(v)+'</td>';
+       }).join('')+'</tr>';
+      }).join('')
+     +'</tbody></table></div><div class="mut" style="font-size:11.5px;margin-top:8px" data-v1377count="'+rows.length+'">'
+     +(rows.length?('عدد الأوامر: '+rows.length):'مفيش أوامر بيع — الأمر بيتعمل من «أمر بيع جديد».')+'</div></div>';
+    var raw=rawCards(s);
+    if(raw.length&&raw[0].parentNode) raw[0].parentNode.insertBefore((function(){var d=document.createElement('div');d.innerHTML=html;return d.firstChild})(), raw[0]);
+    else s.appendChild((function(){var d=document.createElement('div');d.innerHTML=html;return d.firstChild})());
+    BUILDING=false;
+    applyToggle();
+   }).catch(function(){ BUILDING=false; applyToggle() });
+  }catch(e){ BUILDING=false }
+ }
+ try{ new MutationObserver(function(){ setTimeout(function(){build();applyToggle()},90) }).observe(document.body,{childList:true,subtree:true}) }catch(e){}
+ setInterval(function(){build();applyToggle()},1200);
+ setTimeout(build,600); setTimeout(build,1800);
+})();
+</script>
+
 <script id="v1372orders">
 /* v1372 — شاشة «أمر بيع جديد»: أول شاشة أمر بيع فى البرنامج.
    البنود من rpc_items_for_picker (variant_code بالاسم ده) والحفظ على rpc_sales_order_create. */
