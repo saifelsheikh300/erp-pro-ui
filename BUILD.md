@@ -271,3 +271,6 @@
 
 ## v1491 — 16/12/2026
 - md5: `7b2b42db785e49e6fa84cf35bdfcb028` · 4,110,126 بايت · build.json `{"version":"1491"}` · bad 0 من 595. (self-update=2 · no-store=4 · __saving=4 — آخر بيلد قبل التسليم، وفيه self-updater.)
+
+## v1492 — 16/12/2026
+- md5: `31256fe3708a5615106b40ecda24a661` · 4,113,206 بايت · build.json `{"version":"1492"}` · bad 0 من 598.

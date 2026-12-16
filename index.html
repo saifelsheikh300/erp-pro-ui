@@ -917,6 +917,14 @@ $('#home').hidden=!home;$('#screen').hidden=home;
 if(!home)$('#screen').innerHTML=`<div class="card blank"><h3>${name}</h3><p>هذه الشاشة لم تُبنَ بعد</p></div>`;
 $('#scroll').scrollTop=0;app.classList.remove('drawer');
 closePop();closeModal();
+/* v1492: «لوحة التحكم» فى السايدبار = اللوحة الرئيسية دايمًا.
+   قبل كده كانت بتتحل بالاسم، وفيه بند تانى اسمه «لوحة التحكم» فى إدارة العملاء (crm-dashboard)
+   فكانت بتفتح لوحة العملاء بدل الرئيسية. */
+if(home){
+ try{ window.__lastRoute='overview'; try{localStorage.setItem('erp.lastRoute','overview')}catch(_){}; try{ if(String(location.hash||'')!=='#overview')history.replaceState(null,'','#overview') }catch(_){} }catch(_){}
+ try{ show('overview') }catch(e){try{window.__swallow&&window.__swallow('L1492home',e)}catch(_){}}
+ return;
+}
 const nameFull=(b.textContent||'').trim();
 const cands=[name,nameFull,nameFull.replace(/\s*قريبًا\s*$/,'').trim(),name.replace(/\s+/g,' ')];
 const tbl=ROUTES2[section]||{};
@@ -1458,7 +1466,7 @@ return;
 if(r==='templates'&&title)TPL=title;
 const list=PAGES[r]?null:LISTS[r],page=PAGES[r],t=list?list.t:page.t,up=page?.up;
 const section=list?.master?'إعدادات المبيعات':(list||page).sec||'المبيعات';
-const parts=[`<span class="crumb" data-crumb="${section==='المشتريات'?'buy-config':(CFG2[section]||'configuration')}">${section}</span>`];
+const parts=[`<span class="crumb" data-crumb="dashboard">لوحة التحكم</span>`,`<span class="crumb" data-crumb="${section==='المشتريات'?'buy-config':(CFG2[section]||'configuration')}">${section}</span>`];
 if(up&&up!=='configuration')parts.push(`<span class="crumb" data-crumb="${up}">${(LISTS[up]||PAGES[up]).t}</span>`);
 parts.push(`<span>${t}</span>`);
 $('header h1').innerHTML=parts.join(' <span class="mut">‹</span> ');
@@ -55738,3 +55746,57 @@ function dnPaint(){
 
 </script>
 <script id="v1491mark">window.__v1491='1491';</script>
+<script id="v1492home">
+/* v1492: (1) بعد الدخول تفتح اللوحة الرئيسية دايمًا. (2) اللوجو يرجّع للرئيسية.
+   (3) crumb «لوحة التحكم» فى الهيدر. (4) لوج لرسم crm-dashboard. */
+(function(){
+ if(window.__v1492home)return; window.__v1492home=1;
+ function log(o){try{console.log('[v1492] home',JSON.stringify(o))}catch(e){}}
+
+ /* (1) بعد الدخول: امسح آخر مسار والـhash، وافتح overview */
+ function patchAfter(){
+  var prev=window.__afterLogin;
+  if(typeof prev!=='function'||prev.__v1492)return !!prev;
+  window.__afterLogin=function(){
+   try{ window.__lastRoute=''; }catch(e){}
+   try{ localStorage.removeItem('erp.lastRoute') }catch(e){}
+   try{ if(location.hash) history.replaceState(null,'',location.pathname+location.search) }catch(e){}
+   try{ if(typeof prev==='function')prev.apply(this,arguments) }catch(e){}
+   var go=function(){ try{ if(typeof openRoute==='function')openRoute('overview'); log({act:'after-login',to:'overview'}) }catch(e){} };
+   setTimeout(go,60); setTimeout(go,900);
+  };
+  try{window.__afterLogin.__v1492=1}catch(e){}
+  return true;
+ }
+ if(!patchAfter()){var n=0;(function b(){if(patchAfter()||++n>40)return;setTimeout(b,250)})()}
+
+ /* (2) اللوجو / اسم الشركة فوق = الرئيسية */
+ document.addEventListener('click',function(e){
+  var t=e.target&&e.target.closest?e.target.closest('.logo,.org'):null;
+  if(!t)return;
+  if(!t.closest('aside'))return;
+  e.preventDefault(); e.stopPropagation();
+  try{ openRoute('overview'); log({act:'logo',to:'overview'}) }catch(_){}
+ },true);
+
+ /* (4) لوج رسم crm-dashboard */
+ try{
+  var _o=window.openRoute;
+  if(typeof _o==='function'&&!_o.__v1492crm){
+   window.openRoute=function(r){
+    var ret=_o.apply(this,arguments);
+    if(String(r||'')==='crm-dashboard'){ setTimeout(function(){try{var sc=document.getElementById('screen');log({act:'crm-dashboard',html:(sc?String(sc.innerHTML||'').length:0)})}catch(e){}},150) }
+    return ret;
+   };
+   try{window.openRoute.__v1492crm=1}catch(e){}
+  }
+ }catch(e){}
+})();
+</script>
+
+
+<script id="v1492fix">
+/* v1492 — بلوك رفع النسخة بس؛ كل الإصلاحات فى المصدر (v1492base.html). */
+
+</script>
+<script id="v1492mark">window.__v1492='1492';</script>
