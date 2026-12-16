@@ -5972,8 +5972,8 @@ window.__dashLoad=async function(kind){
   try{ window.__dashStatePaint('loading') }catch(_){}
   segSync();
   /* v1262: كل نداء ليه timeout، والـbusy بيتفكّ فى finally دايماً — قبل كده أى نداء فاشل كان يقفل الشاشة للأبد */
-  var TW=function(pr,ms){ try{ pr.catch(function(){}) }catch(e){}; return Promise.race([pr,new Promise(function(res){setTimeout(function(){res({__timeout:1})},ms||9000)})]) };
-  var qq=function(n,bb){ return TW(q(n,bb),9000) };
+  var TW=function(pr,ms){ try{ pr.catch(function(){}) }catch(e){}; return Promise.race([Promise.resolve(pr).catch(function(e){ return {__fail:1,__err:e} }),new Promise(function(res){setTimeout(function(){res({__timeout:1})},ms||9000)})]) };
+  var qq=function(n,bb){ return TW(q(n,bb),9000).then(function(x){ if(x&&x.__fail){ x.rpc=String(n) } return x }) };
   var res=await Promise.all([
     qq('rpc_dashboard_summary',{p_from:r.p_from,p_to:r.p_to,p_warehouse_id:null}),
     qq('rpc_dashboard_counts_range',{p_from:r.p_from,p_to:r.p_to}),
@@ -53036,3 +53036,21 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
 
 </script>
 <script id="v1435mark">window.__v1435='1435';</script>
+
+<script id="v1436dash">
+/* v1436 — لوحة التحكم: نداء فاشل واحد كان بيعلّق الشاشة للأبد.
+   (1) TW بيلقط الرفض ويرجّع {__fail} بدل ما يرمى → Promise.all مبيوقعش.
+   (2) زرار التحديث بيفكّ __dashBusy قبل أى شرط.
+   (3) الكارت الفاشل بيحمل اسم الدالة. */
+(function(){
+ if(window.__v1436init)return; window.__v1436init=1;
+ try{
+  document.addEventListener('click',function(ev){
+   var b=ev.target&&ev.target.closest?ev.target.closest('button,[data-act],[data-go]'):null;
+   if(!b)return;
+   var t=String((b.textContent||'')+(b.getAttribute('data-act')||'')).toLowerCase();
+   if(/تحديث|refresh/.test(t)){ try{ window.__dashBusy=false }catch(e){} }
+  },true);
+ }catch(e){}
+})();
+</script>
