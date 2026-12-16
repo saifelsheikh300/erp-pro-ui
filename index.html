@@ -45183,6 +45183,9 @@ window.__rpcErr=window.__rpcErr||function(where,e){
      +'<div>رصيد «'+esc(fromNm)+'»: '+treMoney(o.from_balance_before)+' ← <b>'+fA+'</b>'
      +' · رصيد «'+esc(toNm)+'»: '+treMoney(o.to_balance_before)+' ← <b>'+tA+'</b></div>'
      +(no?('<div>رقم التحويل: <bdi dir="ltr">'+esc(no)+'</bdi>'+(jn?(' · قيد اليومية: <bdi dir="ltr">'+esc(jn)+'</bdi>'):'')+'</div>'):'')
+     /* v1512: journal_number بيبقى null بشكل مشروع لما الخزنتين على نفس حساب الأستاذ — مفيش قيد أصلاً.
+        ده مش فشل: التحويل تم والرصيد اتحرك. بنقولها صريحة بدل ما الحقل يبان فاضي. */
+     +((jn?'':'<div style="margin-top:4px;color:#92400e"><b>الخزنتين على نفس حساب الأستاذ — مفيش قيد يومية، الرصيد بيتحرك بينهم بس.</b></div>'))
      +'<div style="margin-top:8px"><button type="button" class="b p" data-tre-done="1">تمام، اقفل</button></div></div>';
     say('اتحوّل '+amtTx+' من '+fromNm+' إلى '+toNm);
     try{ if(window.__treasReload)window.__treasReload() }catch(e){}
@@ -57012,8 +57015,8 @@ function dnPaint(){
 })();
 </script>
 
-<script id="v1511fix">
-/* v1511: التحويل بين الخزائن بيقرا الرد الجديد (ok + أرصدة قبل/بعد + رقم القيد). التعديل محقون فى v1511base.html. */
+<script id="v1512fix">
+/* v1512: رسالة «نفس حساب الأستاذ — مفيش قيد يومية» لما journal_number يبقى null والتحويل ناجح. */
 
 </script>
-<script id="v1511mark">window.__v1511='1511';</script>
+<script id="v1512mark">window.__v1512='1512';</script>
