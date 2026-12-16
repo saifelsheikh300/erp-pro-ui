@@ -9732,7 +9732,10 @@ if(bad){err.textContent=bad;return;}
 if(!lines.length){err.textContent='ضيف سطر واحد على الأقل';return;}
 btn.disabled=true;
 SB.rpc('rpc_create_invoice',{p_customer_id:cust,p_invoice_date:date,p_due_date:due||null,p_lines:lines,p_notes:notes||null})
-.then(function(res){if(window.__v1504ok&&!window.__v1504ok(res)){try{window.__v1504rej(res,'rpc_create_invoice')}catch(_){}return}
+.then(function(res){
+if(window.__v1504ok&&!window.__v1504ok(res)){try{window.__v1504rej(res,'rpc_create_invoice')}catch(_){};btn.disabled=false;return}
+/* v1509: رد 200 من غير فاتورة = مش حفظ. ممنوع ننقل للقائمة ونقول تم */
+if(!res||typeof res!=='object'||(!res.invoice&&!res.sale)){btn.disabled=false;try{window.__saving=0}catch(_){};err.textContent='القاعدة رجعت رد من غير فاتورة — الفاتورة مااتحفظتش';try{toast('الفاتورة مااتحفظتش — الرد مافيهوش فاتورة')}catch(_){};try{console.error('[v1509] create_invoice empty payload',res)}catch(_){};return}
 btn.disabled=false;
 var inv=(res&&res.invoice)||{};
 var sale=(res&&res.sale)||{};
@@ -9750,8 +9753,9 @@ try{if(window.__LST&&window.__LST.invoices)window.__LST.invoices.done=false;}cat
 setTimeout(function(){w.remove();try{openRoute('invoices')}catch(e){try{window.__swallow&&window.__swallow('L7707',e)}catch(_){}}},900);
 }).catch(function(e){
 btn.disabled=false;
-var m=(e&&e.message)?String(e.message):'خطأ غير معروف';
-err.textContent='الحي رفض الفاتورة: '+m;
+try{window.__saving=0}catch(_){}
+var m=(e&&(e.message||e.details||e.hint))?String(e.message||e.details||e.hint):'خطأ غير معروف';
+err.textContent='القاعدة رفضت الفاتورة: '+m;
 try{toast('مش قادر أحفظ الفاتورة: '+m);}catch(x){try{window.__swallow&&window.__swallow('L7712',x)}catch(_){}}
 console.error('[v195] create_invoice',e);
 });
@@ -18185,14 +18189,19 @@ window.addEventListener('load',function(){setTimeout(function(){try{refill()}cat
  function paint(){
   var host=document.getElementById('payrollBox'); if(!host)return;
   var m=val('prMonth')||'';
+  var b=bounds(/^\d{4}-\d{2}$/.test(m)?m:(new Date().toISOString().slice(0,7)));
   var h='<div class="top"><h4>مسير الرواتب</h4><small class="mut">تجهيز ← اعتماد ← صرف (الصرف بيعمل القيد)</small></div>';
   h+='<div class="cols" style="--n:3;margin-top:10px">'+
      '<div class="field2"><label>الشهر (YYYY-MM)</label><input class="ctl" id="prMonth" placeholder="2026-12" value="'+esc(m)+'"></div>'+
      '<div class="field2"><label>حساب الأجور المستحقة</label><select class="ctl" id="prPayable"><option value="">أجور مستحقة الدفع (الافتراضى)</option></select></div>'+
      '<div class="field2"><label>الخزنة</label><select class="ctl" id="prTreas"><option value="">اختر الخزنة…</option></select><div id="prTreasNote" class="mut" style="font-size:11.5px;margin-top:4px"></div></div></div>'+
-     '<div class="cols" style="--n:2;margin-top:8px"><div class="field2"><label><input type="checkbox" id="prPartial" disabled title="المسير بيغطى الشهر كامل"> مسير جزئى (مقفول — المسير بيغطى الشهر كامل)</label><input class="ctl" type="date" id="prPartialDate" disabled></div><div class="field2"><label>&nbsp;</label><div class="mut" style="font-size:11.5px">الافتراضى: الشهر كامل لحد آخر يوم فيه.</div></div></div>'+
+     '<div class="cols" style="--n:3;margin-top:8px">'+
+     '<div class="field2"><label><input type="checkbox" id="prPartial"> مسير جزئى (فترة أقل من الشهر)</label><div class="mut" style="font-size:11.5px;margin-top:4px">سيبها فاضية = الشهر كامل</div></div>'+
+     '<div class="field2"><label>من تاريخ</label><input class="ctl" type="date" id="prFrom" value="'+esc(b[0])+'"></div>'+
+     '<div class="field2"><label>إلى تاريخ</label><input class="ctl" type="date" id="prTo" value="'+esc(b[1])+'"></div>'+
+     '</div>'+
      '<div class="acts" style="margin-top:10px">'+
-     '<div class="mut" style="font-size:12px;margin:0 0 6px">الفترة بتتقفل على تاريخ النهاردة — مسير الشهر بيتسجل فى آخر الشهر، مش قبل كده.</div>'+
+     '<div class="mut" style="font-size:12px;margin:0 0 6px">الفترة الافتراضية = الشهر كامل. للمسير الجزئى فعّل «مسير جزئى» وحدّد الفترة — الراتب بيتحسب بالتناسب.</div>'+
      '<button class="b p" type="button" data-pr="prepare">تجهيز المسير</button>'+
      '<button class="b g" type="button" data-pr="bank">كشف البنك</button>'+
      '<button class="b g" type="button" data-pr="reload">تحديث القايمة</button></div>'+
@@ -18207,7 +18216,9 @@ window.addEventListener('load',function(){setTimeout(function(){try{refill()}cat
     var _pj=pv(x,PV_PJ), _j=pv(x,PV_J);
     var _pjCell=(_pj!=null)?('<bdi dir="ltr">'+esc(_pj)+'</bdi>'):((_j!=null)?('<bdi dir="ltr">'+esc(_j)+'</bdi>'):((st==='مدفوع'||st==='paid')?'<span title="مسير مدفوع من غير رقم قيد صرف — مش هتقدر توصل للقيد" style="color:#b45309;font-weight:600">— ⚠</span>':'—'));
     h+='<tr><td dir="ltr">'+txt(pv(x,PV_MON))+'</td><td dir="ltr">'+d10(pv(x,PV_FROM))+'</td><td dir="ltr">'+d10(pv(x,PV_TO))+'</td>'+
-       '<td><span class="tag2 '+(MONTHLBL[st]||'')+'">'+esc(st)+'</span></td>'+
+       '<td><span class="tag2 '+(MONTHLBL[st]||'')+'">'+esc(st)+'</span>'+
+        (function(){var pn=String(x.partialNote||'');var pr=(x.prorated===true||pn);if(!pr)return '';
+          return ' <span class="tag2 orange" title="'+esc(pn||'مسير جزئى')+'">جزئى</span>'})()+'</td>'+
        '<td dir="ltr">'+money(pv(x,PV_E))+'</td><td dir="ltr">'+money(pv(x,PV_D))+'</td><td dir="ltr" style="font-weight:600">'+money(pv(x,PV_N))+'</td>'+
        '<td dir="ltr">'+(pv(x,PV_SL)==null?'—':esc(pv(x,PV_SL)))+'</td><td dir="ltr">'+_pjCell+'</td>'+
        '<td><button class="b g" type="button" data-pr-act="submit" data-id="'+esc(x.id)+'">اعتماد</button> '+
@@ -18247,7 +18258,18 @@ window.addEventListener('load',function(){setTimeout(function(){try{refill()}cat
  function out(html){LASTOUT=html||'';var el=document.getElementById('prOut');if(el)el.innerHTML=LASTOUT}
  async function prepare(btn){
   var m=monthOf(); if(!m){say('اكتب الشهر بالشكل 2026-12');return}
-  var b=bounds(m); btn.disabled=true;
+  var b=bounds(m);
+  /* v1509: المسير الجزئى مسموح — الفترة من الحقول لو «مسير جزئى» مفعّل */
+  try{
+   var _pc=document.getElementById('prPartial');
+   var _f=val('prFrom'), _t=val('prTo');
+   if(_pc&&_pc.checked){
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(_f)||!/^\d{4}-\d{2}-\d{2}$/.test(_t)){ say('حدّد بداية ونهاية الفترة (YYYY-MM-DD)'); btn.disabled=false; return }
+    if(_t<_f){ say('نهاية الفترة قبل بدايتها'); btn.disabled=false; return }
+    b=[_f,_t];
+   }
+  }catch(_){}
+  btn.disabled=true;
   try{
    var _tr=document.getElementById('prTreas'), _pa=document.getElementById('prPayable');
    /* v1139: الاختيار بيتحفظ فى متغير — لو القايمة اتفضّت بعد التجهيز الاختيار مايضيعش */
@@ -18279,14 +18301,29 @@ window.addEventListener('load',function(){setTimeout(function(){try{refill()}cat
    out('<div class="card sec" style="border:1px solid #bbf7d0;margin-top:10px"><b>المسير اتجهّز</b><div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:8px;font-size:13px">'+
     '<span>الشهر: <b dir="ltr">'+esc(d.month||m)+'</b></span><span>عدد الكسوف: <b>'+esc(d.slips==null?'—':d.slips)+'</b></span>'+
     '<span>الاستحقاقات: <b>'+money(d.earnings)+'</b></span><span>الخصومات: <b>'+money(d.deductions)+'</b></span>'+
-    '<span>الصافي: <b>'+money(d.net)+'</b></span><span>قيود: <b>'+esc(d.journalEntries==null?'—':d.journalEntries)+'</b></span></div></div>'+(window.__cpBanner||''));
+    '<span>الصافي: <b>'+money(d.net)+'</b></span><span>قيود: <b>'+esc(d.journalEntries==null?'—':d.journalEntries)+'</b></span></div>'+
+    /* v1509: المسير الجزئى لازم يبان — النسبة + ملاحظة القاعدة */
+    (function(){
+      var pr=(d.prorated===true);
+      var ratio=(d.ratio==null?'':String(d.ratio));
+      var note=String(d.partialNote||'');
+      if(!pr&&!note)return '';
+      var h2='<div class="note" style="margin-top:8px;border-inline-start:4px solid #f0b429;background:#fffbeb;color:#7a5b00;font-size:12.5px;line-height:1.9">';
+      h2+='<b>مسير جزئى</b>';
+      if(ratio)h2+=' — نسبة الفترة من الشهر: <bdi dir="ltr">'+esc(ratio)+'</bdi>';
+      if(note)h2+='<div style="margin-top:4px">'+esc(note)+'</div>';
+      h2+='</div>';
+      return h2;
+    })()+'</div>'+(window.__cpBanner||''));
    window.__cpBanner='';
    await load();
    try{ if(typeof window.__fillPayrollLists==='function')window.__fillPayrollLists() }catch(_){}
   }catch(e){
    var _pm=err(e);
    /* v941: الرفض لازم يبان على الشاشة مش توست بس — زرار صامت = عيب */
-   var _msg=(typeof window.__bizMsg==='function'&&window.__bizMsg(_pm))?(/مسير/.test(_pm)?'الشهر ده ليه مسير جاهز بالفعل':_pm):_pm;
+   /* v1509: رفض التقاطع بيعدّى بنص القاعدة زى ما هو — كان بيستبدله بـ«الشهر ده ليه مسير جاهز بالفعل» */
+   var _inter=/بتتقاطع|تقاطع|فترته/.test(String(_pm||''));
+   var _msg=_inter?_pm:((typeof window.__bizMsg==='function'&&window.__bizMsg(_pm))?(/مسير/.test(_pm)?'الشهر ده ليه مسير جاهز بالفعل':_pm):_pm);
    say(_msg);
    try{ out('<div class="card sec" style="border:1px solid #e5e7eb;background:#f6f7f9;margin-top:10px;padding:12px;font-size:12.5px;line-height:1.9;color:#374151">'+esc(_msg)+'</div>') }catch(_){}
   }
@@ -35610,6 +35647,8 @@ window.fillProjectCode=fillProjectCode; /* v1483: النسخة الحقيقية 
    try{p1=SB.rpc('rpc_create_invoice',{p_customer_id:cust,p_invoice_date:date,p_due_date:due||null,p_lines:lines,p_notes:notes||null})}
    catch(e){btn.disabled=false;note('نداء إنشاء الفاتورة فشل قبل ما يوصل للقاعدة: '+errText(e));return}
    p1.then(function(res){
+    /* v1509: رد من غير فاتورة = مش حفظ — ممنوع نكمل كأنه نجح */
+    if(!res||typeof res!=='object'||(!res.invoice&&!res.sale)){btn.disabled=false;try{window.__saving=0}catch(_){};note('القاعدة رجعت رد من غير فاتورة — الفاتورة مااتحفظتش');try{console.error('[v1509] v701 empty payload',res)}catch(_){};return}
     var inv=(res&&res.invoice)||{},sale=(res&&res.sale)||{};
     var num=inv.invoice_number||sale.sale_number||'';
     if(!cash){btn.disabled=false;done(num,inv,sale,null);return}
@@ -35628,7 +35667,7 @@ window.fillProjectCode=fillProjectCode; /* v1483: النسخة الحقيقية 
      if(o&&o.ok===false){note('الفاتورة '+num+' اتعملت، لكن القاعدة رفضت سند القبض: '+String(o.message||o.error||'مرفوض'));return}
      done(num,inv,sale,o);
     }).catch(function(e){btn.disabled=false;note('الفاتورة '+num+' اتعملت، لكن سند القبض فشل: '+errText(e)+'\nافتح شاشة الفواتير وسجّل التحصيل من هناك.');console.error('[v701] receipt_voucher',e)});
-   }).catch(function(e){btn.disabled=false;note('القاعدة رفضت الفاتورة: '+errText(e));console.error('[v701] create_invoice',e)});
+   }).catch(function(e){btn.disabled=false;try{window.__saving=0}catch(_){};note('القاعدة رفضت الفاتورة: '+errText(e));console.error('[v701] create_invoice',e)});
   });
   try{w.querySelector('#v701cust').focus()}catch(e){console.warn('[v701] focus',e)}
  }
@@ -55730,6 +55769,14 @@ function dnPaint(){
   }catch(e){return false}
  }
  if(!wrap()){var n=0;(function b(){if(wrap()||++n>60)return;setTimeout(b,250)})()}
+ /* v1509: أى تنقّل بيفكّ حارس الحفظ — ممنوع يفضل مقفول على شاشة تانية */
+ try{
+  var _og=window.openRoute;
+  if(typeof _og==='function'&&!_og.__v1509sg){
+   window.openRoute=function(){ try{ window.__saving=0 }catch(_){}; return _og.apply(this,arguments) };
+   try{window.openRoute.__v1509sg=1}catch(_){}
+  }
+ }catch(_){}
  function log(o){try{console.log('[v1491] save-guard',JSON.stringify(o))}catch(e){}}
  document.addEventListener('click',function(e){
   var btn=e.target&&e.target.closest?e.target.closest('[data-act="save"]'):null;
@@ -55743,14 +55790,18 @@ function dnPaint(){
   window.__saving=1;
   try{ btn.disabled=true; btn.setAttribute('aria-busy','true') }catch(_){}
   var t0=Date.now();
+  /* v1509: القفل بيتفكّ لما نداءات الحفظ نفسها تخلص — مش لما كل نداءات البرنامج تخلص
+     (كان بيستنى inflight=0 العام وده مابيحصلش أبدًا لو الشاشة بتقرأ، فكان بيقفل 20 ثانية). */
+  var base=inflight;
   log({act:'lock',inflight:inflight});
   var w=setInterval(function(){
    var el=Date.now()-t0;
-   if(!((el>700&&inflight===0)||el>20000))return;
+   var doneAll=(inflight<=base);
+   if(!((el>250&&doneAll)||el>2500))return;
    clearInterval(w); window.__saving=0;
    try{ if(btn.isConnected){ btn.disabled=false; btn.removeAttribute('aria-busy') } }catch(_){}
-   log({act:'release',ms:el});
-  },200);
+   log({act:'release',ms:el,inflight:inflight});
+  },150);
  },true);
 })();
 </script>
@@ -56504,6 +56555,12 @@ function dnPaint(){
   }catch(e){}
   if(!t)t='القاعدة رفضت العملية';
   try{ console.warn('[v1504] رفض تجارى',nm,t) }catch(e){}
+  /* v1509: أى رفض لازم يفكّ قفل الحفظ — كان بيرجع وبيسيب الزرار مقفول «استنى لحظة» */
+  try{
+   window.__saving=0;
+   var _bs=document.querySelectorAll('#screen [data-act="save"],#screen [data-v650save],[data-ok]');
+   for(var _i=0;_i<_bs.length;_i++){ var _b=_bs[_i]; if(!_b)continue; _b.disabled=false; _b.removeAttribute('aria-busy'); _b.removeAttribute('data-v650') }
+  }catch(_e){}
   try{ window.__lastErr={where:'reject:'+nm,msg:t,at:new Date().toISOString()} }catch(e){}
   try{ if(typeof window.toast==='function'){ window.toast(t); return } }catch(e){}
   try{ alert(t) }catch(e){}
@@ -56685,10 +56742,12 @@ function dnPaint(){
 })();
 </script>
 
-<script id="v1508fix">
-/* v1508 — (1) علامة الإلزام بقت * حمراء واضحة على كل حقل مطلوب (بما فيهم «سعر البيع»).
-   (2) رسالة «مطلوب» بتتشال أول ما الحقل يتعبّى، وكلها بتتشال عند فتح شاشة/فورم جديد.
-   (3) حارس التحديث التلقائى: بيتأجّل لو فيه فورم فيه بيانات مغيّرة أو تفاعل/سكرول خلال 30 ثانية. */
+<script id="v1509fix">
+/* v1509 — عقد الرواتب الجديد + عيب «النجاح الكاذب» على فاتورة المبيعات:
+   (أ) __v1504rej بيفكّ قفل أزرار الحفظ (كان بيرجع والزرار مقفول «استنى لحظة»).
+   (ب) حارس الحفظ v1491: القفل بيتفكّ لما نداءات الحفظ تخلص (inflight<=base) + سقف 3 ثوانى + فك عند أى تنقّل.
+   (ج) فاتورة المبيعات: رد 200 من غير {invoice|sale} = فشل ظاهر، ممنوع النقل للقائمة (v195 + v701).
+   (د) الرواتب: مسير جزئى مسموح + رفض التقاطع بنصه + partialNote/prorated/ratio ظاهرين. */
 
 </script>
-<script id="v1508mark">window.__v1508='1508';</script>
+<script id="v1509mark">window.__v1509='1509';</script>
