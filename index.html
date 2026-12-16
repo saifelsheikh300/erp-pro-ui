@@ -51173,7 +51173,112 @@ html.dark #setupBanner, html.dark #setupBanner b, html.dark #setupBanner span, h
  setTimeout(decorate,400);
 })();
 </script>
-<script id="v1386mark">window.__v1386='1386';window.__v1387='1387';window.__v1388='1388';window.__v1389='1389';window.__v1391='1391';window.__v1392='1392';window.__v1393='1393';window.__v1394='1394';window.__v1395='1395';window.__v1396='1396';window.__v1397='1397';window.__v1398='1398';window.__v1399='1399';window.__v1400='1400';window.__v1401='1401';window.__v1402='1402';window.__v1403='1403';window.__v1404='1404';window.__v1405='1405';window.__v1406='1406';window.__v1407='1407';window.__v1408='1408';window.__v1409='1409';window.__v1410='1410';window.__v1411='1411';window.__v1412='1412';window.__v1413='1413';window.__v1414='1414';window.__v1415='1415';window.__v1416='1416';window.__v1417='1417';window.__v1418='1418';window.__v1419='1419';window.__v1420='1420';window.__v1421='1421';window.__v1422='1422';window.__v1423='1423';window.__v1424='1424';window.__v1425='1425';</script>
+<script id="v1426posret">
+/* v1426 — فلتر مرتجع نقطة البيع: بحث · من/إلى تاريخ · طريقة الدفع · الحالة على rpc_sales_list
+   التوقيع من الكتالوج: p_search, p_from, p_to, p_payment_method, p_doc_status, p_page, p_size */
+(function(){
+ if(window.__v1426pr)return; window.__v1426pr=1;
+ var F={q:'',from:'',to:'',pm:'',st:''};
+ window.__posRetF=F;
+ function g(id){return document.getElementById(id)}
+ function route(){try{return String(ROUTE||'')}catch(e){return ''}}
+ try{
+  if(window.SB&&typeof SB.rpc==='function'&&!SB.rpc.__v1426){
+   var _o=SB.rpc.bind(SB);
+   var w=function(n,a){
+    if(String(n)==='rpc_sales_list'&&route()==='pos-return'){
+     var b={}; for(var k in (a||{}))b[k]=a[k];
+     b.p_search=F.q||null; b.p_from=F.from||null; b.p_to=F.to||null;
+     b.p_payment_method=F.pm||null; b.p_doc_status=F.st||null;
+     return _o(n,b);
+    }
+    return _o(n,a);
+   };
+   w.__v1426=1; SB.rpc=w;
+  }
+ }catch(e){}
+ function read(){ var a=g('prFrom'),b=g('prTo'),q=g('prQ'),p=g('prPm'),s=g('prSt');
+  F.from=a?a.value:''; F.to=b?b.value:''; F.q=q?String(q.value||'').trim():''; F.pm=p?p.value:''; F.st=s?s.value:''; }
+ function reload(){ try{ window.openRoute('pos-return') }catch(e){} }
+ function build(){
+  if(route()!=='pos-return')return;
+  if(g('prBar'))return;
+  var sc=document.getElementById('screen'); if(!sc)return;
+  var head=sc.querySelector('.phead'); if(!head)return;
+  var bar=document.createElement('div');
+  bar.id='prBar'; bar.className='card sec'; bar.style.cssText='padding:10px;margin-bottom:10px';
+  bar.innerHTML='<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end">'
+   +'<div class="field2" style="flex:1 1 130px;margin:0"><label style="font-size:11.5px">من تاريخ</label><input class="ctl" type="date" id="prFrom" dir="ltr"></div>'
+   +'<div class="field2" style="flex:1 1 130px;margin:0"><label style="font-size:11.5px">إلى تاريخ</label><input class="ctl" type="date" id="prTo" dir="ltr"></div>'
+   +'<div class="field2" style="flex:1 1 130px;margin:0"><label style="font-size:11.5px">بحث</label><input class="ctl" id="prQ" placeholder="رقم الفاتورة أو العميل"></div>'
+   +'<div class="field2" style="flex:1 1 120px;margin:0"><label style="font-size:11.5px">طريقة الدفع</label><select class="ctl" id="prPm"><option value="">الكل</option><option value="نقدي">نقدي</option><option value="آجل">آجل</option><option value="تحويل">تحويل</option><option value="محفظة">محفظة</option></select></div>'
+   +'<div class="field2" style="flex:1 1 120px;margin:0"><label style="font-size:11.5px">الحالة</label><select class="ctl" id="prSt"><option value="">الكل</option><option value="posted">مرحّل</option><option value="draft">مسودة</option><option value="paid">مدفوع</option><option value="cancelled">ملغي</option></select></div>'
+   +'<button class="b p" type="button" id="prApply">تطبيق الفلتر</button>'
+   +'<button class="b g" type="button" id="prClear">مسح</button></div>';
+  head.parentNode.insertBefore(bar, head.nextSibling);
+  g('prApply').addEventListener('click',function(ev){ev.preventDefault();ev.stopPropagation();read();reload()},true);
+  g('prClear').addEventListener('click',function(ev){ev.preventDefault();ev.stopPropagation();
+   F.q='';F.from='';F.to='';F.pm='';F.st='';
+   ['prFrom','prTo','prQ'].forEach(function(i){var e=g(i);if(e)e.value=''});
+   var p=g('prPm');if(p)p.value='';var s=g('prSt');if(s)s.value='';
+   reload()},true);
+ }
+ var _o2=window.openRoute;
+ if(typeof _o2==='function'&&!_o2.__v1426){
+  window.openRoute=function(){ var r=_o2.apply(this,arguments); try{ setTimeout(build,150); setTimeout(build,700) }catch(e){}; return r };
+  try{_o2.__v1426=1}catch(e){}
+ }
+ setTimeout(build,900);
+})();
+
+/* v1426b — (١) رفض الحفظ يظهر جوه الفورم مش كشريط «تعذّر تحميل الشاشة»
+   (٢) اختيار التصنيف ما يتمسحش لو الحفظ فشل */
+(function(){
+ if(window.__v1426b)return; window.__v1426b=1;
+ var SAVE=/^rpc_(asset_save|asset_category_save|journal_entry_create|payment_voucher|add_customer|add_supplier|payment_order_save)$/;
+ function msgOf(e){ try{ return String((e&&(e.message||e.details||e.hint))||e||'').slice(0,200) }catch(_){ return '' } }
+ function killBar(){ try{ var b=document.getElementById('v1301bar'); if(b&&b.parentNode)b.parentNode.removeChild(b) }catch(e){} }
+ function showInline(m){
+  try{ var er=document.getElementById('v852err'); if(er){ er.textContent='مقدرناش نحفظ: '+m; return true } }catch(e){}
+  return false;
+ }
+ try{
+  if(window.SB&&typeof SB.rpc==='function'&&!SB.rpc.__v1426b){
+   var _o=SB.rpc.bind(SB);
+   var w=function(n,a){
+    var p=_o(n,a);
+    if(!SAVE.test(String(n||''))||!p||typeof p.then!=='function')return p;
+    return p.then(function(v){return v},function(e){
+     try{ if(e)e.__handled=1 }catch(_){}
+     killBar();
+     var m=msgOf(e)||'رفض من القاعدة';
+     if(!showInline(m)){ try{ if(typeof window.toast==='function')window.toast('مقدرناش نحفظ: '+m) }catch(_){} }
+     throw e;
+    });
+   };
+   w.__v1426b=1; SB.rpc=w;
+  }
+ }catch(e){}
+ /* اختيار التصنيف يفضل محفوظ لو الحفظ فشل أو القايمة اتعادت */
+ var LAST_CAT='';
+ function watch(){
+  var w=document.getElementById('v852dlg'); if(!w||w.__v1426bw)return;
+  w.__v1426bw=1;
+  var sel=w.querySelector('[data-f="category_id"]'); if(!sel)return;
+  sel.addEventListener('change',function(){ LAST_CAT=String(sel.value||'') },true);
+  try{
+   new MutationObserver(function(){
+    var s2=w.querySelector('[data-f="category_id"]'); if(!s2)return;
+    if(!s2.value&&LAST_CAT&&s2.querySelector('option[value="'+LAST_CAT+'"]')){ s2.value=LAST_CAT }
+   }).observe(w,{childList:true,subtree:true});
+  }catch(e){}
+ }
+ var _oo=window.__v852open;
+ if(typeof _oo==='function'&&!_oo.__v1426b){ window.__v852open=function(){ var r=_oo.apply(this,arguments); try{setTimeout(watch,150);setTimeout(watch,700)}catch(e){}; return r }; try{_oo.__v1426b=1}catch(e){} }
+ setTimeout(watch,600);
+})();
+</script>
+<script id="v1386mark">window.__v1386='1386';window.__v1387='1387';window.__v1388='1388';window.__v1389='1389';window.__v1391='1391';window.__v1392='1392';window.__v1393='1393';window.__v1394='1394';window.__v1395='1395';window.__v1396='1396';window.__v1397='1397';window.__v1398='1398';window.__v1399='1399';window.__v1400='1400';window.__v1401='1401';window.__v1402='1402';window.__v1403='1403';window.__v1404='1404';window.__v1405='1405';window.__v1406='1406';window.__v1407='1407';window.__v1408='1408';window.__v1409='1409';window.__v1410='1410';window.__v1411='1411';window.__v1412='1412';window.__v1413='1413';window.__v1414='1414';window.__v1415='1415';window.__v1416='1416';window.__v1417='1417';window.__v1418='1418';window.__v1419='1419';window.__v1420='1420';window.__v1421='1421';window.__v1422='1422';window.__v1423='1423';window.__v1424='1424';window.__v1425='1425';window.__v1426='1426';</script>
 <script id="v1386flag">
 /* v1386 — شاشة «جاري تحميل بيانات الشركة» مرتبطة بأول تحميل بعد الدخول بس.
    بعد أول تحميل بيتحط علم فى الجلسة، والريفريش بعد كده بيبقى تحميل صامت من غير شاشة. */
