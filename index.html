@@ -3827,7 +3827,7 @@ window.__loadingWatch=function(){
   if(closed){
    for(var j=0;j<all.length;j++){
     var tx=(all[j].textContent||'');
-    if(/مالكش صلاحية|خطأ من القاعدة/.test(tx)&&all[j].children.length===0){
+    if(/مالكش صلاحية|مقدرناش نحمّل البيانات — جرّب تحديث الشاشة/.test(tx)&&all[j].children.length===0){
      all[j].innerHTML='<div style="border:1px solid #f0b429;background:#fffbea;color:#5a4300;border-radius:10px;padding:10px;font-size:12.5px">الشاشة دي مش متاحة دلوقتى. مش محتاج صلاحية، ومش عطل في حسابك — هنقولك أول ما تبقى جاهزة.</div>';
     }
    }
@@ -23362,9 +23362,9 @@ window.__svSAVE['bom-new'].pre=function(L,a){
     else { req=SB.rpc(cfg.rpc,cfg.args(q,page,size)); }
     Promise.resolve(req).then(function(res){
      var er=res&&res.error;
-     if(er){ var em=(er.message||er.details||er.hint||''); if(!em){try{em=JSON.stringify(er)}catch(e2){em='خطأ من القاعدة'}}
+     if(er){ var em=(er.message||er.details||er.hint||''); if(!em){try{em=JSON.stringify(er)}catch(e2){em='مقدرناش نحمّل البيانات — جرّب تحديث الشاشة'}}
       setCount(null);
-      body.innerHTML='<div style="padding:10px;border:1px solid #f0b429;background:#fffbea;color:#7a5b00;border-radius:10px;font-size:12.5px">خطأ من القاعدة: '+esc(em)+'</div>'; return; }
+      body.innerHTML='<div style="padding:10px;border:1px solid #f0b429;background:#fffbea;color:#7a5b00;border-radius:10px;font-size:12.5px">'+esc(em)+'</div>'; return; }
      var rows=rowsOf(res);
      if(cfg.table&&q){
       var ql=q.toLowerCase();
@@ -23379,7 +23379,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
      body.innerHTML='<div class="mut" style="margin-bottom:6px">'+rows.length+' سجل</div><div class="tw" style="overflow:auto"><table style="table-layout:auto;width:100%"><thead>'+head+'</thead><tbody>'+bodyRows+'</tbody></table></div>';
     }).catch(function(e){
      var m=(e&&(e.message||e.details||e.hint))||'خطأ غير معروف';
-     body.innerHTML='<div style="padding:10px;border:1px solid #f0b429;background:#fffbea;color:#7a5b00;border-radius:10px;font-size:12.5px">خطأ من القاعدة: '+esc(m)+'</div>';
+     body.innerHTML='<div style="padding:10px;border:1px solid #f0b429;background:#fffbea;color:#7a5b00;border-radius:10px;font-size:12.5px">'+esc(m)+'</div>';
     });
    }
    host.addEventListener('click',function(ev){ if(ev.target&&ev.target.id==='ls595go'){page=1;load();} });
@@ -23503,7 +23503,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    var q=(box.querySelector('#terr601q').value||'').trim()||null;
    body.innerHTML='<div class="mut">بيتم التحميل…</div>';
    Promise.resolve(SB.rpc('rpc_territories_list',{p_search:q,p_page:1,p_size:100})).then(function(res){
-    if(res&&res.error){ body.innerHTML='<div style="padding:10px;border:1px solid #f0b429;background:#fffbea;color:#7a5b00;border-radius:10px;font-size:12.5px">خطأ من القاعدة: '+esc(res.error.message||res.error.details||'')+'</div>'; return; }
+    if(res&&res.error){ body.innerHTML='<div style="padding:10px;border:1px solid #f0b429;background:#fffbea;color:#7a5b00;border-radius:10px;font-size:12.5px">'+esc(res.error.message||res.error.details||'')+'</div>'; return; }
     body.innerHTML=table(rowsOf(res));
    }).catch(function(e){ body.innerHTML='<div style="padding:10px;border:1px solid #f0b429;background:#fffbea;color:#7a5b00;border-radius:10px;font-size:12.5px">خطأ: '+esc(e&&e.message||'')+'</div>'; });
   }
@@ -25154,7 +25154,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
      body.innerHTML='<span class="mut">بيتم التحميل…</span>';
      SB.rpc('rpc_veh_stock_load_list',{p_search:(q.value||'').trim()||null,p_rep_id:sel.value||null,p_page:1,p_size:200}).then(function(res){
       var rows=(res&&(res.rows||res.data||res.items))||[];
-      if(res&&res.error){ body.innerHTML='<div style="padding:10px;border:1px solid #f0b429;background:#fffbea;color:#7a5b00;border-radius:10px;font-size:12.5px">خطأ من القاعدة: '+esc(res.error.message||res.error)+'</div>'; return; }
+      if(res&&res.error){ body.innerHTML='<div style="padding:10px;border:1px solid #f0b429;background:#fffbea;color:#7a5b00;border-radius:10px;font-size:12.5px">'+esc(res.error.message||res.error)+'</div>'; return; }
       if(!rows.length){ body.innerHTML='<div class="mut">مفيش تحميلات مطابقة.</div>'; return; }
       var first=rows[0];
       var use=COLS.filter(function(c){ return Object.prototype.hasOwnProperty.call(first,c[0]); });
@@ -25171,7 +25171,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
       body.innerHTML=h+'</tbody></table>';
      }).catch(function(e){
       var m=(e&&(e.message||e.details||e.hint))||'خطأ غير معروف';
-      body.innerHTML='<div style="padding:10px;border:1px solid #f0b429;background:#fffbea;color:#7a5b00;border-radius:10px;font-size:12.5px">خطأ من القاعدة: '+esc(m)+'</div>';
+      body.innerHTML='<div style="padding:10px;border:1px solid #f0b429;background:#fffbea;color:#7a5b00;border-radius:10px;font-size:12.5px">'+esc(m)+'</div>';
      });
     }
     card.querySelector('[data-v615go]').addEventListener('click',function(ev){ev.preventDefault();ev.stopPropagation();load();});
@@ -25275,7 +25275,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
       body.innerHTML=h+'</tbody></table>';
      }).catch(function(e){
       var m=(e&&(e.message||e.details))||'خطأ غير معروف';
-      body.innerHTML='<div style="padding:10px;border:1px solid #f0b429;background:#fffbea;color:#7a5b00;border-radius:10px;font-size:12.5px">خطأ من القاعدة: '+esc(m)+'</div>';
+      body.innerHTML='<div style="padding:10px;border:1px solid #f0b429;background:#fffbea;color:#7a5b00;border-radius:10px;font-size:12.5px">'+esc(m)+'</div>';
      });
     }
     card.querySelector('[data-v616ref]').addEventListener('click',function(ev){ev.preventDefault();ev.stopPropagation();load();});
@@ -50617,7 +50617,7 @@ html.dark #setupBanner, html.dark #setupBanner b, html.dark #setupBanner span, h
        ويرجّع الردّ المخزّن للنداء التانى من غير ما يبعته — اتصلح فوق (زودت أسماء الكتابة).
    (2) الحقن عند آخر نقطة: window.fetch. أى POST لـrpc_(create|add|record|save)_ من غير p_idempotency_key
        بياخد مفتاح؛ نفس النداء خلال 3 ثوانى = نفس المفتاح؛ بعدها = مفتاح جديد.
-   (3) لو الدالة مش بتقبل p_idempotency_key (خطأ من القاعدة) → إعادة إرسال مرة واحدة من غير المفتاح،
+   (3) لو الدالة مش بتقبل p_idempotency_key (مقدرناش نحمّل البيانات — جرّب تحديث الشاشة) → إعادة إرسال مرة واحدة من غير المفتاح،
        والدالة دى تتسجّل "من غير مفتاح" ومش هتاخده تانى. */
 (function(){
  if(window.__v1355)return; window.__v1355='1355';
@@ -52407,73 +52407,7 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
 })();
 </script>
 
-<script id="v1427live">
-/* v1427 — الطبقة الحية: ممنوع شاشة فاضية بصمت.
-   الحارس _ls[key] فى __liveList بيتصفّر جوه .then بس، ومفيش .catch على SB.rpc.
-   فأى نداء ما بيكملش بيسيب _ls[key]=1 للأبد، وكل فتح بعد كده يرجع فوراً بصفر نداء
-   وصفر صفوف و«مفيش بيانات مسجّلة» — المستخدم يفتكر إن مفيش فواتير.
-   هنا: (1) تصفير الحارس عند كل دخول، (2) لو مفيش نداء RPC خرج للشاشة نعرض خطأ صريح
-   جوه #tbl مع «إعادة المحاولة»، مش «مفيش بيانات». */
-(function(){
- if(window.__v1427)return; window.__v1427=1;
- var WATCH={};
- try{
-  if(window.SB&&typeof SB.rpc==='function'&&!SB.rpc.__v1427){
-   var _o=SB.rpc.bind(SB);
-   SB.rpc=function(n,a){ try{ WATCH[String(n)]=Date.now() }catch(e){} return _o(n,a) };
-   SB.rpc.__v1427=1;
-  }
- }catch(e){}
- function cur(){ try{ return String(window.__lastRoute||'') }catch(e){ return '' } }
- function scr(){ return document.getElementById('screen') }
- function cfgRpc(r){ try{ return (window.LIVE&&LIVE[r]&&LIVE[r].rpc)||null }catch(e){ return null } }
- function clearErr(){ var b=document.getElementById('v1427err'); if(b&&b.parentNode){ try{ b.parentNode.removeChild(b) }catch(e){} } }
- function errBox(msg){
-  var s=scr(); if(!s)return;
-  var t=s.querySelector('#tbl'); if(!t)return;
-  var box=document.getElementById('v1427err');
-  if(!box){ box=document.createElement('div'); box.id='v1427err'; box.className='card sec';
-   box.style.cssText='margin:14px 0;padding:16px;text-align:center;border:1px solid #f0c0b0;background:#fff7f4';
-   t.appendChild(box); }
-  box.innerHTML='<div style="font-weight:700;color:#9a3412;margin-bottom:8px">مقدرناش نحمّل القايمة: '+msg+'</div>';
-  var b=document.createElement('button'); b.className='b p'; b.type='button'; b.textContent='إعادة المحاولة';
-  b.addEventListener('click',function(ev){ ev.preventDefault(); ev.stopPropagation();
-   clearErr();
-   var r=cur();
-   try{ window.__lstReset&&window.__lstReset(r) }catch(e){}
-   try{ window.__liveList&&window.__liveList(r,'',1) }catch(e){}
-  },true);
-  box.appendChild(b);
- }
- var _o2=window.openRoute;
- if(typeof _o2==='function'&&!_o2.__v1427){
-  window.openRoute=function(r){
-   var rr=String(r||'');
-   try{ clearErr(); window.__lstReset&&window.__lstReset(rr) }catch(e){}
-   var ret=_o2.apply(this,arguments);
-   try{
-    var nm=cfgRpc(rr);
-    if(nm){
-     var t0=Date.now();
-     setTimeout(function(){
-      try{
-       if(cur()!==rr)return;
-       var s=scr(); if(!s)return;
-       if(s.querySelectorAll('tbody tr').length>0){ clearErr(); return }
-       if(s.querySelector('#v980body'))return;
-       if(WATCH[nm]&&WATCH[nm]>=t0)return;
-       if(/جاري التحميل/.test(s.textContent||''))return;
-       errBox('مفيش استجابة من القاعدة (مفيش نداء اتصال)');
-      }catch(e){}
-     },4500);
-    }
-   }catch(e){}
-   return ret;
-  };
-  window.openRoute.__v1427=1;
- }
-})();
-</script>
+
 <script id="v1427mark">window.__v1427='1427';</script>
 
 <script id="v1428fix">
@@ -52753,3 +52687,68 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
 
 </script>
 <script id="v1430mark">window.__v1430='1430';</script>
+
+<script id="v1431fix">
+/* v1431 — شيل الإنذار الكاذب: مفيش أى رسالة خطأ بسبب البطء.
+   (1) بلوك v1427 اللى كان بيرسم «مفيش استجابة من القاعدة» بعد 4.5 ثانية اتشال من البيلد بالكامل.
+   (2) الحارس _ls بيتصفّر عند كل دخول شاشة (ده الجزء النافع من v1427).
+   (3) رسالة الخطأ تظهر بس لما الطلب يرفض فعلاً (.catch)، وبتقول إيه اللى فشل، مش «خطأ في القاعدة».
+   (4) لو الطلب نجح متأخر، الصفوف بترسم والشاشة مش بتفضل على رسالة خطأ. */
+(function(){
+ if(window.__v1431init)return; window.__v1431init=1;
+ var ROUTE_RPC={};
+ function cur(){ try{ return String(window.__lastRoute||'') }catch(e){ return '' } }
+ function scr(){ return document.getElementById('screen') }
+ function clearBox(){ var b=document.getElementById('v1431err'); if(b&&b.parentNode)try{ b.parentNode.removeChild(b) }catch(e){} }
+ /* (3) رسالة واضحة، بس عند الرفض */
+ function errBox(msg){
+  try{
+   var s=scr(); if(!s)return;
+   var t=s.querySelector('#tbl'); if(!t)return;
+   var box=document.getElementById('v1431err');
+   if(!box){
+    box=document.createElement('div'); box.id='v1431err';
+    box.style.cssText='margin:14px 0;padding:14px;border:1px solid #f0c0b0;background:#fff7f4;border-radius:10px;font-size:12.5px;color:#9a3412;text-align:center';
+    t.appendChild(box);
+   }
+   box.textContent='مقدرناش نحمّل القايمة — جرّب تحديث الشاشة. ('+msg+')';
+  }catch(e){}
+ }
+ try{
+  if(window.SB&&typeof SB.rpc==='function'&&!SB.rpc.__v1431){
+   var _r=SB.rpc.bind(SB);
+   SB.rpc=function(n,a){
+    var nm=String(n||'');
+    var p=_r(n,a);
+    try{
+     if(p&&typeof p.then==='function'){
+      p.then(function(){ clearBox() }, function(e){
+       try{
+        var m=String((e&&(e.message||e.details||e.hint))||e||'').slice(0,90);
+        console.warn('[erp] فشل النداء',nm,a,m);
+        if(/list$|_list$|_tree$/.test(nm)&&cur())errBox(nm);
+       }catch(_){}
+      });
+     }
+    }catch(e){}
+    return p;
+   };
+   SB.rpc.__v1431=1;
+  }
+ }catch(e){}
+ /* (2) الحارس للطلب الواحد مش للجلسة */
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__v1431){
+  window.openRoute=function(r){
+   var rr=String(r||'');
+   try{ clearBox(); if(window.__lstReset)window.__lstReset(rr) }catch(e){}
+   return _o.apply(this,arguments);
+  };
+  window.openRoute.__v1431=1;
+ }
+ /* (1) لو أى بلوك قديم ساب صندوق على الشاشة، بيتشال */
+ try{ setInterval(function(){ try{ var b=document.getElementById('v1427err'); if(b&&b.parentNode)b.parentNode.removeChild(b) }catch(e){} },800); }catch(e){}
+})();
+
+</script>
+<script id="v1431mark">window.__v1431='1431';</script>
