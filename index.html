@@ -54286,8 +54286,6 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
  }
 
  function dnSave(){
-  /* v1476: دة الهاندلر الحقيقى لنسخة v1463 — مكشوف للعالم بره */
-  try{ window.__dnSaveReal=dnSave; window.__dnSaveVer='v1463'; }catch(e){}
   /* v1475: ده الهاندلر اللى #dnSave مربوط بيه فعلاً (v1463). كان بيخرج ساكت لو DN.busy عالق
      أو لو العميل فاضى — بقى بيطبع سبب كل خروج ويفك الـbusy العالق. */
   var errEl=document.getElementById('dnErr');
@@ -54527,10 +54525,13 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
  }
 
  function dnSave(){
-  /* v1476: الهاندلر الرسمى (v1464) — هو اللى __dnSaveReal بيشاور عليه */
-  try{ window.__dnSaveReal=dnSave; window.__dnSaveVer='v1464'; }catch(e){}
   try{ return dnSave2() }catch(e){ try{console.error('[v1464] dnSave',e)}catch(_){}; try{ var el=document.getElementById('dnErr'); if(el)el.textContent='خطأ غير متوقع: '+String((e&&e.message)||e) }catch(_){} }
  }
+ /* v1477: التسجيل عند التحميل — قبل أى رسم. (كان جوه الدالة فكان بيسجّل بعد أول ضغطة بس = ver:none) */
+ try{
+  window.__dnSaveReal=dnSave; window.__dnSaveVer='v1464';
+  console.log('[v1477] dn-handler-version',JSON.stringify({ver:'v1464',has:typeof window.__dnSaveReal==='function'}));
+ }catch(e){}
  function dnSave2(){
   var errEl=document.getElementById('dnErr');
   function fail(m){ if(errEl)errEl.textContent=m; try{ if(window.toast)window.toast(m) }catch(e){} }
@@ -55524,7 +55525,7 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
 </script>
 <script id="v1471mark">window.__v1471='1471';</script>
 
-<script id="v1476fix">
+<script id="v1477fix">
 /* v1472 — ممنوع HTML خام يوصل للمستخدم كنص.
    (أ) حارس عام على textContent: أى وسم بيتشال قبل الكتابة + يتسجل فى window.__v1472raw.
    (ب) window.__plain() للاستخدام الصريح.
@@ -55896,14 +55897,57 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
    }catch(e){}
    var f=window.__dnSaveReal;
    if(typeof f!=='function'){
-    try{ console.error('[v1476] no save handler') }catch(e){}
-    try{ if(window.__errShow)window.__errShow('مفيش معالج حفظ على الشاشة — حدّث الصفحة وجرّب',null,'') }catch(e){}
-    return;
+    try{ console.warn('[v1477] dn-handler-missing','__dnSaveReal مش معرّف — بنستخدم الحفظ الاحتياطى') }catch(e){}
+    f=window.__dnSaveFallback;
    }
    try{ f() }catch(e){ try{ console.error('[v1476] save threw',e) }catch(_){}; try{ if(window.__errShow)window.__errShow('حصل خطأ وانت بتحفظ الإذن: '+String((e&&e.message)||e),e,'') }catch(_){} }
   }catch(e){ try{ console.error('[v1476] dn click',e) }catch(_){} }
  },true);
 })();
 
+
+/* ================= v1477: حفظ احتياطى مستقل لإذن التسليم (لو الهاندلر الأصلى مش مكشوف) ================= */
+(function(){
+ if(window.__v1477fb)return; window.__v1477fb=1;
+ function say(m){ try{ if(typeof window.toast==='function')window.toast(m); else if(typeof window.__notify==='function')window.__notify(m,'info') }catch(e){} }
+ window.__dnSaveFallback=function(){
+  var err=document.getElementById('dnErr');
+  function fail(m){ if(err)err.textContent=m; say(m); try{ console.warn('[v1477] dn-fallback-fail',m) }catch(e){} }
+  var c=document.getElementById('dnCust');
+  if(!c){ fail('مفيش حقل عميل على الشاشة'); return }
+  if(!c.value){ fail('اختر العميل الأول'); return }
+  var opt=c.options[c.selectedIndex]||{};
+  var txt=String(opt.textContent||'').trim();
+  var parts=txt.split(' — ');
+  var name=String(parts[0]||txt).trim(), phone=String(parts[1]||'').trim();
+  var items=[];
+  [].slice.call(document.querySelectorAll('#dnRows tr')).forEach(function(tr){
+   var code=String((tr.querySelector('.dnItem')||{}).value||'');
+   var q=Number(String((tr.querySelector('.dnQty')||{}).value||'').replace(/,/g,''));
+   var p=Number(String((tr.querySelector('.dnPrice')||{}).value||'').replace(/,/g,''));
+   if(!code){ try{console.warn('[v1477] dn-row-skip','no-code')}catch(e){} return }
+   if(!isFinite(q)||q<=0){ try{console.warn('[v1477] dn-row-skip','bad-qty',q)}catch(e){} return }
+   items.push({variant_code:code,qty:q,price:(isFinite(p)?p:0)});
+  });
+  if(!items.length){ fail('ضيف سطر واحد على الأقل بكمية أكبر من صفر'); return }
+  var args={p_customer_name:name,p_customer_phone:phone||null,p_address:null,p_items:items,
+            p_sales_order_id:null,
+            p_warehouse_id:(document.getElementById('dnWh')||{}).value||null,
+            p_notes:(document.getElementById('dnNotes')||{}).value||null,
+            p_entry_date:(document.getElementById('dnDate')||{}).value||null};
+  try{ console.log('[v1477] dn-fallback-save',JSON.stringify(args)) }catch(e){}
+  window.SB.rpc('rpc_create_delivery_note',args).then(function(r){
+   var o=Array.isArray(r)?r[0]:(r||{});
+   if(o&&o.ok===false){ fail('القاعدة رفضت: '+String(o.message||o.error||'مرفوض')); return }
+   try{ console.log('[v1477] dn-fallback-ok',JSON.stringify(o)) }catch(e){}
+   try{ if(window.toast)window.toast('اتعمل إذن تسليم') }catch(e){}
+   try{ window.openRoute('delivery-notes') }catch(e){}
+  }).catch(function(e){
+   var m=String((e&&(e.message||e.details||e.hint))||'');
+   fail(window.__humanErr?window.__humanErr(m,'rpc_create_delivery_note',e):('الحفظ اترفض: '+m));
+  });
+ };
+})();
+
 </script>
-<script id="v1476mark">window.__v1476='1476';</script>
+<script id="v1477mark">window.__v1477='1477';</script>
