@@ -16265,9 +16265,17 @@ function bar(){
     var sc=document.getElementById('screen');
     if(sc){
       host=document.createElement('div'); host.id='coaSel'; host.style.margin='0 0 10px';
-      try{console.log('[v1501] شريط إجراءات دليل الحسابات اتبنى')}catch(_){}
-      var _ph=sc.querySelector('.phead');
-      sc.insertBefore(host, _ph?_ph.nextSibling:sc.firstChild);
+      /* v1503: كان `sc.insertBefore(host,_ph?_ph.nextSibling:sc.firstChild)` — و`querySelector`
+         بيرجّع .phead من أى عمق، فـ`_ph.nextSibling` مش ابن لـ`#screen` مباشرة، وده بيرمى
+         NotFoundError: insertBefore. بقى المرجع محسوب بأمان + شبكة أمان. */
+      try{
+       var _ph=sc.querySelector('.phead');
+       var _a=(_ph&&_ph.parentNode===sc)?_ph.nextSibling:null;
+       sc.insertBefore(host,_a);
+      }catch(_e1){
+       try{ sc.insertBefore(host,sc.firstChild) }catch(_e2){ try{ sc.appendChild(host) }catch(_e3){} }
+      }
+      try{console.log('[v1503] شريط الحساب اتبنى')}catch(_){}
     }
   }
   if(SEL){
@@ -16283,7 +16291,7 @@ function bar(){
   host.style.display='';
   host.innerHTML='<div class="card sec" style="padding:10px 12px"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">'+
    '<span style="font-size:12.5px">مختار: <b>'+esc(SEL.name)+'</b> <span class="mut" style="font-size:11px">('+esc(SEL.code)+')</span></span>'+
-   (g?'<button class="b p" data-coa-act="child" type="button">إضافة حساب فرعى</button>':'')+
+   '<button class="b p" data-coa-act="child" type="button">إضافة حساب فرعى</button>'+
    '<button class="b" data-coa-act="ledger" type="button">دفتر الأستاذ</button>'+
    '<button class="b" data-coa-act="rename" type="button">تعديل الاسم</button>'+
    (g?'<button class="b" data-coa-act="togroup" type="button" disabled title="مفيش دالة تحويل عندنا">تحويل لمجموعة</button>'
@@ -16319,6 +16327,7 @@ document.addEventListener('click',function(e){
   if(act){
     var k=act.getAttribute('data-coa-act');
     if(!SEL)return;
+    if(!SEL.id){say('الحساب ده مالوش معرّف فى الشجرة — حدّث الشجرة وجرّب');return}
     if(k==='child'){window.__coaPresetParent=SEL.code;if(window.__coaAddForm)window.__coaAddForm();return}
     if(k==='rename'){
       var ov=document.createElement('div');ov.className='over';
@@ -39114,7 +39123,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    var td=today();
    for(var d=1;d<=dim;d++){
     var iso=y+'-'+p2n(m)+'-'+p2n(d), items=byDay[iso]||[], isT=(iso===td);
-    h+='<div data-cal-day="'+iso+'" title="إضافة نشاط فى '+iso+'" style="min-height:84px;cursor:pointer;border:1px solid '+(isT?'var(--pri)':'var(--line)')+';border-radius:10px;padding:6px;background:#fff">'
+    h+='<div data-cal-day="'+iso+'" onclick="try{window.__calDay1502(\''+iso+'\')}catch(e){}" title="إضافة نشاط فى '+iso+'" style="min-height:84px;cursor:pointer;border:1px solid '+(isT?'var(--pri)':'var(--line)')+';border-radius:10px;padding:6px;background:#fff">'
      +'<div style="font-size:11.5px;font-weight:700;color:'+(isT?'var(--pri)':'inherit')+'">'+d+'</div>'
      +items.map(function(a){return '<div style="margin-top:3px;font-size:10.5px;padding:2px 5px;border-radius:5px;background:#eef2ff;border-inline-start:3px solid var(--indigo);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+E(pick(a,['subject'])||'بدون موضوع')+'</div>'}).join('')
      +'</div>';
@@ -39129,16 +39138,10 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    b.innerHTML='<div style="border:1px solid #f0b429;background:#fffbea;color:#7a5b00;border-radius:10px;padding:10px;font-size:12.5px">'+E((e&&(e.message||e.details||e.hint))||'مش قادر أجيب أنشطة الشهر')+'</div>';
   });
  }
- if(!window.__calDay1502){
-  window.__calDay1502=1;
-  document.addEventListener('click',function(e){
-   var c=e.target&&e.target.closest?e.target.closest('[data-cal-day]'):null;
-   if(!c)return;
-   e.preventDefault();
-   try{console.log('[v1502] ضغط يوم → نشاط جديد بتاريخ',c.getAttribute('data-cal-day'))}catch(_){}
-   actForm(c.getAttribute('data-cal-day'));
-  },true);
- }
+ window.__calDay1502=function(iso){
+  try{console.log('[v1503] ضغط يوم → نشاط جديد بتاريخ',iso)}catch(_){}
+  try{ actForm(iso) }catch(_e){ say('مش قادر أفتح نموذج النشاط') }
+ };
  function calLoad(){
   var b=document.getElementById('v758cbody'); if(!b)return;
   b.innerHTML='<div class="mut">بيتم التحميل…</div>';
@@ -56271,24 +56274,52 @@ function dnPaint(){
  window.__bootHash=H;
  if(H){ try{ window.__lastRoute=H }catch(e){} }
  function known(r){ if(r==='overview'||r==='dashboard'||r==='home')return true; try{ if(typeof PAGES!=='undefined'&&PAGES&&PAGES[r])return true }catch(e){} try{ if(typeof LISTS!=='undefined'&&LISTS&&LISTS[r])return true }catch(e){} return false }
+ /* v1503: المقارنة بقت على الشاشة الظاهرة نفسها مش على __lastRoute.
+    __lastRoute كان بيتكتب من الـhash قبل الرسم (سطر فوق)، فالمقارنة كانت بتطلع «هو هو»
+    والشاشة القديمة (آخر مسار محفوظ) تفضل على الشاشة. ده اللى كسر #overview. */
+ function normR(r){ r=String(r||''); return (r==='dashboard'||r==='home'||r==='overview')?'overview':r }
+ function screenRoute(){
+  try{
+   var home=document.getElementById('home'), scr=document.getElementById('screen');
+   if(home&&!home.hidden)return 'overview';
+   if(scr&&!scr.hidden)return String(typeof ROUTE!=='undefined'?(ROUTE||''):'');
+  }catch(e){}
+  return '';
+ }
+ function go(r,tag){
+  try{ if(typeof openRoute==='function'){ window.__lastRoute=String(r); openRoute(r) } }catch(e){}
+ }
  function fix(tag){
   try{
    var h=window.__bootHash;
    if(!h)return;                                  /* مفيش hash → سايبين localStorage */
    if(!known(h)){
-    try{console.warn('[v1499] boot-hash-unknown',JSON.stringify({tag:tag,hash:h}))}catch(e){}
-    window.__lastRoute='overview';
-    try{ if(typeof openRoute==='function')openRoute('overview') }catch(e){}
+    try{console.warn('[v1503] boot-hash-unknown',JSON.stringify({tag:tag,hash:h}))}catch(e){}
+    if(normR(screenRoute())!=='overview')go('overview',tag);
     return;
    }
-   if(String(window.__lastRoute||'')!==h){
-    window.__lastRoute=h;
-    try{ if(typeof openRoute==='function')openRoute(h) }catch(e){}
+   var cur=screenRoute();
+   /* t1: اللوحة بتترسم بالقوة مرة واحدة — لو #home ظاهر من غير محتوى، المقارنة كانت هتعدّيها */
+   if(tag==='t1'&&normR(h)==='overview'){ go('overview',tag); return }
+   if(normR(cur)!==normR(h)){
+    try{console.log('[v1503] الـhash بيغلب الشاشة',JSON.stringify({tag:tag,want:h,cur:cur}))}catch(e){}
+    go(h,tag);
    }
   }catch(e){}
  }
- setTimeout(function(){fix('t1')},1200);
- setTimeout(function(){fix('t2')},3000);
+ setTimeout(function(){fix('t1')},700);
+ setTimeout(function(){fix('t2')},1500);
+ setTimeout(function(){fix('t3')},3000);
+ /* v1503: تغيير الهاش لازم يغيّر الشاشة — حتى لو الراوتر الداخلى ماعملش حاجة */
+ window.addEventListener('hashchange',function(){
+  try{
+   var h=String(location.hash||'').replace(/^#\/?/,'');
+   if(!h)return;
+   try{h=decodeURIComponent(h)}catch(e){}
+   if(!known(h))return;
+   if(normR(screenRoute())!==normR(h))go(h,'hash');
+  }catch(e){}
+ },false);
 })();
 </script>
 
@@ -56371,12 +56402,51 @@ function dnPaint(){
 </script>
 
 
-<script id="v1502fix">
-/* v1502 — (1) دليل الحسابات: ضغطة = تحديد + شريط · دبل كليك = دفتر الأستاذ (البند أ بأمر المالك).
-   (2) التقويم: وضع «تقويم/قايمة» جوه calShell — القايمة هى الافتراضى، والشبكة بترسم أنشطة الشهر
-       الحقيقية من rpc_crm_activities_list، وضغط يوم يفتح actForm(iso) بتاريخ مليان.
-   + زرار «نموذج كامل» بيفتح crm-act-new (كانت شاشة كاملة محدش بيوصلها).
-   كل التعديلات فى المصدر مباشرة؛ الملف ده حامل العلامة بس. */
+<script id="v1503dash">
+/* v1503: شبكة أمان لرسم اللوحة + تشخيص أى استثناء بيرمى الشاشة.
+   (1) أى نداء لمسار لوحة (overview/dashboard/home) — سواء نجح أو رمى — بيتأكد فى finally
+       إن #home ظاهر و#screen متخفى، وبينادى __dashLoad لو كان محتاج.
+   (2) أى خطأ غير ممسوك بيتسجل بـstack كامل فى window.__lastErrStack وبيتطبع بـ[v1503] paint-failed. */
+(function(){
+ if(window.__v1503dash)return; window.__v1503dash=1;
+ function isDash(r){ r=String(r||''); return r==='overview'||r==='dashboard'||r==='home' }
+ function force(tag){
+  try{
+   var h=document.getElementById('home'), s=document.getElementById('screen');
+   if(!h){ try{console.error('[v1503] dashboard-paint-failed','#home مش موجود فى الصفحة')}catch(_){} return }
+   var wasHidden=!!h.hidden;
+   if(wasHidden){ h.hidden=false; try{console.log('[v1503] dashboard home ظهر بالقوة',tag)}catch(_){} }
+   if(s&&!s.hidden)s.hidden=true;
+   if(wasHidden){ try{ if(typeof window.__dashLoad==='function') window.__dashLoad() }catch(_){} }
+  }catch(e){ try{console.warn('[v1503] force',e)}catch(_){} }
+ }
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__v1503dash){
+  window.openRoute=function(r){
+   try{ return _o.apply(this,arguments) }
+   finally{
+    if(isDash(r)){ force('sync'); setTimeout(function(){force('t60')},60); setTimeout(function(){force('t400')},400) }
+   }
+  };
+  try{window.openRoute.__v1503dash=1}catch(e){}
+ }
+ window.addEventListener('error',function(ev){
+  try{
+   var st=String((ev&&ev.error&&ev.error.stack)||(ev&&ev.message)||'');
+   window.__lastErrStack=st;
+   console.error('[v1503] paint-failed',st.slice(0,700));
+  }catch(_){}
+ },true);
+})();
+</script>
+
+<script id="v1503fix">
+/* v1503 — إصلاح الانحدار:
+   1) insertBefore: المرجع بقى محسوب بأمان + شبكة أمان (كان بيرمى NotFoundError لما .phead مش ابن مباشر لـ#screen).
+   2) #overview: المقارنة بقت على الشاشة الظاهرة (home/screen) مش على __lastRoute + مستمع hashchange بيغلب.
+   3) الشريط: «إضافة حساب فرعى» لكل الحسابات مش للمجموعات بس + حارس معرّف للحساب.
+   4) التقويم: ضغط اليوم بقى onclick مباشر على الخلية (مش مستمع capture).
+*/
 
 </script>
-<script id="v1502mark">window.__v1502='1502';</script>
+<script id="v1503mark">window.__v1503='1503';</script>
