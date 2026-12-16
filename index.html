@@ -56018,6 +56018,8 @@ function dnPaint(){
   ['الموارد البشرية','رصيد الإجازات','clock','report-leave-balance','سنوي']
  ];
  var CATS=[]; REP.forEach(function(r){ if(CATS.indexOf(r[0])<0)CATS.push(r[0]) });
+ /* v1498: التصنيف اللى كل كروته مش مسجّلة ميتشالش من الشرائح */
+ function liveCats(){ var out=[]; REP.forEach(function(r){ if(out.indexOf(r[0])<0 && REP.some(function(x){return x[0]===r[0]&&isReg(x[3])})) out.push(r[0]) }); return out }
  var CUR='الكل';
  function css(){
   try{
@@ -56038,9 +56040,11 @@ function dnPaint(){
    document.head.appendChild(st);
   }catch(e){}
  }
+ function isReg(r){ try{ if(typeof PAGES!=='undefined'&&PAGES&&PAGES[r])return true }catch(e){} try{ if(typeof LISTS!=='undefined'&&LISTS&&LISTS[r])return true }catch(e){} return false }
  function cardsHtml(filter,cat){
   var q=String(filter||'').trim();
   return REP.filter(function(r){
+   if(!isReg(r[3])){ try{console.warn('[v1498] report-card-missing',r[3])}catch(e){} return false }
    if(cat&&cat!=='الكل'&&r[0]!==cat)return false;
    if(!q)return true;
    return (r[0]+' '+r[1]+' '+r[4]).indexOf(q)>=0;
@@ -56055,30 +56059,34 @@ function dnPaint(){
    var v=document.getElementById('rview'); if(!v)return;
    var q=(document.getElementById('reportSearch')||{}).value||'';
    v.innerHTML=cardsHtml(q,CUR);
-   try{console.log('[v1497] reports',JSON.stringify({cards:REP.length,cats:CATS.length,shown:v.querySelectorAll('.repcard').length,cat:CUR}))}catch(e){}
+   var reg=REP.filter(function(r){return isReg(r[3])});
+   try{console.log('[v1498] reports',JSON.stringify({cards:REP.length,registered:reg.length,shown:v.querySelectorAll('.repcard').length,missing:REP.filter(function(r){return !isReg(r[3])}).map(function(r){return r[3]}),cat:CUR}))}catch(e){}
   }catch(e){}
  };
  function hubHtml(){
   css();
-  var pills=['الكل'].concat(CATS).map(function(c){return '<button data-rcat="'+c+'" class="'+(c===CUR?'on':'')+'">'+c+'</button>'}).join('');
-  return '<div class="phead"><div class="ptitle"><div><h2>مركز التقارير</h2><small>'+REP.length+' تقرير فى '+CATS.length+' تصنيف — كلها من القاعدة.</small></div></div>'
+  var _cats=liveCats();
+  var pills=['الكل'].concat(_cats).map(function(c){return '<button data-rcat="'+c+'" class="'+(c===CUR?'on':'')+'">'+c+'</button>'}).join('');
+  var _n=REP.filter(function(r){return isReg(r[3])}).length;
+  return '<div class="phead"><div class="ptitle"><div><h2>مركز التقارير</h2><small>'+_n+' تقرير فى '+_cats.length+' تصنيف — كلها من القاعدة.</small></div></div>'
    +'<div class="sbox" style="max-width:260px">'+icon('search')+'<input id="reportSearch" placeholder="ابحث في التقارير..."></div></div>'
    +'<div class="pills" id="rcats">'+pills+'</div>'
    +'<div class="repwrap"><div id="rview" class="repgrid">'+cardsHtml('',CUR)+'</div></div>';
  }
 
- /* التسجيل */
+ /* التسجيل — مباشرة فى PAGES.
+    v1498: P2/crumbs معرّفين جوه IIFE (سكربت تانى) ومش متاحين هنا، فكان التسجيل بيعدّى من غير ما يسجّل.
+    PAGES نفسه top-level فمتاح. */
  try{
-  var P2f=(typeof P2==='function')?P2:null;
-  if(P2f){
-   var opt={}; try{ if(typeof crumbs==='function')opt.crumb=crumbs(['التقارير']) }catch(e){}
-   P2f('reports','التقارير',hubHtml,opt);
-   P2f('report-customer-aging','أعمار ديون العملاء',agHtml,{up:'reports',sec:'التقارير'});
-   P2f('report-cost-centers','مراكز التكلفة',ccHtml,{up:'reports',sec:'التقارير'});
-   P2f('report-tax','التقرير الضريبي',txHtml,{up:'reports',sec:'التقارير'});
-   P2f('report-withholding','تقرير الاستقطاع',whHtml,{up:'reports',sec:'التقارير'});
-  }
- }catch(e){ try{console.warn('[v1497] P2',e)}catch(_){} }
+  if(typeof PAGES==='object'&&PAGES){
+   PAGES['reports']={t:'التقارير',sec:'التقارير',html:hubHtml};
+   PAGES['report-customer-aging']={t:'أعمار ديون العملاء',sec:'التقارير',up:'reports',html:agHtml};
+   PAGES['report-cost-centers']={t:'مراكز التكلفة',sec:'التقارير',up:'reports',html:ccHtml};
+   PAGES['report-tax']={t:'التقرير الضريبي',sec:'التقارير',up:'reports',html:txHtml};
+   PAGES['report-withholding']={t:'تقرير الاستقطاع',sec:'التقارير',up:'reports',html:whHtml};
+   try{console.log('[v1498] registered',JSON.stringify({pages:['reports','report-customer-aging','report-cost-centers','report-tax','report-withholding'].filter(function(k){return !!PAGES[k]})}))}catch(_){}
+  }else{ try{console.warn('[v1498] PAGES مش متاح')}catch(_){} }
+ }catch(e){ try{console.warn('[v1498] register',e)}catch(_){} }
 
  /* الربط */
  document.addEventListener('click',function(e){
@@ -56152,3 +56160,9 @@ function dnPaint(){
 
 </script>
 <script id="v1497mark">window.__v1497='1497';</script>
+
+<script id="v1498fix">
+/* v1498 — بلوك رفع النسخة بس؛ كل الإصلاحات فى المصدر (v1498base.html). */
+
+</script>
+<script id="v1498mark">window.__v1498='1498';</script>
