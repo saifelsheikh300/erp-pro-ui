@@ -52752,3 +52752,150 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
 
 </script>
 <script id="v1431mark">window.__v1431='1431';</script>
+
+<script id="v1432fix">
+/* v1432 — تصحيح فحص الراوت فى الـsmoke:
+   الريفريش لازم يرجّع آخر شاشة (ده السلوك الصح). الشرط «لوحة التحكم» بيخص الدخول الجديد بس. */
+(function(){
+ if(window.__v1432init)return; window.__v1432init=1;
+ function hadSess(){ try{ return !!sessionStorage.getItem('erp_sess_v1') }catch(e){ return false } }
+ window.__erpSmoke=function(){
+  var out=[];
+  function add(n,ok,note){ out.push({n:n,ok:!!ok,note:note||''}) }
+  try{
+   var splashNow=!!document.getElementById('v1429splash');
+   add('1) سبلايش بعد الدخول مرة واحدة', !splashNow, splashNow?'لسه ظاهر':'مفيش سبلايش دلوقتى');
+   var cur=''; try{ cur=String((typeof ROUTE!=='undefined'?ROUTE:'')) }catch(e){}
+   var lr=''; try{ lr=String(window.__lastRoute||'') }catch(e){}
+   if(hadSess()){
+    add('2) الريفريش يرجّع نفس الشاشة', !lr||cur===lr||cur==='', 'ROUTE='+cur+' lastRoute='+lr);
+   }else{
+    add('2) بعد الدخول: لوحة التحكم', !cur||cur==='dashboard'||cur==='home', 'ROUTE='+cur);
+   }
+   var bar=document.getElementById('v1301bar');
+   add('3) مفيش شريط خطأ', !bar, bar?('بار: '+(bar.innerText||'').slice(0,60)):'');
+   var t=document.body.innerText||'';
+   add('4) مفيش «تعذر تحميل»', !/تعذر تحميل|تعذّر تحميل|مقدرناش نحمّل القايمة/.test(t), '');
+   add('5) مفيش «بتجهّز» عالقة', !/بتجهّز…/.test(t), '');
+   add('6) مفيش بادئة «خطأ في القاعدة»', !/خطأ في القاعدة|خطأ من القاعدة/.test(t), '');
+  }catch(e){ add('خطأ فى الفحص نفسه', false, String(e&&e.message||e).slice(0,80)) }
+  var fails=out.filter(function(x){ return !x.ok }).length;
+  try{ console.table?console.table(out):console.log(out) }catch(e){}
+  return {pass:fails===0, fails:fails, items:out};
+ };
+})();
+
+</script>
+<script id="v1432mark">window.__v1432='1432';</script>
+
+<script id="v1433fix">
+/* v1433 — شريط «فيه نسخة جديدة»: جيت هاب بيبعت max-age=600 على الصفحة، فسيف بيشوف نسخة قديمة
+   لحد 10 دقايق بعد كل نشر. هنا بنسأل build.json كل 60 ثانية وعند رجوع التركيز،
+   ولو النسخة مختلفة بنعرض شريط رفيع — الضغط بيريلود. مفيش ريلود تلقائى أبداً. */
+(function(){
+ if(window.__v1433init)return; window.__v1433init=1;
+ var MINE=String(window.__v1433||'1433');
+ var shown=false, last=0;
+ function bar(){
+  if(shown)return; shown=true;
+  try{
+   if(document.getElementById('v1433bar'))return;
+   var d=document.createElement('div');
+   d.id='v1433bar';
+   d.setAttribute('style','position:fixed;left:0;right:0;top:0;z-index:100000;display:flex;gap:10px;align-items:center;justify-content:center;padding:8px 12px;background:#1d4ed8;color:#fff;font:600 12.5px system-ui,sans-serif;direction:rtl;cursor:pointer');
+   d.innerHTML='<span>فيه نسخة جديدة من البرنامج — اضغط للتحديث</span>';
+   d.addEventListener('click',function(){
+    try{
+     if(window.caches&&caches.keys){ caches.keys().then(function(ks){ ks.forEach(function(k){ caches.delete(k) }) }) }
+    }catch(e){}
+    try{ location.reload(true) }catch(e){ location.reload() }
+   },true);
+   (document.body||document.documentElement).appendChild(d);
+  }catch(e){}
+ }
+ function check(){
+  var now=Date.now(); if(now-last<15000)return; last=now;
+  try{
+   fetch('build.json?t='+now,{cache:'no-store'}).then(function(r){ return r.ok?r.json():null }).then(function(j){
+    if(!j||!j.version)return;
+    if(String(j.version)!==MINE)bar();
+   }).catch(function(){});
+  }catch(e){}
+ }
+ setTimeout(check,4000);
+ setInterval(check,60000);
+ try{ document.addEventListener('visibilitychange',function(){ if(!document.hidden)check() },false) }catch(e){}
+ try{ window.addEventListener('focus',check,false) }catch(e){}
+})();
+
+</script>
+<script id="v1433mark">window.__v1433='1433';</script>
+
+<script id="v1433bfix">
+/* v1433b — فورم المستخدم: قواعد قبل النداء (regex للاسم · 8 حروف للباسورد) + تلميح تحت الحقل
+   + حماية موبايل: الأزرار تلتف والجدول بيتزح داخل نفسه مش الصفحة. */
+(function(){
+ if(window.__v1433b)return; window.__v1433b=1;
+ /* ---- CSS الموبايل ---- */
+ try{
+  if(!document.getElementById('v1433css')){
+   var st=document.createElement('style'); st.id='v1433css';
+   st.textContent='@media (max-width:480px){html,body{overflow-x:hidden}#screen .acts,#screen .phead .acts,#screen .bar2,#screen .top{flex-wrap:wrap!important;gap:6px!important}#screen .tw{overflow-x:auto!important;-webkit-overflow-scrolling:touch}#screen .phead{flex-wrap:wrap!important;gap:8px!important}#screen .phead .ptitle{min-width:0}#screen table{min-width:520px}}';
+   (document.head||document.documentElement).appendChild(st);
+  }
+ }catch(e){}
+ /* ---- فورم المستخدم ---- */
+ var RX=/^[a-z0-9._-]{3,32}$/;
+ function hint(input,msg,bad){
+  var id='v1433h_'+(input.id||'x');
+  var h=document.getElementById(id);
+  if(!h){ h=document.createElement('div'); h.id=id; h.style.cssText='font-size:11px;margin-top:4px'; input.parentNode.appendChild(h) }
+  h.textContent=msg||'حروف إنجليزى صغيرة وأرقام ونقطة/شرطة/أندر سكور، من 3 لـ32';
+  h.style.color=bad?'#b91c1c':'#64748b';
+ }
+ function wire(){
+  try{
+   var u=document.getElementById('v1402u');
+   var p=document.getElementById('v1402p');
+   if(u&&!u.__v1433){
+    u.__v1433=1;
+    u.setAttribute('dir','ltr');
+    u.addEventListener('input',function(){
+     var v=String(u.value||'').toLowerCase().replace(/\s+/g,'').trim();
+     if(v!==u.value)u.value=v;
+     hint(u,null,!RX.test(v));
+    },true);
+    hint(u,null,!RX.test(String(u.value||'')));
+   }
+   if(p&&!p.__v1433){
+    p.__v1433=1;
+    p.addEventListener('input',function(){
+     var n=String(p.value||'').length;
+     hint(p,n>=8?('كلمة السر: '+n+' حرف'):('كلمة السر قصيرة — 8 حروف على الأقل ('+n+')'),n<8);
+    },true);
+   }
+   var dlg=document.getElementById('v1402dlg');
+   if(dlg&&!dlg.__v1433){
+    dlg.__v1433=1;
+    dlg.addEventListener('click',function(ev){
+     var b=ev.target&&ev.target.closest?ev.target.closest('button'):null;
+     if(!b)return;
+     if((b.textContent||'').trim()!=='حفظ')return;
+     var uu=document.getElementById('v1402u'), pp=document.getElementById('v1402p');
+     var uv=String(uu&&uu.value||'').trim(), pv=String(pp&&pp.value||'');
+     var msg=null;
+     if(!RX.test(uv))msg='اسم المستخدم لازم حروف إنجليزى صغيرة وأرقام ونقطة/شرطة/أندر سكور، من 3 لـ32 — من غير عربى ولا مسافات.';
+     else if(pv.length<8)msg='كلمة السر لازم 8 حروف على الأقل.';
+     if(msg){
+      ev.preventDefault(); ev.stopPropagation();
+      try{ if(window.toast)toast(msg); else alert(msg) }catch(e){}
+      return false;
+     }
+    },true);
+   }
+  }catch(e){}
+ }
+ try{ setInterval(wire,700); setTimeout(wire,600) }catch(e){}
+})();
+
+</script>
