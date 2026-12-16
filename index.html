@@ -1795,7 +1795,7 @@ modal('الدفع',`<div class="cols" style="--n:1">${field('رقم الموبا
 P(S.pos,'pos-config','إعدادات نقطة البيع',()=>sets(S.pos,'إعدادات نقطة البيع','تكوين تفضيلات نقاط البيع العامة','المبيعات',`<div class="card sec"><h4 style="border:0">نوع الفاتورة</h4><p class="mut" style="margin-bottom:12px">اختر نوع المستند الذي تنشئه شاشة البيع عند إتمام عملية البيع.</p>${[['فاتورة مبيعات','ينشئ فاتورة بيع ويعتمدها لكل عملية تحصيل. يُرحَّل المخزون والمحاسبة على الفاتورة نفسها ولا تدخل في سجلات دمج فواتير نقطة البيع.',1],['فاتورة نقطة البيع','ينشئ فاتورة بيع ويعتمدها لكل عملية تحصيل. يؤدي إغلاق الوردية إلى دمج هذه المستندات في فواتير بيع وتسجيل الأثر المحاسبي.',0]].map(([t,d,on])=>`<label class="rcard ${on?'on':''}"><input type="radio" name="inv" ${on?'checked':''}><span><b>${t}</b><small>${d}</small></span></label>`).join('')}<div class="note" style="margin-top:12px">يُرحَّل وضع فاتورة البيع كل عملية بيع فوراً مع صفوف التحصيل المضمنة. أما وضع فاتورة نقطة البيع فيُرحَّل عبر عملية الإغلاق والدمج الأصلية لنقطة البيع. لا ينشئ أي من الوضعين قيود دفع منفصلة عند التحصيل.</div></div>`));
 document.addEventListener('change',e=>{const r=e.target.closest('.rcard input');if(r)$$('.rcard').forEach(x=>x.classList.toggle('on',x.contains(r)))});
 route(S.pos,{'شاشة البيع':'pos-screen','فتح نقطة البيع':'pos-opening','إعدادات نقاط البيع':'pos-config'});
-P(S.fleet,'driver-new','سائق جديد',()=>form('سائق جديد','',S.fleet,[['المعلومات الأساسية',3,[['الاسم الكامل',input('الاسم الكامل'),1],['مندوب المبيعات المرتبط',sel('بحث...')],['الحالة',sel('اختر...',['*نشط','موقوف']),1],['مندوب مبيعات',`<label class="sw" style="margin-top:6px">${sw('',0).replace(/<\/?label[^>]*>/g,'')}<span class="mut">فعّل الخيار إذا كان السائق مندوب مبيعات.</span></label>`],['رقم الموبايل',phone()],['رقم الرخصة',input('LIC-2026-0042')],['البريد الإلكتروني',input('e.g., driver@company.com','','type="email"')],['سعر الكيلومتر',`<div class="phone"><span>EGP</span>${input('0','0','inputmode="decimal"')}</div>`],['الناقل',sel('بحث...')]]]],{note:'أعدّ بيانات السائق ورخصته وحساب دخوله.'}));
+P(S.fleet,'driver-new','سائق جديد',()=>form('سائق جديد','',S.fleet,[['المعلومات الأساسية',3,[['الاسم الكامل',input('الاسم الكامل'),1],['مندوب المبيعات المرتبط',sel('بحث...')],['الحالة',sel('اختر...',['*نشط','موقوف']),1],['مندوب مبيعات',`<label class="sw" style="margin-top:6px">${sw('',0).replace(/<\/?label[^>]*>/g,'')}<span class="mut">فعّل الخيار إذا كان السائق مندوب مبيعات.</span></label>`],['رقم الموبايل',phone()],['رقم الرخصة',input('LIC-2026-0042')],['البريد الإلكتروني',input('e.g., driver@example.com','','type="email"')],['سعر الكيلومتر',`<div class="phone"><span>EGP</span>${input('0','0','inputmode="decimal"')}</div>`],['الناقل',sel('بحث...')]]]],{note:'أعدّ بيانات السائق ورخصته وحساب دخوله.'}));
 /* v1130: كود ميت اتشال */
 R(S.md,'job-titles',{t:'المسميات الوظيفية',add:'مسمى وظيفي جديد',cols:[['المعرف',230],['الاسم',220],['الوصف',300]]},
 [['Cashier','أمين صندوق'],['Legal Advisor','مستشار قانوني'],['Customer Service Manager','مدير خدمة العملاء'],['Customer Service Representative','ممثل خدمة العملاء'],['Secretary','سكرتير'],['Sales Representative','مندوب مبيعات'],['Project Manager','مدير مشروع'],['Marketing Manager','مدير التسويق'],['Managing Director','العضو المنتدب']].map(([a,b])=>[a,b,'']));
@@ -4329,7 +4329,7 @@ return toast('الحفظ فى الشاشة دى لسه مش مبني');
 };
 F('crm-team-new', 'عضو فريق جديد', B.crumbs(['إدارة العملاء', 'crm-dashboard'], ['أعضاء الفريق', 'crm-team'], 'عضو جديد'), [
 ['الدور', B.sel('اختر...', ['*مندوب مبيعات', 'مدير مبيعات', 'دعم فني', 'مدير حسابات']), 1],
-['البريد الإلكتروني', inp('name@demo.local'), 1],
+['البريد الإلكتروني', inp('name@example.com'), 1],
 ['الحالة', B.sel('اختر...', ['*نشط', 'موقوف']), 1]
 ], 'team');
 F('crm-note-new', 'ملاحظة جديدة', B.crumbs(['إدارة العملاء', 'crm-dashboard'], ['الملاحظات', 'crm-notes'], 'ملاحظة جديدة'), [
@@ -5274,7 +5274,7 @@ w.innerHTML =
 '</span>' +
 '<div><b style="display:block;font-size:15px">تسجيل الدخول</b><small style="color:var(--mut);font-size:11px">ادخل بحساب الشركة عشان تفتح البرنامج</small></div>' +
 '</div>' +
-'<div class="field2" style="margin-bottom:10px"><label>البريد الإلكتروني *</label><input class="ctl" id="lg-email" type="email" dir="ltr" autocomplete="username" placeholder="name@company.com"></div>' +
+'<div class="field2" style="margin-bottom:10px"><label>البريد الإلكتروني *</label><input class="ctl" id="lg-email" type="email" dir="ltr" autocomplete="username" placeholder="name@example.com"></div>' +
 '<div class="field2" style="margin-bottom:6px"><label>كلمة المرور *</label><input class="ctl" id="lg-pass" type="password" dir="ltr" autocomplete="current-password" placeholder="••••••••"></div>' +
 '<div id="lg-err" style="color:var(--red);font-size:11.5px;min-height:18px;margin-bottom:8px"></div>' +
 '<button type="button" class="b p" id="lg-go" style="width:100%;height:38px;border-radius:10px">دخول</button>' +
@@ -20470,7 +20470,7 @@ function injectLink(){
 function openForgot(){
  var ov=document.createElement('div');ov.className='over';ov.id='forgotOv';
  ov.innerHTML='<div class="modal" style="max-width:420px"><header><h4>نسيت كلمة المرور</h4><button data-x aria-label="إغلاق">×</button></header>'+
- '<div class="bd"><div class="field2"><label>البريد الإلكتروني</label><input class="ctl" id="fgEmail" type="email" placeholder="name@company.com"></div>'+
+ '<div class="bd"><div class="field2"><label>البريد الإلكتروني</label><input class="ctl" id="fgEmail" type="email" placeholder="name@example.com"></div>'+
  '<div id="fgMsg" class="mut" style="margin-top:10px;font-size:12.5px;min-height:18px"></div></div>'+
  '<footer><button class="b g" data-x>إلغاء</button><button class="b p" id="fgSend">ابعت لينك الاستعادة</button></footer></div>';
  document.body.appendChild(ov);
@@ -24543,7 +24543,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
      h+='</tbody></table></div>';
     }
     h+='<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">'+
-       '<div class="field2" style="flex:1 1 220px;margin:0"><label>إيميل الحساب *</label><input class="ctl" id="bkNewEmail" dir="ltr" placeholder="name@gmail.com"></div>'+
+       '<div class="field2" style="flex:1 1 220px;margin:0"><label>إيميل الحساب *</label><input class="ctl" id="bkNewEmail" dir="ltr" placeholder="name@example.com"></div>'+
        '<div class="field2" style="flex:1 1 180px;margin:0"><label>اسم اختيارى</label><input class="ctl" id="bkNewName" placeholder="اسم الحساب"></div>'+
        '<button class="b p" type="button" id="bkAddAcc">إضافة حساب</button></div>'+
        '<div id="bkAddMsg" class="mut" style="font-size:11.5px;margin-top:6px">الحساب بيتضاف للقايمة بس. الإيميل اللى النسخ بيتعمل عليه هو اللى فوق فى «الحساب المستخدم حاليًا».</div>';
@@ -50941,7 +50941,7 @@ html.dark #setupBanner, html.dark #setupBanner b, html.dark #setupBanner span, h
 <script id="v1382mark">window.__v1382='1382';</script>
 <script id="v1384mark">window.__v1384='1384';</script>
 <script id="v1385mark">window.__v1385='1385';</script>
-<script id="v1386mark">window.__v1386='1386';window.__v1387='1387';window.__v1388='1388';window.__v1389='1389';window.__v1391='1391';window.__v1392='1392';window.__v1393='1393';window.__v1394='1394';window.__v1395='1395';window.__v1396='1396';window.__v1397='1397';window.__v1398='1398';window.__v1399='1399';window.__v1400='1400';window.__v1401='1401';window.__v1402='1402';window.__v1403='1403';window.__v1404='1404';window.__v1405='1405';window.__v1406='1406';window.__v1407='1407';</script>
+<script id="v1386mark">window.__v1386='1386';window.__v1387='1387';window.__v1388='1388';window.__v1389='1389';window.__v1391='1391';window.__v1392='1392';window.__v1393='1393';window.__v1394='1394';window.__v1395='1395';window.__v1396='1396';window.__v1397='1397';window.__v1398='1398';window.__v1399='1399';window.__v1400='1400';window.__v1401='1401';window.__v1402='1402';window.__v1403='1403';window.__v1404='1404';window.__v1405='1405';window.__v1406='1406';window.__v1407='1407';window.__v1408='1408';</script>
 <script id="v1386flag">
 /* v1386 — شاشة «جاري تحميل بيانات الشركة» مرتبطة بأول تحميل بعد الدخول بس.
    بعد أول تحميل بيتحط علم فى الجلسة، والريفريش بعد كده بيبقى تحميل صامت من غير شاشة. */
