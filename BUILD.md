@@ -43,3 +43,4 @@
 | v1406 | 5c1dc61d1831d5d1c31eb5ae03c1d9a6 | 3,901,687 | 16 Dec 2026 10:34 | إصلاح list_backup_runs → rpc_format_backups_list |
 | v1407 | efad1e23fd2be0f557a748117b065c2a | 3,902,338 | 16 Dec 2026 10:37 | شاشة النسخ الاحتياطى: الحقول الحقيقية (createdAt/bytes/tablesCount/restorable/reason) |
 | v1408 | cee92141a2e07e9dbd5cfc96bd5d7b1d | 3,902,363 | 16 Dec 2026 10:57 | استبدال 5 نصوص بريد placeholder بـexample.com |
+| v1410 | e081d3e70cc2d7d1dc2914aac7a1de5b | 3,909,332 | 16 Dec 2026 11:04 | خانة فاتورة الشراء فى أمر الدفع + toastSaved + عدّاد مستمعين مؤقت |

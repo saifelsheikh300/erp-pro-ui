@@ -14813,6 +14813,30 @@ return TREAS;
 }
 async function form(row){
 var t=await treasuries();
+setTimeout(function(){ try{
+ var sel=document.getElementById('poInvoice'); if(!sel||sel.__w)return; sel.__w=1;
+ call('rpc_purchase_invoices_list',{p_search:null,p_supplier_id:null,p_doc_status:'posted',p_page:1,p_size:100}).then(function(r){
+  var rows=rowsOf(r).filter(function(x){
+   var net=n0(pick(x,['totalNet','total_net'])), tax=n0(pick(x,['totalTax','total_tax'])), paid=n0(pick(x,['paidAmount','paid_amount']));
+   var rem=(net+tax)-paid; x.__rem=rem; return rem>0.004;
+  });
+  if(!rows.length){ var oi=document.getElementById('poInvInfo'); if(oi)oi.textContent='مفيش فواتير شراء مرحّلة عليها متبقى — الدفعة هتتسجل على الحساب.'; return }
+  sel.innerHTML='<option value="">بدون فاتورة — دفعة على الحساب</option>'+rows.map(function(x){
+   var no=pick(x,['invoiceNumber','invoice_number','number'])||'—';
+   var sup=pick(x,['supplierName','supplier_name'])||'—';
+   var tot=n0(pick(x,['totalNet','total_net']))+n0(pick(x,['totalTax','total_tax']));
+   var paid=n0(pick(x,['paidAmount','paid_amount']));
+   return '<option value="'+esc2(pick(x,['id']))+'">'+esc2(no)+' · '+esc2(sup)+' · الإجمالى '+tot.toFixed(2)+' · مدفوع '+paid.toFixed(2)+' · المتبقى '+x.__rem.toFixed(2)+'</option>';
+  }).join('');
+  sel.addEventListener('change',function(){
+   var info=document.getElementById('poInvInfo');
+   if(!sel.value){ if(info)info.textContent='دفعة على الحساب — مش مربوطة بفاتورة.'; return }
+   var o=sel.options[sel.selectedIndex];
+   var m=/المتبقى ([0-9.]+)/.exec(o.textContent||'');
+   if(m){ var amt=document.getElementById('poAmount'); if(amt)amt.value=m[1]; if(info)info.textContent='المبلغ اتملى بالمتبقى ('+m[1]+') — تقدر تعدّله.'; }
+  });
+ }).catch(function(e){ var oi=document.getElementById('poInvInfo'); if(oi)oi.textContent='تعذّر تحميل فواتير الشراء: '+errText(e) });
+}catch(e){} },60);
 var v=function(k,d){var x=pick(row||{},[k]);return x==null?(d==null?'':d):x};
 var body='<div class="cols" style="--n:2">'+
 '<div class="field2"><label>اسم المستفيد *</label><input class="ctl" id="poParty" value="'+esc2(v('partyName',''))+'"></div>'+
@@ -14822,6 +14846,9 @@ var body='<div class="cols" style="--n:2">'+
 '<div class="field2"><label>الخزينة *</label><select class="ctl" id="poTrea">'+(t.length?t.map(function(x){var cur=v('treasuryAccountId',v('treasuryId',''));return '<option value="'+esc2(x.id)+'"'+(String(x.id)===String(cur)?' selected':'')+'>'+esc2(x.name||x.id)+'</option>'}).join(''):'<option value="">مفيش خزائن</option>')+'</select></div>'+
 '<div class="field2"><label>الحالة</label><select class="ctl" id="poStatus">'+ST.map(function(x){var cur=v('status','مسودة');return '<option value="'+x+'"'+(x===cur?' selected':'')+'>'+x+'</option>'}).join('')+'</select></div>'+
 '</div><div class="field2" style="margin-top:8px"><label>ملاحظات</label><textarea class="ctl" id="poNotes">'+esc2(v('notes',''))+'</textarea></div>'+
+'<div class="field2" style="grid-column:1/-1;margin-top:8px"><label>فاتورة شراء (اختيارى)</label>'+
+'<select class="ctl" id="poInvoice"><option value="">بدون فاتورة — دفعة على الحساب</option></select>'+
+'<div class="mut" id="poInvInfo" style="font-size:11px;margin-top:4px">لو مفيش فاتورة مختارة، الدفعة بتتسجل «على الحساب» (مش مربوطة بفاتورة).</div></div>'+
 '<div id="poErr" style="color:#dc2626;font-size:12.5px;margin-top:8px"></div>';
 try{modal(row?'تعديل أمر دفع':'أمر دفع جديد',body,row?'حفظ التعديل':'حفظ')}catch(e){say('مقدرناش نفتح النافذة');return}
 var ov=document.querySelector('.over');if(!ov)return;
@@ -14842,7 +14869,8 @@ if(BUSY)return;BUSY=true;b.disabled=true;
 var args={p_id:row?(pick(row,['id'])||null):null,p_beneficiary_id:benId,
 p_party_name:party,p_entry_date:d,p_amount:n0(amt),p_payment_method:g('poMethod')||'نقدي',
 p_treasury_account_id:tre,p_notes:g('poNotes')||null,p_status:g('poStatus')||'مسودة',
-p_supplier_id:(function(){var e=document.getElementById('poSupplier');return (e&&String(e.value||'').trim())?String(e.value).trim():null})()};
+p_supplier_id:(function(){var e=document.getElementById('poSupplier');return (e&&String(e.value||'').trim())?String(e.value).trim():null})(),
+p_invoice_id:(function(){var e=document.getElementById('poInvoice');return (e&&String(e.value||'').trim())?String(e.value).trim():null})()};
 call('rpc_payment_order_save',args).then(function(r){
 BUSY=false;
 try{closeModal()}catch(e){try{window.__swallow&&window.__swallow('L12703',e)}catch(_){}}
@@ -50941,7 +50969,7 @@ html.dark #setupBanner, html.dark #setupBanner b, html.dark #setupBanner span, h
 <script id="v1382mark">window.__v1382='1382';</script>
 <script id="v1384mark">window.__v1384='1384';</script>
 <script id="v1385mark">window.__v1385='1385';</script>
-<script id="v1386mark">window.__v1386='1386';window.__v1387='1387';window.__v1388='1388';window.__v1389='1389';window.__v1391='1391';window.__v1392='1392';window.__v1393='1393';window.__v1394='1394';window.__v1395='1395';window.__v1396='1396';window.__v1397='1397';window.__v1398='1398';window.__v1399='1399';window.__v1400='1400';window.__v1401='1401';window.__v1402='1402';window.__v1403='1403';window.__v1404='1404';window.__v1405='1405';window.__v1406='1406';window.__v1407='1407';window.__v1408='1408';</script>
+<script id="v1386mark">window.__v1386='1386';window.__v1387='1387';window.__v1388='1388';window.__v1389='1389';window.__v1391='1391';window.__v1392='1392';window.__v1393='1393';window.__v1394='1394';window.__v1395='1395';window.__v1396='1396';window.__v1397='1397';window.__v1398='1398';window.__v1399='1399';window.__v1400='1400';window.__v1401='1401';window.__v1402='1402';window.__v1403='1403';window.__v1404='1404';window.__v1405='1405';window.__v1406='1406';window.__v1407='1407';window.__v1408='1408';window.__v1409='1409';window.__v1410='1410';</script>
 <script id="v1386flag">
 /* v1386 — شاشة «جاري تحميل بيانات الشركة» مرتبطة بأول تحميل بعد الدخول بس.
    بعد أول تحميل بيتحط علم فى الجلسة، والريفريش بعد كده بيبقى تحميل صامت من غير شاشة. */
@@ -52001,5 +52029,88 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
   try{_o.__v1402=1}catch(e){}
  }
  setInterval(enableUsers,900);
+})();
+</script>
+
+<script id="v1410tools">
+/* v1410 — (أ) عدّاد تنفيذ مؤقت للمستمعات: بيسجّل لكل مستمع كام مرة اتنادى وكام مرة نادى RPC،
+   والنتيجة فى window.__census + زرار «اطبع الجدول» بينزّل JSON. مفيش أى كتابة على القاعدة.
+   (ب) toastSaved — تأكيد حفظ واضح 3.5 ثانية بعد نجاح أى دالة حفظ معروفة (إضافة تأكيد بس، مفيش تغيير سلوك). */
+(function(){
+ if(window.__v1410)return; window.__v1410=1;
+ /* ===== (ب) toastSaved ===== */
+ var SAVE_RPC=/^(rpc_create_|rpc_add_|rpc_update_|rpc_save_|rpc_company_save|rpc_role_create|rpc_role_update|rpc_user_create|rpc_branch_save|rpc_payment_order_save|rpc_backup_restore_safe|rpc_import_)/;
+ window.toastSaved=function(name,code){
+  try{
+   var old=document.getElementById('v1410saved'); if(old)old.remove();
+   var d=document.createElement('div'); d.id='v1410saved';
+   d.style.cssText='position:fixed;left:12px;right:12px;bottom:14px;z-index:10300;background:#065f46;color:#fff;border-radius:12px;padding:12px 14px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.25);direction:rtl';
+   d.innerHTML='<b>اتحفظ ✓</b> '+(name?String(name):'')+(code?(' <span dir="ltr" style="opacity:.9">'+String(code)+'</span>'):'');
+   document.body.appendChild(d);
+   setTimeout(function(){ try{ d.style.transition='opacity .4s'; d.style.opacity='0'; setTimeout(function(){d.remove()},450) }catch(e){} },3500);
+  }catch(e){}
+ };
+ if(window.SB&&typeof SB.rpc==='function'&&!SB.rpc.__v1410){
+  var _r=SB.rpc.bind(SB);
+  var wrapped=function(fn,args){
+   var p=_r(fn,args);
+   try{
+    if(p&&p.then&&SAVE_RPC.test(String(fn))){
+     p.then(function(res){
+      var o=Array.isArray(res)?res[0]:(res||{});
+      if(o&&o.ok===false)return;
+      var nm=(args&&(args.p_name||args.p_party_name||args.p_full_name||args.p_username||args.p_month_label))||'';
+      var cd=(o&&(o.code||o.number||o.username||o.invoiceNumber||o.id))||'';
+      window.toastSaved(nm,cd);
+     },function(){});
+    }
+   }catch(e){}
+   return p;
+  };
+  wrapped.__v1410=1; SB.rpc=wrapped;
+ }
+ /* ===== (أ) عدّاد التنفيذ ===== */
+ try{
+  var _a=EventTarget.prototype.addEventListener;
+  if(!_a.__v1410){
+   EventTarget.prototype.addEventListener=function(type,fn,opts){
+    if(type==='click'&&typeof fn==='function'&&!fn.__v1410w){
+     var self=this, desc='?';
+     try{ desc=(self===document)?'document':(self===window)?'window':(self&&self.id)?('#'+self.id):(self&&self.getAttribute&&self.getAttribute('data-act'))?('[data-act='+self.getAttribute('data-act')+']'):(self&&self.tagName)||'?' }catch(e){}
+     var src=''; try{ src=String(fn).slice(0,400) }catch(e){}
+     var w=function(ev){
+      window.__census=window.__census||[];
+      var rec=window.__census.filter(function(x){return x.src===src&&x.desc===desc})[0];
+      if(!rec){ rec={desc:desc,src:src,fire:0,rpc:0}; window.__census.push(rec) }
+      var n0=window.__rpcN||0;
+      try{ return fn.call(this,ev) } finally { rec.fire++; rec.rpc+=((window.__rpcN||0)-n0) }
+     };
+     w.__v1410w=1;
+     return _a.call(this,type,w,opts);
+    }
+    return _a.call(this,type,fn,opts);
+   };
+   _a.__v1410=1;
+  }
+  if(window.SB&&typeof SB.rpc==='function'&&!SB.rpc.__v1410n){
+   var _r2=SB.rpc.bind(SB);
+   var w2=function(fn,args){ window.__rpcN=(window.__rpcN||0)+1; return _r2(fn,args) };
+   w2.__v1410n=1; w2.__v1410=1; SB.rpc=w2;
+  }
+  /* زرار طباعة الجدول */
+  setInterval(function(){
+   try{
+    var host=document.querySelector('#screen .phead .acts'); if(!host||document.getElementById('v1410dump'))return;
+    var b=document.createElement('button'); b.type='button'; b.id='v1410dump'; b.className='b g'; b.textContent='اطبع الجدول';
+    b.addEventListener('click',function(ev){ ev.preventDefault(); ev.stopPropagation();
+     var data=JSON.stringify(window.__census||[],null,1);
+     var blob=new Blob([data],{type:'application/json'});
+     var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='listener-census.json';
+     document.body.appendChild(a); a.click(); setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1200);
+    },true);
+    host.appendChild(b);
+   }catch(e){}
+  },1500);
+ }catch(e){}
 })();
 </script>
