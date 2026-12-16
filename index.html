@@ -45135,23 +45135,18 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    TRS=rows;
    ['treFrom','treTo'].forEach(function(id){ var el=document.getElementById(id); if(el)el.innerHTML=html });
   }).catch(function(){ ['treFrom','treTo'].forEach(function(id){ var el=document.getElementById(id); if(el)el.innerHTML='<option value="">مقدرناش نحمّل الخزائن</option>' }) });
-  /* v1510: rpc_transfer_between_treasuries بترجّع void — مفيش رد يتأكد منه.
-     الشاشة كانت بتقفل المودال وتقول توست «الدالة رجعت من غير ما تأكد…» على كل تحويل ناجح،
-     فالمستخدم يشوف المودال اختفى والأرصدة ما اتغيرتش (لأن القايمة كانت كاش كمان).
-     بقى: المودال يفضل مفتوح، والنتيجة من إعادة قراءة الأرصدة نفسها قبل/بعد. */
-  function treBal(rows,id){
-   for(var i=0;i<(rows||[]).length;i++){ if(String(rows[i].id)===String(id)){ var v=Number(rows[i].balance); return isFinite(v)?v:null } }
-   return null;
-  }
-  function treName(rows,id){
-   for(var i=0;i<(rows||[]).length;i++){ if(String(rows[i].id)===String(id)) return String(rows[i].name||'') }
-   return '';
-  }
-  function treMoney(v){ if(v==null||!isFinite(Number(v)))return 'لم يُسجَّل'; return Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}) }
+  /* v1511: rpc_transfer_between_treasuries بقت ترجّع jsonb (ميجريشن 1072).
+     الأرقام من الرد نفسه — مفيش إعادة قراءة قايمة ومفيش كاش.
+     العقد المتوقع (snake_case، نفس أسلوب 1070/1071):
+       {ok, transfer_id, transfer_no, amount, journal_number,
+        from_id, from_name, from_balance_before, from_balance_after,
+        to_id,   to_name,   to_balance_before,   to_balance_after}
+     أى حقل ناقص = فشل ظاهر، مش «اتبعت للقاعدة». */
+  function treMoney(v){ if(v==null||v===''||!isFinite(Number(v)))return null; return Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}) }
   document.getElementById('treOk').addEventListener('click',function(){
    var b=this;
    var er=document.getElementById('treErr');
-   var box=document.getElementById('treOkBox'); if(box){ box.innerHTML='' }
+   var box=document.getElementById('treOkBox'); if(box)box.innerHTML='';
    function fail(m){ if(er){ er.style.color='#b91c1c'; er.textContent=m } say(m) }
    if(er){ er.style.color=''; er.textContent='' }
    var from=document.getElementById('treFrom').value, to=document.getElementById('treTo').value;
@@ -45164,36 +45159,37 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    if(b.__busy){ return }
    b.__busy=1; b.disabled=true;
    function rel(){ b.__busy=0; b.disabled=false; try{ if(b.__release)b.__release() }catch(e){} }
-   var beforeFrom=treBal(TRS,from), beforeTo=treBal(TRS,to);
-   var fromNm=treName(TRS,from)||'—', toNm=treName(TRS,to)||'—';
-   var amtTx=amt.toLocaleString('en-US');
-   rpc('rpc_transfer_between_treasuries',{p_from_id:from,p_to_id:to,p_amount:amt,p_notes:notes||''}).then(function(){
-    /* قراءة التحقق بنداء افتراضى ({} = نفس السلوك) — مفتاح مختلف عن نداء تعبئة المودال،
-       فمش بياخد رد مخزّن من الكاش. */
-    return rpc('rpc_treasury_accounts_list',{}).then(function(r2){
-     var rows=rowsOf(r2); TRS=rows;
-     var af=treBal(rows,from), at=treBal(rows,to);
-     var okFrom=(beforeFrom==null||af==null)?null:(Math.abs((beforeFrom-amt)-af)<0.011);
-     var okTo=(beforeTo==null||at==null)?null:(Math.abs((beforeTo+amt)-at)<0.011);
-     var host=document.getElementById('treOkBox');
-     if(!host){ host=document.createElement('div'); host.id='treOkBox'; ov.appendChild(host) }
-     if(okFrom===true&&okTo===true){
-      host.innerHTML='<div style="margin:12px 16px;border:1px solid #bbf7d0;background:#f0fdf4;color:#166534;font-size:12.5px;padding:10px 12px;border-radius:9px;line-height:1.9">'
-       +'<b>اتحوّل '+amtTx+' من «'+esc(fromNm)+'» إلى «'+esc(toNm)+'»</b>'
-       +'<div>الرصيد بعد التحويل: «'+esc(fromNm)+'» '+treMoney(beforeFrom)+' ← <b>'+treMoney(af)+'</b> · «'+esc(toNm)+'» '+treMoney(beforeTo)+' ← <b>'+treMoney(at)+'</b></div>'
-       +'<div style="margin-top:8px"><button type="button" class="b p" data-tre-done="1">تمام، اقفل</button></div></div>';
-      say('اتحوّل '+amtTx+' من '+fromNm+' إلى '+toNm);
-      try{ if(window.__treasReload)window.__treasReload() }catch(e){}
-     } else {
-      host.innerHTML='';
-      fail('التحويل اتبعت والقاعدة ما رفضتش، بس الأرصدة اللى وصلت للشاشة لسه بقيم ما قبل التحويل: «'+fromNm+'» '+treMoney(beforeFrom)+' ← '+treMoney(af)+' · «'+toNm+'» '+treMoney(beforeTo)+' ← '+treMoney(at)+'. يعنى إما التحويل ما اتعملش، أو الشاشة قريت قيم قديمة. اضغط «تحديث» فى القايمة واتأكد قبل ما تعتبره تم.');
-      console.warn('[v1510] transfer no-effect',{from:fromNm,to:toNm,amount:amt,beforeFrom:beforeFrom,afterFrom:af,beforeTo:beforeTo,afterTo:at});
-     }
-     rel();
-    });
+   rpc('rpc_transfer_between_treasuries',{p_from_id:from,p_to_id:to,p_amount:amt,p_notes:notes||''}).then(function(res){
+    var o=Array.isArray(res)?res[0]:(res||{});
+    var fA=treMoney(o.from_balance_after), tA=treMoney(o.to_balance_after);
+    var fB=treMoney(o.from_balance_before), tB=treMoney(o.to_balance_before);
+    var amtTx=treMoney(o.amount!=null?o.amount:amt);
+    if(o.ok!==true){
+     fail('القاعدة ما أكدتش التحويل'+(o&&o.message?(': '+String(o.message)):'')+' — مفيش حاجة اتسجلت من ناحية الشاشة. راجع الخزنة.');
+     console.warn('[v1511] transfer not ok',o);
+     rel(); return;
+    }
+    if(fA==null||tA==null){
+     fail('القاعدة ردت بموافقة من غير أرصدة قبل/بعد — مش هعتبر التحويل تم. راجع الأرصدة وقيود اليومية بنفسك.');
+     console.warn('[v1511] transfer missing balances',o);
+     rel(); return;
+    }
+    var host=document.getElementById('treOkBox');
+    if(!host){ host=document.createElement('div'); host.id='treOkBox'; ov.appendChild(host) }
+    var fromNm=String(o.from_name||''), toNm=String(o.to_name||'');
+    var no=String(o.transfer_no||''), jn=String(o.journal_number||'');
+    host.innerHTML='<div style="margin:12px 16px;border:1px solid #bbf7d0;background:#f0fdf4;color:#166534;font-size:12.5px;padding:10px 12px;border-radius:9px;line-height:1.9">'
+     +'<b>اتحوّل '+amtTx+' من «'+esc(fromNm)+'» إلى «'+esc(toNm)+'»</b>'
+     +'<div>رصيد «'+esc(fromNm)+'»: '+treMoney(o.from_balance_before)+' ← <b>'+fA+'</b>'
+     +' · رصيد «'+esc(toNm)+'»: '+treMoney(o.to_balance_before)+' ← <b>'+tA+'</b></div>'
+     +(no?('<div>رقم التحويل: <bdi dir="ltr">'+esc(no)+'</bdi>'+(jn?(' · قيد اليومية: <bdi dir="ltr">'+esc(jn)+'</bdi>'):'')+'</div>'):'')
+     +'<div style="margin-top:8px"><button type="button" class="b p" data-tre-done="1">تمام، اقفل</button></div></div>';
+    say('اتحوّل '+amtTx+' من '+fromNm+' إلى '+toNm);
+    try{ if(window.__treasReload)window.__treasReload() }catch(e){}
+    rel();
    }).catch(function(e){
     fail('مقدرناش نحوّل: '+msgOf(e));
-    console.warn('[v1510] transfer',e);
+    console.warn('[v1511] transfer',e);
     rel();
    });
   });
@@ -57016,9 +57012,8 @@ function dnPaint(){
 })();
 </script>
 
-<script id="v1510fix">
-/* v1510: أزرار الإلغاء الأربعة + قسم آخر المصروفات + البيان على السندات.
-   كل التعديلات محقونة فى v1510base.html — الملف ده حامل علامة النسخة بس. */
+<script id="v1511fix">
+/* v1511: التحويل بين الخزائن بيقرا الرد الجديد (ok + أرصدة قبل/بعد + رقم القيد). التعديل محقون فى v1511base.html. */
 
 </script>
-<script id="v1510mark">window.__v1510='1510';</script>
+<script id="v1511mark">window.__v1511='1511';</script>
