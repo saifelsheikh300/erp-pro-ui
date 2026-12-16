@@ -53717,3 +53717,39 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
 
 </script>
 <script id="v1452mark">window.__v1452='1452';</script>
+
+<script id="v1453fix">
+/* v1453 — زر الرجوع: v1434 بيعمل replaceState قبل ما بلوكى يشوف الـhash، فماكانش بيضيف entry.
+   الحل: نضيف entry للشاشة الحالية *قبل* التنقّل، فالـBack بيرجع بـpopstate مش reload. */
+(function(){
+ if(window.__v1453init)return; window.__v1453init=1;
+ function dec(){
+  try{ return decodeURIComponent(String(location.hash||'').replace(/^#\/?/,'')) }catch(e){ return String(location.hash||'').replace(/^#\/?/,'') }
+ }
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__v1453){
+  window.openRoute=function(r){
+   try{
+    var rr=String(r||''), before=dec();
+    if(rr&&rr!=='login'&&before&&before!==rr){
+     history.pushState({r:before},'','#'+encodeURIComponent(before));
+    }
+   }catch(e){}
+   return _o.apply(this,arguments);
+  };
+  window.openRoute.__v1453=1;
+ }
+ window.addEventListener('popstate',function(){
+  try{ var h=dec(); if(h&&typeof window.openRoute==='function')window.openRoute(h) }catch(e){}
+ },false);
+ window.__v1453log=[];
+ try{
+  var _p=history.pushState;
+  history.pushState=function(){ try{ window.__v1453log.push('push '+(arguments[2]||'')) }catch(e){}; return _p.apply(history,arguments) };
+  var _r=history.replaceState;
+  history.replaceState=function(){ try{ window.__v1453log.push('repl '+(arguments[2]||'')) }catch(e){}; return _r.apply(history,arguments) };
+ }catch(e){}
+})();
+
+</script>
+<script id="v1453mark">window.__v1453='1453';</script>
