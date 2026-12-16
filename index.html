@@ -21783,9 +21783,27 @@ function jeBody(){
  }),(window.__emptyText?window.__emptyText('filter'):'مفيش قيود يومية مسجلة.'));
 }
 function jePaint(){var c=document.getElementById('jeCount');if(c)c.textContent=(JE.total!=null?String(JE.total):'لم يُسجَّل');var b=document.getElementById('jeBody');if(b)b.innerHTML=jeBody()}
-function jeLoad(){SB.rpc('rpc_journals_list',{}).then(function(r){var rows=Array.isArray(r)?r:((r&&r.rows)||[]);JE.rows=rows;JE.total=(r&&r.total!=null)?r.total:rows.length;JE.err='';jePaint()}).catch(function(e){JE.rows=[];JE.err=String((e&&(e.message||e.details))||e).slice(0,140);jePaint()})}
+function jeLoad(){var _f=function(id){var e=document.getElementById(id);return e?String(e.value||'').trim():''};
+ var _args={p_page:1,p_size:200,p_search:_f('jeSearch')||null,p_from:_f('jeFrom')||null,p_to:_f('jeTo')||null,p_source:_f('jeSource')||null};
+ SB.rpc('rpc_journals_list',_args).then(function(r){var rows=Array.isArray(r)?r:((r&&r.rows)||[]);JE.rows=rows;JE.total=(r&&r.total!=null)?r.total:rows.length;JE.err='';jePaint()}).catch(function(e){JE.rows=[];JE.err=String((e&&(e.message||e.details))||e).slice(0,140);jePaint()})}
 P2('journal-entries','قيود اليومية',function(){
  JE={rows:null,total:null,err:''}; setTimeout(jeLoad,60);
+ setTimeout(function(){ try{
+  var host=document.getElementById('jeBody'); if(!host||document.getElementById('jeFilters'))return;
+  var bar=document.createElement('div'); bar.id='jeFilters';
+  bar.className='card sec'; bar.style.cssText='padding:10px;margin-bottom:10px';
+  bar.innerHTML='<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end">'
+   +'<div class="field2" style="flex:1 1 130px;margin:0"><label style="font-size:11.5px">من تاريخ</label><input class="ctl" type="date" id="jeFrom" dir="ltr"></div>'
+   +'<div class="field2" style="flex:1 1 130px;margin:0"><label style="font-size:11.5px">إلى تاريخ</label><input class="ctl" type="date" id="jeTo" dir="ltr"></div>'
+   +'<div class="field2" style="flex:1 1 140px;margin:0"><label style="font-size:11.5px">بحث</label><input class="ctl" id="jeSearch" placeholder="رقم القيد أو الوصف"></div>'
+   +'<div class="field2" style="flex:1 1 120px;margin:0"><label style="font-size:11.5px">المصدر</label><input class="ctl" id="jeSource" placeholder="sales_invoice …" dir="ltr"></div>'
+   +'<button class="b p" type="button" id="jeApply">تطبيق الفلتر</button>'
+   +'<button class="b g" type="button" id="jeClear">مسح</button></div>';
+  host.parentNode.insertBefore(bar, host);
+  document.getElementById('jeApply').addEventListener('click',function(ev){ev.preventDefault();ev.stopPropagation();jeLoad()},true);
+  document.getElementById('jeClear').addEventListener('click',function(ev){ev.preventDefault();ev.stopPropagation();
+   ['jeFrom','jeTo','jeSearch','jeSource'].forEach(function(i){var e=document.getElementById(i);if(e)e.value=''});jeLoad()},true);
+ }catch(e){ console.warn('[v1412] filters',e) } },300);
  return page({title:'قيود اليومية',sub:'إجمالي القيود: <b id="jeCount">…</b>',actions:'<button class="b g" type="button" id="jeReload">تحديث</button><button class="b p" type="button" data-go="journal-new">قيد يومية جديد</button>',statsId:'jeSt',bodyId:'jeBody',stats:'',body:'<div class="mut">بيتم التحميل…</div>'});
 },{crumb:crumbs(['قيود اليومية'])});
 
@@ -50971,7 +50989,7 @@ html.dark #setupBanner, html.dark #setupBanner b, html.dark #setupBanner span, h
 <script id="v1382mark">window.__v1382='1382';</script>
 <script id="v1384mark">window.__v1384='1384';</script>
 <script id="v1385mark">window.__v1385='1385';</script>
-<script id="v1386mark">window.__v1386='1386';window.__v1387='1387';window.__v1388='1388';window.__v1389='1389';window.__v1391='1391';window.__v1392='1392';window.__v1393='1393';window.__v1394='1394';window.__v1395='1395';window.__v1396='1396';window.__v1397='1397';window.__v1398='1398';window.__v1399='1399';window.__v1400='1400';window.__v1401='1401';window.__v1402='1402';window.__v1403='1403';window.__v1404='1404';window.__v1405='1405';window.__v1406='1406';window.__v1407='1407';window.__v1408='1408';window.__v1409='1409';window.__v1410='1410';window.__v1411='1411';</script>
+<script id="v1386mark">window.__v1386='1386';window.__v1387='1387';window.__v1388='1388';window.__v1389='1389';window.__v1391='1391';window.__v1392='1392';window.__v1393='1393';window.__v1394='1394';window.__v1395='1395';window.__v1396='1396';window.__v1397='1397';window.__v1398='1398';window.__v1399='1399';window.__v1400='1400';window.__v1401='1401';window.__v1402='1402';window.__v1403='1403';window.__v1404='1404';window.__v1405='1405';window.__v1406='1406';window.__v1407='1407';window.__v1408='1408';window.__v1409='1409';window.__v1410='1410';window.__v1411='1411';window.__v1412='1412';</script>
 <script id="v1386flag">
 /* v1386 — شاشة «جاري تحميل بيانات الشركة» مرتبطة بأول تحميل بعد الدخول بس.
    بعد أول تحميل بيتحط علم فى الجلسة، والريفريش بعد كده بيبقى تحميل صامت من غير شاشة. */
