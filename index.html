@@ -701,6 +701,30 @@ window.__todayLocal=function(){var d=new Date(),p=function(x){return ('0'+x).sli
  /* تعديل غير محفوظ: أى input/change على حقل، ويتصفّر مع تغيير الشاشة أو بعد الحفظ */
  document.addEventListener('input',function(e){ try{ var t=e.target; if(t&&/^(INPUT|TEXTAREA|SELECT)$/.test(String(t.tagName||'')))dirty=true }catch(_){}},true);
  document.addEventListener('change',function(e){ try{ var t=e.target; if(t&&/^(INPUT|TEXTAREA|SELECT)$/.test(String(t.tagName||'')))dirty=true }catch(_){}},true);
+ /* v1508: تتبّع آخر تفاعل — التحديث التلقائى ممنوع يقطع شغل مستخدم */
+ try{
+  window.__lastInteract=Date.now();
+  ['pointerdown','keydown','wheel','touchstart','scroll'].forEach(function(ev){
+   try{ window.addEventListener(ev,function(){ window.__lastInteract=Date.now() },{capture:true,passive:true}) }catch(_){}
+  });
+ }catch(_){}
+ function hasFormData(){
+  try{
+   var sc=document.getElementById('screen'); if(!sc)return false;
+   var els=sc.querySelectorAll('input,textarea,select');
+   for(var i=0;i<els.length;i++){
+    var el=els[i];
+    if(!el||el.disabled)continue;
+    if(String(el.type||'')==='hidden')continue;
+    if(el.type==='checkbox'||el.type==='radio'){ if(el.checked)return true; continue }
+    var v=String(el.value==null?'':el.value).trim();
+    if(v==='')continue;
+    var dv=String(el.defaultValue==null?'':el.defaultValue).trim();
+    if(v!==dv)return true;                 /* المستخدم غيّر قيمة — مش قيمة افتراضية */
+   }
+  }catch(e){}
+  return false;
+ }
  function watchRoute(){
   try{
    var r=String(window.__lastRoute||'');
@@ -724,6 +748,8 @@ window.__todayLocal=function(){var d=new Date(),p=function(x){return ('0'+x).sli
    if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(String(a.tagName||'')))return 'focus';
    if(a&&a.isContentEditable)return 'edit';
    if(dirty)return 'dirty';
+   if(hasFormData())return 'form-data';
+   if(Date.now()-(window.__lastInteract||0)<30000)return 'recent-activity';
    var r=String(window.__lastRoute||'');
    if(r==='delivery-notes/new'||/\/new$/.test(r))return 'form';
   }catch(e){}
@@ -56598,10 +56624,71 @@ function dnPaint(){
 })();
 </script>
 
-<script id="v1507fix">
-/* v1507 — (1) xselbtn بيمزامن النص مع select.value/selectedIndex (هوك على الـsetter) + change/input + إعادة مزامنة دورية.
-   (2) حقل مطلوب فاضى: نص أحمر تحت الحقل + تركيز (كان بيمنع الحفظ بصمت).
-   (3) legacy_reversal_skipped → تحذير أصفر + console.warn بالسبب؛ لو المفتاح مش موجود مفيش أى أثر. */
+<script id="v1508ui">
+/* v1508 — (1) علامة الحقل الإلزامى بقت حمراء وواضحة فى كل حقل مطلوب (كانت * رمادية صغيرة).
+   (2) رسالة «مطلوب» بتتشال أول ما الحقل يتعبّى، وبتتشال كلها عند فتح أى فورم/شاشة جديدة. */
+(function(){
+ if(window.__v1508ui)return; window.__v1508ui=1;
+ function clearMarks(scope){
+  try{ [].slice.call((scope||document).querySelectorAll('[data-v1507req]')).forEach(function(x){x.remove()}) }catch(_){}
+ }
+ function starify(){
+  try{
+   var sc=document.getElementById('screen'); if(!sc)return;
+   var labs=sc.querySelectorAll('.field2[data-req]>label, .field2>label');
+   for(var i=0;i<labs.length;i++){
+    var lb=labs[i];
+    if(lb.getAttribute('data-v1508star')==='1')continue;
+    var t=String(lb.textContent||'');
+    if(t.replace(/\s+$/,'').slice(-1)!=='*')continue;
+    lb.setAttribute('data-v1508star','1');
+    var base=t.replace(/\s*\*\s*$/,'');
+    lb.textContent='';
+    lb.appendChild(document.createTextNode(base+' '));
+    var sp=document.createElement('span');
+    sp.textContent='*';
+    sp.style.cssText='color:#dc2626;font-weight:700';
+    lb.appendChild(sp);
+   }
+  }catch(_){}
+ }
+ window.__v1508star=starify;
+ /* الحقل اتعبّى → امسح رسالته */
+ document.addEventListener('input',function(e){
+  try{
+   var t=e.target; if(!t||!t.closest)return;
+   var f=t.closest('.field2'); if(!f)return;
+   if(String(t.value||'').trim()==='')return;
+   var m=f.querySelector('[data-v1507req]'); if(m)m.remove();
+  }catch(_){}
+ },true);
+ document.addEventListener('change',function(e){
+  try{
+   var t=e.target; if(!t||!t.closest)return;
+   var f=t.closest('.field2'); if(!f)return;
+   if(String(t.value||'').trim()==='')return;
+   var m=f.querySelector('[data-v1507req]'); if(m)m.remove();
+  }catch(_){}
+ },true);
+ /* شاشة/فورم جديد → امسح كل الرسايل + لوّن العلامات */
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__v1508){
+  window.openRoute=function(r){
+   clearMarks(document);
+   var ret=_o.apply(this,arguments);
+   setTimeout(starify,80); setTimeout(starify,400); setTimeout(starify,1200);
+   return ret;
+  };
+  try{window.openRoute.__v1508=1}catch(_){}
+ }
+ setTimeout(starify,300); setTimeout(starify,1200); setTimeout(starify,2500);
+})();
+</script>
+
+<script id="v1508fix">
+/* v1508 — (1) علامة الإلزام بقت * حمراء واضحة على كل حقل مطلوب (بما فيهم «سعر البيع»).
+   (2) رسالة «مطلوب» بتتشال أول ما الحقل يتعبّى، وكلها بتتشال عند فتح شاشة/فورم جديد.
+   (3) حارس التحديث التلقائى: بيتأجّل لو فيه فورم فيه بيانات مغيّرة أو تفاعل/سكرول خلال 30 ثانية. */
 
 </script>
-<script id="v1507mark">window.__v1507='1507';</script>
+<script id="v1508mark">window.__v1508='1508';</script>
