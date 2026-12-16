@@ -30269,7 +30269,9 @@ window.fillProjectCode=fillProjectCode; /* v1483: النسخة الحقيقية 
   var s=String(msg==null?'':msg).trim();
   if(!s)return;
   var now=Date.now();
-  if(s===LASTTXT&&(now-LASTT)<900)return;   /* نفس الرسالة مرتين ورا بعض */
+  /* v1494: نفس النص مرتين = توست واحد. النافذة بقت 3 ثوانى زى toast الأصلى،
+     وكانت 900ms فكانت رسالة واحدة بتظهر مرتين (الأصلية مخفية والنسخة التانية ظاهرة). */
+  if(s===LASTTXT&&(now-LASTT)<3000)return;
   LASTTXT=s; LASTT=now;
   try{
    var el=ensure();
@@ -55455,7 +55457,8 @@ function dnPaint(){
    var o=Array.isArray(r)?r[0]:(r||{});
    if(o&&o.ok===false){ fail('القاعدة رفضت: '+String(o.message||o.error||'مرفوض')); return }
    try{ console.log('[v1477] dn-fallback-ok',JSON.stringify(o)) }catch(e){}
-   try{ if(window.toast)window.toast('اتعمل إذن تسليم') }catch(e){}
+   /* v1494: توست نجاح واحد لكل حفظ */
+   try{ if(window.toast&&(!window.__dnToastAt||Date.now()-window.__dnToastAt>3000)){ window.__dnToastAt=Date.now(); window.toast('اتعمل إذن تسليم') } }catch(e){}
    try{ window.openRoute('delivery-notes') }catch(e){}
    try{_dnRel()}catch(e){}
   }).catch(function(e){
@@ -55817,3 +55820,9 @@ function dnPaint(){
 
 </script>
 <script id="v1493mark">window.__v1493='1493';</script>
+
+<script id="v1494fix">
+/* v1494 — بلوك رفع النسخة بس؛ كل الإصلاحات فى المصدر (v1494base.html). */
+
+</script>
+<script id="v1494mark">window.__v1494='1494';</script>
