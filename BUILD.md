@@ -256,3 +256,6 @@
 
 ## v1486 — 16/12/2026
 - md5: `2218f18bceb9aa32987d64479335641c` · 4,085,964 بايت · build.json `{"version":"1486"}` · bad 0 من 580 · `is not defined`=0.
+
+## v1487 — 16/12/2026
+- md5: `412eb4b5e7e0c6ec435949a0ab927f0a` · 4,094,932 بايت · build.json `{"version":"1487"}` · bad 0 من 583. (ROUTES_ONE=8 · receipt-build=2 · missing-screens=2.)

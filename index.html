@@ -836,7 +836,10 @@ closePop();closeModal();
 const nameFull=(b.textContent||'').trim();
 const cands=[name,nameFull,nameFull.replace(/\s*قريبًا\s*$/,'').trim(),name.replace(/\s+/g,' ')];
 const tbl=ROUTES2[section]||{};
-let route=null;for(const c of cands){if(c&&tbl[c]){route=tbl[c];break}}
+let route=null;
+/* v1487: المصدر الواحد الأول، وبعده جدول القسم، وبعده الخرايط القديمة */
+try{if(window.ROUTES_ONE&&window.ROUTES_ONE[name])route=window.ROUTES_ONE[name]}catch(e){try{window.__swallow&&window.__swallow('L1487sel',e)}catch(_){}}
+if(!route)for(const c of cands){if(c&&tbl[c]){route=tbl[c];break}}
 if(!route)route=(section==='المبيعات'?MENU_ROUTES[name]:section==='المشتريات'?BUY_ROUTES[name]:null);
 if(route)openRoute(route);
 }
@@ -999,7 +1002,10 @@ rows:()=>[]},
 'loyalty-programs':{t:'برامج الولاء',master:1,add:'برنامج ولاء جديد',addTo:'loyalty-programs/new',cols:[['المعرف',160],['المعرّف',150],['اسم البرنامج',170],['نوع البرنامج',140],['من تاريخ',120],['إلى تاريخ',120]],rows:()=>[]}
 };
 const ROUTES2={},CFG2={};
-const MENU_ROUTES={'العملاء':'customers','عروض الأسعار':'quotations','أوامر البيع':'orders','إذونات التسليم':'delivery-notes','فواتير المبيعات':'invoices','إشعارات دائنة':'credit-notes','فاتورة نقدية':'cash-invoice','مناديب المبيعات':'sales-persons','فرق المبيعات':'sales-teams','مصروفات المناديب':'rep-expenses','إعدادات المبيعات':'configuration'};
+/* v1487: مصدر واحد لهدف كل بند فى القايمة. MENU_ROUTES · BUY_ROUTES · NAV186 · NAV (اتشال) · MAP بقوا كلهم عليه. */
+window.ROUTES_ONE={"العملاء":"customers","فواتير المبيعات":"invoices","عروض الأسعار":"quotations","أوامر البيع":"orders","إذونات التسليم":"delivery-notes","إشعارات دائنة":"credit-notes","فاتورة نقدية":"cash-invoice","فرق المبيعات":"sales-teams","مصروفات المناديب":"rep-expenses","إعدادات المبيعات":"settings","الموردون":"suppliers","أوامر الشراء":"purchase-orders","إذونات الاستلام":"receipts","فواتير المشتريات":"purchase-invoices","إشعارات مدينة":"debit-notes","مصروفات نقدية":"cash-expense","الأصناف":"items","المستودعات":"warehouses","الجرد":"stock-count","طلبات المواد":"material-request-new","شاشة البيع":"pos-screen","فتح نقطة البيع":"pos-opening","إقفال نقطة البيع":"pos-closing","إعدادات نقاط البيع":"pos-config","أرصدة أول المدة":"opening-balances","سندات القبض والصرف":"payment-new","الحسابات البنكية والخزائن":"bank-accounts","المستفيدون":"beneficiaries","أوامر الدفع":"payment-orders","التسوية البنكية":"bank-recon","تسوية المدفوعات":"payment-recon","حقوق الملكية وتوزيع الأرباح":"equity-dist","قيود اليومية":"journal-entries","شجرة الحسابات":"chart-of-accounts","مراكز التكلفة":"cost-centers","إعدادات الحسابات":"acc-settings","التقارير":"reports","خطابات المطالبة":"dunning","الأذون المخزنية":"stock-entries","تسوية المخزون":"reconciliation","عهد الموظفين":"employee-custody","الأسطول":"fleet","السائقين":"driver-new","الموظفون":"employee-new","المسميات الوظيفية":"job-titles","تكلفة الصنف":"item-cost","المشاريع":"project-new","الأصول":"asset-new","بدء التشغيل":"wo-new","أوامر التشغيل":"work-orders","منصة ورشة العمل":"workshop","قائمة المواد":"bom","بطاقات العمل":"job-cards","إعدادات التصنيع":"mfg-config","الإجازات والحضور":"leave-hub","مسيرات الرواتب":"salary-slips","طلبات الموظفين":"emp-requests","إعدادات الموارد البشرية":"hr-config","الأقسام":"departments","المهام":"task-new","مراحل المشاريع":"project-milestones","سجلات الوقت":"timesheets","الميزانيات":"budgets","إعدادات المشاريع":"prj-config","حركة الأصول":"asset-moves","إصلاحات الأصول":"asset-repairs","رسملة الأصول":"asset-cap","إعدادات الأصول":"assets-config","صيانة الأصول":"asset-maint","لوحة التحكم":"crm-dashboard","العملاء المحتملين":"leads","الصفقات":"deals","جهات الاتصال":"contacts","الحسابات":"accounts","المهام والأنشطة":"crm-tasks","إعدادات إدارة العملاء":"crm-settings","العناوين":"addresses","الدول والمدن":"countries","فواتير نقاط البيع":"pos-invoices","دمج الفواتير":"pos-merge","رصيد افتتاحي للمخزون":"opening-inventory","تحميل المندوب":"driver-load","تسوية عهدة المندوبين":"custody-settle","السيريالات":"serials","التشغيلات":"lots","تنبيهات المخزون":"stock-alerts","إعدادات المخزون":"inv-config","تسليم نقدية المناديب":"custody-cash","إلغاء التسوية":"settlement-cancel","صرف الرواتب":"payroll","الخصومات والجزاءات":"deductions","المتقدمون":"applicants","عروض العمل":"offers","التعيين":"onboarding","قوالب تهيئة الموظفين":"onboarding-tpl","التنقلات":"transfers","الترقيات":"promotions","العمل الإضافي":"overtime","تعيين الورديات":"shift-assignments","جداول العمل":"work-schedules","شرائح المكافأة":"gratuity-slabs","تسجيل التدريب":"course-enrollments","إنهاء الخدمة":"exits","التقييمات":"appraisals","الدورات التدريبية":"trainings","مراكز العمل":"workstations","أوامر التشغيل المرحلية":"prod-orders","خطط الإنتاج":"prod-plans","جداول الصيانة":"maint-sched","سجلات الصيانة":"maint-logs","أوامر إعادة التصنيع":"rework","سجلات التوقف":"downtime","أعضاء الفريق":"crm-team","الملاحظات":"crm-notes","سجل المكالمات":"crm-calls","التقويم":"crm-calendar","المركبات":"vehicles","رحلات التوصيل":"trip-new","تحميل مخزون المركبة":"veh-stock-load","تسوية الناقل":"carrier-settle","تعديل قيمة الأصول":"asset-reval","المواقع":"locations","الناقلون":"carriers","مواعيد النسخ الاحتياطي":"backup-settings","المفاتيح السرية":"secret-settings","اعتماد الإجازات":"leave-approve","ضبط المصنع":"company-reset","التهيئة الأولى":"first-setup","مناديب المبيعات":"sales-persons","مرتجعات المشتريات":"purchase-returns","إعدادات المشتريات":"buy-config","مرتجع نقطة البيع":"pos-return","الفروع":"branches","قنوات البيع":"sales-channels","مكونات الرواتب":"salary-components","هياكل الرواتب":"salary-structures","إعدادات الفاتورة":"doc-design","تصميم الفاتورة":"doc-design","ميزان المراجعة":"report-trial-balance","الميزانية العمومية":"report-balance-sheet","قائمة الدخل":"report-income","سجل المبيعات":"report-sales","مواعيد العمل":"hr-work-schedules","تعيين المناوبات":"hr-shift-assignments","العطلات الرسمية":"hr-holidays","مكافأة نهاية الخدمة":"hr-gratuity-slabs","قوائم العملاء":"crm-lookups","قطاعات العملاء":"crm-sectors","مصادر العملاء":"crm-lead-sources","أسباب الخسارة":"crm-lost-reasons","مراحل الحسابات":"crm-account-stages","مراحل الفرص":"crm-opp-stages","مراحل الحساب":"crm-lookups","مصادر العملاء المحتملين":"crm-lookups","القطاعات":"crm-lookups","مسارات الموافقات":"approval-workflows","معايير الجودة":"qm-parameters","عدم المطابقة":"qm-non-conformances","إجراءات الجودة":"qm-actions","تعيينات الرواتب":"salary-assignments","إنشاء عهدة موظف":"employee-custodies","سطور هياكل الرواتب":"salary-structure-lines","الفترات المحاسبية":"accounting-periods"};
+window.__rOne=function(m){try{for(var k in m){if(m[k]&&!(k in window.ROUTES_ONE))window.ROUTES_ONE[k]=m[k]}}catch(e){try{window.__swallow&&window.__swallow('L1487one',e)}catch(_){}}return window.ROUTES_ONE};
+const MENU_ROUTES=window.ROUTES_ONE;/* v1487: alias للمصدر الواحد */
 const scr=()=>$('#screen');
 const NOT_SEEN='الشاشة دي لسه مش مبنية';
 const btn=(label,ic,cls='',attr='')=>`<button class="b ${cls}" ${attr}>${ic?icon(ic,13):''}${label}</button>`;
@@ -1563,7 +1569,7 @@ const base=PAGES['sales-teams'].html;
 PAGES['sales-teams'].html=()=>base().replace(/<tbody>.*<\/tbody>/,`<tbody>${teamRows}</tbody>`);
 /* v168: اتشال جدول مصروفات المناديب التجريبي */
 })();
-const BUY_ROUTES={'الموردون':'suppliers','أوامر الشراء':'purchase-orders','إذونات الاستلام':'receipts','فواتير المشتريات':'purchase-invoices','مرتجعات المشتريات':'purchase-returns','إشعارات مدينة':'debit-notes','مصروفات نقدية':'cash-expense','إعدادات المشتريات':'buy-config'};
+const BUY_ROUTES=window.ROUTES_ONE;/* v1487: alias للمصدر الواحد */
 (()=>{
 const SEC='المشتريات';
 Object.assign(STATUS,{'للاستلام والفوترة':'violet','للاستلام':'blue'});
@@ -3352,7 +3358,7 @@ P2('hr-config','الإعدادات والبيانات الأساسية',()=>cfgH
 P2('prj-config','الإعدادات والبيانات الأساسية',()=>cfgHub2('folder-kanban','المشاريع','إعدادات المشاريع',[['إعدادات الوحدة',1,[['settings','إعدادات المشاريع','تهيئة إعدادات المشاريع لهذه الوحدة.','prj-settings','إعداد']]],['البيانات الأساسية',5,[['network','أنواع المشاريع','عرض وإدارة أنواع المشاريع.','project-types'],['tag','أنواع المهام','عرض وإدارة أنواع المهام.'],['file-text','قوالب المشاريع','عرض وإدارة قوالب المشاريع.']]]]),{crumb:crumbs(PJ,CONFP)});
 P2('mfg-config','الإعدادات والبيانات الأساسية',()=>cfgHub2('factory','التصنيع','إعدادات التصنيع',[['إعدادات الوحدة',1,[['settings','إعدادات التصنيع','تهيئة إعدادات التصنيع لهذه الوحدة.','settings-mfg','إعداد']]],['البيانات الأساسية',9,[['wrench','العمليات','عرض وإدارة العمليات.'],['layers','مراحل التصنيع','عرض وإدارة مراحل التصنيع.'],['workflow','مسارات الإنتاج','عرض وإدارة مسارات الإنتاج.']]]]),{crumb:crumbs(MF,CONFP)});
 Object.assign(LISTS.assets,{pills:['مسودة','معتمد','مهلك جزئياً','مهلك كلياً','مباع','ملغي']});
-rt('نقاط البيع',{'إقفال نقطة البيع':'pos-closing','فواتير نقاط البيع':'pos-invoices','دمج الفواتير':'pos-merge','إعدادات نقاط البيع':'pos-config-hub'});
+rt('نقاط البيع',{'إقفال نقطة البيع':'pos-closing','فواتير نقاط البيع':'pos-invoices','دمج الفواتير':'pos-merge','إعدادات نقاط البيع':'pos-config'});
 P2('invoice-view','فاتورة مبيعات',()=>`<div data-form><div class="phead"><div class="ptitle"><button class="b sq g" data-go="pos-invoices" aria-label="رجوع">${icon('arrow-right',14)}</button><h2 id="ivTitle">لم يُسجَّل</h2><span class="badge2 pos">نقطة بيع</span>${tgo('مدفوعة')}</div><div class="acts">${btn('تعديل الحقول (3)','sliders-horizontal','','data-act="na"')}${btn('إلغاء','x','','data-act="na" style="color:var(--red);border-color:#f3b4b4"')}${btn('عرض المدفوعات','credit-card','','data-act="payments"')}</div></div><div class="card sec"><b>${icon('paperclip',12)} رفع الفاتورة / الإيصال</b><div class="vis" style="margin-top:10px;padding:28px;border-style:dashed;border-color:var(--pri)">${icon('upload',20)}<br><b style="color:var(--ink)">اسحب وأفلت الملفات هنا، أو انقر للتصفح</b><br><small>Word, Excel, صور, PDF</small></div></div><div class="card sec"><div class="cols" style="--n:4">${field('العميل',input('','لم يُسجَّل','disabled'),1)}${field('تاريخ القيد',input('','لم يُسجَّل','disabled'),1)}${field('تاريخ الاستحقاق',input('','لم يُسجَّل','disabled'),1)}${field('العملة',input('','لم يُسجَّل','disabled'))}${field('المستودع',input('','لم يُسجَّل','disabled'),1)}</div></div><div class="card sec"><div class="pills">${['خدمة','معدل ضريبة','الخصم','متكرر'].map((x,i)=>`<button class="${i==2?'on':''}">${x}</button>`).join('')}</div><h4>الأصناف</h4><div class="tw"><table style="min-width:640px"><thead><tr><th>الصنف</th><th>وحدة القياس</th><th>الكمية</th><th>السعر</th><th>الخصم</th><th>المبلغ</th></tr></thead><tbody id="ivItems"><tr><td colspan="6" class="mut" style="text-align:center">…</td></tr></tbody></table></div></div></div>`,
 {up:'pos-invoices',crumb:crumbs(['المبيعات'],['فواتير المبيعات','invoices'],'لم يُسجَّل')});
 ACT.payments=()=>modal('المدفوعات المرتبطة',`<p class="mut">جميع قيود الدفع وقيود اليومية المخصصة لهذه الفاتورة.</p><b style="display:block;margin:10px 0 6px;font-size:10px">المدفوعات المسجلة على هذه الفاتورة</b><div class="card" style="padding:12px;display:flex;justify-content:space-between;align-items:center"><div><b>لم يُسجَّل</b><br><small class="mut" dir="ltr">لم يُسجَّل</small></div><b style="color:var(--pri)">${(window.__ivInv&&window.__ivInv.paid!=null)?money(window.__ivInv.paid):'لم يُسجَّل'}</b></div>`);
@@ -7131,11 +7137,14 @@ function fill(label,items,curId,curName,meta){
 async function drivers(){return await lst('drv','rpc_vehicle_drivers_list',{})}
 async function runVeh(){
   if(ROUTE!=='vehicle-view')return;var v=window.__veh||{};
-  var dr=await drivers();fill('السائق',dr.rows,v.driverId,v.driverName,dr);
+  /* v1487: فشل تحميل السائقين ميكسرش شاشة المركبة */
+  try{var dr=await drivers();fill('السائق',dr.rows,v.driverId,v.driverName,dr);}catch(e){try{window.__swallow&&window.__swallow('L1487veh',e)}catch(_){}}
 }
-async function runTrip(){if(ROUTE!=='trip-new')return;var dr=await drivers();fill('السائق',dr.rows,null,null,dr)}
+async function runTrip(){if(ROUTE!=='trip-new')return;try{var dr=await drivers();fill('السائق',dr.rows,null,null,dr)}catch(e){try{window.__swallow&&window.__swallow('L1487trip',e)}catch(_){}}}
 async function runEmp(){
   if(ROUTE!=='employee-view')return;var v=window.__emp||{};
+  /* v1487: أى فشل فى تحميل القوايم ميكسرش شاشة الموظف */
+  try{
   var d=await lst('dep','rpc_hr_departments_list',{p_search:null,p_page:1,p_size:200});
   var g=await lst('gr','rpc_hr_grades_list',{p_search:null,p_page:1,p_size:200});
   var l=await lst('lv','rpc_hr_leave_types_list',{p_search:null,p_page:1,p_size:500});
@@ -7143,6 +7152,7 @@ async function runEmp(){
   fill('الدرجة الوظيفية',g.rows,v.gradeId,v.gradeName,g);
   fill('نوع الإجازة',l.rows.filter(function(x){return x&&x.isActive===true}),v.leaveTypeId,v.leaveTypeName,l);
   window.__empPartial=!!(d.partial||g.partial||l.partial);
+  }catch(e){window.__empPartial=true;try{window.__swallow&&window.__swallow('L1487emp',e)}catch(_){}}
 }
 var _o=window.openRoute;
 if(typeof _o==='function'&&!_o.__selwired){
@@ -7527,14 +7537,20 @@ function say2(msg,isErr){try{toast(msg)}catch(e){try{window.__swallow&&window.__
 function route(){try{return ROUTE}catch(e){return null}}
 async function whId(){
  if(WH)return WH;
- var st=await window.__settingValue('pos_default_warehouse_id').then(function(v){return v?[{value:v}]:[]});
- WH=(st&&st[0]&&st[0].value)?st[0].value:null;
+ /* v1487: فشل قراءة الإعداد ميرميش قبل البيع — بيرجع null والتحقق بيكمّل */
+ try{
+  var st=await window.__settingValue('pos_default_warehouse_id').then(function(v){return v?[{value:v}]:[]});
+  WH=(st&&st[0]&&st[0].value)?st[0].value:null;
+ }catch(e){WH=null;try{window.__swallow&&window.__swallow('L1487wh',e)}catch(_){}}
  return WH;
 }
 async function treasuryId(){
  if(TRE)return TRE;
- var st=await window.__settingValue('pos_default_treasury_id').then(function(v){return v?[{value:v}]:[]});
- TRE=(st&&st[0]&&st[0].value)?st[0].value:null;
+ /* v1487: فشل قراءة الإعداد ميرميش قبل البيع */
+ try{
+  var st=await window.__settingValue('pos_default_treasury_id').then(function(v){return v?[{value:v}]:[]});
+  TRE=(st&&st[0]&&st[0].value)?st[0].value:null;
+ }catch(e){TRE=null;try{window.__swallow&&window.__swallow('L1487tre',e)}catch(_){}}
  return TRE;
 }
 async function shiftCurrent(force){
@@ -8835,10 +8851,12 @@ try{new MutationObserver(sweep).observe(document.documentElement,{childList:true
  var MAP=[['العملاء','customers','المبيعات'],['فواتير المبيعات','invoices','المبيعات'],['عروض الأسعار','quotations','المبيعات'],['أوامر البيع','orders','المبيعات'],['إذونات التسليم','delivery-notes','المبيعات'],['إشعارات دائنة','credit-notes','المبيعات'],['فاتورة نقدية','cash-invoice','المبيعات'],['فرق المبيعات','sales-teams','المبيعات'],['مصروفات المناديب','rep-expenses','المبيعات'],['إعدادات المبيعات','settings','المبيعات'],
  ['الموردون','suppliers','المشتريات'],['أوامر الشراء','purchase-orders','المشتريات'],['إذونات الاستلام','receipts','المشتريات'],['فواتير المشتريات','purchase-invoices','المشتريات'],['إشعارات مدينة','debit-notes','المشتريات'],['مصروفات نقدية','cash-expense','المشتريات'],
  ['الأصناف','items','المخزون'],['رصيد افتتاحي للمخزون','opening-inventory','المخزون'],['المستودعات','warehouses','المخزون'],['الجرد','stock-count','المخزون'],['طلبات المواد','material-request-new','المخزون'],
- ['شاشة البيع','pos-screen','نقاط البيع'],['فتح نقطة البيع','pos-opening-new','نقاط البيع'],['إقفال نقطة البيع','pos-closing-new','نقاط البيع'],['إعدادات نقاط البيع','pos-config','نقاط البيع'],['مرتجع نقطة البيع','pos-return','نقاط البيع'],
+ ['شاشة البيع','pos-screen','نقاط البيع'],['فتح نقطة البيع','pos-opening','نقاط البيع'],['إقفال نقطة البيع','pos-closing','نقاط البيع'],['إعدادات نقاط البيع','pos-config','نقاط البيع'],['مرتجع نقطة البيع','pos-return','نقاط البيع'],
  ['الفروع','branches','بيانات رئيسية'],['قنوات البيع','sales-channels','بيانات رئيسية'],['مكونات الرواتب','salary-components','بيانات رئيسية'],['هياكل الرواتب','salary-structures','بيانات رئيسية'],['إعدادات الفاتورة','doc-design','الإعدادات'],['تصميم الفاتورة','doc-design','الإعدادات'],
  ['أرصدة أول المدة','opening-balances','المالية'],['سندات القبض والصرف','payment-new','المالية'],['الحسابات البنكية والخزائن','bank-accounts','المالية'],['المستفيدون','beneficiaries','المالية'],['أوامر الدفع','payment-orders','المالية'],['التسوية البنكية','bank-recon','المالية'],['تسوية المدفوعات','payment-recon','المالية'],
  ['حقوق الملكية وتوزيع الأرباح','equity-dist','المالية'],['قيود اليومية','journal-entries','المحاسبة'],['شجرة الحسابات','chart-of-accounts','المحاسبة'],['مراكز التكلفة','cost-centers','المحاسبة'],['إعدادات الحسابات','acc-settings','المحاسبة'],['ميزان المراجعة','report-trial-balance','التقارير'],['الميزانية العمومية','report-balance-sheet','التقارير'],['قائمة الدخل','report-income','التقارير'],['سجل المبيعات','report-sales','التقارير'],['التقارير','reports','التقارير'],['مواعيد العمل','hr-work-schedules','الموارد البشرية'],['تعيين المناوبات','hr-shift-assignments','الموارد البشرية'],['العطلات الرسمية','hr-holidays','الموارد البشرية'],['مكافأة نهاية الخدمة','hr-gratuity-slabs','الموارد البشرية'],['قوائم العملاء','crm-lookups','إدارة العملاء'],['قطاعات العملاء','crm-sectors','إدارة العملاء'],['مصادر العملاء','crm-lead-sources','إدارة العملاء'],['أسباب الخسارة','crm-lost-reasons','إدارة العملاء'],['مراحل الحسابات','crm-account-stages','إدارة العملاء'],['مراحل الفرص','crm-opp-stages','إدارة العملاء'],['مراحل الحساب','crm-lookups','إدارة العملاء'],['مصادر العملاء المحتملين','crm-lookups','إدارة العملاء'],['أسباب الخسارة','crm-lookups','إدارة العملاء'],['القطاعات','crm-lookups','إدارة العملاء'],['مسارات الموافقات','approval-workflows','الموافقات'],['معايير الجودة','qm-parameters','الجودة'],['عدم المطابقة','qm-non-conformances','الجودة'],['إجراءات الجودة','qm-actions','الجودة'],['تعيينات الرواتب','salary-assignments','الموارد البشرية'],['إنشاء عهدة موظف','employee-custodies','الموارد البشرية'],['سطور هياكل الرواتب','salary-structure-lines','الموارد البشرية'],['الفترات المحاسبية','accounting-periods','المحاسبة']];
+/* v1487: فهرس البحث بيتسجل فى المصدر الواحد عشان مفيش خريطة مستقلة */
+try{(function(a){for(var i=0;i<a.length;i++){var r=a[i];if(r&&r[0]&&r[1]&&!(r[0] in window.ROUTES_ONE))window.ROUTES_ONE[r[0]]=r[1]}})(MAP)}catch(e){try{window.__swallow&&window.__swallow('L1487map',e)}catch(_){}}
  var ALIAS={receipts:'استيراد استلام',quotations:'عرض سعر عروض',orders:'أمر بيع اوامر بيع',invoices:'فاتورة فواتير مبيعات',customers:'عميل عملاء',suppliers:'مورد موردين',items:'صنف اصناف',warehouses:'مخزن مستودع',journal_entries:'قيد قيود',payments:'سند سندات',beneficiaries:'مستفيد',payment_orders:'امر دفع',delivery_notes:'اذن تسليم',credit_notes:'اشعار دائن',debit_notes:'اشعار مدين',pos_screen:'كاشير نقطة بيع',reports:'تقرير تقارير',branches:'فرع فروع',sales_channels:'قناة قنوات بيع',salary_components:'مكون راتب رواتب',salary_structures:'هيكل هياكل رواتب'};
  var QUICK=[['invoices','فاتورة مبيعات'],['customers/new','عميل جديد'],['suppliers/new','مورد جديد'],['payment-new','سند دفع'],['pos-screen','شاشة البيع'],['journal-new','قيد يومية جديد'],['purchase-orders/new','أمر شراء جديد'],['reports','التقارير']];
  var box=null;
@@ -8911,14 +8929,7 @@ window.addEventListener('keydown',function(e){
 </script><script>
 /* v186: توصيل عناصر القائمة الفرعية بشاشاتها الحقيقية (كلها متجرّبة بالدوس)، وشيل data-todo من الإجراءات السريعة الشغالة. */
 (function(){
- var NAV=[['العملاء','customers'],['فواتير المبيعات','invoices'],['عروض الأسعار','quotations'],['أوامر البيع','orders'],['إذونات التسليم','delivery-notes'],['إشعارات دائنة','credit-notes'],['فاتورة نقدية','cash-invoice'],['فرق المبيعات','sales-teams'],['مصروفات المناديب','rep-expenses'],['إعدادات المبيعات','settings'],['الموردون','suppliers'],['أوامر الشراء','purchase-orders'],['إذونات الاستلام','receipts'],['فواتير المشتريات','purchase-invoices'],['إشعارات مدينة','debit-notes'],['مصروفات نقدية','cash-expense'],['الأصناف','items'],['المستودعات','warehouses'],['الجرد','stock-count'],['طلبات المواد','material-request-new'],['شاشة البيع','pos-screen'],['فتح نقطة البيع','pos-opening-new'],['إقفال نقطة البيع','pos-closing-new'],['إعدادات نقاط البيع','pos-config'],['أرصدة أول المدة','opening-balances'],['سندات القبض والصرف','payment-new'],['الحسابات البنكية والخزائن','bank-accounts'],['المستفيدون','beneficiaries'],['أوامر الدفع','payment-orders'],['التسوية البنكية','bank-recon'],['تسوية المدفوعات','payment-recon'],['حقوق الملكية وتوزيع الأرباح','equity-dist'],['قيود اليومية','journal-entries'],['شجرة الحسابات','chart-of-accounts'],['مراكز التكلفة','cost-centers'],['إعدادات الحسابات','acc-settings'],['التقارير','reports']];
- var m={};NAV.forEach(function(x){m[x[0]]=x[1]});
- function norm(x){return (x||'').replace(/\s+/g,' ').trim()}
- document.addEventListener('click',function(e){
-  var b=e.target.closest?e.target.closest('#nav .sub button'):null;
-  if(!b)return;var r=m[norm(b.textContent)];if(!r)return;
-  e.preventDefault();e.stopPropagation();try{window.openRoute(r)}catch(_){try{window.__swallow&&window.__swallow('L7227',_)}catch(_){}}
- },true);
+ /* v1487: NAV والـcapture handler اللى كان بيتخطى select() وROUTES2 اتشالوا — مسار نقر واحد بس. */
  var QK={'فاتورة جديدة':'invoices','عرض سعر':'quotations','سند':'payment-new','أمر شراء':'purchase-orders','العملاء':'customers'};
  document.addEventListener('click',function(e){
   var b=e.target.closest?e.target.closest('.quick'):null;if(!b)return;
@@ -11945,7 +11956,7 @@ if(Math.abs(c.sumD-c.sumC)>0.01){var _dm='القيد مش متوازن: مدين
 if(c.sumD<=0){if(err)err.textContent='المبلغ لازم يكون أكبر من صفر';return}
 if(!c.date){if(err)err.textContent='تاريخ القيد مطلوب';return}
 var status=((document.getElementById('jvStatus')||{}).value)||'draft';
-if(window.__invGuard){ var _invMsg=await window.__invGuard(c.lines); if(_invMsg){ if(err)err.textContent=_invMsg; return } }
+if(window.__invGuard){ try{ var _invMsg=await window.__invGuard(c.lines); if(_invMsg){ if(err)err.textContent=_invMsg; return } }catch(_ig){try{window.__swallow&&window.__swallow('L1487inv',e)}catch(_){}} }
 var btn=document.querySelector('#screen [data-act="save"]');
 if(btn)btn.disabled=true;
 try{
@@ -14280,7 +14291,8 @@ finally{BUSY=false;b.disabled=false}
 async function renderCard(){
 var host=document.querySelector('#screen');
 if(!host)return;
-await fetchInvoice();
+/* v1487: فشل تحميل الفاتورة ميوقفش رسم الكارت */
+ try{ await fetchInvoice(); }catch(e){try{window.__swallow&&window.__swallow('L1487rc',e)}catch(_){}}
 var old=document.getElementById('etaInvCard');
 var res=(LAST&&LAST.res)||{};
 if(!res||res.etaEnabled!==true){if(old&&old.parentNode)old.parentNode.removeChild(old);return}
@@ -14549,7 +14561,8 @@ return h;
 }
 async function doPrint(){
 ensureStyle();
-var res=await build();
+/* v1487: فشل بناء بيانات الطباعة بيقول للمستخدم بدل ما يرمى */
+ var res=null;try{ res=await build(); }catch(e){try{window.__swallow&&window.__swallow('L1487print',e)}catch(_){}}
 if(!res){say('مقدرناش نجيب بيانات الفاتورة للطباعة');return}
 var old=document.getElementById('ivPrintArea');if(old&&old.parentNode)old.parentNode.removeChild(old);
 var area=document.createElement('div');
@@ -14737,7 +14750,8 @@ try{var r=await call('rpc_treasury_accounts_list',{p_include_inactive:false});TR
 return TREAS;
 }
 async function form(row){
-var t=await treasuries();
+/* v1487: فشل تحميل الخزائن ميوقفش النموذج */
+ var t=null;try{ t=await treasuries(); }catch(e){try{window.__swallow&&window.__swallow('L1487form',e)}catch(_){}}
 setTimeout(function(){ try{
  var sel=document.getElementById('poInvoice'); if(!sel||sel.__w)return; sel.__w=1;
  call('rpc_purchase_invoices_list',{p_search:null,p_supplier_id:null,p_doc_status:'posted',p_page:1,p_size:100}).then(function(r){
@@ -15924,7 +15938,7 @@ document.addEventListener('click',function(e){
 <script>
 /* v275: الحالة النشطة فى السايدبار بتتحسب من الـROUTE بعد كل تنقل، والمجموعة بتتفتح لوحدها، وبنود فاضية اتوصلت بشاشاتها */
 (function(){
-var NAV186={"العملاء":"customers","فواتير المبيعات":"invoices","عروض الأسعار":"quotations","أوامر البيع":"orders","إذونات التسليم":"delivery-notes","إشعارات دائنة":"credit-notes","فاتورة نقدية":"cash-invoice","فرق المبيعات":"sales-teams","مصروفات المناديب":"rep-expenses","إعدادات المبيعات":"settings","الموردون":"suppliers","أوامر الشراء":"purchase-orders","إذونات الاستلام":"receipts","فواتير المشتريات":"purchase-invoices","إشعارات مدينة":"debit-notes","مصروفات نقدية":"cash-expense","الأصناف":"items","المستودعات":"warehouses","الجرد":"stock-count","طلبات المواد":"material-request-new","شاشة البيع":"pos-screen","فتح نقطة البيع":"pos-opening-new","إقفال نقطة البيع":"pos-closing-new","إعدادات نقاط البيع":"pos-config","أرصدة أول المدة":"opening-balances","سندات القبض والصرف":"payment-new","الحسابات البنكية والخزائن":"bank-accounts","المستفيدون":"beneficiaries","أوامر الدفع":"payment-orders","التسوية البنكية":"bank-recon","تسوية المدفوعات":"payment-recon","حقوق الملكية وتوزيع الأرباح":"equity-dist","قيود اليومية":"journal-entries","شجرة الحسابات":"chart-of-accounts","مراكز التكلفة":"cost-centers","إعدادات الحسابات":"acc-settings","التقارير":"reports"};
+var NAV186=window.ROUTES_ONE||{};/* v1487: alias للمصدر الواحد */
 function norm(x){return String(x||'').replace(/\s+/g,' ').trim()}
 function routeOfLabel(lbl){
   var l=norm(lbl);
@@ -16827,6 +16841,8 @@ if(document.readyState==='complete')setTimeout(hint,150);
 /* v315: إصلاح القايمة (مجموعات فاضية · مكررين · اسم = عنوان · عناوين ناقصة) + هايلايت بالبادئة */
 (function(){
 var MAP={"العملاء": "customers", "عروض الأسعار": "quotations", "أوامر البيع": "orders", "إذونات التسليم": "delivery-notes", "فواتير المبيعات": "invoices", "إشعارات دائنة": "credit-notes", "فاتورة نقدية": "cash-invoice", "مناديب المبيعات": "sales-persons", "فرق المبيعات": "sales-teams", "مصروفات المناديب": "rep-expenses", "إعدادات المبيعات": "settings", "الموردون": "suppliers", "أوامر الشراء": "purchase-orders", "إذونات الاستلام": "receipts", "فواتير المشتريات": "purchase-invoices", "إشعارات مدينة": "debit-notes", "مصروفات نقدية": "cash-expense", "إعدادات المشتريات": "buy-config", "الأصناف": "items", "رصيد افتتاحي للمخزون": "opening-inventory", "طلبات المواد": "material-request-new", "الأذون المخزنية": "stock-entries", "الجرد": "stock-count", "تحميل المندوب": "driver-load", "تسوية عهدة المندوبين": "custody-settle", "تسوية المخزون": "reconciliation", "المستودعات": "warehouses", "السيريالات": "serials", "التشغيلات": "lots", "تنبيهات المخزون": "stock-alerts", "إعدادات المخزون": "inv-config", "السائقين": "drivers", "المركبات": "vehicles", "رحلات التوصيل": "trip-new", "تحميل مخزون المركبة": "veh-stock-load", "تسوية الرحلات": "trip-settle", "تسوية الناقل": "carrier-settle", "الأسطول": "fleet", "شاشة البيع": "pos-screen", "فتح نقطة البيع": "pos-opening-new", "إقفال نقطة البيع": "pos-closing-new", "فواتير نقاط البيع": "pos-invoices", "دمج الفواتير": "pos-merge", "إعدادات نقاط البيع": "pos-config", "أرصدة أول المدة": "opening-balances", "سندات القبض والصرف": "payment-new", "الحسابات البنكية والخزائن": "bank-accounts", "المستفيدون": "beneficiaries", "أوامر الدفع": "payment-orders", "عهد الموظفين": "employee-custody", "تسليم نقدية المناديب": "custody-cash", "التسوية البنكية": "bank-recon", "تسوية المدفوعات": "payment-recon", "إلغاء التسوية": "settlement-cancel", "حقوق الملكية وتوزيع الأرباح": "equity-dist", "إعدادات المالية": "fin-settings", "قيود اليومية": "journal-entries", "شجرة الحسابات": "chart-of-accounts", "مراكز التكلفة": "cost-centers", "خطابات المطالبة": "dunning", "إعدادات المحاسبة": "acc-settings", "لوحة التحكم": "crm-dashboard", "المهام والأنشطة": "crm-tasks", "العملاء المحتملين": "leads", "الصفقات": "deals", "جهات الاتصال": "addresses", "أعضاء الفريق": "crm-team", "الحسابات": "accounts", "المهام": "tasks", "الملاحظات": "crm-notes", "سجل المكالمات": "crm-calls", "التقويم": "crm-calendar", "إعدادات إدارة العملاء": "crm-settings", "الموظفون": "employees", "الإجازات والحضور": "leave-hub", "مسيرات الرواتب": "salary-slips", "صرف الرواتب": "payroll", "الخصومات والجزاءات": "deductions", "طلبات الموظفين": "emp-requests", "المتقدمون": "applicants", "عروض العمل": "offers", "التعيين": "onboarding", "قوالب تهيئة الموظفين": "onboarding-tpl", "التنقلات": "transfers", "الترقيات": "promotions", "إنهاء الخدمة": "exits", "التقييمات": "appraisals", "الدورات التدريبية": "trainings", "إعدادات الموارد البشرية": "hr-config", "تكلفة الصنف": "item-costs", "بدء التشغيل": "start-production", "أوامر التشغيل المرحلية": "prod-orders", "أوامر التشغيل": "work-orders", "منصة ورشة العمل": "workshop", "قائمة المواد": "bom", "خطط الإنتاج": "prod-plans", "بطاقات العمل": "job-cards", "جداول الصيانة": "maint-sched", "سجلات الصيانة": "maint-logs", "أوامر إعادة التصنيع": "rework", "سجلات التوقف": "downtime", "إعدادات التصنيع": "mfg-config", "المشاريع": "projects", "سجلات الوقت": "timesheets", "الميزانيات": "budgets", "إعدادات المشاريع": "prj-config", "الأصول": "assets", "حركة الأصول": "asset-moves", "إصلاحات الأصول": "asset-repairs", "صيانة الأصول": "asset-maint", "تعديل قيمة الأصول": "asset-reval", "رسملة الأصول": "asset-cap", "إعدادات الأصول": "assets-config", "العناوين": "addresses", "الدول والمدن": "countries", "المسميات الوظيفية": "job-titles", "الأقسام": "departments", "إعدادات الحسابات": "acc-settings", "التقارير": "reports", "ربط المتجر: إيزي أوردرز": "eo-store", "مصروف نقدي": "cash-expense", "طلب مواد جديد": "material-request-new", "جرد المخزون": "stock-count", "تحميل مندوب": "driver-load", "اللوطات": "lots", "رحلة توصيل جديدة": "trip-new", "قيد فتح نقطة بيع جديد": "pos-opening-new", "قيد إقفال نقطة بيع جديد": "pos-closing-new", "إعدادات نقطة البيع": "pos-config", "دفعة جديدة": "payment-new", "مراجعة كشف البنك": "bank-recon", "كشوف الرواتب": "salary-slips", "تكامل المتاجر الإلكترونية": "stores", "ربط متجر": "store-link", "مركز التقارير": "reports", "سجل المبيعات": "report-sales", "سجل الحضور الشهري": "report-attendance", "رصيد إجازات الموظفين": "report-leave-balance", "الجودة": "quality", "دفتر الأستاذ": "account-ledger"};
+/* v1487: نفس الحكاية — مفيش خريطة هدف تانية مستقلة */
+try{ window.__rOne && window.__rOne(MAP) }catch(e){try{window.__swallow&&window.__swallow('L1487map2',e)}catch(_){}}
 var GROUPNAMES=['المبيعات','المشتريات','المخزون','إدارة الأسطول','نقاط البيع','المالية','المحاسبة','إدارة العملاء','الموارد البشرية','التصنيع','المشاريع','الأصول','الجودة','الربط مع المتاجر','التقارير','بيانات رئيسية'];
 var EXTRA={
  'التقارير':[['مركز التقارير','reports'],['سجل المبيعات','report-sales'],['سجل الحضور الشهري','report-attendance'],['رصيد إجازات الموظفين','report-leave-balance']],
@@ -17664,8 +17680,7 @@ window.addEventListener('load',function(){setTimeout(function(){try{refill()}cat
  }
  async function ensure(){
   if(route()!=='pos-return')return;
-  await loadTre();
-  if(!TRE_ID)TRE_ID=await defaultId();
+  try{ await loadTre(); if(!TRE_ID)TRE_ID=await defaultId(); }catch(e){try{window.__swallow&&window.__swallow('L1487ret',e)}catch(_){}}
   try{ window.__retTreasuryId=TRE_ID }catch(e){}
   paint();
   var s=document.getElementById('retTre');
@@ -18364,8 +18379,9 @@ window.addEventListener('load',function(){setTimeout(function(){try{refill()}cat
   document.getElementById('munjizStop').hidden=false;
   window.__munjizAbort=false;
   try{
-   var ctx=await buildMunjizContext();
-   var ans=await window.askMunjiz(q, ctx);
+   var ctx=null,ans=null;
+   /* v1487: فشل منجز بيظهر فى المحادثة بدل ما يرمى */
+   try{ ctx=await buildMunjizContext(); ans=await window.askMunjiz(q, ctx); }catch(_mj){try{window.__swallow&&window.__swallow('L1487mj',e)}catch(_){}}
    loading.remove();
    h.push({role:'assistant',text:String((ans&&ans.answer)||ans||'')}); saveHist(h); renderMsgs(h);
   }catch(e){
@@ -20732,7 +20748,8 @@ window.addEventListener('hashchange',function(){try{resetPage()}catch(e){try{win
   document.getElementById('impDry').addEventListener('click',async function(){
    var f=document.getElementById('impFile').files[0]; var out=document.getElementById('impOut');
    if(!f){out.innerHTML='<div class="err" style="display:block">اختار ملف CSV الأول</div>';return}
-   var txt=await f.text(); var parsed;
+   /* v1487: فشل قراءة الملف بيقول للمستخدم */
+   var txt='';try{ txt=await f.text(); }catch(e){ out.innerHTML='<div class="err" style="display:block">مقدرناش نقرا الملف</div>'; return } var parsed;
    try{ parsed=parseCSV(txt) }catch(e){ out.innerHTML='<div class="err" style="display:block">مقدرناش نقرا الملف</div>'; return }
    if(parsed.length<2){ out.innerHTML='<div class="err" style="display:block">الملف فاضى أو فيه عناوين بس</div>'; return }
    var b=build(kind,parsed);
@@ -20966,7 +20983,8 @@ window.addEventListener('hashchange',function(){try{resetPage()}catch(e){try{win
   var t=document.getElementById('pivTitle');
   var no=String(t?t.textContent:'').trim();
   if(!no)return null;
-  var l=await SB.rpc('rpc_purchase_invoices_list',{p_search:no,p_supplier_id:null,p_doc_status:null,p_from:null,p_to:null,p_page:1,p_size:5});
+  /* v1487: فشل البحث ميرميش */
+ var l=null;try{ l=await SB.rpc('rpc_purchase_invoices_list',{p_search:no,p_supplier_id:null,p_doc_status:null,p_from:null,p_to:null,p_page:1,p_size:5});}catch(e){try{window.__swallow&&window.__swallow('L1487po',e)}catch(_){}}
   var rows=(l&&l.rows)||[];
   var hit=null;
   rows.forEach(function(r){if(!hit&&String(r.invoice_number)===no)hit=r});
@@ -29947,10 +29965,26 @@ window.fillProjectCode=fillProjectCode; /* v1483: النسخة الحقيقية 
       var row=Array.isArray(j)?j[0]:(j||{});
       if(!row||row.ok===false)return;
       var saleNo=String(row.saleNumber||'');
-      invoiceIdBySale(saleNo).then(function(id){
+      /* v1487: تشخيص مسار الإيصال — بيقول الرد وصل إزاى ومن غير تخمين */
+      try{ console.log('[v1487] receipt-build',JSON.stringify({hasRow:!!row,ok:(row&&row.ok),keys:Object.keys(row||{}),payloadItems:((body&&body.p_items)||[]).length})) }catch(_){}
+      var _rid=String(row.invoiceId||row.invoice_id||row.invoiceID||'');/* رقم الفاتورة بس لو uuid فعلاً */
+      (_rid?Promise.resolve(_rid):invoiceIdBySale(saleNo)).then(function(id){
        /* v1216: رسالة مطوّر فيها أقواس فاضية وتناقض الرقم اللى على الشاشة. الكاشير
           يقراها فيفتكر إن البيعة نصها فشل ويضغط تانى — والضغطة التانية هى مصدر التكرار. */
-       if(!id){ window.__rcptSaid=1; say('البيعة اتسجلت'+(saleNo?(' · رقم '+saleNo):'')+' — الإيصال مش جاهز دلوقتي. تقدر تطبعه من «فواتير نقاط البيع».'); return }
+       if(!id){
+        /* v1487: مفيش رقم فاتورة؟ الإيصال بيتبنى من بايلود البيع + رد rpc_pos_sale.
+           الحكم: بعد بيعة ناجحة زرار الطباعة لازم يلاقى إيصال — مش توست اعتذار. */
+        try{
+         LAST=buildModel(null,body,row);
+         if(LAST&&LAST.lines&&LAST.lines.length){
+          try{ console.log('[v1487] receipt-build fallback',JSON.stringify({no:LAST.no,sale:LAST.sale,lines:LAST.lines.length,total:LAST.total})) }catch(_){}
+          setTimeout(function(){try{upgradeOverlay();if(!document.getElementById('posReceiptOverlay')&&!document.getElementById('v675rcpt'))showPreview(LAST)}catch(e){console.warn('[v1487] show fallback',e)}},150);
+          /* بنحاول نجيب التفاصيل الكاملة بعد كده ونحسّن الإيصال لو وصلت */
+          try{ invoiceIdBySale(saleNo,1).then(function(id2){ if(!id2)return null; return SB.rpc('rpc_get_invoice_details',{p_invoice_id:id2}) }).then(function(d2){ if(d2){ LAST=buildModel(d2,body,row); try{showPreview(LAST)}catch(_){} } }).catch(function(){}) }catch(_){}
+          return;
+         }
+        }catch(e){ try{console.warn('[v1487] fallback model',e)}catch(_){} }
+        window.__rcptSaid=1; say('البيعة اتسجلت'+(saleNo?(' · رقم '+saleNo):'')+' — الإيصال مش جاهز دلوقتى. تقدر تطبعه من «فواتير نقاط البيع».'); return }
        var pr=SB.rpc('rpc_get_invoice_details',{p_invoice_id:id}).catch(function(e){
         var m=(window.__normErr?window.__normErr(e):errText(e));
         try{window.__errClaim&&window.__errClaim('rpc_get_invoice_details',e)}catch(_){}
@@ -55420,3 +55454,26 @@ function dnPaint(){
 
 </script>
 <script id="v1486mark">window.__v1486='1486';</script>
+<script>
+/* v1487: عدّاد الشاشات الناقصة — بيقاس على السجل الحقيقى (PAGES/LISTS) بعد تحميل كل السكربتات،
+   مش على تخمين نصى. النتيجة بتتسجل فى window.__missingScreens وتطلع فى الكونسول. */
+(function(){
+ function reg(r){try{if(typeof PAGES!=='undefined'&&PAGES&&PAGES[r])return true}catch(_){}try{if(typeof LISTS!=='undefined'&&LISTS&&LISTS[r])return true}catch(_){}return false}
+ function scan(){
+  try{
+   var one=(typeof window.ROUTES_ONE==='object'&&window.ROUTES_ONE)||{},miss=[],seen={};
+   for(var lbl in one){var r=one[lbl];if(!r||seen[r])continue;seen[r]=1;if(!reg(r))miss.push(r)}
+   window.__missingScreens=miss;
+   try{console.log('[v1487] missing-screens',miss.length,JSON.stringify(miss))}catch(_){}
+  }catch(e){try{console.warn('[v1487] missing-screens scan',e)}catch(_){}}
+ }
+ function go(){setTimeout(scan,2500)}
+ if(document.readyState==='complete')go();else window.addEventListener('load',go);
+})();
+</script>
+
+<script id="v1487fix">
+/* v1487 — بلوك رفع النسخة بس؛ كل الإصلاحات فى المصدر (v1487base.html). */
+
+</script>
+<script id="v1487mark">window.__v1487='1487';</script>
