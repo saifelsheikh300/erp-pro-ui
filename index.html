@@ -50871,6 +50871,149 @@ html.dark #setupBanner, html.dark #setupBanner b, html.dark #setupBanner span, h
 <script id="v1369mark">window.__v1369='1369';</script>
 <script id="v1370mark">window.__v1370='1370';</script>
 <script id="v1371mark">window.__v1371='1371';</script>
+<script id="v1372mark">window.__v1372='1372';</script>
+<script id="v1372orders">
+/* v1372 — شاشة «أمر بيع جديد»: أول شاشة أمر بيع فى البرنامج.
+   البنود من rpc_items_for_picker (variant_code بالاسم ده) والحفظ على rpc_sales_order_create. */
+(function(){
+ if(window.__v1372)return; window.__v1372='1372';
+ var ITEMS=null, KEY=null, BUSY=false;
+ function key(){ if(!KEY) KEY='so-'+Date.now()+'-'+Math.random().toString(36).slice(2,10); return KEY }
+ function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+ function el(id){return document.getElementById(id)}
+ function loadItems(){
+  if(ITEMS) return Promise.resolve(ITEMS);
+  return SB.rpc('rpc_items_for_picker',{}).then(function(r){
+   var rows=Array.isArray(r)?r:(r&&(r.rows||r.items||r.data))||[];
+   ITEMS=rows.filter(function(x){return x&&x.variant_code});
+   return ITEMS;
+  });
+ }
+ function lineHtml(n){
+  return '<div class="so-row" data-n="'+n+'" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px">'
+   +'<div class="field2" style="grid-column:1/-1"><label>الصنف</label><select class="ctl so-item"><option value="">اختر الصنف</option></select></div>'
+   +'<div class="field2"><label>الكمية</label><input class="ctl so-qty" type="number" min="0" step="1" inputmode="numeric" value="1"></div>'
+   +'<div class="field2"><label>السعر</label><input class="ctl so-price" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00"></div>'
+   +'<div class="field2" style="grid-column:1/-1"><button class="b d so-del" type="button">حذف السطر</button></div>'
+   +'</div>';
+ }
+ function fillSelects(){
+  loadItems().then(function(list){
+   var opts='<option value="">اختر الصنف</option>'+list.map(function(x){
+    var nm=(x.product_name||x.name||'')+(x.variant_name?(' · '+x.variant_name):'');
+    return '<option value="'+esc(x.variant_code)+'" data-price="'+(x.sale_price!=null?x.sale_price:(x.price!=null?x.price:0))+'">'+esc(nm||x.variant_code)+'</option>';
+   }).join('');
+   [].slice.call(document.querySelectorAll('.so-item')).forEach(function(s){
+    var keep=s.value; s.innerHTML=opts; if(keep)s.value=keep;
+   });
+  }).catch(function(e){
+   var b=el('soErr'); if(b)b.textContent='مش قادر أجيب الأصناف: '+String((e&&(e.message||e.details))||e);
+  });
+ }
+ function addLine(){
+  var box=el('soLines'); if(!box)return;
+  var d=document.createElement('div'); d.innerHTML=lineHtml(box.children.length+1);
+  var row=d.firstChild; box.appendChild(row);
+  fillSelects();
+  var sel=row.querySelector('.so-item'), pr=row.querySelector('.so-price');
+  sel.addEventListener('change',function(){
+   var o=sel.options[sel.selectedIndex];
+   var p=o?o.getAttribute('data-price'):'';
+   if(p!==null&&p!==''&&!pr.value) pr.value=String(p);
+  });
+  row.querySelector('.so-del').addEventListener('click',function(){ row.parentNode.removeChild(row) });
+ }
+ function save(){
+  if(BUSY)return;
+  var err=el('soErr'); if(err)err.textContent='';
+  var rows=[].slice.call(document.querySelectorAll('#soLines .so-row'));
+  var items=[],bad='';
+  rows.forEach(function(r,i){
+   var code=r.querySelector('.so-item').value;
+   var q=Number(r.querySelector('.so-qty').value);
+   var p=Number(r.querySelector('.so-price').value);
+   if(!code){
+    var _p=String(r.querySelector('.so-price').value||'').trim();
+    if(!_p) return; /* سطر فاضى تماماً — بيتشال بدل ما يوقف الحفظ */
+    if(!bad)bad='السطر '+(i+1)+': اختار الصنف'; return
+   }
+   if(!isFinite(q)||q<=0){ if(!bad)bad='السطر '+(i+1)+': الكمية لازم أكبر من صفر'; return }
+   if(!isFinite(p)||p<0){ if(!bad)bad='السطر '+(i+1)+': السعر مطلوب'; return }
+   items.push({variant_code:code,qty:q,price:p});
+  });
+  if(bad){ if(err)err.textContent=bad; return }
+  if(!items.length){ if(err)err.textContent='لازم سطر واحد على الأقل'; return }
+  var disc=Number((el('soDisc')||{}).value||0); if(!isFinite(disc)||disc<0)disc=0;
+  var args={p_items:items,p_customer_name:String((el('soName')||{}).value||''),
+   p_customer_phone:String((el('soPhone')||{}).value||''),
+   p_discount:disc,p_deposit_amount:0,p_notes:String((el('soNotes')||{}).value||''),
+   p_idempotency_key:key()};
+  BUSY=true; var btn=el('soSave'); if(btn)btn.disabled=true;
+  SB.rpc('rpc_sales_order_create',args).then(function(r){
+   BUSY=false; if(btn)btn.disabled=false;
+   var o=Array.isArray(r)?r[0]:(r||{});
+   if(o&&o.ok===false){ if(err)err.textContent=String(o.message||o.error||'القاعدة رفضت الأمر'); return }
+   KEY=null;
+   var no=o.order_number||o.number||'';
+   var out=el('soOut');
+   if(out) out.innerHTML='<div class="card sec" style="border:1px solid #bbf7d0"><b>اتعمل أمر البيع</b>'+
+     (no?(' · <bdi dir="ltr">'+esc(no)+'</bdi>'):'')+
+     '<div class="mut" style="font-size:12px;margin-top:6px">الإجمالى '+(o.total!=null?esc(o.total):'—')+
+     (o.status?(' · '+esc(o.status)):'')+'</div></div>';
+   try{ toast('اتعمل أمر البيع'+(no?(' · '+no):'')) }catch(e){}
+   setTimeout(function(){ try{ openRoute('orders') }catch(e){} },900);
+  }).catch(function(e){
+   BUSY=false; if(btn)btn.disabled=false;
+   var m=(e&&(e.message||e.details||e.hint))||'مقدرناش نحفظ أمر البيع';
+   if(err)err.textContent=String(m);
+  });
+ }
+ function build(host){
+  host.innerHTML='<div class="card sec">'
+   +'<div class="cols" style="--n:2">'
+   +'<div class="field2"><label>اسم العميل</label><input class="ctl" id="soName"></div>'
+   +'<div class="field2"><label>تليفون العميل</label><input class="ctl" id="soPhone" dir="ltr"></div>'
+   +'<div class="field2"><label>خصم إجمالى</label><input class="ctl" id="soDisc" type="number" min="0" step="0.01" inputmode="decimal" value="0"></div>'
+   +'<div class="field2"><label>ملاحظات</label><input class="ctl" id="soNotes"></div>'
+   +'</div></div>'
+   +'<div class="card sec" style="margin-top:12px"><h4>السطور</h4><div id="soLines"></div>'
+   +'<button class="b g" id="soAddLine" type="button">+ سطر جديد</button></div>'
+   +'<div class="mut" id="soErr" style="color:#b91c1c;min-height:18px;margin-top:8px"></div>'
+   +'<div id="soOut"></div>'
+   +'<div style="margin-top:10px"><button class="b p" id="soSave" type="button">حفظ أمر البيع</button></div>';
+  el('soAddLine').addEventListener('click',addLine);
+  el('soSave').addEventListener('click',save);
+  addLine();
+ }
+ function ensure(){
+  try{
+   if(typeof ROUTE==='undefined'||ROUTE!=='orders-new')return;
+   var h=el('soHost'); if(!h)return;
+   if(h.getAttribute('data-built')==='1')return;
+   h.setAttribute('data-built','1'); build(h);
+  }catch(e){}
+ }
+ try{
+  PAGES['orders-new']={t:'أمر بيع جديد',up:'orders',sec:'المبيعات',html:function(){
+   return '<div class="phead"><div class="ptitle"><div><h2 style="font-size:20px">أمر بيع جديد</h2>'
+    +'<small>العميل · سطور الأصناف · الإجمالى من القاعدة بعد الحفظ.</small></div></div>'
+    +'<div class="acts" style="margin:0"><button class="b g" type="button" data-go="orders">رجوع لأوامر البيع</button></div></div>'
+    +'<div id="soHost"></div>';
+  }};
+ }catch(e){}
+ function wire(){
+  try{
+   var L=(typeof LISTS==='object'&&LISTS)?LISTS['orders']:null;
+   if(L){ L.add='أمر بيع جديد'; L.addTo='orders-new'; L.onAdd=function(){ try{ openRoute('orders-new') }catch(e){} } }
+  }catch(e){}
+ }
+ wire(); setTimeout(wire,800); setTimeout(wire,2000); setTimeout(wire,4000);
+ try{ new MutationObserver(function(){ setTimeout(ensure,80) }).observe(document.body,{childList:true,subtree:true}) }catch(e){}
+ setInterval(ensure,900);
+ setTimeout(ensure,500);
+})();
+</script>
+
 <script id="v1371fix">
 /* v1371 — محرر سطور البنود على الموبايل:
    كان جدول بعرض 620px جوه حاوية 330px، فخانات الكمية والسعر واقعة عند x=-255 (برّه الشاشة).
