@@ -40284,7 +40284,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    +'<div class="field2" style="margin-bottom:8px"><label>مفتاح الدور *</label><input class="ctl" id="v899rlnwName" dir="ltr" placeholder="sales_manager"></div>'
    +'<div class="field2" style="margin-bottom:8px"><label>الاسم بالعربى *</label><input class="ctl" id="v899rlnwLab" placeholder="مدير مبيعات"></div>'
    +'<div class="field2" style="margin-bottom:8px"><label>الترتيب</label><input class="ctl" id="v899rlnwSort" dir="ltr" inputmode="numeric" value="10"></div>'
-   +'<div class="field2" style="margin-bottom:8px"><label><input type="checkbox" id="v899rlnwPos"> مسموح فى نقطة البيع</label></div>'
+   +'<div class="field2" style="margin-bottom:8px"><label><input type="checkbox" id="v899rlnwPos"> مسموح فى نقطة البيع</label></div>'+'<div style="margin:8px 0"><label style="font-size:12px"><input type="checkbox" id="v899rlnwUseTpl" checked> الصلاحيات تبدأ فاضية (المستخدم ياخد قالب الدور)</label></div>'+'<div id="v899rlnwPerms" style="max-height:190px;overflow:auto;border:1px solid #e2e8f0;border-radius:10px;padding:8px;display:none"></div>'
    +'<div id="v899rlnwErr" style="display:none;color:#b91c1c;font-size:12px;margin-bottom:8px"></div>'
    +'<div style="display:flex;gap:8px;justify-content:flex-end"><button class="b g" type="button" id="v899rlnwC">رجوع</button><button class="b p" type="button" id="v899rlnwS">حفظ</button></div></div>';
   document.body.appendChild(d);
@@ -40298,7 +40298,8 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    var pos=!!d.querySelector('#v899rlnwPos').checked;
    if(!nm||!lab){ err.style.display=''; err.textContent='مفتاح الدور والاسم بالعربى مطلوبين'; return }
    var btn=d.querySelector('#v899rlnwS'); btn.disabled=true; btn.textContent='بيتحفظ…';
-   SB.rpc('rpc_role_create',{p_name:nm,p_label_ar:lab,p_sort_order:(so===''?null:Number(so)),p_pos_eligible:pos}).then(function(res){
+   var perms={}; try{ if(window.__permRead)perms=window.__permRead('v899rlnwPerms')||{} }catch(e){}
+   SB.rpc('rpc_role_create',{p_name:nm,p_label_ar:lab,p_sort_order:(so===''?null:Number(so)),p_pos_eligible:pos,p_permissions:perms}).then(function(res){
     var o=Array.isArray(res)?res[0]:(res||{});
     if(o&&o.ok===false){ btn.disabled=false; btn.textContent='حفظ'; err.style.display=''; err.textContent='القاعدة رفضت: '+String(o.message||o.error||'مرفوض'); return }
     close();
@@ -50935,7 +50936,7 @@ html.dark #setupBanner, html.dark #setupBanner b, html.dark #setupBanner span, h
 <script id="v1382mark">window.__v1382='1382';</script>
 <script id="v1384mark">window.__v1384='1384';</script>
 <script id="v1385mark">window.__v1385='1385';</script>
-<script id="v1386mark">window.__v1386='1386';window.__v1387='1387';window.__v1388='1388';window.__v1389='1389';window.__v1391='1391';window.__v1392='1392';window.__v1393='1393';window.__v1394='1394';window.__v1395='1395';window.__v1396='1396';window.__v1397='1397';window.__v1398='1398';window.__v1399='1399';window.__v1400='1400';window.__v1401='1401';</script>
+<script id="v1386mark">window.__v1386='1386';window.__v1387='1387';window.__v1388='1388';window.__v1389='1389';window.__v1391='1391';window.__v1392='1392';window.__v1393='1393';window.__v1394='1394';window.__v1395='1395';window.__v1396='1396';window.__v1397='1397';window.__v1398='1398';window.__v1399='1399';window.__v1400='1400';window.__v1401='1401';window.__v1402='1402';</script>
 <script id="v1386flag">
 /* v1386 — شاشة «جاري تحميل بيانات الشركة» مرتبطة بأول تحميل بعد الدخول بس.
    بعد أول تحميل بيتحط علم فى الجلسة، والريفريش بعد كده بيبقى تحميل صامت من غير شاشة. */
@@ -51884,5 +51885,121 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
   try{_o.__v1400=1}catch(e){}
  }
  setTimeout(wire,800);
+})();
+</script>
+
+<script id="v1402perms">
+/* v1402 — شبكة الصلاحيات + «مستخدم جديد»
+   المستويات: مخفي · عرض · إضافة · تعديل · حذف · ترحيل
+   rpc_user_create(p_username,p_password,p_full_name,p_role,p_permissions,p_active)
+   rpc_role_create(...,p_permissions) */
+(function(){
+ if(window.__v1402)return; window.__v1402=1;
+ var MODS=["Assets","Capital","Dashboard","Expenses","Finance","HR","Inventory","Invoices","Orders","POS","PettyCash","Projects","Purchases","Quality","Reports","Sales","Settings","Suppliers","Users"];
+ var MODAR={Assets:'الأصول',Capital:'رأس المال',Dashboard:'لوحة التحكم',Expenses:'المصروفات',Finance:'المالية',HR:'الموارد البشرية',Inventory:'المخزون',Invoices:'الفواتير',Orders:'الأوامر',POS:'نقاط البيع',PettyCash:'العهد النقدية',Projects:'المشاريع',Purchases:'المشتريات',Quality:'الجودة',Reports:'التقارير',Sales:'المبيعات',Settings:'الإعدادات',Suppliers:'الموردون',Users:'المستخدمون'};
+ var LEVELS=['مخفي','عرض','إضافة','تعديل','حذف','ترحيل'];
+ function E(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+ window.__permGrid=function(id,disabled){
+  var h=document.getElementById(id); if(!h)return;
+  var html='<div style="font-size:11.5px;color:#64748b;margin-bottom:6px">صلاحيات الموديولات — كل موديول مستوى واحد.</div>';
+  MODS.forEach(function(m){
+   html+='<div style="display:flex;align-items:center;gap:8px;margin:3px 0"><span style="flex:1;font-size:12px">'+E(MODAR[m]||m)+'</span>'
+    +'<select data-perm="'+m+'" '+(disabled?'disabled':'')+' style="font-size:11.5px;padding:2px 6px;border:1px solid #cbd5e1;border-radius:7px">'
+    +LEVELS.map(function(l){return '<option value="'+E(l)+'">'+E(l)+'</option>'}).join('')+'</select></div>';
+  });
+  h.innerHTML=html;
+ };
+ window.__permRead=function(id){
+  var h=document.getElementById(id); if(!h)return {};
+  var out={}; h.querySelectorAll('select[data-perm]').forEach(function(s){ if(s.value&&s.value!=='مخفي')out[s.getAttribute('data-perm')]=s.value });
+  return out;
+ };
+ function dialog(title,bodyHtml,onSave){
+  var d=document.createElement('div'); d.id='v1402dlg';
+  d.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:10200;display:flex;align-items:flex-start;justify-content:center;padding-top:6vh;direction:rtl';
+  d.innerHTML='<div style="background:#fff;border-radius:14px;width:min(460px,95vw);max-height:88vh;overflow:auto;padding:16px">'
+   +'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b style="font-size:14px">'+E(title)+'</b>'
+   +'<button class="b sq g" type="button" id="v1402x">×</button></div>'+bodyHtml
+   +'<div id="v1402err" style="display:none;color:#b91c1c;font-size:12px;margin:8px 0"></div>'
+   +'<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px"><button class="b g" type="button" id="v1402c">رجوع</button>'
+   +'<button class="b p" type="button" id="v1402s">حفظ</button></div></div>';
+  document.body.appendChild(d);
+  function close(){try{d.remove()}catch(e){}}
+  d.querySelector('#v1402x').onclick=close; d.querySelector('#v1402c').onclick=close;
+  d.querySelector('#v1402s').onclick=function(){ onSave(d,close) };
+  return d;
+ }
+ function userForm(){
+  var body='<div class="field2" style="margin-bottom:8px"><label>اسم المستخدم *</label><input class="ctl" id="v1402u" dir="ltr" placeholder="ahmed.sales"></div>'
+   +'<div class="field2" style="margin-bottom:8px"><label>كلمة السر * (8 حروف على الأقل)</label><input class="ctl" id="v1402p" type="password" dir="ltr"></div>'
+   +'<div class="field2" style="margin-bottom:8px"><label>الاسم الكامل</label><input class="ctl" id="v1402n"></div>'
+   +'<div class="field2" style="margin-bottom:8px"><label>الدور *</label><select class="ctl" id="v1402r"><option value="">جاري التحميل…</option></select></div>'
+   +'<div style="font-size:11.5px;color:#1e3a8a;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:8px;margin:8px 0">'
+   +'الدخول <b>باسم المستخدم</b> مش بالإيميل (الإيميل بيتولّد تلقائيًا <span dir="ltr">&lt;username&gt;@erp-pro.local</span>). '
+   +'لو سبت الصلاحيات فاضية، المستخدم بياخد <b>قالب صلاحيات الدور</b> المختار.</div>'
+   +'<div style="margin:6px 0"><label style="font-size:12px"><input type="checkbox" id="v1402tpl" checked> خُد صلاحيات الدور كما هى (بدون تعديل)</label></div>'
+   +'<div id="v1402perms" style="max-height:200px;overflow:auto;border:1px solid #e2e8f0;border-radius:10px;padding:8px;display:none"></div>';
+  var d=dialog('مستخدم جديد',body,function(dd,close){
+   var g=function(id){var el=dd.querySelector('#'+id);return el?String(el.value||'').trim():''};
+   var err=dd.querySelector('#v1402err'); err.style.display='none';
+   var u=g('v1402u'), p=g('v1402p'), n=g('v1402n'), r=g('v1402r');
+   if(!u||!p||!r){ err.style.display=''; err.textContent='اسم المستخدم وكلمة السر والدور مطلوبين'; return }
+   if(!/^[a-z0-9._-]{3,32}$/.test(u)){ err.style.display=''; err.textContent='اسم المستخدم: 3-32 حرف لاتينى صغير/أرقام/نقطة/شرطة سفلية'; return }
+   if(p.length<8){ err.style.display=''; err.textContent='كلمة السر 8 حروف على الأقل'; return }
+   var tpl=dd.querySelector('#v1402tpl').checked;
+   var perms=tpl?{}:(window.__permRead('v1402perms')||{});
+   var b=dd.querySelector('#v1402s'); b.disabled=true; b.textContent='بيتحفظ…';
+   SB.rpc('rpc_user_create',{p_username:u,p_password:p,p_full_name:n||null,p_role:r,p_permissions:perms,p_active:true}).then(function(res){
+    var o=(Array.isArray(res)?res[0]:res)||{};
+    if(o&&o.ok===false){ b.disabled=false; b.textContent='حفظ'; err.style.display=''; err.textContent='القاعدة رفضت: '+String(o.message||o.error||'مرفوض'); return }
+    close();
+    try{ if(typeof window.toast==='function')window.toast('اتعمل المستخدم «'+u+'» — ادخل باسم المستخدم مش الإيميل'); }catch(e){}
+    try{ window.openRoute('users') }catch(e){}
+   },function(e2){ b.disabled=false; b.textContent='حفظ'; err.style.display=''; err.textContent=String((e2&&e2.message)||e2).slice(0,140) });
+  });
+  setTimeout(function(){
+   var sel=d.querySelector('#v1402r');
+   try{ SB.rpc('rpc_roles_list',{}).then(function(r){
+    var rows=Array.isArray(r)?r:((r&&(r.rows||r.items))||[]);
+    sel.innerHTML='<option value="">اختر الدور</option>'+rows.map(function(x){
+     var nm=String(x.name||x.key||'');
+     var lb=String(x.labelAr||x.label_ar||x.label||nm);
+     return '<option value="'+E(nm)+'">'+E(lb)+'</option>'}).join('');
+   }) }catch(e){}
+   var tpl=d.querySelector('#v1402tpl'), box=d.querySelector('#v1402perms');
+   window.__permGrid('v1402perms',true);
+   tpl.addEventListener('change',function(){
+    if(tpl.checked){ box.style.display='none'; window.__permGrid('v1402perms',true) }
+    else { box.style.display=''; window.__permGrid('v1402perms',false) }
+   });
+  },0);
+ }
+ function enableUsers(){
+  var b=document.getElementById('v899usNew');
+  if(b&&!b.__v1402){
+   b.__v1402=1; b.disabled=false; b.removeAttribute('disabled');
+   var note=b.nextElementSibling;
+   if(note&&/إنشاء المستخدمين/.test(note.textContent||'')) note.style.display='none';
+   b.addEventListener('click',function(ev){ ev.preventDefault(); ev.stopPropagation(); userForm() },true);
+  }
+  var rl=document.getElementById('v899rlnw');
+  if(rl&&!rl.__v1402){
+   rl.__v1402=1;
+   var tpl=rl.querySelector('#v899rlnwUseTpl'), box=rl.querySelector('#v899rlnwPerms');
+   if(tpl&&box){
+    window.__permGrid('v899rlnwPerms',true);
+    tpl.addEventListener('change',function(){
+     if(tpl.checked){ box.style.display='none'; window.__permGrid('v899rlnwPerms',true) }
+     else { box.style.display=''; window.__permGrid('v899rlnwPerms',false) }
+    });
+   }
+  }
+ }
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__v1402){
+  window.openRoute=function(){ var ret=_o.apply(this,arguments); try{ setTimeout(enableUsers,150); setTimeout(enableUsers,700) }catch(e){} return ret };
+  try{_o.__v1402=1}catch(e){}
+ }
+ setInterval(enableUsers,900);
 })();
 </script>
