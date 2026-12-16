@@ -44638,10 +44638,16 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   try{ if(window.toast)toast('خطأ: '+m); else console.error('[rpc]',m) }catch(e){}
  }
  function msgOf(e){
-  if(!e)return 'مرفوض';
+  var DEF='القاعدة رفضت العملية من غير ما توضّح السبب. جرّب تانى، ولو اتكرر قول للمسؤول.';
+  if(!e)return DEF;
   if(typeof e==='string')return e;
   var p=[e.message,e.details,e.hint].filter(function(x){return x&&String(x).trim()});
-  return p.length?String(p[0]):'مرفوض';
+  if(p.length)return String(p[0]);
+  if(e.__net||/network|failed to fetch|timeout/i.test(String(e.statusText||'')))return 'تعذّر الاتصال بالسيرفر. اتأكد من الإنترنت وجرّب تانى.';
+  var s=Number(e.status||0);
+  if(s>=500)return 'السيرفر وقع أثناء العملية (خطأ '+s+'). جرّب تانى بعد شوية.';
+  if(s>=400)return 'القاعدة رفضت العملية (خطأ '+s+') من غير نص توضيحى. جرّب تانى أو راجع البيانات.';
+  return DEF;
  }
  function wrap(){
   if(window.__errNetDone)return;
@@ -51004,7 +51010,7 @@ html.dark #setupBanner, html.dark #setupBanner b, html.dark #setupBanner span, h
 <script id="v1382mark">window.__v1382='1382';</script>
 <script id="v1384mark">window.__v1384='1384';</script>
 <script id="v1385mark">window.__v1385='1385';</script>
-<script id="v1386mark">window.__v1386='1386';window.__v1387='1387';window.__v1388='1388';window.__v1389='1389';window.__v1391='1391';window.__v1392='1392';window.__v1393='1393';window.__v1394='1394';window.__v1395='1395';window.__v1396='1396';window.__v1397='1397';window.__v1398='1398';window.__v1399='1399';window.__v1400='1400';window.__v1401='1401';window.__v1402='1402';window.__v1403='1403';window.__v1404='1404';window.__v1405='1405';window.__v1406='1406';window.__v1407='1407';window.__v1408='1408';window.__v1409='1409';window.__v1410='1410';window.__v1411='1411';window.__v1412='1412';window.__v1413='1413';window.__v1414='1414';window.__v1415='1415';window.__v1416='1416';window.__v1417='1417';window.__v1418='1418';</script>
+<script id="v1386mark">window.__v1386='1386';window.__v1387='1387';window.__v1388='1388';window.__v1389='1389';window.__v1391='1391';window.__v1392='1392';window.__v1393='1393';window.__v1394='1394';window.__v1395='1395';window.__v1396='1396';window.__v1397='1397';window.__v1398='1398';window.__v1399='1399';window.__v1400='1400';window.__v1401='1401';window.__v1402='1402';window.__v1403='1403';window.__v1404='1404';window.__v1405='1405';window.__v1406='1406';window.__v1407='1407';window.__v1408='1408';window.__v1409='1409';window.__v1410='1410';window.__v1411='1411';window.__v1412='1412';window.__v1413='1413';window.__v1414='1414';window.__v1415='1415';window.__v1416='1416';window.__v1417='1417';window.__v1418='1418';window.__v1419='1419';</script>
 <script id="v1386flag">
 /* v1386 — شاشة «جاري تحميل بيانات الشركة» مرتبطة بأول تحميل بعد الدخول بس.
    بعد أول تحميل بيتحط علم فى الجلسة، والريفريش بعد كده بيبقى تحميل صامت من غير شاشة. */
@@ -52035,7 +52041,7 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
    +'الدخول <b>باسم المستخدم</b> مش بالإيميل (الإيميل بيتولّد تلقائيًا <span dir="ltr">&lt;username&gt;@erp-pro.local</span>). '
    +'لو سبت الصلاحيات فاضية، المستخدم بياخد <b>قالب صلاحيات الدور</b> المختار.</div>'
    +'<div style="margin:6px 0"><label style="font-size:12px"><input type="checkbox" id="v1402tpl" checked> خُد صلاحيات الدور كما هى (بدون تعديل)</label></div>'
-   +'<div id="v1402perms" style="max-height:200px;overflow:auto;border:1px solid var(--line,#e2e8f0);border-radius:10px;padding:8px;display:none"></div>';
+   +'<div id="v1402perms" style="max-height:min(46vh,300px);overflow:auto;border:1px solid var(--line,#e2e8f0);border-radius:10px;padding:8px 8px 14px;margin-bottom:6px;display:none"></div>';
   var d=dialog('مستخدم جديد',body,function(dd,close){
    var g=function(id){var el=dd.querySelector('#'+id);return el?String(el.value||'').trim():''};
    var err=dd.querySelector('#v1402err'); err.style.display='none';
