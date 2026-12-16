@@ -50935,7 +50935,7 @@ html.dark #setupBanner, html.dark #setupBanner b, html.dark #setupBanner span, h
 <script id="v1382mark">window.__v1382='1382';</script>
 <script id="v1384mark">window.__v1384='1384';</script>
 <script id="v1385mark">window.__v1385='1385';</script>
-<script id="v1386mark">window.__v1386='1386';window.__v1387='1387';window.__v1388='1388';window.__v1389='1389';window.__v1391='1391';window.__v1392='1392';window.__v1393='1393';window.__v1394='1394';window.__v1395='1395';window.__v1396='1396';window.__v1397='1397';window.__v1398='1398';window.__v1399='1399';</script>
+<script id="v1386mark">window.__v1386='1386';window.__v1387='1387';window.__v1388='1388';window.__v1389='1389';window.__v1391='1391';window.__v1392='1392';window.__v1393='1393';window.__v1394='1394';window.__v1395='1395';window.__v1396='1396';window.__v1397='1397';window.__v1398='1398';window.__v1399='1399';window.__v1400='1400';</script>
 <script id="v1386flag">
 /* v1386 — شاشة «جاري تحميل بيانات الشركة» مرتبطة بأول تحميل بعد الدخول بس.
    بعد أول تحميل بيتحط علم فى الجلسة، والريفريش بعد كده بيبقى تحميل صامت من غير شاشة. */
@@ -51802,5 +51802,85 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
    +'والقيد بيتسجل كقيد يومية عادى بتاريخ أول الفترة، والوصف المفروض يبقى: «رصيد افتتاحى — نقطة بيع: &lt;الاسم&gt;».';
   head.parentNode.insertBefore(d, head.nextSibling);
  };
+})();
+</script>
+
+<script id="v1400bkgz">
+/* v1400 — النسخة الاحتياطية تبقى أخف: تنزيل .json.gz + استرجاع يقبل .gz و .json.
+   الصيغة الداخلية ما اتغيّرتش. */
+(function(){
+ if(window.__v1400)return; window.__v1400=1;
+ function fmt(n){ n=Number(n)||0; if(n<1024)return n+' بايت'; if(n<1048576)return (n/1024).toFixed(1)+' ك.ب'; return (n/1048576).toFixed(2)+' م.ب' }
+ function msg(h){ var el=document.getElementById('bkOpsMsg'); if(el)el.innerHTML=h; }
+ function err(m){ var el=document.getElementById('bkOpsErr'); if(el)el.textContent=m||''; }
+ function stamp(){ var d=new Date(),p=function(x){return String(x).padStart(2,'0')};
+  return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes()); }
+ async function gz(text){
+  if(typeof CompressionStream!=='function')return null;
+  try{ var st=new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'));
+   return new Uint8Array(await new Response(st).arrayBuffer()); }catch(e){ return null }
+ }
+ async function unGz(bytes){
+  if(typeof DecompressionStream!=='function')throw new Error('المتصفح لا يدعم فك الضغط');
+  var st=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+  return await new Response(st).text();
+ }
+ async function doExport(){
+  err(''); msg('جاري تجهيز النسخة…');
+  try{
+   var r=await SB.rpc('rpc_backup_export',{});
+   var payload=(r&&r.payload!=null)?((typeof r.payload==='string')?r.payload:JSON.stringify(r.payload)):JSON.stringify(r);
+   var raw=new TextEncoder().encode(payload).length;
+   var z=await gz(payload);
+   var name='erp-backup-'+stamp();
+   var blob,fn,note;
+   if(z){ blob=new Blob([z],{type:'application/gzip'}); fn=name+'.json.gz'; note='مضغوط gzip'; }
+   else { blob=new Blob([payload],{type:'application/json'}); fn=name+'.json'; note='JSON عادى (المتصفح مش بيدعم الضغط)'; }
+   var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=fn;
+   document.body.appendChild(a); a.click(); setTimeout(function(){try{URL.revokeObjectURL(a.href);a.remove()}catch(e){}},1500);
+   var tables=(r&&(r.tables_count||r.tablesCount))||'لم يُسجّل';
+   msg('<b>اتنزّلت النسخة</b> <bdi dir="ltr">'+fn+'</bdi><br>'
+     +'الحجم قبل الضغط: <bdi dir="ltr">'+fmt(raw)+'</bdi> · بعد الضغط: <bdi dir="ltr">'+fmt(blob.size)+'</bdi>'
+     +(z?(' · <b>'+Math.round(blob.size/raw*1000)/10+'%</b> من الأصل'):'')
+     +'<br>الجداول: '+tables+' · التاريخ: '+new Date().toLocaleString('ar-EG')+' · ('+note+')');
+  }catch(e){ msg(''); err('تعذّر تجهيز النسخة: '+String((e&&e.message)||e).slice(0,140)) }
+ }
+ async function restoreFromFile(f){
+  err(''); msg('جاري قراءة الملف…');
+  try{
+   var buf=new Uint8Array(await f.arrayBuffer());
+   var isGz=(buf.length>2&&buf[0]===0x1f&&buf[1]===0x8b);
+   var text=isGz?await unGz(buf):new TextDecoder().decode(buf);
+   var p=JSON.parse(text);
+   if(!p||typeof p!=='object')throw new Error('الملف مش نسخة صالحة');
+   var cnt=p.tables_count||(p.counts&&Object.keys(p.counts).length)||'—';
+   if(window.confirm&&!window.confirm('استرجاع نسخة ('+(isGz?'gz':'json')+') — الجداول: '+cnt+'\nالاسترجاع بيستبدل البيانات الحالية. تأكيد؟')){ msg('اتلغى الاسترجاع'); return }
+   msg('جاري الاسترجاع…');
+   var r=await SB.rpc('rpc_backup_restore_safe',{p_payload:p,p_force:false});
+   var t=(r&&(r.tables_count||r.tablesCount))||'لم يُسجّل', n=(r&&(r.total_rows||r.totalRows))||'لم يُسجّل';
+   msg('<b>تم الاسترجاع</b> — '+t+' جدول · '+n+' صف. (ملف '+(isGz?'gz':'json')+')');
+  }catch(e){ msg(''); err('تعذّر الاسترجاع: '+String((e&&e.message)||e).slice(0,140)) }
+ }
+ function wire(){
+  var ex=document.getElementById('bkExport');
+  if(ex&&!ex.__v1400){ ex.__v1400=1;
+   ex.addEventListener('click',function(ev){ ev.preventDefault(); ev.stopImmediatePropagation(); doExport() },true);
+  }
+  var fi=document.getElementById('bkFile');
+  if(fi&&!fi.__v1400){ fi.__v1400=1;
+   fi.setAttribute('accept','application/json,.json,application/gzip,.gz,.json.gz');
+   fi.addEventListener('change',function(ev){
+    var f=fi.files&&fi.files[0]; if(!f)return;
+    ev.stopImmediatePropagation();
+    restoreFromFile(f);
+   },true);
+  }
+ }
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__v1400){
+  window.openRoute=function(){ var ret=_o.apply(this,arguments); try{ setTimeout(wire,150); setTimeout(wire,700) }catch(e){} return ret };
+  try{_o.__v1400=1}catch(e){}
+ }
+ setTimeout(wire,800);
 })();
 </script>
