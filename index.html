@@ -682,46 +682,74 @@ html.dark .setnav .setgrp{color:#94a1b8}
    بتتفتح بتاريخ 14/12 والمستند بيتسجل INV-20261214-001 — تاريخ غلط للأبد. */
 window.__todayLocal=function(){var d=new Date(),p=function(x){return ('0'+x).slice(-2)};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())};
 </script>
-<body><script id="v1491selfupd">
-/* v1491 self-update: البرنامج بيحدّث نفسه — مفيش ريفريش قسرى على المستخدم.
-   بيقرا build.json بـno-store، ويقارن بالأحدث نسخة شغالة، وبيعمل reload بـ?v=&t= لكسر الكاش.
-   ممنوع reload وفيه فورم/مودال مفتوح، وممنوع حلقة لنفس النسخة. */
+<body><script id="v1495selfupd">
+/* v1495 self-update: مفيش ريلود وانت شغال.
+   بيقرا build.json بـno-store ويقارن بأعلى __vNNNN. لو السيرفر أحدث:
+   - الشاشة فاضية ومفيش كتابة → شريط + ريلود بعد 1.2 ثانية.
+   - فيه مودال / فوكس فى حقل / حقل متعدّل مش محفوظ / فورم مفتوح → مفيش ريلود خالص،
+     شريط ثابت «فيه نسخة جديدة — اضغط لتحديث» بزرار «حدّث دلوقتى» وزرار «بعدين».
+   - بيتحدّث تلقائى أول ما الشغل يخلص (مفيش مودال ولا تعديل) ولو المستخدم مضايقش «بعدين». */
 (function(){
- if(window.__v1491selfupd)return; window.__v1491selfupd=1;
- var SKEY='erp.selfupd', tick=0;
+ if(window.__v1495selfupd)return; window.__v1495selfupd=1;
+ var SKEY='erp.selfupd', pending=0, dismissed=0, dirty=false, lastRoute='';
  function log(o){try{console.log('[v1491] self-update',JSON.stringify(o))}catch(e){}}
  function running(){
   var best=0;
-  try{
-   for(var k in window){
-    if(!/^__v\d{3,5}$/.test(k))continue;
-    var v=Number(String(window[k]||'').replace(/[^0-9]/g,''));
-    if(isFinite(v)&&v>best)best=v;
-   }
-  }catch(e){}
+  try{ for(var k in window){ if(!/^__v\d{3,5}$/.test(k))continue; var v=Number(String(window[k]||'').replace(/[^0-9]/g,'')); if(isFinite(v)&&v>best)best=v } }catch(e){}
   return best;
  }
- function busy(){
+ /* تعديل غير محفوظ: أى input/change على حقل، ويتصفّر مع تغيير الشاشة أو بعد الحفظ */
+ document.addEventListener('input',function(e){ try{ var t=e.target; if(t&&/^(INPUT|TEXTAREA|SELECT)$/.test(String(t.tagName||'')))dirty=true }catch(_){}},true);
+ document.addEventListener('change',function(e){ try{ var t=e.target; if(t&&/^(INPUT|TEXTAREA|SELECT)$/.test(String(t.tagName||'')))dirty=true }catch(_){}},true);
+ function watchRoute(){
   try{
-   if(document.querySelector('.over'))return true;
-   var a=document.activeElement;
-   if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(String(a.tagName||'')))return true;
-   if(a&&a.isContentEditable)return true;
+   var r=String(window.__lastRoute||'');
+   if(r!==lastRoute){ lastRoute=r; dirty=false }
   }catch(e){}
-  return false;
+  setTimeout(watchRoute,700);
  }
- function bar(v){
+ setTimeout(watchRoute,700);
+ try{
+  var _o=window.openRoute;
+  if(typeof _o==='function'&&!_o.__v1495){
+   window.openRoute=function(r){ try{ dirty=false }catch(e){} return _o.apply(this,arguments) };
+   try{window.openRoute.__v1495=1}catch(e){}
+  }
+ }catch(e){}
+
+ function whyBusy(){
   try{
-   if(document.getElementById('v1491bar'))return;
-   var d=document.createElement('div');
-   d.id='v1491bar';
-   d.setAttribute('style','position:fixed;top:0;left:0;right:0;z-index:2147483647;background:#1f2937;color:#fff;font:13px/1.7 Arial,sans-serif;padding:9px 14px;display:flex;gap:12px;align-items:center;justify-content:center;direction:rtl;box-shadow:0 2px 8px rgba(0,0,0,.25)');
-   var t=document.createElement('span'); t.textContent='فيه نسخة أحدث ('+v+') — بيتم التحديث…';
-   var b=document.createElement('button'); b.type='button'; b.textContent='حدّث دلوقتى';
-   b.setAttribute('style','background:#2f7bf0;color:#fff;border:0;border-radius:6px;padding:4px 12px;font:inherit;cursor:pointer');
-   b.addEventListener('click',function(){ go(v) },true);
-   d.appendChild(t); d.appendChild(b);
-   document.body.appendChild(d);
+   if(document.querySelector('.over'))return 'modal';
+   var a=document.activeElement;
+   if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(String(a.tagName||'')))return 'focus';
+   if(a&&a.isContentEditable)return 'edit';
+   if(dirty)return 'dirty';
+   var r=String(window.__lastRoute||'');
+   if(r==='delivery-notes/new'||/\/new$/.test(r))return 'form';
+  }catch(e){}
+  return '';
+ }
+ function killBar(){ try{ var b=document.getElementById('v1495bar'); if(b)b.remove() }catch(e){} }
+ function bar(v,why){
+  try{
+   var d=document.getElementById('v1495bar');
+   if(!d){
+    d=document.createElement('div');
+    d.id='v1495bar';
+    d.setAttribute('style','position:fixed;top:0;left:0;right:0;z-index:2147483647;background:#1f2937;color:#fff;font:13px/1.7 Arial,sans-serif;padding:9px 14px;display:flex;gap:10px;align-items:center;justify-content:center;direction:rtl;box-shadow:0 2px 8px rgba(0,0,0,.25)');
+    document.body.appendChild(d);
+   }
+   d.textContent='';
+   var t=document.createElement('span');
+   t.textContent=(why?('فيه نسخة جديدة ('+v+') — مش هنحدّث وانت شغال. اضغط لما تخلص.'):('فيه نسخة أحدث ('+v+') — بيتم التحديث…'));
+   var b1=document.createElement('button'); b1.type='button'; b1.textContent='حدّث دلوقتى';
+   b1.setAttribute('style','background:#2f7bf0;color:#fff;border:0;border-radius:6px;padding:4px 12px;font:inherit;cursor:pointer');
+   b1.addEventListener('click',function(){ go(v) },true);
+   var b2=document.createElement('button'); b2.type='button'; b2.textContent='بعدين';
+   b2.setAttribute('style','background:#374151;color:#fff;border:0;border-radius:6px;padding:4px 12px;font:inherit;cursor:pointer');
+   b2.addEventListener('click',function(){ dismissed=v; pending=0; killBar(); log({running:running(),server:v,action:'dismissed'}) },true);
+   d.appendChild(t); d.appendChild(b1);
+   if(why)d.appendChild(b2);
   }catch(e){}
  }
  function go(v){
@@ -737,6 +765,8 @@ window.__todayLocal=function(){var d=new Date(),p=function(x){return ('0'+x).sli
  var checking=false;
  function check(){
   if(checking)return; checking=true;
+  /* لو فيه نسخة مؤجّلة والشغل خلص → تحديث */
+  if(pending&&!dismissed&&!whyBusy()){ checking=false; log({running:running(),server:pending,action:'deferred-now-free'}); go(pending); return }
   var opts={cache:'no-store'};
   try{ if(typeof AbortController==='function'){ var c=new AbortController(); opts.signal=c.signal; setTimeout(function(){try{c.abort()}catch(e){}},8000) } }catch(e){}
   var p;
@@ -746,22 +776,16 @@ window.__todayLocal=function(){var d=new Date(),p=function(x){return ('0'+x).sli
    var srv=Number(String((j&&j.version)||'').replace(/[^0-9]/g,''))||0;
    var run=running();
    if(!srv||!run||srv<=run){ log({running:run,server:srv,action:'same'}); return }
-   if(busy()){
-    log({running:run,server:srv,action:'defer-busy'});
-    var w=setInterval(function(){
-     tick+=1000;
-     if(tick>600000){ clearInterval(w); log({running:run,server:srv,action:'defer-timeout'}); return }
-     if(!busy()){ clearInterval(w); bar(srv); setTimeout(function(){go(srv)},1200) }
-    },1000);
-    return;
-   }
-   bar(srv);
-   setTimeout(function(){go(srv)},1200);
+   if(dismissed===srv){ log({running:run,server:srv,action:'dismissed-skip'}); return }
+   var why=whyBusy();
+   if(why){ pending=srv; bar(srv,why); log({running:run,server:srv,action:'defer-'+why}); return }
+   pending=srv; bar(srv,'');
+   setTimeout(function(){ go(srv) },1200);
   }).catch(function(e){ checking=false; log({running:running(),server:'',action:'fetch-fail'}) });
  }
  function boot(){ check(); try{setInterval(check,60000)}catch(e){} }
  if(document.readyState==='complete')setTimeout(boot,400);
- else{ window.addEventListener('load',function(){setTimeout(boot,400)}); setTimeout(function(){ if(!window.__v1491booted){window.__v1491booted=1; boot()} },4000) }
+ else{ window.addEventListener('load',function(){setTimeout(boot,400)}); setTimeout(function(){ if(!window.__v1495booted){window.__v1495booted=1; boot()} },4000) }
 })();
 </script>
 <div class="app" id="app"><aside><div class="logo"></div><div class="org"><i></i><b data-var="user.company"></b></div><nav id="nav"></nav><div class="foot"><div><span data-icon="settings"></span><span>الإعدادات</span></div><div><span data-icon="languages"></span><span>English</span><button id="toggle" aria-label="طي القائمة" data-icon="panel-right-close"></button></div></div></aside><div id="shade"></div><main><header><button class="ico" id="menuBtn" aria-label="القائمة" data-icon="menu"></button><h1>لوحة التحكم</h1><div class="field search"><span data-icon="search"></span><span>بحث…</span><kbd>⌘K</kbd></div><button class="field ai"><span data-icon="sparkles"></span><span>منجز، مساعدك الذكي</span></button><button class="ico" aria-label="الوضع الليلي" data-icon="moon"></button><button class="ico" aria-label="الحساب" data-icon="user" style="border:1px solid var(--line)"></button></header><div id="scroll"><div class="page"><div id="home"><div class="hello"><div><p class="kicker">مركز إدارة الأعمال</p><h2 id="greetH">صباح الخير</h2><p class="mut"><span data-var="user.company" id="coName"></span><span id="coSep" style="display:none"> · </span><span>ملخص مالي وتشغيلي مباشر</span></p></div><div class="tools"><div class="seg" id="seg"><button class="on">هذا الشهر</button><button>هذا الربع</button><button>هذا العام</button><button>مخصص</button></div></div></div><div class="card tabs" id="tabs" role="tablist"></div><div id="pane"></div></div><div id="screen" hidden></div></div></div></main></div><div id="tip" hidden></div><div id="toast" role="status" hidden></div><script>
@@ -55826,3 +55850,9 @@ function dnPaint(){
 
 </script>
 <script id="v1494mark">window.__v1494='1494';</script>
+
+<script id="v1495fix">
+/* v1495 — بلوك رفع النسخة بس؛ كل الإصلاحات فى المصدر (v1495base.html). */
+
+</script>
+<script id="v1495mark">window.__v1495='1495';</script>
