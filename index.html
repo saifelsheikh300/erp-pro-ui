@@ -55511,7 +55511,7 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
 </script>
 <script id="v1471mark">window.__v1471='1471';</script>
 
-<script id="v1473fix">
+<script id="v1474fix">
 /* v1472 — ممنوع HTML خام يوصل للمستخدم كنص.
    (أ) حارس عام على textContent: أى وسم بيتشال قبل الكتابة + يتسجل فى window.__v1472raw.
    (ب) window.__plain() للاستخدام الصريح.
@@ -55704,16 +55704,18 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
  };
 })();
 
-/* v1473 — «تعديل الصنف» بمودال مستقل (راوت items/edit كان بيفتح فورم «صنف جديد» فاضي).
-   المودال: بيقرا الصف بالكود من rpc_items_list، بيعرض الحقول مليانة، وبيحفظ بـrpc_update_product.
-   لو الكود مش موجود: رسالة «مش قادر أحدد الصنف» ومفيش فورم — عشان مستحيل يتحفظ صنف جديد بالغلط. */
+
+/* v1474 — مودال «تعديل الصنف»: السعر يتحمّل من المصدر الصح (rpc_item_stock.price زى شاشة رصيد الصنف)،
+   والفاضى مش صفر: مفيش حفظ بسعر غير مقروء، وصفر محتاج تأكيد صريح. */
 (function(){
  if(window.__v1473edit)return; window.__v1473edit=1;
 
  function E(v){ return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;') }
  function rowsOf(r){ if(Array.isArray(r))return r; if(!r)return []; var k=['rows','data','items']; for(var i=0;i<k.length;i++){ if(Array.isArray(r[k[i]]))return r[k[i]] } return [] }
+ function one(r){ if(Array.isArray(r))return r[0]||{}; return r||{} }
  function codeOf(r){ return String((r&&(r.product_code||r.code||r.variant_code))||'') }
  function say(m){ try{ if(typeof window.toast==='function')window.toast(m); else if(typeof window.__notify==='function')window.__notify(m,'info') }catch(e){} }
+ function hasNum(v){ return v!=null && String(v).trim()!=='' && isFinite(Number(String(v).replace(/,/g,''))) }
 
  function open(code){
   code=String(code||'');
@@ -55730,64 +55732,107 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
   document.body.appendChild(ov);
   function close(){ try{ov.remove()}catch(e){} }
   ov.querySelector('#v1473x').addEventListener('click',close);
-
   var body=document.getElementById('v1473body');
   var errEl=document.getElementById('v1473err');
 
-  window.SB.rpc('rpc_items_list',{p_search:null,p_category_code:null,p_warehouse_id:null,p_status:'active',p_low_stock:false,p_sort:'code',p_dir:'asc',p_page:1,p_size:500})
-   .then(function(res){
-    var rows=rowsOf(res), row=null;
-    for(var i=0;i<rows.length;i++){ if(codeOf(rows[i])===code){ row=rows[i]; break } }
-    if(!row){
-     body.innerHTML='<div class="card" style="border:1px solid #fca5a5;background:#fef2f2;color:#991b1b;padding:10px 12px;border-radius:10px">'
-      +'مش قادر أحدد الصنف «'+E(code)+'» فى قايمة الأصناف — ممكن يكون متوقف أو اتمسح. رجع للقايمة وحدّث.</div>';
-     try{ console.warn('[v1473] item not found',code) }catch(e){}
+  /* 1) الصف من القايمة  2) السعر من rpc_item_stock (نفس مصدر شاشة رصيد الصنف) */
+  var pRow=window.SB.rpc('rpc_items_list',{p_search:null,p_category_code:null,p_warehouse_id:null,p_status:'active',p_low_stock:false,p_sort:'code',p_dir:'asc',p_page:1,p_size:500});
+  var pStock=null;
+  try{ pStock=window.SB.rpc('rpc_item_stock',{p_variant_id:null,p_code:code}).catch(function(e){ console.warn('[v1474] item_stock',e); return null }) }catch(e){ pStock=Promise.resolve(null) }
+
+  Promise.all([pRow,pStock]).then(function(res){
+   var rows=rowsOf(res[0]), row=null;
+   for(var i=0;i<rows.length;i++){ if(codeOf(rows[i])===code){ row=rows[i]; break } }
+   if(!row){
+    body.innerHTML='<div class="card" style="border:1px solid #fca5a5;background:#fef2f2;color:#991b1b;padding:10px 12px;border-radius:10px">'
+     +'مش قادر أحدد الصنف «'+E(code)+'» فى قايمة الأصناف — ممكن يكون متوقف أو اتمسح. رجع للقايمة وحدّث.</div>';
+    try{ console.warn('[v1474] item not found',code) }catch(e){}
+    return;
+   }
+   var st=one(res[1])||{};
+   /* السعر: القايمة الأول، وبعدها rpc_item_stock.price (زى «سعر البيع» فى شاشة رصيد الصنف) */
+   var priceFrom='', priceVal=null;
+   if(hasNum(row.base_price)){ priceVal=String(row.base_price); priceFrom='rpc_items_list.base_price' }
+   else if(hasNum(st.price)){ priceVal=String(st.price); priceFrom='rpc_item_stock.price' }
+   try{ console.log('[v1474] edit-price',code,JSON.stringify({from:priceFrom,value:priceVal,row_base:row.base_price,stock_price:st.price})) }catch(e){}
+   window.__v1474price={code:code,from:priceFrom,value:priceVal};
+
+   var f=function(lbl,key,val,ltr){
+    return '<label style="display:block;margin-bottom:9px;font-size:12.5px">'+E(lbl)
+     +'<input class="ctl" data-v1473f="'+E(key)+'" style="width:100%;margin-top:4px"'+(ltr?' dir="ltr"':'')
+     +' value="'+E(val==null?'':String(val))+'"></label>';
+   };
+   body.innerHTML=f('اسم الصنف','product_name',row.product_name||row.name)
+     +f('السعر الأساسى','base_price',priceVal,'1')
+     +(priceVal==null?'<div style="color:#b45309;font-size:11.5px;margin:-4px 0 8px">السعر مش مقروء من القاعدة — الحفظ مقفول لحد ما يظهر.</div>':'')
+     +f('كود التصنيف الفرعى','sub_category_code',row.sub_category_code)
+     +f('الوصف','description',row.description)
+     +'<div class="mut" style="font-size:11.5px">الكود: <bdi dir="ltr">'+E(code)+'</bdi> — بيتغيّر من شاشة الأصناف مش من هنا.</div>'
+     +'<div style="margin-top:12px"><button type="button" class="b p" id="v1473save">حفظ التعديلات</button></div>';
+
+   document.getElementById('v1473save').addEventListener('click',function(){
+    var btn=this;
+    var v={};
+    [].slice.call(body.querySelectorAll('[data-v1473f]')).forEach(function(i){ v[i.getAttribute('data-v1473f')]=String(i.value||'').trim() });
+
+    /* الفاضى مش صفر */
+    var rawPrice=String(v.base_price||'').trim();
+    if(rawPrice===''){
+     errEl.textContent='السعر فاضى — مش هحفظ. اكتب السعر الحقيقى الأول (مفيش كتابة رقم من عندنا).';
+     try{ console.warn('[v1474] save-blocked','price-empty') }catch(e){}
      return;
     }
-    var f=function(lbl,key,val,ltr){
-     return '<label style="display:block;margin-bottom:9px;font-size:12.5px">'+E(lbl)
-      +'<input class="ctl" data-v1473f="'+E(key)+'" style="width:100%;margin-top:4px"'+(ltr?' dir="ltr"':'')
-      +' value="'+E(val==null?'':String(val))+'"></label>';
-    };
-    body.innerHTML=f('اسم الصنف','product_name',row.product_name||row.name)
-      +f('السعر الأساسى','base_price',row.base_price)
-      +f('كود التصنيف الفرعى','sub_category_code',row.sub_category_code)
-      +f('الوصف','description',row.description)
-      +'<div class="mut" style="font-size:11.5px">الكود: <bdi dir="ltr">'+E(code)+'</bdi> — بيتغيّر من شاشة الأصناف مش من هنا.</div>'
-      +'<div style="margin-top:12px"><button type="button" class="b p" id="v1473save">حفظ التعديلات</button></div>';
-    document.getElementById('v1473save').addEventListener('click',function(){
-     var btn=this;
-     var v={};
-     [].slice.call(body.querySelectorAll('[data-v1473f]')).forEach(function(i){ v[i.getAttribute('data-v1473f')]=String(i.value||'').trim() });
+    if(!/^[0-9]+(\.[0-9]+)?$/.test(rawPrice)){
+     errEl.textContent='السعر لازم رقم صحيح (أرقام وبس، والنقطة للكسور).';
+     try{ console.warn('[v1474] save-blocked','price-not-number',rawPrice) }catch(e){}
+     return;
+    }
+    var price=Number(rawPrice);
+    if(!isFinite(price)||price<0){ errEl.textContent='السعر لازم صفر أو أكتر.'; return; }
+    var oldPrice=hasNum(priceVal)?Number(String(priceVal).replace(/,/g,'')):null;
+    if(price===0&&oldPrice!==0){
+     var msg='السعر هيبقى صفر بدل '+String(priceVal)+'. متأكد؟';
+     var ok=false;
+     try{ if(typeof window.__cfm==='function'){ window.__cfm(msg,function(){ doSave(0) }); return } else { ok=window.confirm(msg) } }catch(e){ ok=false }
+     if(!ok){ try{ console.warn('[v1474] save-blocked','zero-not-confirmed') }catch(e){} return }
+    }
+    doSave(price);
+
+    function doSave(priceNum){
+     if(!v.product_name){ errEl.textContent='اسم الصنف مطلوب'; return }
      var changed={}, n=0;
+     var base={product_name:row.product_name||row.name||'',base_price:oldPrice,sub_category_code:row.sub_category_code||'',description:row.description||''};
      for(var k in v){
-      var old=row[k]==null?'':String(row[k]).trim();
+      var old=base[k]==null?'':String(base[k]).trim();
       if(v[k]!==old){ changed[k]=v[k]; n++ }
      }
-     if(!n){ errEl.textContent='مفيش تغيير — مفيش حاجة اتبعتت'; return }
-     if(!v.product_name){ errEl.textContent='اسم الصنف مطلوب'; return }
-     var price=Number(String(v.base_price||'').replace(/,/g,''));
-     if(!isFinite(price)||price<0){ errEl.textContent='السعر لازم رقم صحيح (صفر أو أكتر)'; return }
-     var args={p_code:code,p_name:v.product_name,p_base_price:price,
+     if(!n){ errEl.textContent='مفيش تغيير — مفيش حاجة اتبعتت'; try{ console.warn('[v1474] save-blocked','no-change') }catch(e){} return }
+     var args={p_code:code,p_name:v.product_name,p_base_price:priceNum,
                p_sub_category_code:v.sub_category_code||row.sub_category_code||null,
                p_image:row.image||null,p_description:v.description||null};
+     try{ console.log('[v1474] update-product',JSON.stringify(args)) }catch(e){}
      btn.disabled=true; btn.textContent='بيتحفظ…'; errEl.textContent='';
      window.SB.rpc('rpc_update_product',args).then(function(r){
       var o=Array.isArray(r)?r[0]:(r||{});
       if(o&&o.ok===false){ btn.disabled=false; btn.textContent='حفظ التعديلات'; errEl.textContent='القاعدة رفضت: '+String(o.message||o.error||'مرفوض'); return }
-      /* تحقق بالقراءة */
-      return window.SB.rpc('rpc_items_list',{p_search:v.product_name,p_category_code:null,p_warehouse_id:null,p_status:null,p_low_stock:false,p_sort:'code',p_dir:'asc',p_page:1,p_size:100}).then(function(rr){
-       var rows2=rowsOf(rr), now=null;
+      /* تحقق بالقراءة من نفس المصدر */
+      return Promise.all([
+       window.SB.rpc('rpc_items_list',{p_search:v.product_name,p_category_code:null,p_warehouse_id:null,p_status:null,p_low_stock:false,p_sort:'code',p_dir:'asc',p_page:1,p_size:100}),
+       window.SB.rpc('rpc_item_stock',{p_variant_id:null,p_code:code}).catch(function(){ return null })
+      ]).then(function(rr){
+       var rows2=rowsOf(rr[0]), now=null;
        for(var i=0;i<rows2.length;i++){ if(codeOf(rows2[i])===code){ now=rows2[i]; break } }
+       var st2=one(rr[1])||{};
        btn.disabled=false; btn.textContent='حفظ التعديلات';
        if(!now){ errEl.textContent='الحفظ رجع من غير خطأ، بس الصنف مش لاقيه بعد الحفظ — راجع القايمة'; return }
        var got=now.product_name==null?'':String(now.product_name).trim();
-       var gotP=Number(now.base_price);
        if(got!==v.product_name){ errEl.textContent='السيرفر رجع اسم مختلف: «'+got+'» — راجع'; return }
-       if(isFinite(price)&&isFinite(gotP)&&Math.abs(gotP-price)>0.001){ errEl.textContent='السعر رجع '+gotP+' بدل '+price+' — راجع'; return }
-       try{ console.log('[v1473] item-updated',code,JSON.stringify({name:got,price:gotP})) }catch(e){}
+       var gotP=hasNum(now.base_price)?Number(now.base_price):(hasNum(st2.price)?Number(st2.price):null);
+       if(gotP==null){ errEl.textContent='الحفظ رجع من غير خطأ، بس مش قادر أتأكد من السعر بعد الحفظ — راجع شاشة رصيد الصنف'; return }
+       if(Math.abs(gotP-priceNum)>0.001){ errEl.textContent='السعر رجع '+gotP+' بدل '+priceNum+' — راجع'; return }
+       try{ console.log('[v1474] item-updated',code,JSON.stringify({name:got,price:gotP})) }catch(e){}
        close();
-       say('اتعدّل الصنف: '+v.product_name);
+       say('اتعدّل الصنف: '+v.product_name+' — السعر '+gotP);
        try{ if(window.__lstReset)window.__lstReset('items') }catch(e){}
       });
      }).catch(function(e){
@@ -55795,15 +55840,17 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
       var m=String((e&&(e.message||e.details||e.hint))||'');
       errEl.textContent=(window.__humanErr?window.__humanErr(m,'rpc_update_product',e):('مقدرناش نعدّل الصنف: '+m));
      });
-    });
-   }).catch(function(e){
-    var m=String((e&&(e.message||e.details||e.hint))||'');
-    body.innerHTML='<div class="card" style="border:1px solid #fca5a5;background:#fef2f2;color:#991b1b;padding:10px 12px;border-radius:10px">'
-     +'مش قادر أجيب بيانات الصنف: '+E(m)+'</div>';
+    }
    });
+  }).catch(function(e){
+   var m=String((e&&(e.message||e.details||e.hint))||'');
+   body.innerHTML='<div class="card" style="border:1px solid #fca5a5;background:#fef2f2;color:#991b1b;padding:10px 12px;border-radius:10px">'
+    +'مش قادر أجيب بيانات الصنف: '+E(m)+'</div>';
+   try{ console.error('[v1474] load item',e) }catch(_){}
+  });
  }
  window.__editItem=open;
 })();
 
 </script>
-<script id="v1473mark">window.__v1473='1473';</script>
+<script id="v1474mark">window.__v1474='1474';</script>
