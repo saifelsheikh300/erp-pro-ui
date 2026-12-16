@@ -51072,7 +51072,39 @@ html.dark #setupBanner, html.dark #setupBanner b, html.dark #setupBanner span, h
  setTimeout(build,900);
 })();
 </script>
-<script id="v1386mark">window.__v1386='1386';window.__v1387='1387';window.__v1388='1388';window.__v1389='1389';window.__v1391='1391';window.__v1392='1392';window.__v1393='1393';window.__v1394='1394';window.__v1395='1395';window.__v1396='1396';window.__v1397='1397';window.__v1398='1398';window.__v1399='1399';window.__v1400='1400';window.__v1401='1401';window.__v1402='1402';window.__v1403='1403';window.__v1404='1404';window.__v1405='1405';window.__v1406='1406';window.__v1407='1407';window.__v1408='1408';window.__v1409='1409';window.__v1410='1410';window.__v1411='1411';window.__v1412='1412';window.__v1413='1413';window.__v1414='1414';window.__v1415='1415';window.__v1416='1416';window.__v1417='1417';window.__v1418='1418';window.__v1419='1419';window.__v1420='1420';</script>
+<script id="v1421cache">
+/* v1421 — كاش مشترك للقوايم الثابتة: items · customers · suppliers · warehouses · treasury/cash · accounts · customer groups · territories
+   الهدف: نفس القايمة كانت بتتنادى 2–6 مرات لكل فتح فورم. الكاش بيتفضّى مع أى عملية كتابة. */
+(function(){
+ if(window.__v1421cache)return; window.__v1421cache=1;
+ var TTL=120000;
+ var WHITE={rpc_items_list:1,rpc_customers_list:1,rpc_suppliers_list:1,rpc_warehouses_list:1,rpc_warehouses_select_list:1,
+  rpc_treasury_accounts_list:1,rpc_cash_accounts:1,rpc_accounts_tree:1,rpc_customer_groups_list:1,rpc_territories_list:1};
+ var WRITE=/(save|create|update|delete|insert|upsert|void|cancel|approve|post_|add_|restore|reset|import)/i;
+ var C=Object.create(null);
+ window.__v1421stat={hit:0,miss:0,clears:0};
+ function clone(v){ try{ if(typeof structuredClone==='function')return structuredClone(v); return JSON.parse(JSON.stringify(v)) }catch(e){ return v } }
+ try{
+  if(window.SB&&typeof SB.rpc==='function'&&!SB.rpc.__v1421){
+   var orig=SB.rpc.bind(SB);
+   var w=function(n,a){
+    var nm=String(n||'');
+    if(WRITE.test(nm)){ C=Object.create(null); window.__v1421stat.clears++; return orig(n,a) }
+    if(!WHITE[nm])return orig(n,a);
+    var k=nm+'|'+JSON.stringify(a||{});
+    var h=C[k];
+    if(h&&(Date.now()-h.t)<TTL){ window.__v1421stat.hit++; return Promise.resolve(clone(h.v)) }
+    window.__v1421stat.miss++;
+    return orig(n,a).then(function(v){ try{ C[k]={t:Date.now(),v:v} }catch(e){} return v });
+   };
+   w.__v1421=1;
+   SB.rpc=w;
+   window.__v1421clear=function(){ C=Object.create(null); window.__v1421stat.clears++ };
+  }
+ }catch(e){}
+})();
+</script>
+<script id="v1386mark">window.__v1386='1386';window.__v1387='1387';window.__v1388='1388';window.__v1389='1389';window.__v1391='1391';window.__v1392='1392';window.__v1393='1393';window.__v1394='1394';window.__v1395='1395';window.__v1396='1396';window.__v1397='1397';window.__v1398='1398';window.__v1399='1399';window.__v1400='1400';window.__v1401='1401';window.__v1402='1402';window.__v1403='1403';window.__v1404='1404';window.__v1405='1405';window.__v1406='1406';window.__v1407='1407';window.__v1408='1408';window.__v1409='1409';window.__v1410='1410';window.__v1411='1411';window.__v1412='1412';window.__v1413='1413';window.__v1414='1414';window.__v1415='1415';window.__v1416='1416';window.__v1417='1417';window.__v1418='1418';window.__v1419='1419';window.__v1420='1420';window.__v1421='1421';</script>
 <script id="v1386flag">
 /* v1386 — شاشة «جاري تحميل بيانات الشركة» مرتبطة بأول تحميل بعد الدخول بس.
    بعد أول تحميل بيتحط علم فى الجلسة، والريفريش بعد كده بيبقى تحميل صامت من غير شاشة. */
