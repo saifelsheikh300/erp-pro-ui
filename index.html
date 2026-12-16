@@ -7096,12 +7096,13 @@ function selTextOf(label){
   }
   return '';
 }
-/* v1479: اتشالت دالة saveEmp الميتة — الحفظ الحى هو SAVERS['employee-new'] بس. */
+/* v1479: اتشالت دالة حفظ الموظف القديمة الميتة — الحفظ الحى هو SAVERS['employee-new'] بس. */
 document.addEventListener('click',function(e){
   if(typeof ROUTE==='undefined')return;
   var t=e.target&&e.target.closest?e.target.closest('[data-act]'):null;if(!t)return;
   if(ROUTE==='employees'&&t.getAttribute('data-act')==='add'){window.__emp=null;window.__docId='';window.__empFor=null;return}
-  if(ROUTE==='employee-view'&&t.getAttribute('data-act')==='save'){e.preventDefault();e.stopPropagation();saveEmp(t)}
+  /* v1480: الدالة القديمة اتشالت — النداء بقى على window.__empSave (معرّف فى بلوك v1480fix) */
+  if(ROUTE==='employee-view'&&t.getAttribute('data-act')==='save'){e.preventDefault();e.stopPropagation();if(window.__empSave)window.__empSave(t);else{console.error('[v1480] __empSave مش معرّف');try{toast('حدّث الصفحة وجرّب تانى')}catch(_){}}}
 },true);
 var _o=window.openRoute;
 if(typeof _o==='function'&&!_o.__empwired){
@@ -17137,7 +17138,13 @@ var SAVERS={
      if(!id){ say('القاعدة قبلت الحفظ بس مفيش id راجع — مش قادر أقرا السجل عشان أتأكد'); return }
      SB.rpc('rpc_employee_get',{p_id:id}).then(function(rec){
        say('اتضاف الموظف: '+name);
-       showEmpStored(rec||{},args,id);
+       try{ showEmpStored(rec||{},args,id) }catch(e){ try{console.warn('[v1480] showEmpStored',e)}catch(_){} }
+       /* v1480: ممنوع نجاح صامت — امسح علامات «مطلوب» وارجع للقايمة زى suppliers/new */
+       try{ [].slice.call(document.querySelectorAll('#screen .bad')).forEach(function(x){x.classList.remove('bad')}) }catch(e){}
+       try{ [].slice.call(document.querySelectorAll('#screen [data-req]')).forEach(function(x){var er=x.querySelector('.err');if(er)er.style.display='none'}) }catch(e){}
+       try{ if(window.__LST&&window.__LST.employees)window.__LST.employees.done=false }catch(e){}
+       try{ console.log('[v1480] emp-created',JSON.stringify({id:id,name:name})) }catch(e){}
+       setTimeout(function(){ try{ window.openRoute('employees') }catch(e){ try{console.warn('[v1480] nav employees',e)}catch(_){} } },1200);
      }).catch(function(e){ say('اتحفظ — بس قراءة السجل رجعت خطأ: '+msg(e)) });
    }).catch(function(e){
      btn.disabled=false;
@@ -55474,7 +55481,7 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
 </script>
 <script id="v1471mark">window.__v1471='1471';</script>
 
-<script id="v1479fix">
+<script id="v1480fix">
 /* v1472 — ممنوع HTML خام يوصل للمستخدم كنص.
    (أ) حارس عام على textContent: أى وسم بيتشال قبل الكتابة + يتسجل فى window.__v1472raw.
    (ب) window.__plain() للاستخدام الصريح.
@@ -55877,6 +55884,8 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
    var m=txt.match(/(\+?20|0020)?0?1\d{9}/)||txt.match(/\d{10,15}/);
    if(m)phone=m[0];
   }
+  /* v1480: لو النص مش فيه رقم، بنجيب الموبايل من القاعدة بالمعرّف المختار */
+  var _needPhone=!phone;
   var name=txt.replace(/[—\-–|·]?\s*(\+?20|0020)?0?1\d{9}\s*$/,'').replace(/\s*[—\-–|·]\s*$/,'').trim()||txt;
   var items=[];
   [].slice.call(document.querySelectorAll('#dnRows tr')).forEach(function(tr){
@@ -55893,8 +55902,10 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
             p_warehouse_id:(document.getElementById('dnWh')||{}).value||null,
             p_notes:(document.getElementById('dnNotes')||{}).value||null,
             p_entry_date:(document.getElementById('dnDate')||{}).value||null};
-  try{ console.log('[v1477] dn-fallback-save',JSON.stringify(args)) }catch(e){}
-  window.SB.rpc('rpc_create_delivery_note',args).then(function(r){
+  function send(){
+   try{ console.log('[v1480] dn-phone',JSON.stringify({found:!!args.p_customer_phone,value:args.p_customer_phone||null})) }catch(e){}
+   try{ console.log('[v1480] dn-fallback-save',JSON.stringify(args)) }catch(e){}
+   window.SB.rpc('rpc_create_delivery_note',args).then(function(r){
    var o=Array.isArray(r)?r[0]:(r||{});
    if(o&&o.ok===false){ fail('القاعدة رفضت: '+String(o.message||o.error||'مرفوض')); return }
    try{ console.log('[v1477] dn-fallback-ok',JSON.stringify(o)) }catch(e){}
@@ -55903,9 +55914,111 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
   }).catch(function(e){
    var m=String((e&&(e.message||e.details||e.hint))||'');
    fail(window.__humanErr?window.__humanErr(m,'rpc_create_delivery_note',e):('الحفظ اترفض: '+m));
-  });
+   });
+  }
+  if(_needPhone&&c.value){
+   window.SB.rpc('rpc_customers_list',{p_search:name||null,p_page:1,p_size:100}).then(function(rr){
+    var rows=rowsOf(rr), hit=null;
+    for(var i=0;i<rows.length;i++){ if(String(rows[i].id||'')===String(c.value)){ hit=rows[i]; break } }
+    if(!hit&&rows.length===1)hit=rows[0];
+    var ph=String((hit&&(hit.phone||hit.mobile_no||hit.mobile))||'').trim();
+    if(ph)args.p_customer_phone=ph;
+    try{ console.log('[v1480] dn-phone-lookup',JSON.stringify({hit:!!hit,phone:ph||null})) }catch(e){}
+    send();
+   }).catch(function(e){ try{ console.warn('[v1480] dn-phone-lookup failed',e&&e.message) }catch(_){}; send() });
+  }else{
+   send();
+  }
  };
+})();
+/* ================= v1480: حفظ تعديل الموظف (شاشة employee-view) ================= */
+(function(){
+ if(window.__v1480emp)return; window.__v1480emp=1;
+
+ function E(v){ return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;') }
+ function rowsOf(r){ if(Array.isArray(r))return r; if(!r)return []; var k=['rows','data','items']; for(var i=0;i<k.length;i++){ if(Array.isArray(r[k[i]]))return r[k[i]] } return [] }
+ function say(m){ try{ if(typeof window.toast==='function')window.toast(m); else if(typeof window.say==='function')window.say(m) }catch(e){} }
+ function boxOfLabel(L){
+  var fs=document.querySelectorAll('#screen .field2');
+  for(var i=0;i<fs.length;i++){
+   var lb=fs[i].querySelector('label');
+   var t=String((lb?lb.textContent:'')||'').trim().replace(/\s*\*$/,'');
+   if(t.indexOf(L)===0)return fs[i];
+  }
+  return null;
+ }
+ function valOf(L){
+  var b=boxOfLabel(L); if(!b)return '';
+  var el=b.querySelector('input,select,textarea'); if(!el)return '';
+  return String(el.value==null?'':el.value).trim();
+ }
+ function isoOf(L){
+  var b=boxOfLabel(L); if(!b)return null;
+  var el=b.querySelector('input,select,textarea');
+  var cands=[];
+  try{ if(el)cands.push(el) }catch(e){}
+  try{ var w=el&&el.closest?el.closest('[data-iso]'):null; if(w)cands.push(w) }catch(e){}
+  try{ var d=b.querySelector('[data-iso]'); if(d)cands.push(d) }catch(e){}
+  for(var i=0;i<cands.length;i++){
+   var c=cands[i]; if(!c||!c.getAttribute)continue;
+   var iso=String(c.getAttribute('data-iso')||'').trim();
+   if(/^\d{4}-\d{2}-\d{2}$/.test(iso))return iso;
+  }
+  var v=String((el&&el.value)||'').trim();
+  if(/^\d{4}-\d{2}-\d{2}$/.test(v))return v;
+  var m=/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/.exec(v);
+  if(m)return m[3]+'-'+('0'+m[2]).slice(-2)+'-'+('0'+m[1]).slice(-2);
+  return null;
+ }
+ function uuidOf(L){
+  var b=boxOfLabel(L); if(!b)return null;
+  var s=b.querySelector('select'); if(!s)return null;
+  var v=String(s.value||'').trim();
+  return /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-/.test(v)?v:null;
+ }
+
+ window.__empSave=function(btn){
+  try{
+   var cur=window.__emp||{};
+   var id=String(cur.id||window.__docId||'');
+   if(!id){ say('مش قادر أحدد الموظف — ارجع للقايمة وافتحه تانى'); try{console.warn('[v1480] emp-edit-save','no-id')}catch(e){}; return }
+   var name=valOf('الاسم');
+   if(!name){ say('اسم الموظف مطلوب'); return }
+   var hIso=isoOf('تاريخ الالتحاق');
+   if(!hIso){ say('تاريخ الالتحاق مطلوب — اكتب التاريخ الأول'); try{console.warn('[v1480] emp-edit-save','hired_at-empty')}catch(e){}; return }
+   var jt=valOf('المسمى الوظيفي');
+   if(jt&&/^(مفيش|اختر|بدون|جميع)/.test(jt))jt='';
+   var salRaw=String(valOf('الراتب الأساسي')||'').replace(/,/g,'');
+   var sal=(salRaw!==''&&isFinite(Number(salRaw)))?Number(salRaw):null;
+   var st=valOf('الحالة')||'نشط';
+   var args={p_id:id,p_name:name,p_job_title:(jt||null),p_base_salary:sal,
+             p_phone:(valOf('الهاتف')||null),
+             p_department_id:uuidOf('القسم'),p_grade_id:uuidOf('الدرجة الوظيفية'),
+             p_leave_type_id:uuidOf('نوع الإجازة'),
+             p_hired_at:hIso,p_status:st};
+   try{ console.log('[v1480] emp-edit-save',JSON.stringify({p_id:id,p_hired_at:hIso,p_name:name,p_status:st})) }catch(e){}
+   try{ console.log('[v1480] emp-edit-args',JSON.stringify(args)) }catch(e){}
+   if(btn){ btn.disabled=true }
+   window.SB.rpc('rpc_employee_save',args).then(function(r){
+    if(btn){ btn.disabled=false }
+    var o=Array.isArray(r)?r[0]:(r||{});
+    if(o&&o.ok===false){ say('القاعدة رفضت: '+String(o.message||o.error||'مرفوض')); return }
+    say('اتحفظ التعديل');
+    try{ window.__empFor=null }catch(e){}
+    try{ if(window.__LST&&window.__LST.employees)window.__LST.employees.done=false }catch(e){}
+    try{ window.openRoute('employee-view') }catch(e){}
+   }).catch(function(e){
+    if(btn){ btn.disabled=false }
+    var m=String((e&&(e.message||e.details||e.hint))||e||'');
+    say(window.__humanErr?window.__humanErr(m,'rpc_employee_save',e):('مقدرناش نعدّل الموظف: '+m));
+   });
+  }catch(e){
+   try{ console.error('[v1480] __empSave',e) }catch(_){}
+   say('حصل خطأ وانت بتحفظ: '+String((e&&e.message)||e));
+  }
+ };
+ try{ console.log('[v1480] emp-edit-wired',JSON.stringify({has:typeof window.__empSave==='function'})) }catch(e){}
 })();
 
 </script>
-<script id="v1479mark">window.__v1479='1479';</script>
+<script id="v1480mark">window.__v1480='1480';</script>

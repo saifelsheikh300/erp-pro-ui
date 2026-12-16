@@ -235,3 +235,6 @@
 
 ## v1479 — 16/12/2026
 - md5: `71d02a75b846f865007bd6688a4954f5` · 4,116,821 بايت · build.json `{"version":"1479"}` · bad 0 من 572. (p_hired_at=1 · var SAVERS=1 · emp-save-wired=1 · saveEmp=0.)
+
+## v1480 — 16/12/2026
+- md5: `38678014a2d787b12ff77886f439b404` · 4,123,538 بايت · build.json `{"version":"1480"}` · bad 0 من 572 · `saveEmp`=0 · `__empSave`=5.
