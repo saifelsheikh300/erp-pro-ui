@@ -265,3 +265,6 @@
 
 ## v1489 — 16/12/2026
 - md5: `489fd2fbe903eb73d33751e6b7ce4809` · 4,100,187 بايت · build.json `{"version":"1489"}` · bad 0 من 587. (hub-render=2 · trip-settle=7.)
+
+## v1490 — 16/12/2026
+- md5: `6d3e3322ac00024a53652fc8531245c0` · 4,101,351 بايت · build.json `{"version":"1490"}` · bad 0 من 589. (_tblHost=2.)
