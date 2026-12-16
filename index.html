@@ -2516,7 +2516,11 @@ if (/permission denied|42501/i.test(raw)) return 'مش عندك صلاحية إ�
 if (/Failed to fetch|network|timeout/i.test(raw)) return 'الاتصال بقاعدة البيانات اتقطع، جرّب تاني';
 return raw || 'خطأ غير متوقع';
 }
-function fail(msg) { const el = document.getElementById('piErr'); if (el) el.textContent = msg; say(msg); }
+function fail(msg) {
+ const el = document.getElementById('piErr'); if (el) el.textContent = msg;
+ try{ say(msg) }catch(e){}
+ try{ if (typeof window.toast === 'function') window.toast(String(msg)) }catch(e){}   /* v1526: ضمان الظهور */
+}
 function emptyState(msg) {
 const tb = document.getElementById('piLines');
 if (tb) tb.innerHTML = '<tr><td colspan="9" style="text-align:center;padding:18px;line-height:1.8">' + esc(msg) + '</td></tr>';
@@ -2604,12 +2608,22 @@ LINES.forEach(function (r, i) { addLineRow(r, i); });
 const anyBillable = LINES.some(function (r) { return (n0(r.receivedQty) - n0(r.invoicedQty)) > 0; });
 const anyReceived = LINES.some(function (r) { return n0(r.receivedQty) > 0; });
 const saveBtn = document.getElementById('piSave');
-if (saveBtn) saveBtn.disabled = !anyBillable;
+/* v1526: الزرار يفضل شغال — الضغطة تقول السبب بدل ما تسكت */
+if (saveBtn) saveBtn.disabled = false;
 if (!anyBillable) fail(anyReceived ? 'الأمر ده اتفوتر بالكامل، مفيش كمية قابلة للفوترة.' : 'الأمر ده مااتستلمش منه حاجة لسه. اعمل إذن استلام الأول.');
 recalc();
 }
 async function save() {
 if (busy) return;
+/* v1526: ضغطة على أمر مفوتر بالكامل لازم تطلع رسالة، مش ترجع بدرى فى صمت */
+try{
+ const _anyBillable = LINES.some(function (r) { return (n0(r.receivedQty) - n0(r.invoicedQty)) > 0; });
+ if (!_anyBillable) {
+  const _anyRecv = LINES.some(function (r) { return n0(r.receivedQty) > 0; });
+  fail(_anyRecv ? 'مفيش كمية قابلة للفوترة على الأمر ده' : 'الأمر ده مااتستلمش منه حاجة لسه. اعمل إذن استلام الأول.');
+  return;
+ }
+}catch(_e){}
 const errEl = document.getElementById('piErr');
 if (errEl) errEl.textContent = '';
 const sel = document.getElementById('piOrder');
@@ -58077,8 +58091,8 @@ function dnPaint(){
 })();
 </script>
 
-<script id="v1525fix">
+<script id="v1526fix">
 /* v1515: بيان على فتح/إقفال نقطة البيع — التعديل فى المصدر مباشرة (سطر 7963 و7967) + بلوك v1515notes */
 
 </script>
-<script id="v1525mark">window.__v1525='1525';</script>
+<script id="v1526mark">window.__v1526='1526';</script>
