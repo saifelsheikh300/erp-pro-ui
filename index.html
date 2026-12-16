@@ -49491,7 +49491,7 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
     ['rpc_enums',function(){return {}}],
     ['rpc_dashboard_summary',function(r){return {p_from:r.f,p_to:r.t,p_warehouse_id:null}}],
     ['rpc_dashboard_counts_range',function(r){return {p_from:r.f,p_to:r.t}}],
-    ['rpc_inventory_valuation',function(r){return {p_as_of:r.t}}],
+    /* v1475: اتشال — بيرفض (p_as_of مرفوض) وبيعلّق شاشة التحميل من غير فايدة. تقييم المخزون بيتحسب من شاشته. */
     ['rpc_cash_accounts',function(){return {p_search:null,p_page:1,p_size:100}}],
     ['rpc_items_list',function(){return {p_search:null,p_category_code:null,p_warehouse_id:null,p_status:'active',p_low_stock:false,p_sort:'code',p_dir:'asc',p_page:1,p_size:20}}],
     ['rpc_customers_list',function(){return {p_search:null,p_page:1,p_size:20}}],
@@ -54286,19 +54286,35 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
  }
 
  function dnSave(){
+  /* v1475: ده الهاندلر اللى #dnSave مربوط بيه فعلاً (v1463). كان بيخرج ساكت لو DN.busy عالق
+     أو لو العميل فاضى — بقى بيطبع سبب كل خروج ويفك الـbusy العالق. */
   var errEl=document.getElementById('dnErr');
   function fail(m){ if(errEl)errEl.textContent=m; try{ if(window.toast)window.toast(m) }catch(e){} }
-  if(DN.busy)return;
+  function exit(why){ try{ console.warn('[v1475] dn-save-exit',why) }catch(e){} }
+  try{
+   var _rows=[]; [].slice.call(document.querySelectorAll('#dnRows tr')).forEach(function(tr){
+    _rows.push({item:String((tr.querySelector('.dnItem')||{}).value||''),
+                qty:String((tr.querySelector('.dnQty')||{}).value||''),
+                price:String((tr.querySelector('.dnPrice')||{}).value||'')});
+   });
+   console.log('[v1475] dn-save-rows',JSON.stringify(_rows));
+  }catch(e){}
+  if(DN.busy){
+   if(Date.now()-(DN.busyAt||0)>8000){ DN.busy=false; exit('busy-stale-reset') }
+   else { exit('busy'); return }
+  }
+  DN.busyAt=Date.now();
   var c=document.getElementById('dnCust');
-  if(!c||!c.value){ fail('اختر العميل الأول'); return }
+  if(!c){ exit('no-dnCust'); return }
+  if(!c.value){ fail('اختر العميل الأول'); exit('no-customer'); return }
   var opt=c.options[c.selectedIndex], it=DN.cust[Number(opt.getAttribute('data-i'))]||{};
   var items=[];
   [].slice.call(document.querySelectorAll('#dnRows tr')).forEach(function(tr){
    var code=String((tr.querySelector('.dnItem')||{}).value||'');
    var q=Number(String((tr.querySelector('.dnQty')||{}).value||'').replace(/,/g,''));
    var p=Number(String((tr.querySelector('.dnPrice')||{}).value||'').replace(/,/g,''));
-   if(!code)return;
-   if(!isFinite(q)||q<=0){ return }
+   if(!code){ try{console.warn('[v1475] dn-row-skip','no-code')}catch(e){} return }
+   if(!isFinite(q)||q<=0){ try{console.warn('[v1475] dn-row-skip','bad-qty',q)}catch(e){} return }
    items.push({variant_code:code,qty:q,price:(isFinite(p)?p:0)});
   });
   if(!items.length){ fail('ضيف سطر واحد على الأقل بكمية أكبر من صفر'); return }
@@ -55511,7 +55527,7 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
 </script>
 <script id="v1471mark">window.__v1471='1471';</script>
 
-<script id="v1474fix">
+<script id="v1475fix">
 /* v1472 — ممنوع HTML خام يوصل للمستخدم كنص.
    (أ) حارس عام على textContent: أى وسم بيتشال قبل الكتابة + يتسجل فى window.__v1472raw.
    (ب) window.__plain() للاستخدام الصريح.
@@ -55853,4 +55869,4 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
 })();
 
 </script>
-<script id="v1474mark">window.__v1474='1474';</script>
+<script id="v1475mark">window.__v1475='1475';</script>
