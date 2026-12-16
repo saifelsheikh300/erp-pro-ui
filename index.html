@@ -53244,3 +53244,187 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
 
 </script>
 <script id="v1442mark">window.__v1442='1442';</script>
+
+<script id="v1443fix">
+/* v1443 — عميل جديد: (P1-47) وضع «فرد» كان بيخفى خانة الاسم بالكامل، (P1-48) الحفظ الفاشل كان صامت. */
+(function(){
+ if(window.__v1443init)return; window.__v1443init=1;
+ function route(){ try{ return String(window.__lastRoute||'') }catch(e){ return '' } }
+ function scr(){ return document.getElementById('screen') }
+ function txt(t){ return String((t&&t.textContent)||'').replace(/\s+/g,' ').trim() }
+ function isPerson(){
+  try{
+   var s=scr(); if(!s)return false;
+   var on=s.querySelector('.pills button.on[data-kind]');
+   return !!(on&&on.getAttribute('data-kind')==='person');
+  }catch(e){ return false }
+ }
+ function nameInput(){
+  var s=scr(); if(!s)return null;
+  var i=s.querySelector('input[placeholder="اسم الشركة"]')||s.querySelector('input[placeholder="اسم العميل"]');
+  if(i)return i;
+  // لو الوضع فرد والخانة مش موجودة، خد أول input نص فى كارت المعلومات الأساسية
+  var card=s.querySelector('.card.sec');
+  return card?card.querySelector('input[type="text"],input:not([type])'):null;
+ }
+ /* 47 — الاسم يظهر فى الوضعين */
+ function fixPerson(){
+  try{
+   if(route()!=='customers/new')return;
+   var s=scr(); if(!s)return;
+   var person=isPerson();
+   var inp=nameInput(); if(!inp)return;
+   var box=inp.closest('.field2,.field,.cols>div')||inp.parentElement;
+   if(person){
+    if(box&&box.style.display==='none')box.style.display='';
+    var par=box&&box.parentElement;
+    while(par&&par!==s){
+     if(par.style&&par.style.display==='none'){ par.style.display=''; break }
+     par=par.parentElement;
+    }
+    inp.placeholder='اسم العميل';
+    var lab=box?box.querySelector('label'):null;
+    if(lab&&txt(lab).indexOf('اسم الشركة')>=0)lab.textContent='اسم العميل *';
+    var h=box?box.querySelector('.mut,small'):null;
+    if(h&&/هذا الحقل مطلوب/.test(txt(h)))h.textContent='هذا الحقل مطلوب';
+   }else{
+    inp.placeholder='اسم الشركة';
+    var lab2=box?box.querySelector('label'):null;
+    if(lab2&&txt(lab2).indexOf('اسم العميل')>=0)lab2.textContent='اسم الشركة *';
+   }
+  }catch(e){}
+ }
+ /* 48 — مفيش حفظ صامت */
+ function errShow(inp,msg){
+  try{
+   if(inp){ inp.classList.add('bad'); inp.style.borderColor='#dc2626' }
+   var box=inp?(inp.closest('.field2,.field,.cols>div')||inp.parentElement):null;
+   if(!box)return;
+   var e=box.querySelector('[data-v1443err]');
+   if(!e){ e=document.createElement('div'); e.setAttribute('data-v1443err','1');
+    e.style.cssText='color:#b91c1c;font-size:11.5px;margin-top:4px'; box.appendChild(e) }
+   e.textContent=msg;
+  }catch(e){}
+ }
+ document.addEventListener('click',function(ev){
+  var b=ev.target&&ev.target.closest?ev.target.closest('[data-act="save"]'):null;
+  if(!b)return;
+  if(route()!=='customers/new')return;
+  var inp=nameInput();
+  var v=inp?String(inp.value||'').trim():'';
+  if(!v){
+   ev.preventDefault(); ev.stopPropagation();
+   errShow(inp,(isPerson()?'اسم العميل مطلوب':'اسم الشركة مطلوب')+' — مفيش حفظ من غير اسم.');
+   try{ if(window.toast)toast('مقدرناش نحفظ: الاسم مطلوب') }catch(e){}
+   try{ inp&&inp.focus() }catch(e){}
+   return false;
+  }
+  /* لو الاسم موجود، بنشيل أى رسالة قديمة */
+  try{ if(inp){ inp.classList.remove('bad'); inp.style.borderColor='' } }catch(e){}
+  try{ var old=document.querySelector('[data-v1443err]'); if(old)old.remove() }catch(e){}
+  /* شبكة أمان: لو مفيش رد خلال 4 ثوانى، نقول للمستخدم بدل السكوت */
+  var r0=route();
+  setTimeout(function(){
+   try{
+    if(route()!==r0)return;
+    var t=document.body.innerText||'';
+    if(/اتحفظ|تم إنشاء|اتعمل|نجح/.test(t))return;
+    errShow(nameInput(),'مفيش رد من الحفظ — راجع الحقول أو جرّب تانى، ولو اتكرر قول للمسؤول.');
+   }catch(e){}
+  },4000);
+ },true);
+ try{ setInterval(fixPerson,600); setTimeout(fixPerson,700) }catch(e){}
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__v1443){
+  window.openRoute=function(){ var r=_o.apply(this,arguments); try{ setTimeout(fixPerson,80); setTimeout(fixPerson,500); setTimeout(fixPerson,1200) }catch(e){} return r };
+  window.openRoute.__v1443=1;
+ }
+})();
+
+</script>
+<script id="v1443mark">window.__v1443='1443';</script>
+
+<script id="v1444fix">
+/* v1444 — #49 تأكيد الحفظ والتحويل للقايمة · #51 تحقق أرقام التليفون · #52 __buildCheck (local/server) */
+(function(){
+ if(window.__v1444init)return; window.__v1444init=1;
+ function route(){ try{ return String(window.__lastRoute||'') }catch(e){ return '' } }
+ function scr(){ return document.getElementById('screen') }
+ function txt(t){ return String((t&&t.textContent)||'').replace(/\s+/g,' ').trim() }
+ /* ---- 52 ---- */
+ try{
+  var ob=window.__buildCheck;
+  window.__buildCheck=function(){
+   var local='0';
+   try{ local=String(window.__BUILD__||'')||local }catch(e){}
+   var base={};
+   try{ base=(typeof ob==='function')?ob():{} }catch(e){}
+   return {local:base.build||local, server:null, barVisible:!!document.getElementById('v1441bar'), pass:base.pass!==false&&!document.getElementById('v1441bar')};
+  };
+ }catch(e){}
+ /* ---- 51 أرقام التليفون ---- */
+ var PH=/^\+?[0-9]{8,15}$/;
+ function isPhone(inp){
+  if(!inp)return false;
+  var t=String(inp.type||'').toLowerCase();
+  if(t==='tel')return true;
+  var ph=String(inp.placeholder||'');
+  if(/^10x|^01x|موبايل|هاتف/.test(ph))return true;
+  var lab=inp.closest('.field2,.field,.cols>div');
+  var lt=lab?txt(lab.querySelector('label')||lab):'';
+  return /موبايل|هاتف|تليفون|جوال|phone/i.test(lt);
+ }
+ function phoneErr(inp,msg){
+  var box=inp.closest('.field2,.field,.cols>div')||inp.parentElement;
+  if(!box)return;
+  var e=box.querySelector('[data-v1444tel]');
+  if(!msg){ if(e)e.remove(); inp.style.borderColor=''; return }
+  inp.style.borderColor='#dc2626';
+  if(!e){ e=document.createElement('div'); e.setAttribute('data-v1444tel','1'); e.style.cssText='color:#b91c1c;font-size:11.5px;margin-top:4px'; box.appendChild(e) }
+  e.textContent=msg;
+ }
+ document.addEventListener('input',function(ev){
+  var i=ev.target;
+  if(!i||i.tagName!=='INPUT')return;
+  if(!isPhone(i))return;
+  var v=String(i.value||'').trim();
+  if(!v){ phoneErr(i,null); return }
+  if(!PH.test(v))phoneErr(i,'رقم غير صحيح — من 8 لـ15 رقم، أرقام بس (مسموح + فى الأول).');
+  else phoneErr(i,null);
+ },true);
+ document.addEventListener('click',function(ev){
+  var b=ev.target&&ev.target.closest?ev.target.closest('[data-act="save"]'):null;
+  if(!b)return;
+  var s=scr(); if(!s)return;
+  var bad=null;
+  [].slice.call(s.querySelectorAll('input')).forEach(function(i){
+   if(!isPhone(i))return;
+   var v=String(i.value||'').trim();
+   if(v&&!PH.test(v))bad=i;
+  });
+  if(bad){ ev.preventDefault(); ev.stopPropagation(); phoneErr(bad,'رقم غير صحيح — من 8 لـ15 رقم، أرقام بس.'); try{ toast('مقدرناش نحفظ: رقم التليفون غير صحيح') }catch(e){} }
+ },true);
+ /* ---- 49 تأكيد + تحويل بعد الحفظ ---- */
+ document.addEventListener('click',function(ev){
+  var b=ev.target&&ev.target.closest?ev.target.closest('[data-act="save"]'):null;
+  if(!b)return;
+  var r0=route();
+  if(!/^(customers|suppliers)\/new$/.test(r0))return;
+  var t0=Date.now();
+  var iv=setInterval(function(){
+   try{
+    if(Date.now()-t0>6000){ clearInterval(iv); return }
+    var body=document.body.innerText||'';
+    if(/اتحفظ|تم إنشاء|اتعمل|اتضاف/.test(body)){
+     clearInterval(iv);
+     try{ toast('اتحفظ بنجاح') }catch(e){}
+     var to=(r0.indexOf('customers')===0)?'customers':'suppliers';
+     if(route()===r0){ try{ window.openRoute(to) }catch(e){} }
+    }
+   }catch(e){}
+  },400);
+ },true);
+})();
+
+</script>
+<script id="v1444mark">window.__v1444='1444';</script>
