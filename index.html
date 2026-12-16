@@ -53416,124 +53416,7 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
 </script>
 <script id="v1446mark">window.__v1446='1446';</script>
 
-<script id="v1447fix">
-/* v1447 — #47 بحل مختلف: بدل ما نفكّ display:none من حاويات مش معروفة،
-   بنعمل حقل اسم ظاهر مضمون (mirror) جوّه الكارت، وبيزامن القيمة على الحقل الأصلى
-   اللى الفورم بيقرا منه. يشتغل على العملاء والموردين. + تصحيح __buildCheck. */
-(function(){
- if(window.__v1447init)return; window.__v1447init=1;
- function route(){ try{ return String(window.__lastRoute||'') }catch(e){ return '' } }
- function scr(){ return document.getElementById('screen') }
- function txt(t){ return String((t&&t.textContent)||'').replace(/\s+/g,' ').trim() }
- function visible(el){
-  if(!el)return false;
-  var r=el.getBoundingClientRect();
-  return r.width>0&&r.height>0&&el.offsetParent!==null;
- }
- function personMode(){
-  try{
-   var s=scr(); if(!s)return false;
-   var on=s.querySelector('.pills button.on[data-kind]');
-   return !!(on&&on.getAttribute('data-kind')==='person');
-  }catch(e){ return false }
- }
- function origName(){
-  var s=scr(); if(!s)return null;
-  var list=s.querySelectorAll('input');
-  for(var i=0;i<list.length;i++){
-   var inp=list[i], ph=String(inp.placeholder||'');
-   var box=inp.closest('.field2,.field,.cols>div')||inp.parentElement;
-   var lt=box?txt(box.querySelector('label')||box):'';
-   if(/اسم الشركة|اسم العميل|اسم المورد|الاسم الأول/.test(ph)||/اسم الشركة|اسم العميل|اسم المورد/.test(lt))return inp;
-  }
-  return null;
- }
- function labelFor(){
-  var r=route();
-  if(r.indexOf('suppliers')===0)return 'اسم المورد *';
-  if(r.indexOf('customers')===0)return 'اسم العميل *';
-  return 'الاسم *';
- }
- function removeMirror(){ var m=document.getElementById('v1447wrap'); if(m)try{ m.remove() }catch(e){} }
- function buildMirror(orig){
-  var s=scr(); if(!s)return;
-  var card=s.querySelector('.card.sec')||s;
-  var w=document.createElement('div');
-  w.id='v1447wrap';
-  w.style.cssText='margin:0 0 12px;padding:0';
-  var lab=document.createElement('label');
-  lab.textContent=labelFor();
-  lab.style.cssText='display:block;font-size:11.5px;margin-bottom:5px;font-weight:600';
-  var inp=document.createElement('input');
-  inp.id='v1447name'; inp.className='ctl'; inp.type='text'; inp.placeholder=labelFor().replace(' *','');
-  inp.style.cssText='width:100%;max-width:100%;display:block';
-  inp.value=String(orig.value||'');
-  inp.addEventListener('input',function(){
-   try{
-    orig.value=inp.value;
-    orig.dispatchEvent(new Event('input',{bubbles:true}));
-    orig.dispatchEvent(new Event('change',{bubbles:true}));
-   }catch(e){}
-  },true);
-  w.appendChild(lab); w.appendChild(inp);
-  var host=card.querySelector('.cols')||card;
-  host.parentNode.insertBefore(w,host);
- }
- function fix(){
-  try{
-   var r=route();
-   if(!/^(customers|suppliers)\/new$/.test(r)){ removeMirror(); return }
-   var orig=origName(); if(!orig)return;
-   var person=personMode();
-   var isVis=visible(orig);
-   if(person&&!isVis){
-    if(!document.getElementById('v1447wrap'))buildMirror(orig);
-    else{ var i=document.getElementById('v1447name'); if(i&&i.value!==String(orig.value||''))i.value=String(orig.value||'') }
-   }else{
-    removeMirror();
-    if(!person){
-     var box=orig.closest('.field2,.field,.cols>div')||orig.parentElement;
-     var lab=box?box.querySelector('label'):null;
-     if(lab&&txt(lab).indexOf('اسم العميل')>=0)lab.textContent=(r.indexOf('suppliers')===0?'اسم المورد *':'اسم الشركة *');
-    }
-   }
-  }catch(e){}
- }
- try{ setInterval(fix,500); setTimeout(fix,400) }catch(e){}
- var _o=window.openRoute;
- if(typeof _o==='function'&&!_o.__v1447){
-  window.openRoute=function(){ var x=_o.apply(this,arguments); try{ setTimeout(fix,60); setTimeout(fix,400); setTimeout(fix,900) }catch(e){} return x };
-  window.openRoute.__v1447=1;
- }
- /* تصحيح الفحص: pass مش معروف (null) لما server فاضى */
- try{
-  window.__buildCheck=function(){
-   var local='0'; try{ local=String(window.__BUILD__||'')||'0' }catch(e){}
-   var bar=!!document.getElementById('v1441bar');
-   var server=window.__BUILD_SERVER||null;
-   var pass=null;
-   if(server!=null)pass=(String(server)===local)&&!bar;
-   return {local:local, server:server, barVisible:bar, pass:pass};
-  };
- }catch(e){}
 
- /* server version: عشان __buildCheck().pass يبقى معروف */
- try{
-  fetch('build.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){
-   if(j&&j.version)window.__BUILD_SERVER=String(j.version);
-  }).catch(function(){});
- }catch(e){}
- /* P3: الضغط على الصف يفتح التعديل (customers/suppliers) — بس لو الشاشة مالهاش open أصلاً */
- try{
-  if(window.LISTS){
-   if(LISTS.customers&&!LISTS.customers.open)LISTS.customers.open='customers/edit';
-   if(LISTS.suppliers&&!LISTS.suppliers.open)LISTS.suppliers.open='suppliers/edit';
-  }
- }catch(e){}
-
-})();
-
-</script>
 <script id="v1447mark">window.__v1447='1447';</script>
 
 <script id="v1448fix">
@@ -53612,3 +53495,91 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
 
 </script>
 <script id="v1448mark">window.__v1448='1448';</script>
+
+<script id="v1449fix">
+/* v1449 — #47 بالطريقة الصح: نظهّر الحقل الأصلى (مفيش حقن).
+   نمشى على سلسلة الآباء ونفك أى display:none بـ!important، ونخلى .cols عمود واحد،
+   ونعيد الشغل بعد كل إعادة رسم (MutationObserver + rAF + مؤقّت). */
+(function(){
+ if(window.__v1449init)return; window.__v1449init=1;
+ function route(){ try{ return String(window.__lastRoute||'') }catch(e){ return '' } }
+ function scr(){ return document.getElementById('screen') }
+ function txt(t){ return String((t&&t.textContent)||'').replace(/\s+/g,' ').trim() }
+ try{ var old=document.getElementById('v1447wrap'); if(old)old.remove() }catch(e){}
+ function personMode(){
+  try{
+   var s=scr(); if(!s)return false;
+   var on=s.querySelector('.pills button.on[data-kind]');
+   return !!(on&&on.getAttribute('data-kind')==='person');
+  }catch(e){ return false }
+ }
+ function origName(){
+  var s=scr(); if(!s)return null;
+  var list=s.querySelectorAll('input');
+  for(var i=0;i<list.length;i++){
+   var inp=list[i], ph=String(inp.placeholder||'');
+   var box=inp.closest('.field2,.field,.cols>div')||inp.parentElement;
+   var lt=box?txt(box.querySelector('label')||box):'';
+   if(/اسم الشركة|اسم العميل|اسم المورد|الاسم الأول/.test(ph)||/اسم الشركة|اسم العميل|اسم المورد/.test(lt))return inp;
+  }
+  return null;
+ }
+ function fix(){
+  try{
+   var r=route();
+   if(!/^(customers|suppliers)\/new$/.test(r))return;
+   var inp=origName(); if(!inp)return;
+   var person=personMode();
+   var labTxt=(r.indexOf('suppliers')===0)?'اسم المورد *':'اسم العميل *';
+   var phTxt=(r.indexOf('suppliers')===0)?'اسم المورد':'اسم العميل';
+   var el=inp;
+   for(var k=0;k<8&&el;k++){
+    var cs=null; try{ cs=getComputedStyle(el) }catch(e){}
+    if(cs&&cs.display==='none'&&el!==document.body){
+     try{ el.style.setProperty('display','block','important') }catch(e){}
+    }
+    el=el.parentElement;
+   }
+   try{ inp.style.setProperty('display','block','important'); inp.style.setProperty('width','100%','important') }catch(e){}
+   try{ var cols=inp.closest('.cols'); if(cols)cols.style.setProperty('--n','1','important') }catch(e){}
+   var box=inp.closest('.field2,.field,.cols>div')||inp.parentElement;
+   var lab=box?box.querySelector('label'):null;
+   if(person){
+    inp.placeholder=phTxt;
+    if(lab&&txt(lab).indexOf('اسم الشركة')>=0)lab.textContent=labTxt;
+   }else{
+    inp.placeholder='اسم الشركة';
+    if(lab&&(txt(lab).indexOf('اسم العميل')>=0||txt(lab).indexOf('اسم المورد')>=0))lab.textContent='اسم الشركة *';
+   }
+  }catch(e){}
+ }
+ try{ var mo=new MutationObserver(function(){ fix() }); mo.observe(document.body,{childList:true,subtree:true}); }catch(e){}
+ try{ setInterval(fix,400); setTimeout(fix,300); setTimeout(fix,900) }catch(e){}
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__v1449){
+  window.openRoute=function(){ var r=_o.apply(this,arguments); try{ requestAnimationFrame(fix); setTimeout(fix,80); setTimeout(fix,400); setTimeout(fix,900) }catch(e){} return r };
+  window.openRoute.__v1449=1;
+ }
+ try{
+  if(window.LISTS){
+   if(LISTS.customers&&!LISTS.customers.open)LISTS.customers.open='customers/edit';
+   if(LISTS.suppliers&&!LISTS.suppliers.open)LISTS.suppliers.open='suppliers/edit';
+  }
+ }catch(e){}
+ try{
+  window.__buildCheck=function(){
+   var local='0'; try{ local=String(window.__BUILD__||'')||'0' }catch(e){}
+   var bar=!!document.getElementById('v1441bar');
+   var server=window.__BUILD_SERVER||null;
+   return {local:local, server:server, barVisible:bar, pass:(server==null?null:((String(server)===local)&&!bar))};
+  };
+ }catch(e){}
+ try{
+  fetch('build.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){
+   if(j&&j.version)window.__BUILD_SERVER=String(j.version);
+  }).catch(function(){});
+ }catch(e){}
+})();
+
+</script>
+<script id="v1449mark">window.__v1449='1449';</script>
