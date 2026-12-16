@@ -52899,3 +52899,62 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
 })();
 
 </script>
+
+<script id="v1434fix">
+/* v1434 — المسار فى الـURL: لينكات مشاركة + زرار رجوع المتصفح. */
+(function(){
+ if(window.__v1434init)return; window.__v1434init=1;
+ function norm(v){
+  var s=String(v||'').replace(/^#\/?/,'').replace(/^\?route=/,'').trim();
+  try{ s=decodeURIComponent(s) }catch(e){}
+  return s;
+ }
+ function fromUrl(){
+  var h=''; try{ h=location.hash||'' }catch(e){}
+  if(h&&h.length>1)return norm(h);
+  try{ var q=new URLSearchParams(location.search||''); if(q.get('route'))return norm(q.get('route')) }catch(e){}
+  return '';
+ }
+ var guard=false;
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__v1434){
+  window.openRoute=function(r){
+   var ret=_o.apply(this,arguments);
+   try{
+    if(!guard){
+     var rr=String(r||'');
+     if(rr&&rr!=='login'&&fromUrl()!==rr){
+      guard=true;
+      try{ history.replaceState({r:rr},'','#'+encodeURIComponent(rr)) }catch(e){}
+      guard=false;
+     }
+    }
+   }catch(e){}
+   return ret;
+  };
+  window.openRoute.__v1434=1;
+ }
+ function go(){
+  try{
+   var r=fromUrl(); if(!r)return;
+   if(typeof window.openRoute==='function')window.openRoute(r);
+  }catch(e){}
+ }
+ window.addEventListener('hashchange',function(){ guard=true; go(); guard=false },false);
+ window.addEventListener('popstate',function(){ guard=true; go(); guard=false },false);
+ var tries=0;
+ var iv=setInterval(function(){
+  tries++;
+  try{
+   if(document.getElementById('nav')&&typeof window.openRoute==='function'){
+    var r=fromUrl();
+    if(r){ window.openRoute(r); clearInterval(iv) }
+    else if(tries>8)clearInterval(iv);
+   }
+  }catch(e){}
+  if(tries>12)clearInterval(iv);
+ },700);
+})();
+
+</script>
+<script id="v1434mark">window.__v1434='1434';</script>
