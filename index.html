@@ -52512,6 +52512,7 @@ window.ensureDlgCss=ensureDlgCss; /* v1483: النسخة الحقيقية */
    +'<div style="font-size:11.5px;color:#1e3a8a;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:8px;margin:8px 0">'
    +'الدخول <b>باسم المستخدم</b> مش بالإيميل (الإيميل بيتولّد تلقائيًا <span dir="ltr">&lt;username&gt;@erp-pro.local</span>). '
    +'لو سبت الصلاحيات فاضية، المستخدم بياخد <b>قالب صلاحيات الدور</b> المختار.</div>'
+   +'<div style="margin:6px 0"><label style="font-size:12px"><input type="checkbox" id="v1402act" checked> الحساب نشط (لو شيلت العلامة يبقى معطّل من الأول)</label></div>'
    +'<div style="margin:6px 0"><label style="font-size:12px"><input type="checkbox" id="v1402tpl" checked> خُد صلاحيات الدور كما هى (بدون تعديل)</label></div>'
    +'<div id="v1402perms" style="max-height:min(46vh,300px);overflow:auto;border:1px solid var(--line,#e2e8f0);border-radius:10px;padding:8px 8px 14px;margin-bottom:6px;display:none"></div>';
   var d=dialog('مستخدم جديد',body,function(dd,close){
@@ -52524,7 +52525,7 @@ window.ensureDlgCss=ensureDlgCss; /* v1483: النسخة الحقيقية */
    var tpl=dd.querySelector('#v1402tpl').checked;
    var perms=tpl?{}:(window.__permRead('v1402perms')||{});
    var b=dd.querySelector('#v1402s'); b.disabled=true; b.textContent='بيتحفظ…';
-   SB.rpc('rpc_user_create',{p_username:u,p_password:p,p_full_name:n||null,p_role:r,p_permissions:perms,p_active:true}).then(function(res){
+   SB.rpc('rpc_user_create',{p_username:u,p_password:p,p_full_name:n||null,p_role:r,p_permissions:perms,p_active:(function(){var c=dd.querySelector('#v1402act');return c?!!c.checked:true})()}).then(function(res){
     var o=(Array.isArray(res)?res[0]:res)||{};
     if(o&&o.ok===false){ b.disabled=false; b.textContent='حفظ'; err.style.display=''; err.textContent='القاعدة رفضت: '+String(o.message||o.error||'مرفوض'); return }
     /* v1513: كان بيقفل المودال وينقّل للقايمة على طول — المستخدم مابيشوفش نتيجة. بقى النتيجة
@@ -57291,8 +57292,221 @@ function dnPaint(){
 })();
 </script>
 
-<script id="v1516fix">
+<script id="v1517err">
+/* v1517 — رسالة الخطأ بتتستبدل وما بتتراكمش، وحالتها بتتمسح مع تغيير المسار.
+   السبب: الرسالة كانت بتتحفظ فى حالة (__lastErr / __lastErrToast) وبتتعاد بناؤها كل مرة،
+   وكل إعادة بناء كانت بتزوّد نسخة. الحل: (1) إصلاح النص مرة واحدة وبلا تكرار (2) مسح الحالة عند كل تنقّل
+   (3) عنصر التوست بيستبدل النص مش بيضيف عليه (4) لو مفيش خطأ مسجّل مفيش رسالة خطأ على الشاشة. */
+(function(){
+ if(window.__v1517)return; window.__v1517=1;
+ var MARK='افتح #debug';
+ var ERRISH=/مقدرناش|رفض|خطأ|مرفوض|فشل|تعذّر|القاعدة رفضت/;
+ function cur(){ try{ var r=String(window.__lastRoute||''); if(!r){ try{ r=String((typeof ROUTE!=='undefined'?ROUTE:'')||'') }catch(e){} } return r }catch(e){ return '' } }
+ /* نص واحد مكرر كذا مرة → نسخة واحدة */
+ function dedupe(t){
+  var s=String(t||'');
+  for(var n=0;n<4;n++){
+   var half=Math.floor(s.length/2);
+   if(half>12 && s.slice(0,half).trim()===s.slice(half).trim()){ s=s.slice(0,half).trim(); continue }
+   var m=s.match(/^(.{20,}?)\s*\1\s*$/);
+   if(m){ s=m[1].trim(); continue }
+   break;
+  }
+  return s;
+ }
+ function rewrite(t){
+  var s=dedupe(t);
+  if(s.indexOf(MARK)>-1)return s;                    /* متكررش الإضافة */
+  if(!/من غير ما توضّح السبب/.test(s))return s;
+  var rec=null; try{ rec=(window.__rejLog||[]).slice(-1)[0]||null }catch(e){}
+  if(!rec)return s+' (مسجّلش تفاصيل — '+MARK+')';
+  var a=(rec.args&&rec.args.length)?(' · الوسائط: '+rec.args.join(', ')):'';
+  return 'فشل '+rec.rpc+' على شاشة '+(rec.screen||'—')+' — القاعدة ما رجعتش سبب'+a+' — '+MARK;
+ }
+ /* عنصر التوست: استبدال مش تراكم */
+ function setOne(msg){
+  try{
+   var t=document.getElementById('toast');
+   if(t){ t.textContent=msg; t.hidden=false; t.style.display=''; }
+  }catch(e){}
+ }
+ function clearState(){
+  try{ window.__lastErr=null }catch(e){}
+  try{ window.__lastErrToast=null }catch(e){}
+  try{ window.__errState=null }catch(e){}
+ }
+ function clearErrUI(){
+  try{
+   var ids=['v1470banner','toast','v676toast'];
+   for(var i=0;i<ids.length;i++){ var el=document.getElementById(ids[i]); if(el){ el.hidden=true; el.textContent=''; el.style.display='none'; } }
+   var al=document.querySelectorAll('[role=alert]');
+   for(var j=0;j<al.length;j++){ if(al[j].id==='v1516log')continue; try{ al[j].style.display='none'; al[j].textContent=''; }catch(e){} }
+  }catch(e){}
+ }
+ function wrapToast(){
+  try{
+   if(typeof window.toast!=='function'||window.toast.__v1517)return;
+   var orig=window.toast;
+   var w=function(msg){
+    var t=String(msg==null?'':msg);
+    if(!ERRISH.test(t)) return orig.call(this,t);
+    var rec=null; try{ rec=(window.__rejLog||[]).slice(-1)[0]||null }catch(e){}
+    /* v1517: صفر أخطاء مسجّلة = صفر رسائل خطأ على الشاشة */
+    var hasErr=false;
+    try{ hasErr=(window.__rejLog||[]).some(function(r){ return r&&!r.dropped }) }catch(e){}
+    if(!hasErr){ clearErrUI(); return; }
+    var fromOther=!!(rec&&rec.screen&&cur()&&rec.screen!==cur());
+    if(fromOther){ clearErrUI(); return; }         /* رسالة شاشة قديمة: متعومش */
+    var out=rewrite(t);
+    var r=orig.call(this,out);
+    setOne(out);                                    /* استبدال مضمون */
+    return r;
+   };
+   w.__v1517=1; window.toast=w;
+   try{ if(typeof window.say==='function'&&!window.say.__v1517){ var os=window.say; var ws=function(m){ var t=String(m==null?'':m); if(!ERRISH.test(t))return os.call(this,t); var out=rewrite(t); var r=os.call(this,out); setOne(out); return r }; ws.__v1517=1; window.say=ws } }catch(_){}
+  }catch(e){ try{console.warn('[v1517] toast',e)}catch(_){} }
+ }
+ function hookNav(){
+  try{
+   if(typeof window.openRoute!=='function'||window.openRoute.__v1517)return;
+   var orig=window.openRoute;
+   var w=function(){
+    clearState(); clearErrUI();
+    var ret=orig.apply(this,arguments);
+    setTimeout(function(){ clearErrUI(); },60);
+    setTimeout(function(){ clearErrUI(); },400);
+    return ret;
+   };
+   w.__v1517=1; window.openRoute=w;
+  }catch(e){}
+ }
+ function boot(){ wrapToast(); hookNav(); }
+ boot();
+ var ts=[150,600,1500,3000];
+ for(var i=0;i<ts.length;i++)setTimeout(boot,ts[i]);
+})();
+</script>
+
+<script id="v1517users">
+/* v1517 — تعطيل/تنشيط مستخدم: rpc_user_set_active(p_id uuid, p_active boolean).
+   الحالة بتتغير فى مكانها فى الصف، مفيش reload. رفض القاعدة بيظهر بنصه بالحرف.
+   صف المستخدم الحالى مقفول. */
+(function(){
+ if(window.__v1517u)return; window.__v1517u=1;
+ var MAP={}, ME='', LOADED=0;
+ function cur(){ try{ var r=String(window.__lastRoute||''); if(!r){ try{ r=String((typeof ROUTE!=='undefined'?ROUTE:'')||'') }catch(e){} } return r }catch(e){ return '' } }
+ function sb(){ return window.SB }
+ function toast2(m){ try{ if(typeof window.toast==='function')window.toast(String(m)) }catch(e){} }
+ function rejText(o,e){
+  var t='';
+  try{
+   if(o&&typeof o==='object') t=String(o.message||o.msg||o.message_ar||o.messageAr||o.error||'');
+   if(!t&&e) t=String((e.message||e.details||e.hint)||'');
+  }catch(x){}
+  return t||'القاعدة رفضت العملية';
+ }
+ function rowsOf(r){ if(Array.isArray(r))return r; var o=r||{}; return o.users||o.rows||o.data||[] }
+ function load(){
+  var p=sb().rpc('rpc_users_list',{});
+  return p.then(function(r){
+   var rows=rowsOf(r)||[]; MAP={};
+   for(var i=0;i<rows.length;i++){ var u=rows[i]||{}; MAP[String(u.username||'')]=u }
+   LOADED=1; return rows;
+  },function(){ return [] });
+ }
+ function whoAmI(){
+  if(ME)return Promise.resolve(ME);
+  return sb().rpc('rpc_me',{}).then(function(r){
+   var o=Array.isArray(r)?(r[0]||{}):(r||{});
+   ME=String(o.username||(o.user&&o.user.username)||(o.profile&&o.profile.username)||'');
+   return ME;
+  },function(){ return '' });
+ }
+ function badge(active){
+  return active===false
+   ? '<span style="background:#fee2e2;color:#991b1b;border:1px solid #fca5a5;border-radius:999px;padding:1px 9px;font-size:11.5px;font-weight:700">موقوف</span>'
+   : '<span style="background:#dcfce7;color:#166534;border:1px solid #86efac;border-radius:999px;padding:1px 9px;font-size:11.5px;font-weight:700">نشط</span>';
+ }
+ function ask(u,btn,done){
+  var ov=document.createElement('div'); ov.id='v1517ask';
+  ov.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:10150;display:flex;align-items:flex-start;justify-content:center;padding-top:12vh;direction:rtl';
+  var act=!(u.active===false);
+  var verb=act?'تعطيل':'تنشيط';
+  ov.innerHTML='<div style="background:#fff;border:1px solid #e9edf3;border-radius:14px;width:min(430px,94vw);padding:18px">'
+   +'<b style="font-size:15px">'+verb+' حساب «'+String(u.username||'')+'»؟</b>'
+   +'<div class="mut" style="margin:10px 0;line-height:1.9;font-size:12.5px">'
+   +(act?'الحساب هيقف عن الدخول فورًا. السجل والتاريخ بيفضلوا زى ما هما — مفيش حذف.':'الحساب هيرجع يقدر يدخل بصلاحياته الحالية.')
+   +'</div><div style="display:flex;gap:8px;justify-content:flex-end">'
+   +'<button class="b g" type="button" id="v1517no">رجوع</button>'
+   +'<button class="b p" type="button" id="v1517yes">'+verb+'</button></div></div>';
+  document.body.appendChild(ov);
+  function close(){ try{ov.remove()}catch(e){} }
+  ov.querySelector('#v1517no').onclick=close;
+  ov.querySelector('#v1517yes').onclick=function(ev){
+   ev.preventDefault(); ev.stopPropagation();
+   var b=ov.querySelector('#v1517yes'); b.disabled=true; b.textContent='بيتنفّذ…';
+   var p=sb().rpc('rpc_user_set_active',{p_id:String(u.id),p_active:!act});
+   p.then(function(r){
+    var o=Array.isArray(r)?(r[0]||{}):(r||{});
+    if(o&&o.ok===false){ close(); toast2(rejText(o)); return }
+    var now=(typeof o.active==='boolean')?o.active:(!act);
+    u.active=now; close(); done(now);
+    toast2((now?'اتفعّل':'اتعطّل')+' حساب «'+String(u.username||'')+'»');
+   },function(e){ close(); toast2(rejText(null,e)) });
+  };
+ }
+ function paint(){
+  try{
+   if(cur()!=='users')return;
+   var sc=document.getElementById('screen'); if(!sc)return;
+   var tb=sc.querySelector('table tbody'); if(!tb)return;
+   var head=sc.querySelector('table thead tr');
+   if(head&&!head.getAttribute('data-v1517')){ head.setAttribute('data-v1517','1'); var th=document.createElement('th'); th.textContent='إجراء'; head.appendChild(th) }
+   var trs=tb.querySelectorAll('tr');
+   for(var i=0;i<trs.length;i++){
+    var tr=trs[i]; if(tr.getAttribute('data-v1517'))continue;
+    var u=null, uname='';
+    for(var c=0;c<tr.cells.length;c++){ var _t=String((tr.cells[c]||{}).textContent||'').trim(); if(_t&&MAP[_t]){ u=MAP[_t]; uname=_t; break } }
+    if(!u)continue;
+    tr.setAttribute('data-v1517','1');
+    var st=null;
+    for(var c2=0;c2<tr.cells.length;c2++){ var _s=String((tr.cells[c2]||{}).textContent||'').trim(); if(/^(نشط|موقوف|لم يُسجَّل|معطّل)$/.test(_s)){ st=tr.cells[c2]; break } }
+    if(st)st.innerHTML=badge(u.active);
+    var td=document.createElement('td');
+    var b=document.createElement('button'); b.type='button'; b.className='b '+(u.active===false?'g':'');
+    b.style.cssText='padding:3px 10px;font-size:12px';
+    var self=(ME&&uname===ME);
+    b.textContent=self?'—':(u.active===false?'تنشيط':'تعطيل');
+    if(self){ b.disabled=true; b.title='مش ممكن تعطّل حسابك انت'; }
+    else{ b.onclick=function(uu,row){ return function(ev){ ev.preventDefault(); ev.stopPropagation();
+      ask(uu,b,function(now){ try{
+        for(var c3=0;c3<row.cells.length;c3++){ if(/^(نشط|موقوف|لم يُسجَّل|معطّل)$/.test(String((row.cells[c3]||{}).textContent||'').trim())||row.cells[c3].querySelector('span')){ row.cells[c3].innerHTML=badge(now); break } }
+        b.textContent=now?'تعطيل':'تنشيط'; b.className='b '+(now?'':'g');
+      }catch(e){} });
+    }}(u,tr); }
+    td.appendChild(b); tr.appendChild(td);
+   }
+  }catch(e){ try{console.warn('[v1517u] paint',e)}catch(_){} }
+ }
+ function refresh(){
+  if(cur()!=='users')return;
+  Promise.all([load(),whoAmI()]).then(function(){ setTimeout(paint,30); setTimeout(paint,300) });
+ }
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__v1517u){
+  var w=function(){ var ret=_o.apply(this,arguments); setTimeout(refresh,80); setTimeout(refresh,600); return ret };
+  w.__v1517u=1; window.openRoute=w;
+ }
+ try{
+  var mo=new MutationObserver(function(){ paint() });
+  var sc=document.getElementById('screen'); if(sc)mo.observe(sc,{childList:true,subtree:true});
+ }catch(e){}
+ setTimeout(refresh,500);
+})();
+</script>
+
+<script id="v1517fix">
 /* v1515: بيان على فتح/إقفال نقطة البيع — التعديل فى المصدر مباشرة (سطر 7963 و7967) + بلوك v1515notes */
 
 </script>
-<script id="v1516mark">window.__v1516='1516';</script>
+<script id="v1517mark">window.__v1517='1517';</script>
