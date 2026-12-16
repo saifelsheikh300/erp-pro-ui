@@ -247,3 +247,6 @@
 
 ## v1483 — 16/12/2026
 - md5: `b638e527b88c2a083bf3615d83272b73` · 4,103,569 بايت · build.json `{"version":"1483"}` · bad 0 من 574. (`__v1472init`/`__v1463init`/`__v662init` = 1 · markSaleError · fillProjectCode · ensureDlgCss على window.)
+
+## v1484 — 16/12/2026
+- md5: `575b99d7487ff6cdae5b265d78533b43` · 4,082,663 بايت · build.json `{"version":"1484"}` · bad 0 من 576. (invSync=2 · catch(function(){}) = 0 · __inBadge=1 · patchStatementPrint=3.)
