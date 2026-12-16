@@ -7106,17 +7106,7 @@ async function saveEmp(b){
   var em=val('البريد الإلكتروني');
   if(em&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){msg('البريد الإلكتروني غير صالح',0);return}
   var cur=window.__emp||{};
-  /* v1148: لو أى قايمة مطلوبة لسه ما اتحمّلتش، امنع الحفظ بدل ما نبعت null */
-  try{
-    var pend=[];
-    [].slice.call(document.querySelectorAll('#screen .field2')).forEach(function(f){
-      var lb=f.querySelector('label'); var t=String((lb?lb.textContent:'')||'').trim();
-      if(!/^(القسم|الدرجة|نوع الإجازة)/.test(t))return;
-      var sel=f.querySelector('select'); if(!sel)return;
-      if(!listLoaded(sel))pend.push(t.replace('*','').trim());
-    });
-    if(pend.length){ msg('لسه بيحمّل '+pend.join(' · ')+' — استنى لحظة وجرّب تانى',0); return }
-  }catch(_){}
+    /* v1469: اتشال رفض v1148 — القسم/الدرجة/نوع الإجازة اختيارية، والقايمة الفاضية مش سبب لمنع الحفظ. */
   var args={p_id:cur.id||null,p_name:name,p_job_title:selTextOf('المسمى الوظيفي'),p_base_salary:n,p_phone:val('الهاتف'),p_department_id:selUuid('القسم'),p_grade_id:selUuid('الدرجة الوظيفية'),p_hired_at:nn(dval('تاريخ الالتحاق')),p_status:st,p_leave_type_id:selUuid('نوع الإجازة'),p_national_id:nn(val('الرقم القومي')),p_birth_date:nn(dval('تاريخ الميلاد')),p_address:nn(val('العنوان')),p_email:nn(em),p_marital_status:nn(val('الحالة الاجتماعية')),p_qualification:nn(val('المؤهل')),p_insurance_no:nn(val('رقم التأمين')),p_insurance_start:nn(dval('بداية التأمين')),p_bank_name:nn(val('البنك')),p_bank_branch:nn(val('الفرع')),p_bank_account:nn(val('رقم الحساب')),p_emergency_name:nn(val('اسم جهة الطوارئ')),p_emergency_phone:nn(val('هاتف الطوارئ')),p_emergency_relation:nn(val('صلة القرابة'))};
   b.disabled=true;
   try{
@@ -46450,40 +46440,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
 </script>
 
 <script>
-/* v1149: زرار حفظ كارت الموظف مقفول لحد ما قوايم القسم/الدرجة/نوع الإجازة تتحمّل */
-(function(){
- if(window.__empSaveGate)return; window.__empSaveGate=1;
- function hasUuid(sel){
-  try{ return [].slice.call(sel.options||[]).some(function(o){ return /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-/.test(String(o.value||'')) }) }catch(e){ return false }
- }
- function gate(){
-  try{
-   var sc=document.getElementById('screen'); if(!sc)return;
-   var sels=[].slice.call(sc.querySelectorAll('.field2')).filter(function(f){
-     var lb=f.querySelector('label'); var t=String((lb?lb.textContent:'')||'').trim();
-     return /^(القسم|الدرجة|نوع الإجازة)/.test(t);
-   }).map(function(f){ return f.querySelector('select') }).filter(Boolean);
-   if(!sels.length)return;
-   var pending=sels.filter(function(x){ return !hasUuid(x) });
-   var btn=[].slice.call(sc.querySelectorAll('button')).filter(function(b){ return /حفظ/.test(b.textContent||'') })[0];
-   if(!btn)return;
-   if(pending.length){ btn.disabled=true; btn.title='لسه بيحمّل '+pending.length+' قايمة — استنى لحظة' }
-   else { btn.disabled=false; btn.title='' }
-  }catch(e){}
- }
- var _o=window.openRoute;
- if(typeof _o==='function'&&!_o.__gate1149){
-  window.openRoute=function(){ var r=_o.apply(this,arguments); setTimeout(gate,120); setTimeout(gate,600); setTimeout(gate,1500); setTimeout(gate,3000); return r };
-  try{_o.__gate1149=1}catch(e){}
- }
- setTimeout(function(){
-  try{
-   var sc=document.getElementById('screen');
-   if(sc&&!sc.__obs1149){ sc.__obs1149=1; new MutationObserver(function(){ setTimeout(gate,60) }).observe(sc,{childList:true,subtree:true}) }
-   gate();
-  }catch(e){}
- },1500);
-})();
+/* v1469: اتشال بلوك v1149 — كان بيقفل «حفظ» على قايمة فاضية (قفل دايرى: قسم جديد مستحيل). */
 </script>
 
 <script>
@@ -55071,3 +55028,76 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
 
 </script>
 <script id="v1468mark">window.__v1468='1468';</script>
+
+<script id="v1469fix">
+/* v1469 — (أ) شيل القفل الدايرى: «حفظ» قسم جديد ما يقفش على قايمة «القسم الرئيسي» الفاضية.
+   (ب) window.__lastForm = {route,rpc,values} بيتسجل قبل أى نداء كتابة — الجولة تشوف القيم اللى وصلت للقاعدة.
+   (ج) window.__v1469disabled = جرد حى لكل زرار حفظ معطّل وسببه (title/النص). */
+(function(){
+ if(window.__v1469init)return; window.__v1469init=1;
+
+ function routeOf(){
+  try{ return String(typeof ROUTE!=='undefined'?(ROUTE||''):'') }catch(e){ return '' }
+ }
+
+ /* ============ (ب) مسجّل القيم المرسلة ============ */
+ var WRITE=/^rpc_(add|save|create|update|set|del|delete|void|cancel|close|approve|confirm|post|assign|link|unlink|adjust|transfer|pay|refund|apply)/i;
+ function rec(n,a){
+  try{
+   window.__v1469calls=(window.__v1469calls||0)+1;
+   if(!WRITE.test(String(n||'')))return;
+   var v={};
+   try{ v=JSON.parse(JSON.stringify(a||{})) }catch(e){ v=a||{} }
+   window.__lastForm={route:routeOf(),rpc:String(n),values:v,at:new Date().toISOString()};
+   window.__lastForms=(window.__lastForms||[]).concat([window.__lastForm]).slice(-20);
+  }catch(e){}
+ }
+ try{
+  if(typeof SB!=='undefined'&&typeof SB.rpc==='function'&&!SB.rpc.__v1469rec){
+   var _r=SB.rpc.bind(SB);
+   SB.rpc=function(n,a){ rec(n,a); return _r(n,a) };
+   SB.rpc.__v1469rec=1;
+  }
+ }catch(e){ try{console.warn('[v1469] rpc wrap',e&&e.message)}catch(_){} }
+
+ /* ============ (ج) جرد أزرار الحفظ المعطّلة ============ */
+ var SAVEISH=/^(حفظ|تأكيد|اعتماد|ترحيل|إنشاء|إضافة|أضف|تسجيل|حفظ وإغلاق)/;
+ function census(){
+  var out=[];
+  try{
+   var roots=[document.getElementById('screen'),document.body].filter(Boolean);
+   var seen={};
+   roots.forEach(function(root){
+    [].slice.call(root.querySelectorAll('button')).forEach(function(b){
+     var t=String(b.textContent||'').replace(/\s+/g,' ').trim();
+     if(!SAVEISH.test(t))return;
+     if(!b.disabled)return;
+     var id=b.id||b.getAttribute('data-act')||b.getAttribute('data-sv593')||'';
+     var key=id+'|'+t;
+     if(seen[key])return; seen[key]=1;
+     out.push({id:id,text:t,title:String(b.title||''),where:(b.closest('.over')?'modal':'screen')});
+    });
+   });
+  }catch(e){}
+  window.__v1469disabled=out;
+  return out;
+ }
+ window.__v1469census=census;
+
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__v1469){
+  window.openRoute=function(){
+   var r=_o.apply(this,arguments);
+   setTimeout(census,150); setTimeout(census,900); setTimeout(census,2500);
+   return r;
+  };
+  try{_o.__v1469=1}catch(e){}
+ }
+ try{
+  new MutationObserver(function(){ try{census()}catch(e){} }).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['disabled']});
+ }catch(e){}
+ setTimeout(census,1200);
+})();
+
+</script>
+<script id="v1469mark">window.__v1469='1469';</script>
