@@ -21047,14 +21047,19 @@ window.addEventListener('hashchange',function(){try{resetPage()}catch(e){try{win
    ok.disabled=true;
    var vid=null;
    try{
-    var r=await SB.rpc('rpc_payment_voucher',{p_amount:amt,p_treasury_account_id:tre,p_payment_method:pm,p_supplier_id:inv.supplier_id,p_supplier_name:inv.supplier_name,p_invoice_id:(inv.invoice_id||inv.id||null),p_purchase_order_id:null,p_expense_account:'',p_entry_date:dt,p_notes:notes,p_idempotency_key:null});
+    var r=await SB.rpc('rpc_payment_voucher',{p_amount:amt,p_treasury_account_id:tre,p_payment_method:pm,p_supplier_id:inv.supplier_id,p_supplier_name:inv.supplier_name,p_invoice_id:(inv.invoice_id||inv.id||null),p_purchase_order_id:null,p_expense_account:'',p_entry_date:dt,p_notes:notes,p_idempotency_key:(window.__piPayKey||(window.__piPayKey='pv-'+Date.now()+'-'+Math.random().toString(36).slice(2,10)))});
     var o=Array.isArray(r)?r[0]:r;
     if(o&&o.ok===false){ e.textContent=String(o.message||o.error||'مش قادر أسجل السند'); ok.disabled=false; return; }
     vid=(o&&(o.voucherId||o.voucher_id||o.id))||null;
     if(!vid){ e.textContent='اتعمل السند بس مفيش رقم سند في الرد: '+String(JSON.stringify(o)).slice(0,220); ok.disabled=false; return; }
    }catch(err){ e.textContent=String((err&&(err.message||err.details||err.hint))||err); ok.disabled=false; return; }
    var allocErr=null;
-   try{
+   /* v1375: لما بنبعت p_invoice_id لـrpc_payment_voucher القاعدة بتخصّص السند بنفسها،
+      فالنداء التانى لـrpc_voucher_allocate بيلاقى السند موزّع بالكامل ويرمى استثناء
+      كان بيظهر كأن الدفع فشل (وهو نجح). بنتخطّاه لو فيه فاتورة. */
+   var autoAlloc=!!(inv.invoice_id||inv.id);
+   if(autoAlloc) allocErr=null;
+   else try{
     await SB.rpc('rpc_voucher_allocate',{p_voucher_id:vid,p_lines:[{amount:amt,purchase_invoice_id:inv.id}]});
    }catch(err2){
     allocErr=String((err2&&(err2.message||err2.details))||err2);
@@ -21067,6 +21072,7 @@ window.addEventListener('hashchange',function(){try{resetPage()}catch(e){try{win
    }
    if(allocErr){ e.textContent='اتعمل السند '+String(vid)+' بس التخصيص فشل: '+allocErr; ok.disabled=false; return; }
    ov.remove();
+   window.__piPayKey=null; /* v1375: مفتاح جديد للمستند اللى بعده */
    say('اتسجل دفع '+mny(amt)+' على '+String(inv.invoice_number||''));
    try{ openRoute('purchase-invoice-view'); }catch(x){try{window.__swallow&&window.__swallow('L17890',x)}catch(_){}}
   });
@@ -50873,6 +50879,7 @@ html.dark #setupBanner, html.dark #setupBanner b, html.dark #setupBanner span, h
 <script id="v1371mark">window.__v1371='1371';</script>
 <script id="v1372mark">window.__v1372='1372';</script>
 <script id="v1374mark">window.__v1374='1374';</script>
+<script id="v1375mark">window.__v1375='1375';</script>
 <script id="v1372orders">
 /* v1372 — شاشة «أمر بيع جديد»: أول شاشة أمر بيع فى البرنامج.
    البنود من rpc_items_for_picker (variant_code بالاسم ده) والحفظ على rpc_sales_order_create. */
