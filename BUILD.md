@@ -232,3 +232,6 @@
 
 ## v1478 — 16/12/2026
 - md5: `c2e85bbfb01f6515f7166617cca37178` · 4,122,172 بايت · build.json `{"version":"1478"}` · bad 0 من 572 · `__dnSaveReal` فى تعليقين بس.
+
+## v1479 — 16/12/2026
+- md5: `71d02a75b846f865007bd6688a4954f5` · 4,116,821 بايت · build.json `{"version":"1479"}` · bad 0 من 572. (p_hired_at=1 · var SAVERS=1 · emp-save-wired=1 · saveEmp=0.)

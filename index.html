@@ -7055,44 +7055,7 @@ async function empLoad(){
 function val(label){var fs=document.querySelectorAll('#screen .field2');for(var i=0;i<fs.length;i++){var lb=fs[i].querySelector('label');var t=((lb?lb.textContent:fs[i].textContent)||'').trim();if(t.indexOf(label)===0){var c=fs[i].querySelector('input,select,textarea');if(!c)return '';var iso=c.getAttribute&&c.getAttribute('data-iso');if(iso&&/^\d{4}-\d{2}-\d{2}$/.test(String(iso).trim()))return String(iso).trim();return String(c.value||'').trim()}}return ''}
 var ST=['نشط','منتهي الخدمة'];
 function nn(x){return x===''?null:x}
-/* v1478: قراءة تاريخ الحقل من أى مكان بيحمل القيمة — data-iso على الحقل أو على الغلاف أو نص dd/mm/yyyy */
-function boxOfLabel(L){
-  var fs=document.querySelectorAll('#screen .field2');
-  for(var i=0;i<fs.length;i++){
-    var lb=fs[i].querySelector('label');
-    var t=String((lb?lb.textContent:'')||'').trim();
-    if(t.indexOf(L)===0)return fs[i];
-  }
-  return null;
-}
-function isoOfField(box){
-  try{
-    if(!box)return '';
-    var el=box.querySelector('input,select,textarea');
-    var cands=[el];
-    try{ var w=el&&el.closest?el.closest('[data-iso]'):null; if(w)cands.push(w) }catch(e){}
-    try{ var d=box.querySelector('[data-iso]'); if(d)cands.push(d) }catch(e){}
-    try{ if(box.getAttribute&&box.getAttribute('data-iso'))cands.push(box) }catch(e){}
-    for(var i=0;i<cands.length;i++){
-      var c=cands[i]; if(!c||!c.getAttribute)continue;
-      var iso=String(c.getAttribute('data-iso')||'').trim();
-      if(/^\d{4}-\d{2}-\d{2}$/.test(iso))return iso;
-    }
-    var v=String((el&&el.value)||'').trim();
-    if(/^\d{4}-\d{2}-\d{2}$/.test(v))return v;
-    var m=/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/.exec(v);
-    if(m)return m[3]+'-'+('0'+m[2]).slice(-2)+'-'+('0'+m[1]).slice(-2);
-    return '';
-  }catch(e){ try{console.error('[v1478] isoOfField',e)}catch(_){}; return '' }
-}
-function jobTitleOf(){
-  try{
-    var t=String(selTextOf('التسمية')||selTextOf('المسمى الوظيفي')||'').trim();
-    if(!t)return null;
-    if(/^(مفيش|اختر|بدون|جميع|—)/.test(t))return null;
-    return t;
-  }catch(e){ return null }
-}
+/* v1479: اتشالت helpers الدالة الميتة (boxOfLabel/isoOfField/jobTitleOf). */
 /* v1148: ممنوع نبعت null لحقل له قيمة أصلية لما القايمة تبقى لسه ما اتحمّلتش */
 var EMP_ORIG={};
 function origOf(label){
@@ -7133,79 +7096,7 @@ function selTextOf(label){
   }
   return '';
 }
-async function saveEmp(b){
-  var dval=function(L){var fs=document.querySelectorAll('#screen .field2');for(var i=0;i<fs.length;i++){var lb=fs[i].querySelector('label');var t=String((lb?lb.textContent:'')||'').trim();if(t.indexOf(L)===0)return window.__dtVal(fs[i].querySelector('input,select,textarea'));}return ''};
-  var name=val('الاسم');
-  if(!name){msg('الاسم مطلوب',0);return}
-  var st=val('الحالة')||'نشط';
-  if(ST.indexOf(st)<0){msg('الحالة لازم تكون: '+ST.join(' · '),0);return}
-  var sal=val('الراتب الأساسي'),n=0;
-  if(sal!==''){n=parseFloat(sal);if(!isFinite(n)||n<0){msg('الراتب لازم يكون رقم صحيح',0);return}}
-  var em=val('البريد الإلكتروني');
-  if(em&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){msg('البريد الإلكتروني غير صالح',0);return}
-  var cur=window.__emp||{};
-    /* v1469: اتشال رفض v1148 — القسم/الدرجة/نوع الإجازة اختيارية، والقايمة الفاضية مش سبب لمنع الحفظ. */
-  /* v1478: التاريخ كان بيتبعت null رغم إن الحقل متعبّى — بنقراه من data-iso/النص، ولو مش مقروء بنمنع الحفظ */
-  var _hiredBox=boxOfLabel('تاريخ الالتحاق');
-  var _hiredIso=isoOfField(_hiredBox);
-  try{ console.log('[v1478] hired_at-read',JSON.stringify({found:!!_hiredBox,iso:_hiredIso,raw:(function(){try{var e=_hiredBox&&_hiredBox.querySelector('input,select,textarea');return e?String(e.value||''):''}catch(x){return ''}})()})) }catch(e){}
-  if(!_hiredIso){
-    try{ if(typeof msg==='function')msg('تاريخ الالتحاق مطلوب — اكتب التاريخ الأول (مش هينفع يتحفظ من غيره)',0) }catch(e){}
-    try{ if(window.toast)window.toast('تاريخ الالتحاق مطلوب') }catch(e){}
-    try{ console.warn('[v1478] save-blocked','hired_at-empty') }catch(e){}
-    return;
-  }
-  var args={p_id:cur.id||null,p_name:name,p_job_title:jobTitleOf(),p_base_salary:n,p_phone:val('الهاتف'),p_department_id:selUuid('القسم'),p_grade_id:selUuid('الدرجة الوظيفية'),p_hired_at:_hiredIso,p_status:st,p_leave_type_id:selUuid('نوع الإجازة'),p_national_id:nn(val('الرقم القومي')),p_birth_date:nn(dval('تاريخ الميلاد')),p_address:nn(val('العنوان')),p_email:nn(em),p_marital_status:nn(val('الحالة الاجتماعية')),p_qualification:nn(val('المؤهل')),p_insurance_no:nn(val('رقم التأمين')),p_insurance_start:nn(dval('بداية التأمين')),p_bank_name:nn(val('البنك')),p_bank_branch:nn(val('الفرع')),p_bank_account:nn(val('رقم الحساب')),p_emergency_name:nn(val('اسم جهة الطوارئ')),p_emergency_phone:nn(val('هاتف الطوارئ')),p_emergency_relation:nn(val('صلة القرابة'))};
-  b.disabled=true;
-  try{
-    var r=await SB.rpc('rpc_employee_save',args);
-    b.disabled=false;
-    /* v1147: ممنوع «اتحفظ» من غير تأكيد — لو الرد رفض أو مافيهوش معرّف مش بنقول نجح */
-    var _ro=(Array.isArray(r)?r[0]:r)||{};
-    if(_ro && _ro.ok===false){
-      try{ if(typeof msg==='function')msg('القاعدة رفضت: '+String(_ro.message||_ro.error||'مرفوض'),0); else if(typeof window.toast==='function')window.toast('القاعدة رفضت: '+String(_ro.message||'مرفوض')) }catch(_){}
-      return;
-    }
-    if(!_ro.id){
-      try{ if(typeof window.toast==='function')window.toast('مقدرناش نتأكد إن الموظف اتحفظ — الرد مافيهوش معرّف. راجع القايمة قبل ما تكمّل') }catch(_){}
-      return;
-    }
-    if(_ro&&_ro.id){window.__emp=_ro;window.__docId=_ro.id;window.__empFor=_ro.id;try{openRoute('employee-view')}catch(e){try{window.__swallow&&window.__swallow('L5830',e)}catch(_){}}}
-    try{ if(typeof window.toast==='function')window.toast('اتحفظ الموظف: '+name) }catch(_e){}
-    (async function(){
-      try{
-        var rb=await SB.rpc('rpc_employee_get',{p_id:(r&&r.id)||cur.id});
-        var o2=Array.isArray(rb)?rb[0]:(rb||{});
-        /* v1112: الحكم على وجود المعرّف نفسه (id) مش على اسم مخمّن، والاسم بيتعرض لو رجع بأى شكل */
-        function nmOf(idKey,nestKeys){
-          for(var i=0;i<nestKeys.length;i++){
-            var v=o2[nestKeys[i]];
-            if(v&&typeof v==='object'){ var n=v.name||v.title||v.label||v.text; if(n)return String(n) }
-            else if(typeof v==='string'&&v&&!/^[0-9a-fA-F]{8}-/.test(v))return v;
-          }
-          var n2=o2[idKey+'_name']||o2[idKey+'Name'];
-          if(n2)return String(n2);
-          return '';
-        }
-        function hasId(){
-          for(var i=0;i<arguments.length;i++){ var v=o2[arguments[i]]; if(v!=null&&v!=='')return true }
-          return false;
-        }
-        var depOK=hasId('department_id','dept_id','departmentId');
-        var grOK=hasId('grade_id','gradeId');
-        var lvOK=hasId('leave_type_id','leaveTypeId');
-        var depN=nmOf('department',['department','dept','department_obj']);
-        var grN=nmOf('grade',['grade','grade_obj']);
-        var lvN=nmOf('leave_type',['leave_type','leaveType','leave_type_obj']);
-        var miss=[]; if(!depOK)miss.push('القسم'); if(!grOK)miss.push('الدرجة'); if(!lvOK)miss.push('نوع الإجازة');
-        function cell(n,ok){ return ok?(n||'مسجّل'):'—' }
-        msg('اتحفظ. اللى فى القاعدة: قسم '+cell(depN,depOK)+' · درجة '+cell(grN,grOK)+' · إجازة '+cell(lvN,lvOK)
-            +(miss.length?(' ⚠ رجع فاضى: '+miss.join(' · ')):' ✓ مطابق'), miss.length?0:1);
-      }catch(e){ setTimeout(function(){msg('اتحفظ الموظف — بس مش قادر أقرا السجل أتأكد',0)},120) }
-    })();
-    try{if(window.__LST&&window.__LST.employees)window.__LST.employees.done=false}catch(e){try{window.__swallow&&window.__swallow('L5832',e)}catch(_){}}
-  }catch(e){b.disabled=false;msg('الحفظ اترفض: '+String((e&&e.message)||e),0)}
-}
+/* v1479: اتشالت دالة saveEmp الميتة — الحفظ الحى هو SAVERS['employee-new'] بس. */
 document.addEventListener('click',function(e){
   if(typeof ROUTE==='undefined')return;
   var t=e.target&&e.target.closest?e.target.closest('[data-act]'):null;if(!t)return;
@@ -17228,9 +17119,17 @@ var SAVERS={
    var dept=selId('القسم'), grade=selId('الدرجة'), leave=selId('نوع الإجازة');
    var salary=(function(){var v=(document.getElementById('empSalary')||{}).value;var n=Number(String(v||'').replace(/,/g,''));return (v&&isFinite(n))?n:null})();
    var phone=((document.getElementById('empPhone')||{}).value||'').trim()||null;
-   var args={p_id:null,p_name:name,p_job_title:selText('التسمية')||null,p_base_salary:salary,p_phone:phone,
+   /* v1479: التاريخ كان بيتبعت null — dateOrNull() بتقبل ISO بس، والحقل بيرجّع نص dd/mm/yyyy.
+      بنقرا data-iso من الحقل أو غلافه، ولو مش مقروء بنمنع الحفظ بدل ما نبعت null. */
+   var _hb=(function(){var l=[].slice.call(document.querySelectorAll('label'));for(var i=0;i<l.length;i++){if(String(l[i].textContent||'').trim().replace(/\s*\*$/,'')==='تاريخ الالتحاق')return l[i].parentElement||l[i].closest('.field2')||l[i].closest('div')}return null})();
+   var _hIso=(function(){if(!_hb)return null;var el=_hb.querySelector('[data-iso]')||_hb.querySelector('input');if(!el)return null;var iso=el.getAttribute('data-iso')||'';if(/^\d{4}-\d{2}-\d{2}$/.test(iso))return iso;var v=String(el.value||'').trim();if(/^\d{4}-\d{2}-\d{2}$/.test(v))return v;var m=v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);if(m)return m[3]+'-'+('0'+m[2]).slice(-2)+'-'+('0'+m[1]).slice(-2);return null})();
+   try{ console.log('[v1479] hired_at-read',JSON.stringify({found:!!_hb,iso:_hIso})) }catch(e){}
+   if(!_hIso){ say('تاريخ الالتحاق مطلوب — اكتب التاريخ الأول'); try{console.warn('[v1479] save-blocked','hired_at-empty')}catch(e){} return }
+   var _jt=selText('التسمية'); if(_jt&&/^(مفيش|اختر|بدون|جميع)/.test(String(_jt)))_jt=null;
+   var args={p_id:null,p_name:name,p_job_title:_jt,p_base_salary:salary,p_phone:phone,
              p_department_id:dept||null,p_grade_id:grade||null,p_leave_type_id:leave||null,
-             p_hired_at:dateOrNull(val('تاريخ الالتحاق')),p_status:'نشط'};
+             p_hired_at:_hIso,p_status:'نشط'};
+   try{ console.log('[v1479] emp-args',JSON.stringify(args)) }catch(e){}
    btn.disabled=true;
    SB.rpc('rpc_employee_save',args).then(function(res){
      btn.disabled=false;
@@ -17240,7 +17139,11 @@ var SAVERS={
        say('اتضاف الموظف: '+name);
        showEmpStored(rec||{},args,id);
      }).catch(function(e){ say('اتحفظ — بس قراءة السجل رجعت خطأ: '+msg(e)) });
-   }).catch(function(e){btn.disabled=false;say(msg(e))});
+   }).catch(function(e){
+     btn.disabled=false;
+     var _m=String((e&&(e.message||e.details||e.hint))||e||'');
+     say(window.__humanErr?window.__humanErr(_m,'rpc_employee_save',e):msg(e));
+   });
  },
  'warehouse-new':function(btn){
    var name=val('اسم المخزن');
@@ -17252,6 +17155,7 @@ var SAVERS={
     .catch(function(e){btn.disabled=false;say(msg(e))});
  }
 };
+ try{ console.log('[v1479] emp-save-wired',JSON.stringify({where:"SAVERS.employee-new",has:typeof SAVERS["employee-new"]==='function'})); }catch(e){}
 
 // شاشة «مخزن جديد»
 PAGES['warehouse-new']={t:'مخزن جديد',sec:'المخزون',up:'warehouses',html:function(){
@@ -48724,7 +48628,8 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
     }catch(e){try{window.__swallow&&window.__swallow('L1245b',e)}catch(_){}}
   }
   /* v1245: الكود بقى من الداتابيز — لازم يظهر للمستخدم فى رسالة النجاح، مش يفضل حبيس الرد. */
-  var SAVERS={rpc_locations_save:1,rpc_hr_onboarding_save:1,rpc_hr_onboard_tpl_save:1,rpc_hr_overtime_save:1,
+  /* v1479: اتغيّر اسمه من SAVERS لـCODE_SAVERS — كان نفس الاسم بتاع خريطة دوال الحفظ، وده بيلخبط أى جرد. */
+  var CODE_SAVERS={rpc_locations_save:1,rpc_hr_onboarding_save:1,rpc_hr_onboard_tpl_save:1,rpc_hr_overtime_save:1,
               rpc_hr_benefits_save:1,rpc_mfg_prod_plan_save:1,rpc_mfg_rework_save:1,rpc_fin_budget_save:1,
               rpc_fin_dunning_save:1,rpc_carrier_save:1,rpc_fin_carrier_save:1};
   var lastCode=null;
@@ -48733,9 +48638,9 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
       if(!window.SB||typeof SB.rpc!=='function'||SB.rpc.__v1245)return;
       var o=SB.rpc;
       var w=function(n,a){
-        if(SAVERS[String(n)])lastCode=null;
+        if(CODE_SAVERS[String(n)])lastCode=null;
         var p=o.apply(SB,arguments);
-        if(SAVERS[String(n)]&&p&&typeof p.then==='function'){
+        if(CODE_SAVERS[String(n)]&&p&&typeof p.then==='function'){
           return p.then(function(r){
             try{ var x=Array.isArray(r)?r[0]:(r||{}); lastCode=(x&&x.code)?String(x.code):null }catch(e){ lastCode=null }
             return r;
@@ -55569,7 +55474,7 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
 </script>
 <script id="v1471mark">window.__v1471='1471';</script>
 
-<script id="v1478fix">
+<script id="v1479fix">
 /* v1472 — ممنوع HTML خام يوصل للمستخدم كنص.
    (أ) حارس عام على textContent: أى وسم بيتشال قبل الكتابة + يتسجل فى window.__v1472raw.
    (ب) window.__plain() للاستخدام الصريح.
@@ -55965,8 +55870,14 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
   if(!c.value){ fail('اختر العميل الأول'); return }
   var opt=c.options[c.selectedIndex]||{};
   var txt=String(opt.textContent||'').trim();
-  var parts=txt.split(' — ');
-  var name=String(parts[0]||txt).trim(), phone=String(parts[1]||'').trim();
+  /* v1479: الموبايل كان بيتبعت null — بنلقط أى رقم مصرى من نص الخيار أو من data-phone */
+  var phone='';
+  try{ phone=String(opt.getAttribute&&opt.getAttribute('data-phone')||'').trim() }catch(e){}
+  if(!phone){
+   var m=txt.match(/(\+?20|0020)?0?1\d{9}/)||txt.match(/\d{10,15}/);
+   if(m)phone=m[0];
+  }
+  var name=txt.replace(/[—\-–|·]?\s*(\+?20|0020)?0?1\d{9}\s*$/,'').replace(/\s*[—\-–|·]\s*$/,'').trim()||txt;
   var items=[];
   [].slice.call(document.querySelectorAll('#dnRows tr')).forEach(function(tr){
    var code=String((tr.querySelector('.dnItem')||{}).value||'');
@@ -55997,4 +55908,4 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
 })();
 
 </script>
-<script id="v1478mark">window.__v1478='1478';</script>
+<script id="v1479mark">window.__v1479='1479';</script>
