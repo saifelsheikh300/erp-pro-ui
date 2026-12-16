@@ -16289,6 +16289,7 @@ function bar(){
    (g?'<button class="b" data-coa-act="togroup" type="button" disabled title="مفيش دالة تحويل عندنا">تحويل لمجموعة</button>'
      :'<button class="b" data-coa-act="toungroup" type="button" disabled title="مفيش دالة تحويل عندنا">تحويل لحساب ورقة</button>')+
    '</div></div>';
+  try{console.log('[v1502] شريط الحساب ظهر', SEL.code, g?'مجموعة':'ورقة')}catch(_){}
 }
 window.__coaPick=function(code){
   var tr=document.querySelector('#screen tr.coa-node[data-coa-code="'+String(code).replace(/"/g,'')+'"]');
@@ -16310,9 +16311,8 @@ document.addEventListener('click',function(e){
     tr.classList.add('sel');tr.style.background='var(--active-bg)';
     SEL={code:tr.getAttribute('data-coa-code'),id:tr.getAttribute('data-coa-id'),name:tr.getAttribute('data-coa-name'),group:tr.getAttribute('data-coa-group')};
     bar();
-    if(SEL.group==='1'){setTimeout(function(){try{bar()}catch(e){try{window.__swallow&&window.__swallow('L14044',e)}catch(_){}}},0);return}
-    window.__ledgerTarget={id:SEL.id,code:SEL.code,name:SEL.name,group:SEL.group};
-    try{window.openRoute('account-ledger')}catch(e){try{window.__swallow&&window.__swallow('L14046',e)}catch(_){}}
+    /* v1502: ضغطة واحدة = تحديد + شريط الأزرار (مفيش نقل). النقل لدفتر الأستاذ بقى
+       بالدبل كليك أو من زرار «دفتر الأستاذ» جوه الشريط. */
     return;
   }
   var act=e.target&&e.target.closest?e.target.closest('[data-coa-act]'):null;
@@ -16349,6 +16349,18 @@ document.addEventListener('click',function(e){
   }
   if(!e.target.closest||!e.target.closest('#coaSel'))clearSel();
 },false);
+/* v1502: دبل كليك على حساب = يفتح دفتر الأستاذ على طول (السلوك القديم محفوظ). */
+if(!window.__coaDbl1502){
+ window.__coaDbl1502=1;
+ document.addEventListener('dblclick',function(e){
+  var tr=e.target&&e.target.closest?e.target.closest('#screen tr.coa-node'):null;
+  if(!tr)return;
+  e.preventDefault();
+  window.__ledgerTarget={id:tr.getAttribute('data-coa-id'),code:tr.getAttribute('data-coa-code'),name:tr.getAttribute('data-coa-name'),group:tr.getAttribute('data-coa-group')};
+  try{console.log('[v1502] دبل كليك → دفتر الأستاذ',window.__ledgerTarget.code)}catch(_){}
+  try{window.openRoute('account-ledger')}catch(_e){}
+ },true);
+}
 document.addEventListener('click',function(e){
   if(e.target&&e.target.closest&&e.target.closest('[data-act="coaadd"],[data-act="coaexp"],[data-act="coacol"],#coaReload')){clearSel()}
 },true);
@@ -39051,22 +39063,81 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    });
   },60);
  }
- var CS={from:'',to:''};
+ var CS={from:'',to:'',view:'list',y:0,m:0};
+ function p2n(x){return ('0'+x).slice(-2)}
  function calShell(){
   var s=document.getElementById('screen'); if(!s)return;
   var d0=new Date(); var y=d0.getFullYear(), m=('0'+(d0.getMonth()+1)).slice(-2);
   CS.from=CS.from||(y+'-'+m+'-01'); CS.to=CS.to||today();
+  if(!CS.y){CS.y=d0.getFullYear();CS.m=d0.getMonth()+1}
+  var isCal=CS.view==='cal';
   s.innerHTML='<div class="phead"><div class="ptitle"><div><h2 style="font-size:19px">التقويم</h2></div></div>'
-   +'<div class="acts"><button class="b g" type="button" id="v758crel">تحديث</button><button class="b p" type="button" id="v758cadd">نشاط جديد</button></div></div>'
-   +'<div class="cols" style="--n:2;margin:10px 0"><div class="field2"><label>من تاريخ</label><input class="ctl" type="date" id="v758cf" value="'+CS.from+'"></div>'
-   +'<div class="field2"><label>إلى تاريخ</label><input class="ctl" type="date" id="v758ct" value="'+CS.to+'"></div></div>'
- 
+   +'<div class="acts">'
+   +'<button class="b'+(isCal?'':' p')+'" type="button" id="v758clist">قايمة</button>'
+   +'<button class="b'+(isCal?' p':'')+'" type="button" id="v758ccal">تقويم</button>'
+   +'<button class="b g" type="button" id="v758crel">تحديث</button>'
+   +'<button class="b" type="button" id="v758cfull">نموذج كامل</button>'
+   +'<button class="b p" type="button" id="v758cadd">نشاط جديد</button></div></div>'
+   +(isCal?'':'<div class="cols" style="--n:2;margin:10px 0"><div class="field2"><label>من تاريخ</label><input class="ctl" type="date" id="v758cf" value="'+CS.from+'"></div>'
+   +'<div class="field2"><label>إلى تاريخ</label><input class="ctl" type="date" id="v758ct" value="'+CS.to+'"></div></div>')
    +'<div id="v758cbody" class="mut" style="padding:8px">بيتم التحميل…</div>';
-  var rel=s.querySelector('#v758crel'); if(rel)rel.onclick=function(){calLoad()};
+  var rel=s.querySelector('#v758crel'); if(rel)rel.onclick=function(){isCal?calGrid():calLoad()};
   var add=s.querySelector('#v758cadd'); if(add)add.onclick=function(){actForm()};
+  var full=s.querySelector('#v758cfull'); if(full)full.onclick=function(){try{console.log('[v1502] فتح crm-act-new')}catch(_){};try{window.openRoute('crm-act-new')}catch(e){say('مش قادر أفتح النموذج الكامل')}};
+  var lb=s.querySelector('#v758clist'); if(lb)lb.onclick=function(){CS.view='list';calShell()};
+  var cb=s.querySelector('#v758ccal'); if(cb)cb.onclick=function(){CS.view='cal';calShell()};
   var f=s.querySelector('#v758cf'); if(f)f.onchange=function(){CS.from=f.value;calLoad()};
   var t2=s.querySelector('#v758ct'); if(t2)t2.onchange=function(){CS.to=t2.value;calLoad()};
-  calLoad();
+  if(isCal)calGrid(); else calLoad();
+ }
+ /* v1502: وضع التقويم — شبكة شهر من نفس rpc_crm_activities_list. ضغط يوم = نشاط جديد بتاريخه. */
+ var CMN=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+ var CDY=['السبت','الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة'];
+ function calGrid(){
+  var b=document.getElementById('v758cbody'); if(!b)return;
+  var y=CS.y, m=CS.m;
+  var dim=new Date(y,m,0).getDate();
+  var firstISO=y+'-'+p2n(m)+'-01', lastISO=y+'-'+p2n(m)+'-'+p2n(dim);
+  b.innerHTML='<div class="mut">بيتم التحميل…</div>';
+  rpc('rpc_crm_activities_list',{p_lead_id:null,p_opportunity_id:null,p_status:null,p_page:1,p_size:300,p_from:firstISO,p_to:lastISO}).then(function(r){
+   var rows=rowsOf(r), byDay={};
+   rows.forEach(function(x){var d=String(pick(x,['dueDate','due_date'])||'').slice(0,10); if(!d)return; (byDay[d]=byDay[d]||[]).push(x)});
+   var pad=(new Date(y,m-1,1).getDay()+1)%7;
+   var h='<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">'
+    +'<button class="b" type="button" id="v758cprev">‹</button>'
+    +'<b style="font-size:14px">'+CMN[m-1]+' '+y+'</b>'
+    +'<button class="b" type="button" id="v758cnext">›</button>'
+    +'<span class="mut" style="font-size:11.5px">أنشطة الشهر: '+rows.length+'</span></div>';
+   h+='<div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px">';
+   CDY.forEach(function(d){h+='<div class="mut" style="font-size:11px;text-align:center">'+d+'</div>'});
+   for(var i=0;i<pad;i++)h+='<div style="min-height:84px;border:1px solid var(--line);border-radius:10px;background:#fafbfe"></div>';
+   var td=today();
+   for(var d=1;d<=dim;d++){
+    var iso=y+'-'+p2n(m)+'-'+p2n(d), items=byDay[iso]||[], isT=(iso===td);
+    h+='<div data-cal-day="'+iso+'" title="إضافة نشاط فى '+iso+'" style="min-height:84px;cursor:pointer;border:1px solid '+(isT?'var(--pri)':'var(--line)')+';border-radius:10px;padding:6px;background:#fff">'
+     +'<div style="font-size:11.5px;font-weight:700;color:'+(isT?'var(--pri)':'inherit')+'">'+d+'</div>'
+     +items.map(function(a){return '<div style="margin-top:3px;font-size:10.5px;padding:2px 5px;border-radius:5px;background:#eef2ff;border-inline-start:3px solid var(--indigo);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+E(pick(a,['subject'])||'بدون موضوع')+'</div>'}).join('')
+     +'</div>';
+   }
+   h+='</div><div class="mut" style="font-size:11.5px;margin-top:8px">اضغط على أى يوم تضيف نشاط بتاريخه. الأنشطة اللى لها تاريخ استحقاق فى الشهر بتظهر جوه اليوم.</div>';
+   b.innerHTML=h;
+   try{console.log('[v1502] شبكة التقويم', y+'-'+p2n(m), 'أنشطة:', rows.length)}catch(_){}
+   var pr=document.getElementById('v758cprev'), nx=document.getElementById('v758cnext');
+   if(pr)pr.onclick=function(){CS.m--;if(CS.m<1){CS.m=12;CS.y--}calGrid()};
+   if(nx)nx.onclick=function(){CS.m++;if(CS.m>12){CS.m=1;CS.y++}calGrid()};
+  }).catch(function(e){
+   b.innerHTML='<div style="border:1px solid #f0b429;background:#fffbea;color:#7a5b00;border-radius:10px;padding:10px;font-size:12.5px">'+E((e&&(e.message||e.details||e.hint))||'مش قادر أجيب أنشطة الشهر')+'</div>';
+  });
+ }
+ if(!window.__calDay1502){
+  window.__calDay1502=1;
+  document.addEventListener('click',function(e){
+   var c=e.target&&e.target.closest?e.target.closest('[data-cal-day]'):null;
+   if(!c)return;
+   e.preventDefault();
+   try{console.log('[v1502] ضغط يوم → نشاط جديد بتاريخ',c.getAttribute('data-cal-day'))}catch(_){}
+   actForm(c.getAttribute('data-cal-day'));
+  },true);
  }
  function calLoad(){
   var b=document.getElementById('v758cbody'); if(!b)return;
@@ -39083,11 +39154,11 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    b.innerHTML='<div style="border:1px solid #f0b429;background:#fffbea;color:#7a5b00;border-radius:10px;padding:10px;font-size:12.5px">'+E((e&&(e.message||e.details||e.hint))||'مش قادر أجيب الأنشطة')+'</div>';
   });
  }
- function actForm(){
+ function actForm(iso){
   modal('v758af','نشاط جديد',[
    {k:'type',l:'النوع',t:'sel',opts:['مكالمة','زيارة','بريد','اجتماع','مهمة']},
    {k:'subject',l:'الموضوع',req:1},
-   {k:'due',l:'تاريخ الاستحقاق',t:'date',v:today()},
+   {k:'due',l:'تاريخ الاستحقاق',t:'date',v:iso||today()},
    {k:'status',l:'الحالة',t:'sel',opts:['مفتوح','منتهي','ملغي']}
   ],'حفظ',function(v,err,close){
    var args={p_activity_type:v.type||'مكالمة',p_subject:v.subject,p_status:v.status||'مفتوح'};
@@ -39098,7 +39169,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
      var rows=rowsOf(list);
      var found=rows.filter(function(x){var rid=String(pick(x,['id'])||'');var sb=String(pick(x,['subject'])||'');return (id&&rid===String(id))||sb===v.subject});
      if(!found.length){err('النداء رجع بس النشاط مش موجود في القراءة التانية — متسجلش. الرد: '+JSON.stringify(r).slice(0,110));return}
-     close(); say('اتضاف النشاط'); calLoad();
+     close(); say('اتضاف النشاط'); if(CS.view==='cal')calGrid(); else calLoad();
     });
    }).catch(function(e){err((e&&(e.message||e.details||e.hint))||'مش قادر أحفظ النشاط')});
   });
@@ -56300,18 +56371,12 @@ function dnPaint(){
 </script>
 
 
-<script id="v1501fix">
-/* v1501 — جولة الباتشات الميتة (12 بلوك). كل التعديلات اتعملت فى المصدر مباشرة.
-   1) #v761out: سكربت v761 كله اتشال (4394 بايت) — exportFlow/sched فاضية، والعنصر مابيتعملش.
-   2) #unpayMsg: box()+setMsg() اتشالوا (مش بيتنادوا، #unpayBox مابيتعملش).
-   3) #coaSel: بقى بيتعمل فعلاً جوه bar() → أزرار إضافة فرعى/دفتر الأستاذ/تعديل الاسم بقت تبان.
-   4) #eqNotice: سطر تنظيف ميت اتشال.
-   5) #v1427err: setInterval كل 800 مللى بيدوّر على عنصر مش موجود — اتشال.
-   6) #f-crm-act-new-2: بقى -1 (خانة التاريخ هى رقم 1، مش 2) + إعادة محاولة 5 مرات.
-   7-10) #v874bar/splash/co/logo: splash()+fail()+hideSplash()+اللمسات الميتة اتشالوا.
-   11) #v1265ov: bootOn()+kill()+MutationObserver+setInterval كل 300 مللى اتشالوا.
-   12) #__rpcBadge: حراس الحذف الثلاثة اتشالوا (الشارة اتشالت من v875).
-*/
+<script id="v1502fix">
+/* v1502 — (1) دليل الحسابات: ضغطة = تحديد + شريط · دبل كليك = دفتر الأستاذ (البند أ بأمر المالك).
+   (2) التقويم: وضع «تقويم/قايمة» جوه calShell — القايمة هى الافتراضى، والشبكة بترسم أنشطة الشهر
+       الحقيقية من rpc_crm_activities_list، وضغط يوم يفتح actForm(iso) بتاريخ مليان.
+   + زرار «نموذج كامل» بيفتح crm-act-new (كانت شاشة كاملة محدش بيوصلها).
+   كل التعديلات فى المصدر مباشرة؛ الملف ده حامل العلامة بس. */
 
 </script>
-<script id="v1501mark">window.__v1501='1501';</script>
+<script id="v1502mark">window.__v1502='1502';</script>
