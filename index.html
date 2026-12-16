@@ -21047,7 +21047,7 @@ window.addEventListener('hashchange',function(){try{resetPage()}catch(e){try{win
    ok.disabled=true;
    var vid=null;
    try{
-    var r=await SB.rpc('rpc_payment_voucher',{p_amount:amt,p_treasury_account_id:tre,p_payment_method:pm,p_supplier_id:inv.supplier_id,p_supplier_name:inv.supplier_name,p_purchase_order_id:null,p_expense_account:'',p_entry_date:dt,p_notes:notes,p_idempotency_key:null});
+    var r=await SB.rpc('rpc_payment_voucher',{p_amount:amt,p_treasury_account_id:tre,p_payment_method:pm,p_supplier_id:inv.supplier_id,p_supplier_name:inv.supplier_name,p_invoice_id:(inv.invoice_id||inv.id||null),p_purchase_order_id:null,p_expense_account:'',p_entry_date:dt,p_notes:notes,p_idempotency_key:null});
     var o=Array.isArray(r)?r[0]:r;
     if(o&&o.ok===false){ e.textContent=String(o.message||o.error||'مش قادر أسجل السند'); ok.disabled=false; return; }
     vid=(o&&(o.voucherId||o.voucher_id||o.id))||null;
@@ -50872,6 +50872,7 @@ html.dark #setupBanner, html.dark #setupBanner b, html.dark #setupBanner span, h
 <script id="v1370mark">window.__v1370='1370';</script>
 <script id="v1371mark">window.__v1371='1371';</script>
 <script id="v1372mark">window.__v1372='1372';</script>
+<script id="v1374mark">window.__v1374='1374';</script>
 <script id="v1372orders">
 /* v1372 — شاشة «أمر بيع جديد»: أول شاشة أمر بيع فى البرنامج.
    البنود من rpc_items_for_picker (variant_code بالاسم ده) والحفظ على rpc_sales_order_create. */
