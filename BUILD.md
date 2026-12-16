@@ -41,3 +41,4 @@
 | v1404 | 9fa8cdea2a77c230680fee9a62774a70 | 3,902,385 | 16 Dec 2026 10:31 | عدّاد بيسجّل كود كل مستمع |
 | v1405 | c3bed6f153908367a88a5a8808a7ca29 | 3,901,651 | 16 Dec 2026 10:33 | نسخة نضيفة: الشيم والعدّاد اتشالوا |
 | v1406 | 5c1dc61d1831d5d1c31eb5ae03c1d9a6 | 3,901,687 | 16 Dec 2026 10:34 | إصلاح list_backup_runs → rpc_format_backups_list |
+| v1407 | efad1e23fd2be0f557a748117b065c2a | 3,902,338 | 16 Dec 2026 10:37 | شاشة النسخ الاحتياطى: الحقول الحقيقية (createdAt/bytes/tablesCount/restorable/reason) |

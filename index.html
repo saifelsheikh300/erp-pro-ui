@@ -24597,18 +24597,23 @@ window.__svSAVE['bom-new'].pre=function(L,a){
      return p2(d.getDate())+'/'+p2(d.getMonth()+1)+'/'+d.getFullYear()+' '+h12+':'+p2(d.getMinutes())+' '+ap; };
     var sz=function(v){ if(v==null||v===''||isNaN(Number(v)))return '—'; var nb=Number(v);
      return nb>=1048576?(nb/1048576).toFixed(1)+' ميجا':(nb>=1024?Math.round(nb/1024)+' كيلو':nb+' بايت'); };
-    var h='<table class="tbl"><thead><tr><th>التاريخ</th><th>النوع</th><th>الحالة</th><th>الحجم</th><th>التنزيل</th></tr></thead><tbody>';
+    var h='<table class="tbl"><thead><tr><th>الملف</th><th>التاريخ</th><th>الحجم</th><th>الجداول</th><th>الحالة</th><th>الاسترجاع</th><th>التنزيل</th></tr></thead><tbody>';
     rows.forEach(function(r){
-     var when=r.startedAt||r.started_at||r.finishedAt||r.finished_at||r.created_at||'';
+     /* v1407: الحقول من شكل الرد الحقيقى: runId · fileName · status · bytes · tablesCount · createdAt · restorable · reason */
+     var when=r.createdAt||r.created_at||r.startedAt||r.started_at||r.finishedAt||r.finished_at||'';
      var st=String(r.status||'');
      var stTxt=(st==='success'?'نجح':(st==='failed'?'فشل':(st||'—')));
-     var s2=(r.fileSize!=null)?r.fileSize:(r.file_size!=null?r.file_size:(r.size_bytes!=null?r.size_bytes:null));
-     var rs=String(r.reason||'');
-     var kindTxt=(rs==='format')?'نسخة ضبط المصنع':(r.reason===null?'نسخة ملف':'نسخة ملف');
-     var inDb=(r.storedInDb===true)||(r.stored_in_db===true);
+     var s2=(r.bytes!=null)?r.bytes:((r.fileSize!=null)?r.fileSize:((r.file_size!=null)?r.file_size:(r.size_bytes!=null?r.size_bytes:null)));
+     var tcount=(r.tablesCount!=null)?r.tablesCount:(r.tables_count!=null?r.tables_count:null);
+     var rest=(r.restorable===true)?'✓ قابل للاسترجاع':((r.restorable===false)?'✗ غير قابل':'—');
+     var fname=String(r.fileName||r.file_name||'—');
+     var rs=(r.reason!=null)?String(r.reason):'';
      var rid=String(r.runId||r.run_id||r.id||'');
+     var inDb=(r.storedInDb===true)||(r.stored_in_db===true)||!!rid;
      var dl=(inDb&&rid)?('<button class="b sq g" type="button" data-bkfetch="'+rid+'" style="font-size:11px;padding:2px 7px">نزّل</button>'):'<span class="mut" style="font-size:11.5px">من درايف</span>';
-     h+='<tr><td>'+dt(when)+'</td><td>'+kindTxt+'</td><td>'+stTxt+'</td><td>'+sz(s2)+'</td><td>'+dl+'</td></tr>';
+     h+='<tr><td style="font-size:11.5px">'+fname+'</td><td>'+dt(when)+'</td><td>'+sz(s2)+'</td>'
+       +'<td dir="ltr">'+(tcount==null?'—':tcount)+'</td><td>'+stTxt+(rs?('<div class="mut" style="font-size:11px">'+rs+'</div>'):'')+'</td>'
+       +'<td style="font-size:11.5px">'+rest+'</td><td>'+dl+'</td></tr>';
     });
     host.innerHTML=h+'</tbody></table>'
       +'<div class="mut" style="font-size:11.5px;margin-top:6px">نسخة ضبط المصنع بتتنزّل من هنا. نسخة الملف بتتنزّل من حساب درايف اللى اتعملت عليه.</div>';
@@ -50936,7 +50941,7 @@ html.dark #setupBanner, html.dark #setupBanner b, html.dark #setupBanner span, h
 <script id="v1382mark">window.__v1382='1382';</script>
 <script id="v1384mark">window.__v1384='1384';</script>
 <script id="v1385mark">window.__v1385='1385';</script>
-<script id="v1386mark">window.__v1386='1386';window.__v1387='1387';window.__v1388='1388';window.__v1389='1389';window.__v1391='1391';window.__v1392='1392';window.__v1393='1393';window.__v1394='1394';window.__v1395='1395';window.__v1396='1396';window.__v1397='1397';window.__v1398='1398';window.__v1399='1399';window.__v1400='1400';window.__v1401='1401';window.__v1402='1402';window.__v1403='1403';window.__v1404='1404';window.__v1405='1405';window.__v1406='1406';</script>
+<script id="v1386mark">window.__v1386='1386';window.__v1387='1387';window.__v1388='1388';window.__v1389='1389';window.__v1391='1391';window.__v1392='1392';window.__v1393='1393';window.__v1394='1394';window.__v1395='1395';window.__v1396='1396';window.__v1397='1397';window.__v1398='1398';window.__v1399='1399';window.__v1400='1400';window.__v1401='1401';window.__v1402='1402';window.__v1403='1403';window.__v1404='1404';window.__v1405='1405';window.__v1406='1406';window.__v1407='1407';</script>
 <script id="v1386flag">
 /* v1386 — شاشة «جاري تحميل بيانات الشركة» مرتبطة بأول تحميل بعد الدخول بس.
    بعد أول تحميل بيتحط علم فى الجلسة، والريفريش بعد كده بيبقى تحميل صامت من غير شاشة. */
