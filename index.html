@@ -5624,7 +5624,7 @@ window.__sbReady = true;
      setTimeout(function(){
        try{ window.__slowCalls=window.__slowCalls||[]; window.__slowCalls.push({n:c[0],ms:Date.now()-t0,timeout:1,at:new Date().toISOString().slice(11,19)}); if(window.__slowCalls.length>20)window.__slowCalls.shift() }catch(e){}
        var er=new Error('انتهت المهلة: '+c[0]); er.__timeout=1; rej(er);
-     },10000);
+     },25000);
    })])
    Promise.resolve(p).then(function(v){
     try{(window.__coreTimes=window.__coreTimes||[]).push({n:c[0],ms:Date.now()-t0})}catch(e){}
@@ -57888,7 +57888,7 @@ function dnPaint(){
  /* بعد 12 ثانية من الفتح: لو فيه نداء لسه معلّق أو انتهت مهلته، الشريط يبان */
  setTimeout(function(){
   try{ if((window.__slowCalls||[]).length)strip() }catch(e){}
- },12000);
+ },26000);
 })();
 </script>
 
@@ -58091,8 +58091,8 @@ function dnPaint(){
 })();
 </script>
 
-<script id="v1526fix">
+<script id="v1527fix">
 /* v1515: بيان على فتح/إقفال نقطة البيع — التعديل فى المصدر مباشرة (سطر 7963 و7967) + بلوك v1515notes */
 
 </script>
-<script id="v1526mark">window.__v1526='1526';</script>
+<script id="v1527mark">window.__v1527='1527';</script>
