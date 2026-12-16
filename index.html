@@ -40281,12 +40281,12 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    function(e){ IS.data=null; IS.err='تعذّر تحميل قائمة الدخل: '+human(errText(e)); console.warn('[v899] is',e); isPaint() });
  }
  /* ============ ٤) المستخدمون ============ */
- var US={};
+ var US={rows:[],loading:false,err:''};
  function usPaint(){
   var host=box('v899us'); if(!host)return;
   if(US.err){grey(host,US.err);return}
-  if(US.loading&&!US.rows.length){host.innerHTML='<span class="mut">جاري التحميل…</span>';return}
-  if(!US.rows.length){host.innerHTML='<span class="mut">مفيش مستخدمين مسجلين</span>';return}
+  if(US.loading&&!(US.rows||[]).length){host.innerHTML='<span class="mut">جاري التحميل…</span>';return}
+  if(!(US.rows||[]).length){host.innerHTML='<span class="mut">مفيش مستخدمين مسجلين</span>';return}
   var rows=US.rows.map(function(u){
    return '<tr><td dir="ltr" style="text-align:start">'+esc(u.username||'—')+'</td>'
     +'<td>'+esc(u.full_name||'—')+'</td><td>'+esc(u.role||'—')+'</td>'
@@ -40306,12 +40306,12 @@ window.__rpcErr=window.__rpcErr||function(where,e){
   },function(e){ US.loading=false; US.rows=[]; US.err='تعذّر تحميل المستخدمين: '+human(errText(e)); console.warn('[v899] users',e); usPaint() });
  }
  /* ============ ٥) الأدوار ============ */
- var RL={};
+ var RL={rows:[],loading:false,err:''};
  function rlPaint(){
   var host=box('v899rl'); if(!host)return;
   if(RL.err){grey(host,RL.err);return}
-  if(RL.loading&&!RL.rows.length){host.innerHTML='<span class="mut">جاري التحميل…</span>';return}
-  if(!RL.rows.length){host.innerHTML='<span class="mut">مفيش أدوار مسجلة</span>';return}
+  if(RL.loading&&!(RL.rows||[]).length){host.innerHTML='<span class="mut">جاري التحميل…</span>';return}
+  if(!(RL.rows||[]).length){host.innerHTML='<span class="mut">مفيش أدوار مسجلة</span>';return}
   var rows=RL.rows.map(function(r){
    var _so=(r.sortOrder!=null?r.sortOrder:r.sort_order);
    var _pe=(r.posEligible!=null?r.posEligible:r.pos_eligible);
@@ -51003,7 +51003,7 @@ html.dark #setupBanner, html.dark #setupBanner b, html.dark #setupBanner span, h
 <script id="v1382mark">window.__v1382='1382';</script>
 <script id="v1384mark">window.__v1384='1384';</script>
 <script id="v1385mark">window.__v1385='1385';</script>
-<script id="v1386mark">window.__v1386='1386';window.__v1387='1387';window.__v1388='1388';window.__v1389='1389';window.__v1391='1391';window.__v1392='1392';window.__v1393='1393';window.__v1394='1394';window.__v1395='1395';window.__v1396='1396';window.__v1397='1397';window.__v1398='1398';window.__v1399='1399';window.__v1400='1400';window.__v1401='1401';window.__v1402='1402';window.__v1403='1403';window.__v1404='1404';window.__v1405='1405';window.__v1406='1406';window.__v1407='1407';window.__v1408='1408';window.__v1409='1409';window.__v1410='1410';window.__v1411='1411';window.__v1412='1412';window.__v1413='1413';window.__v1414='1414';</script>
+<script id="v1386mark">window.__v1386='1386';window.__v1387='1387';window.__v1388='1388';window.__v1389='1389';window.__v1391='1391';window.__v1392='1392';window.__v1393='1393';window.__v1394='1394';window.__v1395='1395';window.__v1396='1396';window.__v1397='1397';window.__v1398='1398';window.__v1399='1399';window.__v1400='1400';window.__v1401='1401';window.__v1402='1402';window.__v1403='1403';window.__v1404='1404';window.__v1405='1405';window.__v1406='1406';window.__v1407='1407';window.__v1408='1408';window.__v1409='1409';window.__v1410='1410';window.__v1411='1411';window.__v1412='1412';window.__v1413='1413';window.__v1414='1414';window.__v1415='1415';window.__v1416='1416';</script>
 <script id="v1386flag">
 /* v1386 — شاشة «جاري تحميل بيانات الشركة» مرتبطة بأول تحميل بعد الدخول بس.
    بعد أول تحميل بيتحط علم فى الجلسة، والريفريش بعد كده بيبقى تحميل صامت من غير شاشة. */
@@ -51544,7 +51544,7 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
    (D) شاشات /edit من غير معرّف بتفتح فورم الإضافة بدل رسالة خطأ. */
 (function(){
  try{
-  if(window.__v1389)return; window.__v1389=1;
+  if(window.__v1389init)return; window.__v1389init=1;
   /* v1405: الشيم اللى كان بيحوّل نداء rpc_accounts_tree لـ{} اتشال —
      الكتالوج بيقول إن الدالة بتاخد (p_search,p_include_zero,p_as_of) والنداء الصح بيرجع 103 حساب. */
   var ALIAS=[['shift-assignments','hr-shift-assignments'],['work-schedules','hr-work-schedules'],['gratuity-slabs','hr-gratuity-slabs']];
@@ -51575,7 +51575,7 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
    اتنقلوا لمسارات خاصة بيهم، وبيتعرضوا كمدخل جوه الهَب بتاعهم. القوايم ما اتلمستش. */
 (function(){
  try{
-  if(window.__v1391)return; window.__v1391=1;
+  if(window.__v1391init)return; window.__v1391init=1;
   var HUB=[['prj-config','prj-settings-form','إعدادات المشاريع'],['crm-settings','sales-path-form','تكوين مسار المبيعات']];
   function inject(r){
    for(var i=0;i<HUB.length;i++){
@@ -51611,7 +51611,7 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
    rpc_payroll_pay(p_entry_id,p_entry_date,p_idempotency_key) · rpc_payroll_void(p_entry_id,p_reason)
    rpc_payroll_bank_sheet(p_month_label)                                                        */
 (function(){
- if(window.__v1392)return; window.__v1392=1;
+ if(window.__v1392init)return; window.__v1392init=1;
  function E(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
  function say(m){try{ if(typeof window.toast==='function')window.toast(m); else console.log('[v1392]',m) }catch(e){console.warn('[v1392] toast',e)}}
  function arr(r){ if(Array.isArray(r))return r; if(!r)return []; return r.rows||r.data||r.items||r.entries||[] }
@@ -51755,7 +51755,7 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
 /* v1393 — شاشة «جهات الاتصال» كانت صفحة «قريبًا». بقت قايمة حقيقية على rpc_addresses_list،
    والإضافة بتروح للفورم الموجود address-new (rpc_address_save). */
 (function(){
- if(window.__v1393)return; window.__v1393=1;
+ if(window.__v1393init)return; window.__v1393init=1;
  function E(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
  function arr(r){ if(Array.isArray(r))return r; if(!r)return []; return r.rows||r.data||r.items||[] }
  function pk(o,ks){ for(var i=0;i<ks.length;i++){ if(o&&o[ks[i]]!=null&&o[ks[i]]!=='')return o[ks[i]] } return null }
@@ -51804,7 +51804,7 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
 /* v1394 — إذن التسليم (delivery-notes/view) كان صفر أزرار: مفيش رجوع ولا طباعة ولا إلغاء.
    ضفنا شريط أزرار تحت الشاشة، والإلغاء بينادي rpc_delivery_note_cancel(p_note_id). */
 (function(){
- if(window.__v1394)return; window.__v1394=1;
+ if(window.__v1394init)return; window.__v1394init=1;
  var P=(window.PAGES&&PAGES['delivery-notes/view'])?PAGES['delivery-notes/view']:null;
  if(!P||typeof P.html!=='function')return;
  var orig=P.html;
@@ -51840,7 +51840,7 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
    قيد فتح نقطة البيع = قيد يومية عادى (قرار المحاسب). الشاشة كانت بلا أزرار استيراد،
    فبقت تفتح شاشة استيراد القيود نفسها (rpc_import_journal) بنفس القالب والمعاينة والتأكيد. */
 (function(){
- if(window.__v1397)return; window.__v1397=1;
+ if(window.__v1397init)return; window.__v1397init=1;
  var _o=window.openRoute;
  if(typeof _o==='function'&&!_o.__v1397){
   window.openRoute=function(r){
@@ -51872,7 +51872,7 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
 /* v1400 — النسخة الاحتياطية تبقى أخف: تنزيل .json.gz + استرجاع يقبل .gz و .json.
    الصيغة الداخلية ما اتغيّرتش. */
 (function(){
- if(window.__v1400)return; window.__v1400=1;
+ if(window.__v1400init)return; window.__v1400init=1;
  function fmt(n){ n=Number(n)||0; if(n<1024)return n+' بايت'; if(n<1048576)return (n/1024).toFixed(1)+' ك.ب'; return (n/1048576).toFixed(2)+' م.ب' }
  function msg(h){ var el=document.getElementById('bkOpsMsg'); if(el)el.innerHTML=h; }
  function err(m){ var el=document.getElementById('bkOpsErr'); if(el)el.textContent=m||''; }
@@ -51950,13 +51950,13 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
 })();
 </script>
 
-<script id="v1402perms">
+<script id="v1402permsjs">
 /* v1402 — شبكة الصلاحيات + «مستخدم جديد»
    المستويات: مخفي · عرض · إضافة · تعديل · حذف · ترحيل
    rpc_user_create(p_username,p_password,p_full_name,p_role,p_permissions,p_active)
    rpc_role_create(...,p_permissions) */
 (function(){
- if(window.__v1402)return; window.__v1402=1;
+ if(window.__v1402init)return; window.__v1402init=1;
  var MODS=["Assets","Capital","Dashboard","Expenses","Finance","HR","Inventory","Invoices","Orders","POS","PettyCash","Projects","Purchases","Quality","Reports","Sales","Settings","Suppliers","Users"];
  var MODAR={Assets:'الأصول',Capital:'رأس المال',Dashboard:'لوحة التحكم',Expenses:'المصروفات',Finance:'المالية',HR:'الموارد البشرية',Inventory:'المخزون',Invoices:'الفواتير',Orders:'الأوامر',POS:'نقاط البيع',PettyCash:'العهد النقدية',Projects:'المشاريع',Purchases:'المشتريات',Quality:'الجودة',Reports:'التقارير',Sales:'المبيعات',Settings:'الإعدادات',Suppliers:'الموردون',Users:'المستخدمون'};
  var LEVELS=['مخفي','عرض','إضافة','تعديل','حذف','ترحيل'];
