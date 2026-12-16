@@ -53570,3 +53570,73 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
 
 </script>
 <script id="v1450mark">window.__v1450='1450';</script>
+
+<script id="v1451fix">
+/* v1451 — (1) #47: فى وضع فرد نبنى الاسم الكامل من «الاسم الأول + اسم العائلة» ونحطه فى حقل الاسم
+   اللى الفاليديشن بتقراه، ونشيل عنه required. (2) زر الرجوع: pushState بدل replaceState. */
+(function(){
+ if(window.__v1451init)return; window.__v1451init=1;
+ function route(){ try{ return String(window.__lastRoute||'') }catch(e){ return '' } }
+ function scr(){ return document.getElementById('screen') }
+ function byPh(re){
+  var s=scr(); if(!s)return null;
+  var l=s.querySelectorAll('input');
+  for(var i=0;i<l.length;i++){ if(re.test(String(l[i].placeholder||'')))return l[i] }
+  return null;
+ }
+ function personMode(){
+  try{
+   var s=scr(); if(!s)return false;
+   var on=s.querySelector('.pills button.on[data-kind]');
+   return !!(on&&on.getAttribute('data-kind')==='person');
+  }catch(e){ return false }
+ }
+ function compose(){
+  try{
+   if(route()!=='customers/new')return;
+   if(!personMode())return;
+   var first=byPh(/^الاسم الأول$/), last=byPh(/^اسم العائلة$/);
+   if(!first&&!last)return;
+   var full=[String((first&&first.value)||'').trim(),String((last&&last.value)||'').trim()].filter(Boolean).join(' ').trim();
+   if(!full)return;
+   var nameInp=byPh(/^اسم العميل$/)||byPh(/^اسم الشركة$/);
+   if(!nameInp){ try{ nameInp=scr().querySelector('[data-company] input') }catch(e){} }
+   if(!nameInp)return;
+   if(String(nameInp.value||'')!==full){
+    nameInp.value=full;
+    try{ nameInp.dispatchEvent(new Event('input',{bubbles:true})); nameInp.dispatchEvent(new Event('change',{bubbles:true})) }catch(e){}
+   }
+   try{ nameInp.removeAttribute('required'); nameInp.setAttribute('aria-required','false') }catch(e){}
+  }catch(e){}
+ }
+ document.addEventListener('click',function(ev){
+  var b=ev.target&&ev.target.closest?ev.target.closest('[data-act="save"]'):null;
+  if(!b)return;
+  compose();
+ },true);
+ try{ setInterval(compose,500) }catch(e){}
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__v1451){
+  window.openRoute=function(r){
+   var ret=_o.apply(this,arguments);
+   try{
+    var rr=String(r||'');
+    if(rr&&rr!=='login'){
+     var cur=''; try{ cur=decodeURIComponent(String(location.hash||'').replace(/^#\/?/,'')) }catch(e){ cur=String(location.hash||'') }
+     if(cur!==rr){ try{ history.pushState({r:rr},'','#'+encodeURIComponent(rr)) }catch(e){} }
+    }
+   }catch(e){}
+   return ret;
+  };
+  window.openRoute.__v1451=1;
+ }
+ window.addEventListener('popstate',function(){
+  try{
+   var h=decodeURIComponent(String(location.hash||'').replace(/^#\/?/,''));
+   if(h&&typeof window.openRoute==='function')window.openRoute(h);
+  }catch(e){}
+ },false);
+})();
+
+</script>
+<script id="v1451mark">window.__v1451='1451';</script>
