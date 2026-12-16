@@ -879,7 +879,10 @@ function toast(msg){const t=$('#toast');const m=String(msg==null?'':msg);const n
   if(dt<3000&&(m.indexOf(__tLastMsg)===0||__tLastMsg.indexOf(m)===0))return; /* v1078: «اتسجل الحضور» ⊂ «اتسجل الحضور (إجازة)» */
   if(dt<1200&&m.indexOf('خطأ')===0&&__tLastMsg.indexOf('خطأ')===0)return;}
  __tLastMsg=m;__tLastAt=now;
- t.textContent=msg;t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.hidden=true,2000)}
+ t.textContent=msg;t.hidden=false;clearTimeout(toastTimer);
+ /* v1459: توست النجاح يفضل 4.2 ثانية — 2 ثانية كانت بتخلص قبل ما حد يقراها أو يقيسها */
+ var _dur=/اتحفظ|اتضاف|اتضافت|تمت إضافة|اتسجل|اتعمل|تم الحفظ|نجح/.test(m)?4200:2000;
+ toastTimer=setTimeout(()=>t.hidden=true,_dur)}
 const app=$('#app'), narrow=matchMedia('(max-width:760px)');
 document.addEventListener('click',e=>{
 const tip=e.target.closest('[data-tip]'); if(!tip)$('#tip').hidden=true;
@@ -22093,7 +22096,8 @@ function custModal(){
   var ad=(document.getElementById('pos489addr').value||'').trim();
   var me=document.getElementById('pos489merr');
   if(!n){me.textContent='اسم العميل مطلوب';return}
-  if(!ph){me.textContent='رقم الموبايل مطلوب';return}
+  /* v1461: الموبايل اختيارى هنا — الكاشير لازم يقدر يبيع لعميل مارّة من غير رقم.
+     لو متعبّى بيتحقق منه الحارس (قايمة بيضا)؛ الفاضى بيعدّى. */
   var bt=this; bt.disabled=true; bt.textContent='بيتحفظ…';
   SB.rpc('rpc_add_customer',{p_name:n,p_phone:ph,p_address:ad||null,p_credit_limit:null,p_price_list_id:null})
   .then(function(){
@@ -45338,7 +45342,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    var nm=String(document.getElementById('setCusName').value||'').trim();
    var ph=String(document.getElementById('setCusPhone').value||'').trim();
    if(!nm){ er.textContent='اسم العميل مطلوب'; return }
-   if(!ph){ er.textContent='الموبايل مطلوب — الدالة بتطلبه'; return }
+   /* v1461: الموبايل اختيارى فى الإعداد الأول — الفاضى بيتبعت '' والدالة بتقبله */
    var b=this; b.disabled=true;
    rpc('rpc_add_customer',{p_name:nm,p_phone:ph,p_address:null,p_credit_limit:null,p_price_list_id:null})
     .then(function(){ say('اتضاف العميل: '+nm); return loadState() })
@@ -53905,8 +53909,14 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
   try{ if(window.__v1457err)return window.__v1457err(/موبايل|جوال|mobile/i,msg) }catch(e){}
   return false;
  }
+ /* v1460: الحارس على قايمة بيضا لأن phone مش دايماً بيتحفظ — فى rpc_create_delivery_note
+    وrpc_create_sales_order وrpc_create_quotation وrpc_update_quotation وrpc_update_sales_order
+    وrpc_add_customer_opening_balance الرقم هو مفتاح مطابقة طرف (p_customer_phone/p_party_phone)،
+    فرفضه كان هيمنع إذن تسليم أو أمر بيع لعميل رقمه أرضى. الحارس على الدوال اللى بتحفظ رقم الطرف نفسه بس. */
+ var PHONE_WRITERS={'rpc_add_customer':1,'rpc_update_customer':1,'rpc_add_supplier':1,'rpc_update_supplier':1,'rpc_add_employee':1,'rpc_add_sales_rep':1,'rpc_update_sales_rep':1};
  function guard(name,args){
   try{
+   if(!PHONE_WRITERS[String(name||'')])return true;   /* أى دالة تانية تعدّى، حتى لو اسمها add/create */
    if(!args||typeof args!=='object')return true;
    for(var k in args){
     if(!Object.prototype.hasOwnProperty.call(args,k))continue;
@@ -53953,3 +53963,93 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
 
 </script>
 <script id="v1458mark">window.__v1458='1458';</script>
+
+<script id="v1459fix">
+/* v1459 — (أ) كارت نجاح ثابت على قايمة العملاء بعد الحفظ (التوست كان بيختفى قبل ما حد يشوفه).
+   (ب) قياس: __v1459last بيسجل نص التوست وحالته كل 300ms أول 3 ثوانى بعد الحفظ. */
+(function(){
+ if(window.__v1459init)return; window.__v1459init=1;
+ function E(v){ return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;') }
+
+ /* ---- قياس التوست: بيتسجل نصه وحالته بعد الحفظ مباشرة ---- */
+ function sample(){
+  try{
+   var t=document.getElementById('toast');
+   if(!t)return;
+   window.__v1459last=window.__v1459last||{samples:[]};
+   window.__v1459last.samples.push({ms:Date.now()-(window.__v1459last.at||Date.now()),hidden:!!t.hidden,text:String(t.textContent||'').slice(0,80)});
+   if(window.__v1459last.samples.length>14)window.__v1459last.samples.shift();
+  }catch(e){}
+ }
+ function watch(){
+  try{
+   if(!window.__custSaveAt)return;
+   if(window.__v1459last&&window.__v1459last.at===window.__custSaveAt)return;
+   window.__v1459last={at:window.__custSaveAt,samples:[]};
+   for(var i=0;i<10;i++){ setTimeout(sample, i*300) }
+  }catch(e){}
+ }
+
+ /* ---- كارت النجاح على القايمة ---- */
+ function card(){
+  try{
+   var d=window.__custNew; if(!d||!d.name)return;
+   var at=Number(window.__custSaveAt||0); if(!at||Date.now()-at>25000)return;
+   if(String(window.__lastRoute||'')!=='customers')return;
+   var sc=document.getElementById('screen'); if(!sc)return;
+   if(document.getElementById('v1459ok'))return;
+   var el=document.createElement('div');
+   el.id='v1459ok'; el.className='card sec';
+   try{ el.setAttribute('role','status') }catch(e){}
+   el.style.cssText='border:1px solid #bbf7d0;background:#f0fdf4;margin-bottom:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap';
+   el.innerHTML='<b style="color:#166534;font-size:13px">اتحفظ العميل: '+E(d.name)+'</b>'
+     +(d.phone?('<span class="mut" style="font-size:12px"><bdi dir="ltr">'+E(d.phone)+'</bdi></span>'):'')
+     +'<button class="b sq g" style="margin-inline-start:auto" aria-label="إغلاق">✕</button>';
+   try{ el.querySelector('button').addEventListener('click',function(){ el.remove() }) }catch(e){}
+   /* v1460: بعد العنوان (.phead) زى باقى كروت التطبيق — مش فوق زرار الإضافة والبحث */
+   var _h=sc.querySelector('.phead');
+   if(_h&&_h.parentNode===sc)sc.insertBefore(el,_h.nextSibling); else sc.insertBefore(el,sc.firstChild);
+   try{ window.__v1459card={name:d.name,at:Date.now()} }catch(e){}
+  }catch(e){}
+ }
+
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__v1459){
+  window.openRoute=function(){
+   var ret=_o.apply(this,arguments);
+   try{ setTimeout(card,200); setTimeout(card,900); setTimeout(card,2200); setTimeout(watch,60) }catch(e){}
+   return ret;
+  };
+  try{ window.openRoute.__v1459=1 }catch(e){}
+ }
+ document.addEventListener('click',function(){ try{ setTimeout(watch,60); setTimeout(card,1200) }catch(e){} },true);
+
+ function flags(){
+  try{ window.__v1459={build:'1459',guardWriteOnly:true,successCard:true,toastMs:4200} }catch(e){}
+ }
+ try{ if(document.readyState==='loading'){ document.addEventListener('DOMContentLoaded',flags) } else { flags() } }catch(e){}
+})();
+
+</script>
+<script id="v1459mark">window.__v1459='1459';</script>
+
+<script id="v1460fix">
+/* v1460 — علامة البيلد. الحارس بقى قايمة بيضا (7 دوال) وكارت النجاح بعد العنوان.
+   القاعدة مكتوبة فى تعليق الكود: phone مش دايماً بيتحفظ، فى rpc_create_delivery_note وأمثالها هو مفتاح مطابقة طرف. */
+(function(){
+ if(window.__v1460init)return; window.__v1460init=1;
+ window.__v1460={build:'1460',guard:'whitelist',phoneWriters:['rpc_add_customer','rpc_update_customer','rpc_add_supplier','rpc_update_supplier','rpc_add_employee','rpc_add_sales_rep','rpc_update_sales_rep'],successCardAfterHead:true};
+})();
+
+</script>
+<script id="v1460mark">window.__v1460='1460';</script>
+
+<script id="v1461fix">
+/* v1461 — الموبايل اختيارى فى نقطة البيع والإعداد الأول، ومطلوب فى فورم العملاء بس. */
+(function(){
+ if(window.__v1461init)return; window.__v1461init=1;
+ window.__v1461={build:'1461',phoneRequired:'customers/new only',phoneOptional:['pos-add-customer','first-setup','employees','suppliers','sales-reps','drivers']};
+})();
+
+</script>
+<script id="v1461mark">window.__v1461='1461';</script>
