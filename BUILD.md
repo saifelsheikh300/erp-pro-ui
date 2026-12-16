@@ -262,3 +262,6 @@
 
 ## v1488 — 16/12/2026
 - md5: `f2c06784d10a078a211cf3e4150871eb` · 4,098,311 بايت · build.json `{"version":"1488"}` · bad 0 من 585. (`master-data` و`advanced-settings` بقوا مسجلين.)
+
+## v1489 — 16/12/2026
+- md5: `489fd2fbe903eb73d33751e6b7ce4809` · 4,100,187 بايت · build.json `{"version":"1489"}` · bad 0 من 587. (hub-render=2 · trip-settle=7.)
