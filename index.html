@@ -55856,14 +55856,159 @@ function dnPaint(){
 
 </script>
 <script id="v1495mark">window.__v1495='1495';</script>
-<script id="v1496reports">
-/* v1496: مركز التقارير — كروت حقيقية بس. كل كارت بيفتح شاشة مسجّلة، والتصنيفات بتتولد من الكروت
-   (مفيش تصنيف فاضى)، ومفيش كروت KPI بنص ثابت «لم يُسجَّل»، ومفيش فراغ كبير. */
+<script id="v1497reports">
+/* v1497: مركز التقارير + 4 تقارير جديدة مبنية على دوال القاعدة.
+   كل شكل رد بيتعامل لوحده: customer_aging = object فيه rows/totals · cost_center = مصفوفة عريانة ·
+   tax/withholding = جدول صفوف. مفيش قالب واحد، ومفيش نص ثابت ولا كارت ميت. */
 (function(){
- if(window.__v1496rep)return; window.__v1496rep=1;
+ if(window.__v1497rep)return; window.__v1497rep=1;
+
+ function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+ function money(v){ if(v==null||v===''||!isFinite(Number(v)))return '—'; return Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}) }
+ function plain(v){ if(v==null||v==='')return '—'; return esc(v) }
+ function today(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+ function firstMonth(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-01'}
+ function failText(e){ var m=String((e&&(e.message||e.details||e.hint))||''); if(/صلاحي|permission|42501/i.test(m))return 'مش عندك صلاحية التقارير — كلّم مدير النظام.'; return 'تعذّر تحميل التقرير: '+(m||'خطأ غير معروف') }
+ function tw(head,rows,totalRow){
+  return '<div class="tw" style="overflow:auto"><table style="width:100%"><thead><tr>'+head.map(function(h){return '<th>'+esc(h)+'</th>'}).join('')+'</tr></thead><tbody>'
+   +rows+'</tbody>'+(totalRow?('<tfoot><tr>'+totalRow+'</tr></tfoot>'):'')+'</table></div>';
+ }
+ function cards(list){
+  return '<div class="stats" style="padding:0;margin-bottom:10px">'+list.map(function(x){
+   return '<div class="card stat"><span class="chip '+(x[2]||'violet')+'">'+icon(x[3]||'chart-line',13)+'</span><b dir="ltr">'+esc(x[1])+'</b><span class="l">'+esc(x[0])+'</span></div>';
+  }).join('')+'</div>';
+ }
+ function fld(id,label,type,val){
+  return '<label class="field" style="display:flex;flex-direction:column;gap:4px;font-size:11.5px;color:var(--mut)">'+esc(label)
+   +'<input class="ctl" id="'+id+'" type="'+(type||'text')+'"'+(val?(' value="'+esc(val)+'"'):'')+'></label>';
+ }
+ function phead(title,sub,filters){
+  return '<div class="phead"><div class="ptitle"><div><h2>'+esc(title)+'</h2><small>'+esc(sub)+'</small></div></div>'
+   +'<div class="acts" style="align-items:flex-end;gap:8px">'+filters+'</div></div>';
+ }
+ function runBtn(id,txt){ return '<button class="b p" type="button" id="'+id+'">'+esc(txt||'تحديث')+'</button>' }
+
+ /* ============ ١) أعمار ديون العملاء ============ */
+ function agHtml(){
+  return phead('أعمار ديون العملاء','المستحق على العملاء مقسّم بفترات التأخير — الأوامر المفتوحة مش دين.',
+    fld('agQ','بحث','text','')+fld('agAs','حتى تاريخ','date',today())+fld('agLim','عدد الصفوف','number','100')+runBtn('agRun'))
+   +'<div id="agBody" class="card sec" style="padding:12px"><span class="mut">بيتم التحميل…</span></div>';
+ }
+ function agLoad(){
+  var b=document.getElementById('agBody'); if(!b)return;
+  var q=(document.getElementById('agQ')||{}).value||'';
+  var as=(document.getElementById('agAs')||{}).value||today();
+  var lim=Number((document.getElementById('agLim')||{}).value||100)||100;
+  b.innerHTML='<span class="mut">بيتم التحميل…</span>';
+  window.SB.rpc('rpc_customer_aging_report',{p_search:q||null,p_limit:lim,p_as_of:as||null}).then(function(r){
+   var o=r||{}; if(Array.isArray(o))o={rows:o};
+   if(o&&o.data&&!o.rows)o=o.data;
+   var rows=Array.isArray(o.rows)?o.rows:[], t=o.totals||{};
+   var head=['العميل','الهاتف','الإجمالى','افتتاحى','0–30','31–60','61–90','+90','أقدم تأخير','أوامر مفتوحة'];
+   var body=rows.length?rows.map(function(x){
+    return '<tr><td>'+plain(x.name)+'</td><td dir="ltr">'+plain(x.phone)+'</td><td dir="ltr">'+money(x.total)+'</td><td dir="ltr">'+money(x.opening_balance)+'</td>'
+     +'<td dir="ltr">'+money(x.d0_30)+'</td><td dir="ltr">'+money(x.d31_60)+'</td><td dir="ltr">'+money(x.d61_90)+'</td><td dir="ltr">'+money(x.over_90)+'</td>'
+     +'<td dir="ltr">'+plain(x.oldest_days)+'</td><td dir="ltr">'+money(x.open_orders_amount)+'</td></tr>';
+   }).join(''):'<tr><td colspan="10" class="mut" style="text-align:center;padding:16px">مفيش أرصدة مستحقة على العملاء فى التاريخ ده.</td></tr>';
+   var tot='<td>الإجمالى ('+(t.customers||rows.length)+' عميل)</td><td></td><td dir="ltr">'+money(t.total)+'</td><td dir="ltr">'+money(t.opening_balance)+'</td>'
+    +'<td dir="ltr">'+money(t.d0_30)+'</td><td dir="ltr">'+money(t.d31_60)+'</td><td dir="ltr">'+money(t.d61_90)+'</td><td dir="ltr">'+money(t.over_90)+'</td><td></td><td dir="ltr">'+money(t.open_orders_amount)+'</td>';
+   b.innerHTML=cards([['إجمالى الدين',money(t.total),'violet','circle-dollar-sign'],['0–30 يوم',money(t.d0_30),'green','check'],['31–60 يوم',money(t.d31_60),'orange','clock'],['61–90 يوم',money(t.d61_90),'orange','clock'],['أكثر من 90',money(t.over_90),'red','circle-alert'],['أوامر مفتوحة (مش دين)',money(t.open_orders_amount),'blue','shopping-cart']])
+    +tw(head,body,tot);
+  }).catch(function(e){ b.innerHTML='<div class="mut" style="padding:12px">'+esc(failText(e))+'</div>'; try{console.warn('[v1497] aging',e&&e.message)}catch(_){} });
+ }
+
+ /* ============ ٢) مراكز التكلفة ============ */
+ function ccHtml(){
+  return phead('مراكز التكلفة','مبيعات ومصروفات وصافى كل مركز خلال الفترة.',
+    fld('ccFrom','من','date',firstMonth())+fld('ccTo','إلى','date',today())+runBtn('ccRun'))
+   +'<div id="ccBody" class="card sec" style="padding:12px"><span class="mut">بيتم التحميل…</span></div>';
+ }
+ function ccLoad(){
+  var b=document.getElementById('ccBody'); if(!b)return;
+  var f=(document.getElementById('ccFrom')||{}).value||firstMonth();
+  var t=(document.getElementById('ccTo')||{}).value||today();
+  b.innerHTML='<span class="mut">بيتم التحميل…</span>';
+  window.SB.rpc('rpc_cost_center_report',{p_start:f,p_end:t}).then(function(r){
+   var rows=Array.isArray(r)?r:((r&&(r.rows||r.data))||[]);   /* الرد مصفوفة عريانة */
+   var s=0,e2=0,n=0;
+   rows.forEach(function(x){ s+=Number(x.sales||0); e2+=Number(x.expenses||0); n+=Number(x.net||0) });
+   var body=rows.length?rows.map(function(x){
+    var net=Number(x.net||0);
+    return '<tr><td>'+plain(x.costCenter)+'</td><td dir="ltr">'+money(x.sales)+'</td><td dir="ltr">'+money(x.expenses)+'</td><td dir="ltr" style="color:'+(net<0?'#b91c1c':'inherit')+'">'+money(x.net)+'</td></tr>';
+   }).join(''):'<tr><td colspan="4" class="mut" style="text-align:center;padding:16px">مفيش حركة على مراكز التكلفة فى الفترة.</td></tr>';
+   b.innerHTML=cards([['المبيعات',money(s),'green','trending-down'],['المصروفات',money(e2),'orange','banknote'],['الصافى',money(n),'violet','chart-line']])
+    +tw(['مركز التكلفة','المبيعات','المصروفات','الصافى'],body,'<td>الإجمالى</td><td dir="ltr">'+money(s)+'</td><td dir="ltr">'+money(e2)+'</td><td dir="ltr">'+money(n)+'</td>');
+  }).catch(function(e){ b.innerHTML='<div class="mut" style="padding:12px">'+esc(failText(e))+'</div>'; try{console.warn('[v1497] cost-center',e&&e.message)}catch(_){} });
+ }
+
+ /* ============ ٣) التقرير الضريبى ============ */
+ var TX=null;
+ function txHtml(){
+  return phead('التقرير الضريبى','ضريبة المبيعات والمشتريات مجمّعة بكود الضريبة.',
+    fld('txFrom','من','date',firstMonth())+fld('txTo','إلى','date',today())
+    +'<label class="field" style="display:flex;flex-direction:column;gap:4px;font-size:11.5px;color:var(--mut)">الاتجاه<select class="ctl" id="txDir"><option value="sales">المبيعات</option><option value="purchases">المشتريات</option></select></label>'
+    +runBtn('txRun'))
+   +'<div id="txBody" class="card sec" style="padding:12px"><span class="mut">بيتم التحميل…</span></div>';
+ }
+ function txPaint(){
+  var b=document.getElementById('txBody'); if(!b||!TX)return;
+  var dir=String((document.getElementById('txDir')||{}).value||'sales');
+  var rows=(TX||[]).filter(function(x){return String(x.direction||'sales')===dir});
+  var base=0,amt=0;
+  rows.forEach(function(x){ base+=Number(x.taxable_base||0); amt+=Number(x.tax_amount||0) });
+  var body=rows.length?rows.map(function(x){
+   return '<tr><td>'+plain(x.tax_code)+'</td><td>'+plain(x.tax_label)+'</td><td dir="ltr">'+plain(x.tax_rate)+'%</td>'
+    +'<td dir="ltr">'+money(x.taxable_base)+'</td><td dir="ltr">'+money(x.tax_amount)+'</td><td dir="ltr">'+plain(x.docs)+'</td><td dir="ltr">'+plain(x.lines)+'</td></tr>';
+  }).join(''):'<tr><td colspan="7" class="mut" style="text-align:center;padding:16px">مفيش ضريبة مسجّلة على '+(dir==='sales'?'المبيعات':'المشتريات')+' فى الفترة.</td></tr>';
+  b.innerHTML=cards([['الوعاء الضريبى',money(base),'blue','calculator'],['الضريبة',money(amt),'violet','percent'],['عدد السطور',String(rows.length),'green','layout-list']])
+   +tw(['الكود','الوصف','النسبة','الوعاء','الضريبة','مستندات','سطور'],body,'<td>الإجمالى</td><td></td><td></td><td dir="ltr">'+money(base)+'</td><td dir="ltr">'+money(amt)+'</td><td></td><td></td>');
+ }
+ function txLoad(){
+  var b=document.getElementById('txBody'); if(!b)return;
+  var f=(document.getElementById('txFrom')||{}).value||firstMonth();
+  var t=(document.getElementById('txTo')||{}).value||today();
+  b.innerHTML='<span class="mut">بيتم التحميل…</span>';
+  window.SB.rpc('rpc_tax_report',{p_from:f,p_to:t}).then(function(r){
+   TX=Array.isArray(r)?r:((r&&(r.rows||r.data))||[]);
+   txPaint();
+  }).catch(function(e){ b.innerHTML='<div class="mut" style="padding:12px">'+esc(failText(e))+'</div>'; try{console.warn('[v1497] tax',e&&e.message)}catch(_){} });
+ }
+
+ /* ============ ٤) الاستقطاع ============ */
+ function whHtml(){
+  return phead('تقرير الاستقطاع','أساس المشتريات والمرتجعات ومبلغ الاستقطاع لكل مورد.',
+    fld('whFrom','من','date',firstMonth())+fld('whTo','إلى','date',today())+fld('whRate','نسبة (اختيارى)','number','')+runBtn('whRun'))
+   +'<div id="whBody" class="card sec" style="padding:12px"><span class="mut">بيتم التحميل…</span></div>';
+ }
+ function whLoad(){
+  var b=document.getElementById('whBody'); if(!b)return;
+  var f=(document.getElementById('whFrom')||{}).value||firstMonth();
+  var t=(document.getElementById('whTo')||{}).value||today();
+  var rate=String((document.getElementById('whRate')||{}).value||'').trim();
+  b.innerHTML='<span class="mut">بيتم التحميل…</span>';
+  window.SB.rpc('rpc_withholding_report',{p_from:f,p_to:t,p_rate:rate?Number(rate):null}).then(function(r){
+   var rows=Array.isArray(r)?r:((r&&(r.rows||r.data))||[]);
+   var net=0,wh=0;
+   rows.forEach(function(x){ net+=Number(x.net_base||0); wh+=Number(x.withholding_amount||0) });
+   var body=rows.length?rows.map(function(x){
+    return '<tr><td>'+plain(x.supplier_name)+'</td><td>'+plain(x.withholding_category)+'</td><td dir="ltr">'+money(x.purchases_base)+'</td>'
+     +'<td dir="ltr">'+money(x.returns_base)+'</td><td dir="ltr">'+money(x.net_base)+'</td><td dir="ltr">'+plain(x.rate)+'%</td>'
+     +'<td dir="ltr">'+money(x.withholding_amount)+'</td><td dir="ltr">'+plain(x.docs)+'</td></tr>';
+   }).join(''):'<tr><td colspan="8" class="mut" style="text-align:center;padding:16px">مفيش استقطاع مسجّل فى الفترة.</td></tr>';
+   b.innerHTML=cards([['صافى الأساس',money(net),'blue','calculator'],['إجمالى الاستقطاع',money(wh),'violet','percent'],['عدد الموردين',String(rows.length),'green','users']])
+    +tw(['المورد','التصنيف','المشتريات','المرتجعات','الصافى','النسبة','الاستقطاع','مستندات'],body,
+      '<td>الإجمالى</td><td></td><td></td><td></td><td dir="ltr">'+money(net)+'</td><td></td><td dir="ltr">'+money(wh)+'</td><td></td>');
+  }).catch(function(e){ b.innerHTML='<div class="mut" style="padding:12px">'+esc(failText(e))+'</div>'; try{console.warn('[v1497] withholding',e&&e.message)}catch(_){} });
+ }
+
+ /* ============ الهب ============ */
  var REP=[
   ['العمليات اليومية','الملخص التنفيذي','chart-line','report-exec','ملخص اليوم'],
   ['العمليات اليومية','فحص سلامة البيانات','shield-check','data-integrity','تدقيق'],
+  ['المالية','أعمار ديون العملاء','users','report-customer-aging','تحصيل'],
+  ['المالية','التقرير الضريبى','percent','report-tax','ضريبة'],
+  ['المالية','مراكز التكلفة','folder-kanban','report-cost-centers','تحليل'],
+  ['المالية','تقرير الاستقطاع','scroll','report-withholding','موردين'],
   ['المالية','النقد والبنوك','landmark','bank-accounts','أرصدة'],
   ['المالية','تحصيل العملاء','user-check','dunning','متابعة'],
   ['المبيعات','سجل المبيعات','receipt','report-sales','تفصيل'],
@@ -55879,8 +56024,7 @@ function dnPaint(){
    if(document.getElementById('v1496css'))return;
    var st=document.createElement('style'); st.id='v1496css';
    st.textContent=
-    '#screen .repwrap{margin-top:8px}'
-   +'#screen .repgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}'
+    '#screen .repgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}'
    +'#screen .repcard{display:flex;gap:10px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;cursor:pointer;text-align:start;font:inherit;color:inherit}'
    +'#screen .repcard:hover{border-color:var(--pri);box-shadow:0 2px 10px rgba(47,123,240,.10)}'
    +'#screen .repcard b{display:block;font-size:13.5px;margin-bottom:2px}'
@@ -55894,7 +56038,7 @@ function dnPaint(){
    document.head.appendChild(st);
   }catch(e){}
  }
- function cards(filter,cat){
+ function cardsHtml(filter,cat){
   var q=String(filter||'').trim();
   return REP.filter(function(r){
    if(cat&&cat!=='الكل'&&r[0]!==cat)return false;
@@ -55906,31 +56050,37 @@ function dnPaint(){
     +'<span><b>'+r[1]+'</b><small>'+r[0]+' · '+r[4]+'</small></span></button>';
   }).join('');
  }
- window.__v1496paint=function(){
+ window.__v1497paint=function(){
   try{
    var v=document.getElementById('rview'); if(!v)return;
    var q=(document.getElementById('reportSearch')||{}).value||'';
-   v.innerHTML=cards(q,CUR);
-   try{console.log('[v1496] reports',JSON.stringify({cards:REP.length,cats:CATS.length,shown:v.querySelectorAll('.repcard').length,cat:CUR}))}catch(e){}
+   v.innerHTML=cardsHtml(q,CUR);
+   try{console.log('[v1497] reports',JSON.stringify({cards:REP.length,cats:CATS.length,shown:v.querySelectorAll('.repcard').length,cat:CUR}))}catch(e){}
   }catch(e){}
  };
- function html(){
+ function hubHtml(){
   css();
-  var pills=['الكل'].concat(CATS).map(function(c){
-   return '<button data-rcat="'+c+'" class="'+(c===CUR?'on':'')+'">'+c+'</button>';
-  }).join('');
-  return '<div class="phead"><div class="ptitle"><div><h2>مركز التقارير</h2><small>'+REP.length+' تقرير فى '+CATS.length+' تصنيف — كلها تقارير حقيقية من القاعدة.</small></div></div>'
+  var pills=['الكل'].concat(CATS).map(function(c){return '<button data-rcat="'+c+'" class="'+(c===CUR?'on':'')+'">'+c+'</button>'}).join('');
+  return '<div class="phead"><div class="ptitle"><div><h2>مركز التقارير</h2><small>'+REP.length+' تقرير فى '+CATS.length+' تصنيف — كلها من القاعدة.</small></div></div>'
    +'<div class="sbox" style="max-width:260px">'+icon('search')+'<input id="reportSearch" placeholder="ابحث في التقارير..."></div></div>'
    +'<div class="pills" id="rcats">'+pills+'</div>'
-   +'<div class="repwrap"><div id="rview" class="repgrid">'+cards('',CUR)+'</div></div>';
+   +'<div class="repwrap"><div id="rview" class="repgrid">'+cardsHtml('',CUR)+'</div></div>';
  }
+
+ /* التسجيل */
  try{
   var P2f=(typeof P2==='function')?P2:null;
-  var opt={};
-  try{ if(typeof crumbs==='function')opt.crumb=crumbs(['التقارير']) }catch(e){}
-  if(P2f)P2f('reports','التقارير',html,opt);
- }catch(e){try{console.warn('[v1496] P2',e)}catch(_){}}
+  if(P2f){
+   var opt={}; try{ if(typeof crumbs==='function')opt.crumb=crumbs(['التقارير']) }catch(e){}
+   P2f('reports','التقارير',hubHtml,opt);
+   P2f('report-customer-aging','أعمار ديون العملاء',agHtml,{up:'reports',sec:'التقارير'});
+   P2f('report-cost-centers','مراكز التكلفة',ccHtml,{up:'reports',sec:'التقارير'});
+   P2f('report-tax','التقرير الضريبي',txHtml,{up:'reports',sec:'التقارير'});
+   P2f('report-withholding','تقرير الاستقطاع',whHtml,{up:'reports',sec:'التقارير'});
+  }
+ }catch(e){ try{console.warn('[v1497] P2',e)}catch(_){} }
 
+ /* الربط */
  document.addEventListener('click',function(e){
   var t=e.target&&e.target.closest?e.target:null; if(!t)return;
   var go=t.closest('[data-rgo]');
@@ -55940,28 +56090,37 @@ function dnPaint(){
    e.preventDefault(); CUR=c.getAttribute('data-rcat');
    var all=document.querySelectorAll('#rcats [data-rcat]');
    for(var i=0;i<all.length;i++)all[i].classList.toggle('on',all[i]===c);
-   window.__v1496paint&&window.__v1496paint();
+   window.__v1497paint&&window.__v1497paint(); return;
   }
+  var id=t.id||'';
+  if(id==='agRun'){ agLoad(); return }
+  if(id==='ccRun'){ ccLoad(); return }
+  if(id==='txRun'){ txLoad(); return }
+  if(id==='whRun'){ whLoad(); return }
  },true);
  document.addEventListener('input',function(e){
-  if(e.target&&e.target.id==='reportSearch'){ window.__v1496paint&&window.__v1496paint() }
+  if(e.target&&e.target.id==='reportSearch'){ window.__v1497paint&&window.__v1497paint() }
  },true);
- /* بعد كل فتح للشاشة: ارسم تانى (الفلاتر بتتصفّر) وامنع سطر «مفيش بيانات مسجّلة» */
+ document.addEventListener('change',function(e){
+  if(e.target&&e.target.id==='txDir'){ txPaint() }
+ },true);
+
  try{
   var _o=window.openRoute;
-  if(typeof _o==='function'&&!_o.__v1496){
+  if(typeof _o==='function'&&!_o.__v1497){
    window.openRoute=function(r){
     var ret=_o.apply(this,arguments);
-    if(String(r||'')==='reports'){
+    var k=String(r||'');
+    if(k==='reports'){
      CUR='الكل';
-     setTimeout(function(){ try{ css(); window.__v1496paint&&window.__v1496paint();
+     setTimeout(function(){ try{ css(); window.__v1497paint&&window.__v1497paint();
       var all=document.querySelectorAll('#rcats [data-rcat]');
       for(var i=0;i<all.length;i++)all[i].classList.toggle('on',all[i].getAttribute('data-rcat')==='الكل');
      }catch(e){} },60);
      setTimeout(function(){
       try{
        var s=document.getElementById('screen'); if(!s)return;
-       var n=s.querySelectorAll('.repcard').length; if(!n)return;
+       if(!s.querySelectorAll('.repcard').length)return;
        var w=s.querySelectorAll('*');
        for(var i=0;i<w.length;i++){ var el=w[i];
         if(el.childElementCount===0 && /^مفيش بيانات مسجّلة/.test(String(el.textContent||'').trim())) el.style.display='none';
@@ -55969,9 +56128,13 @@ function dnPaint(){
       }catch(e){}
      },300);
     }
+    if(k==='report-customer-aging')setTimeout(agLoad,120);
+    if(k==='report-cost-centers')setTimeout(ccLoad,120);
+    if(k==='report-tax')setTimeout(txLoad,120);
+    if(k==='report-withholding')setTimeout(whLoad,120);
     return ret;
    };
-   try{window.openRoute.__v1496=1}catch(e){}
+   try{window.openRoute.__v1497=1}catch(e){}
   }
  }catch(e){}
 })();
@@ -55983,3 +56146,9 @@ function dnPaint(){
 
 </script>
 <script id="v1496mark">window.__v1496='1496';</script>
+
+<script id="v1497fix">
+/* v1497 — بلوك رفع النسخة بس؛ كل الإصلاحات فى المصدر (v1497base.html). */
+
+</script>
+<script id="v1497mark">window.__v1497='1497';</script>
