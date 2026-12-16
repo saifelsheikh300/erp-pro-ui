@@ -14746,6 +14746,8 @@ setInterval(function(){try{if(route()==='sales-path')ensure()}catch(e){try{windo
 /* v252: شاشة أوامر الدفع الحقيقية - قايمة من rpc_payment_orders_list + فورم أمر دفع جديد على rpc_payment_order_save */
 (function(){
 if(window.__po252)return; window.__po252=1;
+/* v1413: تصنيف الخطأ — تحقق (المستخدم يصلحه) مقابل اتصال/سيرفر (يحتاج إعادة محاولة) */
+function retryable(e){var s=Number((e&&e.status)||0);if(s>=500)return true;if(s>=400&&s<500)return false;return /network|fetch|timeout|failed to fetch|الاتصال|انقطاع/i.test(String((e&&e.message)||''))}
 var ROWS=[],TOT=null,SEARCH='',PILL='',ERR='',BUSY=false,TREAS=null;
 var ST=['مسودة','معتمد','مدفوع','ملغي'];
 function route(){try{return (typeof ROUTE!=='undefined'&&ROUTE)?String(ROUTE):''}catch(e){return ''}}
@@ -14790,11 +14792,12 @@ if(!ROWS.length){
 b.innerHTML='<div class="mut" style="text-align:center;padding:24px">'+(ERR?'':(SEARCH||PILL?'مفيش أوامر مطابقة للفلتر. جرّب «الكل» أو امسح البحث.':'مفيش أوامر دفع لسه. اضغط «أمر دفع جديد» وأول أمر هيظهر هنا.'))+'</div>';
 return;
 }
-var h='<div class="tw"><table style="width:100%"><thead><tr><th>#</th><th>المستفيد</th><th>التاريخ</th><th>طريقة الدفع</th><th>المبلغ</th><th>الخزينة</th><th>الحالة</th><th></th></tr></thead><tbody>';
+var h='<div class="tw"><table style="width:100%"><thead><tr><th>#</th><th>المستفيد</th><th>فاتورة الشراء</th><th>التاريخ</th><th>طريقة الدفع</th><th>المبلغ</th><th>الخزينة</th><th>الحالة</th><th></th></tr></thead><tbody>';
 ROWS.forEach(function(r,i){
 var id=pick(r,['id'])||'';
 h+='<tr data-id="'+esc2(id)+'"><td class="mut">'+(i+1)+'</td>'+
 '<td>'+esc2(pick(r,['partyName','party_name'])||'لم يُسجَّل')+'</td>'+
+'<td>'+(function(){var _iv=pick(r,['purchaseInvoiceNumber','purchase_invoice_number']);return _iv?('<bdi dir="ltr">'+esc2(_iv)+'</bdi>'):'<span class="mut">على الحساب</span>'})()+'</td>'+
 '<td>'+dt(pick(r,['entryDate','entry_date']))+'</td>'+
 '<td>'+esc2(pick(r,['paymentMethod','payment_method'])||'لم يُسجَّل')+'</td>'+
 '<td>'+money(pick(r,['amount']))+'</td>'+
@@ -14877,7 +14880,7 @@ try{closeModal()}catch(e){try{window.__swallow&&window.__swallow('L12703',e)}cat
 var num=(r&&(r.number||r.orderNo))||'';
 say((row?'اتحفظ التعديل':'اتسجل أمر الدفع')+(num?(' · '+num):''));
 load();
-}).catch(function(e){b.disabled=false;BUSY=false;if(err)err.textContent='مقدرناش نحفظ: '+errText(e)});
+}).catch(function(e){b.disabled=false;BUSY=false;try{if(e)e.__handled=1}catch(_){}try{var _bb=document.getElementById('v1301bar');if(_bb&&_bb.parentNode)_bb.parentNode.removeChild(_bb)}catch(_){}if(err)err.textContent=(retryable(e)?'تعذّر الحفظ — مشكلة اتصال بالسيرفر. جرّب «حفظ» تانى. الخزينة ما اتخصمتش. ':'مقدرناش نحفظ: ')+errText(e)});
 },true);
 }
 function findRow(id){for(var i=0;i<ROWS.length;i++){if(String(pick(ROWS[i],['id']))===String(id))return ROWS[i]}return null}
@@ -21873,14 +21876,14 @@ document.addEventListener('click',function(ev){
 (function(){
 var B=window.__b2||{}; var P2=B.P2, crumbs=B.crumbs;
 if(typeof P2!=='function')return;
-var P={rows:null,total:null,err:''};
+var P={rows:null,total:null,err:''}; var F={q:'',st:'',from:'',to:''};
 function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 function num(v){if(v==null||v===''||!isFinite(Number(v)))return 'لم يُسجَّل';return Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
 var DS={draft:'مسودة',posted:'مرحّل',approved:'معتمد',cancelled:'ملغي',canceled:'ملغي',void:'ملغي',closed:'مكتمل',partial:'جزئى'};
 function body(){
  if(P.err)return '<div style="color:#dc2626;font-size:12.5px">تعذّر تحميل أوامر الشراء: '+esc(P.err)+'</div>';
  if(P.rows===null)return '<div class="mut">بيتم التحميل…</div>';
- if(!P.rows.length)return '<div class="empty2" style="padding:30px 20px"><b style="font-size:13px">لا توجد سجلات</b><p style="max-width:380px;margin:4px auto 0">مفيش أوامر شراء مسجلة.</p></div>';
+ if(!P.rows.length)return '<div class="empty2" style="padding:30px 20px"><b style="font-size:13px">لا توجد سجلات</b><p style="max-width:380px;margin:4px auto 0">'+(filtered()?'مفيش أوامر مطابقة للفلتر. جرّب توسيع التاريخ أو امسح الفلتر.':'مفيش أوامر شراء مسجلة.')+'</p></div>';
  return '<div class="tw"><table style="min-width:980px"><thead><tr><th>رقم الأمر</th><th>المورد</th><th>الحالة</th><th>التاريخ</th><th>الصافي</th><th>الضريبة</th><th>الإجمالي</th><th>المدفوع</th><th>المتبقي</th><th>% مستلم</th><th>حالة الدفع</th></tr></thead><tbody>'
   +P.rows.map(function(r){
     var q=Number(r.qty_total||0), rec=Number(r.received_qty||0);
@@ -21899,16 +21902,27 @@ function body(){
   }).join('')+'</tbody></table></div>';
 }
 function paint(){var c=document.getElementById('poCount');if(c)c.textContent=(P.total!=null?String(P.total):'لم يُسجَّل');var b=document.getElementById('poBody');if(b)b.innerHTML=body()}
-function load(){SB.rpc('rpc_purchase_orders_list',{}).then(function(r){var rows=Array.isArray(r)?r:((r&&r.rows)||[]);P.rows=rows;P.total=(r&&r.total!=null)?r.total:rows.length;P.err='';paint()}).catch(function(e){P.rows=[];P.err=String((e&&(e.message||e.details))||e).slice(0,140);paint()})}
+function readF(){var _g=function(id){var e=document.getElementById(id);return e?String(e.value||'').trim():''};F.q=_g('poF2Q');F.st=_g('poF2St');F.from=_g('poF2From');F.to=_g('poF2To')}
+function filtered(){return !!(F.q||F.st||F.from||F.to)}
+function load(){SB.rpc('rpc_purchase_orders_list',{p_search:F.q||null,p_supplier_id:null,p_doc_status:F.st||null,p_from:F.from||null,p_to:F.to||null,p_page:1,p_size:100}).then(function(r){var rows=Array.isArray(r)?r:((r&&r.rows)||[]);P.rows=rows;P.total=(r&&r.total!=null)?r.total:rows.length;P.err='';paint()}).catch(function(e){P.rows=[];P.err=String((e&&(e.message||e.details))||e).slice(0,140);paint()})}
 P2('purchase-orders','أوامر الشراء',function(){
  P={rows:null,total:null,err:''}; setTimeout(load,60);
  return '<div class="phead"><div class="ptitle"><div><h2 style="font-size:20px">أوامر الشراء</h2><small>إجمالي الأوامر: <b id="poCount">…</b></small></div></div>'
   +'<div class="acts" style="margin:0"><button class="b g" type="button" id="poReload2">تحديث</button><button class="b p" type="button" data-go="purchase-orders/new">أمر شراء جديد</button></div></div>'
+  +'<div class="card sec" style="padding:10px;margin-bottom:10px"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end">'
+  +'<div class="field2" style="flex:1 1 130px;margin:0"><label style="font-size:11.5px">من تاريخ</label><input class="ctl" type="date" id="poF2From" dir="ltr"></div>'
+  +'<div class="field2" style="flex:1 1 130px;margin:0"><label style="font-size:11.5px">إلى تاريخ</label><input class="ctl" type="date" id="poF2To" dir="ltr"></div>'
+  +'<div class="field2" style="flex:1 1 140px;margin:0"><label style="font-size:11.5px">بحث</label><input class="ctl" id="poF2Q" placeholder="رقم الأمر أو المورد"></div>'
+  +'<div class="field2" style="flex:1 1 120px;margin:0"><label style="font-size:11.5px">الحالة</label><select class="ctl" id="poF2St"><option value="">الكل</option>'+['draft','posted','approved','closed','cancelled'].map(function(k){return '<option value="'+k+'">'+(DS[k]||k)+'</option>'}).join('')+'</select></div>'
+  +'<button class="b p" type="button" id="poF2Apply">تطبيق الفلتر</button>'
+  +'<button class="b g" type="button" id="poF2Clear">مسح</button></div></div>'
   +'<div class="card sec"><div id="poBody">'+body()+'</div></div>';
 },{crumb:crumbs(['المشتريات'],'أوامر الشراء')});
 document.addEventListener('click',function(ev){
  var t=ev.target;if(!t||!t.closest)return;
- if(t.closest('#poReload2')){ev.preventDefault();load();}
+ if(t.closest('#poReload2')){ev.preventDefault();load();return}
+ if(t.closest('#poF2Apply')){ev.preventDefault();ev.stopPropagation();readF();load();return}
+ if(t.closest('#poF2Clear')){ev.preventDefault();ev.stopPropagation();F={q:'',st:'',from:'',to:''};['poF2From','poF2To','poF2Q'].forEach(function(i){var e=document.getElementById(i);if(e)e.value=''});var _s=document.getElementById('poF2St');if(_s)_s.value='';load();return}
 },true);
 })();
 </script>
@@ -49458,7 +49472,7 @@ window.__v1301err=function(ev){
  }catch(e){}
 };
 try{ window.addEventListener('error',window.__v1301err); }catch(e){}
-try{ window.addEventListener('unhandledrejection',function(e){ try{ window.__v1301err({message:String((e&&e.reason&&e.reason.message)||(e&&e.reason)||'')}) }catch(_){}} ); }catch(e){}
+try{ window.addEventListener('unhandledrejection',function(e){ try{ if(e&&e.reason&&e.reason.__handled) return; window.__v1301err({message:String((e&&e.reason&&e.reason.message)||(e&&e.reason)||'')}) }catch(_){}} ); }catch(e){}
 window.__v1301=1;
 /* v1300: إصلاح esc is not defined فى إعدادات نقطة البيع */
 window.__v1300=1;
@@ -50989,7 +51003,7 @@ html.dark #setupBanner, html.dark #setupBanner b, html.dark #setupBanner span, h
 <script id="v1382mark">window.__v1382='1382';</script>
 <script id="v1384mark">window.__v1384='1384';</script>
 <script id="v1385mark">window.__v1385='1385';</script>
-<script id="v1386mark">window.__v1386='1386';window.__v1387='1387';window.__v1388='1388';window.__v1389='1389';window.__v1391='1391';window.__v1392='1392';window.__v1393='1393';window.__v1394='1394';window.__v1395='1395';window.__v1396='1396';window.__v1397='1397';window.__v1398='1398';window.__v1399='1399';window.__v1400='1400';window.__v1401='1401';window.__v1402='1402';window.__v1403='1403';window.__v1404='1404';window.__v1405='1405';window.__v1406='1406';window.__v1407='1407';window.__v1408='1408';window.__v1409='1409';window.__v1410='1410';window.__v1411='1411';window.__v1412='1412';</script>
+<script id="v1386mark">window.__v1386='1386';window.__v1387='1387';window.__v1388='1388';window.__v1389='1389';window.__v1391='1391';window.__v1392='1392';window.__v1393='1393';window.__v1394='1394';window.__v1395='1395';window.__v1396='1396';window.__v1397='1397';window.__v1398='1398';window.__v1399='1399';window.__v1400='1400';window.__v1401='1401';window.__v1402='1402';window.__v1403='1403';window.__v1404='1404';window.__v1405='1405';window.__v1406='1406';window.__v1407='1407';window.__v1408='1408';window.__v1409='1409';window.__v1410='1410';window.__v1411='1411';window.__v1412='1412';window.__v1413='1413';window.__v1414='1414';</script>
 <script id="v1386flag">
 /* v1386 — شاشة «جاري تحميل بيانات الشركة» مرتبطة بأول تحميل بعد الدخول بس.
    بعد أول تحميل بيتحط علم فى الجلسة، والريفريش بعد كده بيبقى تحميل صامت من غير شاشة. */
