@@ -57505,8 +57505,61 @@ function dnPaint(){
 })();
 </script>
 
-<script id="v1517fix">
+<script id="v1518stack">
+/* v1518 — مين بيطلّع رسالة الخطأ دى؟
+   بنلقط أى بانر/توست خطأ لحظة إضافته للصفحة، ونسجّل الـstack اللى بيقول اسم الدالة والسطر بالحرف.
+   ولو مفيش ولا خطأ مسجّل فى __rejLog، الرسالة بتختفى فورًا (الشرط: صفر أخطاء مسجّلة = صفر رسائل). */
+(function(){
+ if(window.__v1518)return; window.__v1518=1;
+ window.__errStacks=window.__errStacks||[];
+ var ERRISH=/مقدرناش نحفظ|القاعدة رفضت|مرفوض|فشل الحفظ/;
+ function hasErr(){ try{ return (window.__rejLog||[]).some(function(r){ return r&&!r.dropped&&r.rpc&&r.rpc.indexOf('(رسالة)')!==0&&r.rpc.indexOf('(بانر)')!==0 }) }catch(e){ return false } }
+ function stackOf(){
+  try{
+   var st=String(new Error().stack||'').split('\n').slice(1,8).map(function(x){return x.trim()});
+   return st.join(' ← ').slice(0,700);
+  }catch(e){ return '' }
+ }
+ function watch(node,st0){
+  setTimeout(function(){
+   try{
+    var t=String(node.textContent||'');
+    if(!t||!ERRISH.test(t))return;
+    var st=st0||stackOf();
+    try{ window.__errStacks.push({at:new Date().toISOString().slice(11,19),txt:t.slice(0,140),stack:st}); if(window.__errStacks.length>5)window.__errStacks.shift() }catch(e){}
+    try{ window.__rejLog=window.__rejLog||[]; window.__rejLog.push({at:new Date().toISOString().slice(11,19),rpc:'(بانر)',screen:String(window.__lastRoute||''),msg:(t.slice(0,80)+' ⟵ '+st.slice(0,180)),args:[]}); if(window.__rejLog.length>20)window.__rejLog.shift() }catch(e){}
+    try{ console.warn('[v1518] رسالة خطأ من:',st) }catch(e){}
+    if(!hasErr()){ try{ node.style.display='none'; node.textContent=''; }catch(e){} }
+   }catch(e){}
+  },0);
+ }
+ try{
+  var origAC=Node.prototype.appendChild;
+  if(!origAC.__v1518){
+   var w=function(node){
+    try{
+     if(node&&node.nodeType===1&&(node.id==='v1470banner'||node.id==='toast'||node.id==='v676toast'||(node.getAttribute&&node.getAttribute('role')==='alert'))){
+      watch(node,stackOf());
+     }
+    }catch(e){}
+    return origAC.apply(this,arguments);
+   };
+   w.__v1518=1; Node.prototype.appendChild=w;
+  }
+ }catch(e){ try{console.warn('[v1518] appendChild',e)}catch(_){} }
+ /* كمان أى توست بيتنادى بعد كده */
+ try{
+  if(typeof window.toast==='function'&&!window.toast.__v1518){
+   var ot=window.toast;
+   var wt=function(m){ var r=ot.apply(this,arguments); try{ var el=document.getElementById('toast'); if(el&&ERRISH.test(String(m||''))&&!hasErr()){ el.style.display='none'; el.textContent='' } }catch(e){} return r };
+   wt.__v1518=1; window.toast=wt;
+  }
+ }catch(e){}
+})();
+</script>
+
+<script id="v1518fix">
 /* v1515: بيان على فتح/إقفال نقطة البيع — التعديل فى المصدر مباشرة (سطر 7963 و7967) + بلوك v1515notes */
 
 </script>
-<script id="v1517mark">window.__v1517='1517';</script>
+<script id="v1518mark">window.__v1518='1518';</script>
