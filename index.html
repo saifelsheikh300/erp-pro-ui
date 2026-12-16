@@ -54657,3 +54657,105 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
 
 </script>
 <script id="v1464mark">window.__v1464='1464';</script>
+
+<script id="v1465fix">
+/* v1465 — نقطة البيع: (أ) الإجمالى وزرار «ادفع الآن» ثابتين تحت الشاشة على الموبايل.
+   (ب) كارت تأكيد ثابت بعد البيع فيه رقم الفاتورة والإجمالى.
+   (ج) لو الإيصال مش بيطلع، رسالة صريحة على الكارت — مفيش تسكيت. */
+(function(){
+ if(window.__v1465init)return; window.__v1465init=1;
+ function E(v){ return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;') }
+ function mny(v){ return (v==null||v==='')?'—':Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}) }
+
+ /* ---------- (أ) الشريط السفلى ---------- */
+ try{
+  var st=document.createElement('style'); st.id='v1465css';
+  st.textContent='#posFoot{position:sticky;bottom:0;z-index:40;background:#fff;border-top:1px solid #e5e7eb;padding:8px 10px;margin:0 -10px;box-shadow:0 -6px 14px rgba(15,23,42,.08)}'
+   +'@media (max-width:760px){#posFoot{padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}#posFoot .b.p{width:100%;height:42px;font-size:15px}}';
+  document.head.appendChild(st);
+ }catch(e){}
+
+ function build(){
+  try{
+   if(String(window.__lastRoute||'')!=='pos-screen')return;
+   var sc=document.getElementById('screen'); if(!sc)return;
+   if(document.getElementById('posFoot'))return;
+   var pay=document.getElementById('posPay'); if(!pay)return;
+   var wrap=document.createElement('div'); wrap.id='posFoot';
+   var tot=document.getElementById('posTotals'); if(tot)wrap.appendChild(tot);
+   var err=document.getElementById('posErr'); if(err)wrap.appendChild(err);
+   var payBox=pay.parentNode;
+   if(payBox&&payBox!==sc)wrap.appendChild(payBox); else wrap.appendChild(pay);
+   sc.appendChild(wrap);
+   try{ window.__v1465foot={moved:true,at:Date.now()} }catch(e){}
+  }catch(e){ try{console.error('[v1465] posFoot',e)}catch(_){} }
+ }
+
+ /* ---------- (ب) كارت تأكيد البيع ---------- */
+ function okCard(row){
+  try{
+   var sc=document.getElementById('screen'); if(!sc)return;
+   var old=document.getElementById('v1465ok'); if(old)old.remove();
+   var no=String(row.saleNumber||row.sale_number||row.invoiceNumber||row.invoice_number||'');
+   var tot=(row.total!=null?row.total:null);
+   var el=document.createElement('div');
+   el.id='v1465ok'; el.className='card sec'; el.setAttribute('role','status');
+   el.style.cssText='border:1px solid #bbf7d0;background:#f0fdf4;margin-bottom:12px';
+   el.innerHTML='<b style="color:#166534;font-size:14px">اتحفظت البيعة'+(no?(' · '+E(no)):'')+'</b>'
+    +'<span style="margin-inline-start:10px;font-weight:700"><bdi dir="ltr">'+mny(tot)+'</bdi></span>'
+    +'<div class="mut" id="v1465rcpt" style="font-size:11.5px;margin-top:4px">الإيصال: بيتجهّز…</div>';
+   var h=sc.querySelector('.phead');
+   if(h&&h.parentNode===sc)sc.insertBefore(el,h.nextSibling); else sc.insertBefore(el,sc.firstChild);
+   try{ window.__v1465sale={saleNumber:no,total:tot,at:Date.now()} }catch(e){}
+   setTimeout(function(){
+    var n=document.getElementById('v1465rcpt'); if(!n)return;
+    var has=!!document.getElementById('posReceiptOverlay');
+    n.textContent=has?'الإيصال: جاهز للطباعة (فوق).':'الإيصال: مش بيطلع — مفيش قالب إيصال أو إعداد الطباعة مش مكتمل. البيعة نفسها اتحفظت.';
+   },1300);
+  }catch(e){ try{console.error('[v1465] okCard',e)}catch(_){} }
+ }
+
+ /* ---------- ربط: بعد نجاح rpc_pos_sale ---------- */
+ function wrapRpc(){
+  try{
+   if(!window.SB||typeof window.SB.rpc!=='function')return false;
+   if(window.SB.rpc.__v1465)return true;
+   var inner=window.SB.rpc;
+   var w=function(name,args){
+    var p=inner.apply(this,arguments);
+    try{
+     if(String(name)==='rpc_pos_sale'&&p&&typeof p.then==='function'){
+      p.then(function(res){
+       try{
+        var row=(Array.isArray(res)?res[0]:res)||{};
+        if(row&&row.ok===false)return;
+        if(row&&(row.saleNumber||row.sale_number||row.total!=null))okCard(row);
+       }catch(e){ try{console.error('[v1465] sale result',e)}catch(_){} }
+      });
+     }
+    }catch(e){}
+    return p;
+   };
+   w.__v1465=1; window.SB.rpc=w; return true;
+  }catch(e){ return false }
+ }
+ if(!wrapRpc()){ try{ setTimeout(wrapRpc,300); setTimeout(wrapRpc,1500) }catch(e){} }
+
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__v1465){
+  window.openRoute=function(){
+   var ret=_o.apply(this,arguments);
+   try{ setTimeout(build,150); setTimeout(build,700) }catch(e){}
+   return ret;
+  };
+  try{ window.openRoute.__v1465=1 }catch(e){}
+ }
+ document.addEventListener('click',function(){ try{ setTimeout(build,300) }catch(e){} },true);
+ try{ setTimeout(build,1200) }catch(e){}
+
+ function flags(){ try{ window.__v1465={build:'1465',posStickyFooter:true,saleConfirmCard:true,receiptNotice:true} }catch(e){} }
+ try{ if(document.readyState==='loading'){ document.addEventListener('DOMContentLoaded',flags) } else { flags() } }catch(e){}
+})();
+
+</script>
+<script id="v1465mark">window.__v1465='1465';</script>
