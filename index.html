@@ -10211,7 +10211,8 @@ function posLastSaleLine() {
   var old = document.getElementById('posLastSaleLine'); if (old) old.remove();
   var d = document.createElement('div'); d.id = 'posLastSaleLine';
   d.style.cssText = 'margin:8px 0 0;padding:8px 11px;border-radius:8px;font-size:12.5px;line-height:1.7;border:1px solid ' + (ls.isCash ? '#bbf7d0' : '#f59e0b') + ';background:' + (ls.isCash ? '#f0fdf4' : '#fffbeb') + ';color:' + (ls.isCash ? '#166534' : '#92400e');
-  d.textContent = 'آخر بيعة: ' + money(ls.total) + ' · ' + String(ls.method || 'غير محدد') + (ls.no ? (' · ' + ls.no) : '') +
+  /* v1472: money() بترجّع <bdi> HTML — textContent كان بيطبع الوسم خام للمستخدم. بنشيل الوسوم ونعتمد CSS. */
+  d.textContent = 'آخر بيعة: ' + String(money(ls.total)).replace(/<[^>]*>/g,'') + ' · ' + String(ls.method || 'غير محدد') + (ls.no ? (' · ' + ls.no) : '') +
    (ls.isCash ? ' — الدرج بيتحرك بالبيعة دى.' : ' — مش نقدى: الدرج ماتحركش، الفلوس على ' + String(ls.method || 'طريقة غير نقدية') + '.');
   bar.appendChild(d);
  } catch (e) {}
@@ -55455,3 +55456,140 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
 
 </script>
 <script id="v1471mark">window.__v1471='1471';</script>
+
+<script id="v1472fix">
+/* v1472 — ممنوع HTML خام يوصل للمستخدم كنص.
+   (أ) حارس عام على textContent: أى وسم بيتشال قبل الكتابة + يتسجل فى window.__v1472raw.
+   (ب) window.__plain() للاستخدام الصريح.
+   (ج) شبكة أمان: أى عنصر فيه نص خام فيه وسم ظاهر (من كود قديم) بيتصلّح بعد الرسم. */
+(function(){
+ if(window.__v1472init)return; window.__v1472init=1;
+ var TAG=/<\/?[a-zA-Z][^>]*>/;
+
+ window.__plain=function(v){
+  try{ var s=String(v==null?'':v); return TAG.test(s)?s.replace(/<[^>]*>/g,''):s }catch(e){ return String(v==null?'':v) }
+ };
+
+ function log(raw,where){
+  try{
+   window.__v1472raw=(window.__v1472raw||[]).concat([{where:where||'',raw:String(raw).slice(0,140),at:new Date().toISOString()}]).slice(-30);
+   console.warn('[v1472] raw HTML stripped',where||'',String(raw).slice(0,100));
+  }catch(e){}
+ }
+
+ /* ---------- (أ) الحارس على مستوى الـprototype ---------- */
+ try{
+  var d=Object.getOwnPropertyDescriptor(Node.prototype,'textContent');
+  if(d&&typeof d.set==='function'&&!d.set.__v1472){
+   var setter=function(v){
+    try{
+     if(typeof v==='string'&&TAG.test(v)){ log(v,this&&this.id?('#'+this.id):(this&&this.tagName||'')); v=v.replace(/<[^>]*>/g,'') }
+    }catch(e){}
+    return d.set.call(this,v);
+   };
+   setter.__v1472=1;
+   Object.defineProperty(Node.prototype,'textContent',{get:d.get,set:setter,configurable:true,enumerable:d.enumerable});
+  }
+ }catch(e){ try{console.error('[v1472] textContent guard',e)}catch(_){} }
+
+ /* ---------- (ج) شبكة أمان للأجزاء اللى اترسمت قبل الحارس ---------- */
+ function scrub(root){
+  try{
+   root=root||document.body;
+   if(!root||!root.querySelectorAll)return;
+   var n=0;
+   [].slice.call(root.querySelectorAll('bdi,span,div,p,td,th,b,small,li,h1,h2,h3,h4,label,option,button')).forEach(function(el){
+    /* العنصر لازم يكون نصه الخام فيه وسم ظاهر — مش عنصر فيه أطفال عناصر */
+    if(el.children&&el.children.length)return;
+    var t=el.textContent||'';
+    if(TAG.test(t)){ el.textContent=t.replace(/<[^>]*>/g,''); n++ }
+   });
+   if(n)window.__v1472scrubbed=(window.__v1472scrubbed||0)+n;
+  }catch(e){}
+ }
+ try{
+  var raf=0;
+  new MutationObserver(function(){
+   if(raf)return; raf=1;
+   requestAnimationFrame(function(){ raf=0; scrub(document.getElementById('screen')||document.body) });
+  }).observe(document.documentElement,{childList:true,subtree:true,characterData:true});
+ }catch(e){}
+ setTimeout(function(){ scrub(document.body) },1200);
+ setTimeout(function(){ scrub(document.body) },3000);
+})();
+
+/* ================= v1472 (د) حارس الزرار الميت: يتسلّح ويتصفّر ================= */
+(function(){
+ if(window.__v1472dead)return; window.__v1472dead=1;
+ /* v1467 كان بيعمل __v1467dead جوّه الـpush بس — فقبل أى ضغطة كان null
+    (الفرق بين «مفيش زرار ميت» و«الحارس مش مركّب»). بنصفّره هنا دايماً. */
+ window.__v1467dead=window.__v1467dead||[];
+ window.__v1467armed={at:new Date().toISOString(),hasObserver:!!(window.MutationObserver),ready:document.readyState};
+ function beat(){ try{ window.__v1467armed.ticks=(window.__v1467armed.ticks||0)+1; window.__v1467armed.last=Date.now() }catch(e){} }
+ if(document.readyState==='loading'){ document.addEventListener('DOMContentLoaded',function(){ window.__v1467armed.ready='DOMContentLoaded'; beat() }) }
+ else beat();
+ try{
+  new MutationObserver(function(){ beat() }).observe(document.documentElement,{childList:true,subtree:true});
+ }catch(e){ window.__v1467armed.observerError=String((e&&e.message)||e) }
+ try{ console.log('[v1472] dead-guard armed',JSON.stringify(window.__v1467armed)) }catch(e){}
+})();
+
+/* ================= v1472 (ه) علامة البيعة النقدية: تفضل بعد أى reload ================= */
+(function(){
+ if(window.__v1472cashmark)return; window.__v1472cashmark=1;
+ try{
+  var prev=null; try{ prev=sessionStorage.getItem('__v1466cashBranch') }catch(e){}
+  if(prev&&!window.__v1466cashBranch){ try{ window.__v1466cashBranch=JSON.parse(prev) }catch(e){} }
+ }catch(e){}
+ /* أى حد بينادي كارت البيعة النقدية بيسجّل العلامة — مش فرع الحفظ بس */
+ var _n=window.__v1466cashNote;
+ if(typeof _n==='function'){
+  window.__v1466cashNote=function(){
+   try{
+    var m=window.__v1466cashBranch||{at:Date.now(),via:'cashNote'};
+    window.__v1466cashBranch=m;
+    try{ sessionStorage.setItem('__v1466cashBranch',JSON.stringify(m)) }catch(e){}
+    console.log('[v1472] cash-card shown',JSON.stringify(m));
+   }catch(e){}
+   return _n.apply(this,arguments);
+  };
+ }
+})();
+
+/* ================= v1472 (و) «تعديل الصنف» من شاشة رصيد الصنف ================= */
+(function(){
+ if(window.__v1472edit)return; window.__v1472edit=1;
+ function routeOf(){ try{ return String(typeof ROUTE!=='undefined'?(ROUTE||''):'') }catch(e){ return '' } }
+ function add(){
+  try{
+   if(routeOf()!=='item-view')return;
+   var w=document.getElementById('iv-wrap'); if(!w||!w.parentNode)return;
+   if(document.getElementById('v1472edit'))return;
+   var code=String(window.__docId||'');
+   if(!code)return;
+   /* أمان: الكود لازم يكون ظاهر على الشاشة فعلاً — عشان ما نفتحش تعديل صنف تانى */
+   var txt=String((document.getElementById('screen')||{}).textContent||'');
+   if(txt.indexOf(code)<0){ try{ console.warn('[v1472] edit-btn skipped: code not on screen',code) }catch(e){} return }
+   var b=document.createElement('button');
+   b.type='button'; b.id='v1472edit'; b.className='b g';
+   b.textContent='تعديل الصنف';
+   b.style.cssText='margin:0 0 10px';
+   b.addEventListener('click',function(){
+    try{ window.__docId=code; window.__docIdAt=Date.now() }catch(e){}
+    try{ window.openRoute('items/edit') }catch(e){ try{console.error('[v1472] open items/edit',e)}catch(_){} }
+   });
+   w.parentNode.insertBefore(b,w);
+   try{ window.__v1472editBtn={code:code,at:Date.now()} }catch(e){}
+  }catch(e){}
+ }
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__v1472){
+  window.openRoute=function(){ var r=_o.apply(this,arguments); setTimeout(add,300); setTimeout(add,900); return r };
+  try{_o.__v1472=1}catch(e){}
+ }
+ try{ new MutationObserver(function(){ if(routeOf()==='item-view'&&!document.getElementById('v1472edit'))add() }).observe(document.documentElement,{childList:true,subtree:true}) }catch(e){}
+ setTimeout(add,800);
+})();
+
+</script>
+<script id="v1472mark">window.__v1472='1472';</script>
