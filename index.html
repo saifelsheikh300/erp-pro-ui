@@ -659,7 +659,7 @@ window.__todayLocal=function(){var d=new Date(),p=function(x){return ('0'+x).sli
 </script>
 <body><div class="app" id="app"><aside><div class="logo"></div><div class="org"><i></i><b data-var="user.company"></b></div><nav id="nav"></nav><div class="foot"><div><span data-icon="settings"></span><span>الإعدادات</span></div><div><span data-icon="languages"></span><span>English</span><button id="toggle" aria-label="طي القائمة" data-icon="panel-right-close"></button></div></div></aside><div id="shade"></div><main><header><button class="ico" id="menuBtn" aria-label="القائمة" data-icon="menu"></button><h1>لوحة التحكم</h1><div class="field search"><span data-icon="search"></span><span>بحث…</span><kbd>⌘K</kbd></div><button class="field ai"><span data-icon="sparkles"></span><span>منجز، مساعدك الذكي</span></button><button class="ico" aria-label="الوضع الليلي" data-icon="moon"></button><button class="ico" aria-label="الحساب" data-icon="user" style="border:1px solid var(--line)"></button></header><div id="scroll"><div class="page"><div id="home"><div class="hello"><div><p class="kicker">مركز إدارة الأعمال</p><h2 id="greetH">صباح الخير</h2><p class="mut"><span data-var="user.company" id="coName"></span><span id="coSep" style="display:none"> · </span><span>ملخص مالي وتشغيلي مباشر</span></p></div><div class="tools"><div class="seg" id="seg"><button class="on">هذا الشهر</button><button>هذا الربع</button><button>هذا العام</button><button>مخصص</button></div></div></div><div class="card tabs" id="tabs" role="tablist"></div><div id="pane"></div></div><div id="screen" hidden></div></div></div></main></div><div id="tip" hidden></div><div id="toast" role="status" hidden></div><script>
 const ICONS={"arrow-down-right": "<path d=\"m7 7 10 10\" /><path d=\"M17 7v10H7\" />", "arrow-left": "<path d=\"m12 19-7-7 7-7\" /><path d=\"M19 12H5\" />", "arrow-right": "<path d=\"M5 12h14\" /><path d=\"m12 5 7 7-7 7\" />", "arrow-up-down": "<path d=\"m21 16-4 4-4-4\" /><path d=\"M17 20V4\" /><path d=\"m3 8 4-4 4 4\" /><path d=\"M7 4v16\" />", "arrow-up-right": "<path d=\"M7 7h10v10\" /><path d=\"M7 17 17 7\" />", "ban": "<circle cx=\"12\" cy=\"12\" r=\"10\" /><path d=\"M4.929 4.929 19.07 19.071\" />", "banknote": "<rect width=\"20\" height=\"12\" x=\"2\" y=\"6\" rx=\"2\" /><circle cx=\"12\" cy=\"12\" r=\"2\" /><path d=\"M6 12h.01M18 12h.01\" />", "bell": "<path d=\"M10.268 21a2 2 0 0 0 3.464 0\" /><path d=\"M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326\" />", "bookmark": "<path d=\"M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z\" />", "box": "<path d=\"M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z\" /><path d=\"m3.3 7 8.7 5 8.7-5\" /><path d=\"M12 22V12\" />", "boxes": "<path d=\"M2.97 12.92A2 2 0 0 0 2 14.63v3.24a2 2 0 0 0 .97 1.71l3 1.8a2 2 0 0 0 2.06 0L12 19v-5.5l-5-3z\" /><path d=\"m7 16.5-4.74-2.85\" /><path d=\"m7 16.5 5-3\" /><path d=\"M7 16.5v5.17\" /><path d=\"M12 13.5V19l3.97 2.38a2 2 0 0 0 2.06 0l3-1.8a2 2 0 0 0 .97-1.71v-3.24a2 2 0 0 0-.97-1.71L17 10.5z\" /><path d=\"m17 16.5-5-3\" /><path d=\"m17 16.5 4.74-2.85\" /><path d=\"M17 16.5v5.17\" /><path d=\"M7.97 4.42A2 2 0 0 0 7 6.13v4.37l5 3 5-3V6.13a2 2 0 0 0-.97-1.71l-3-1.8a2 2 0 0 0-2.06 0z\" /><path d=\"M12 8 7.26 5.15\" /><path d=\"m12 8 4.74-2.85\" /><path d=\"M12 13.5V8\" />", "briefcase": "<path d=\"M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16\" /><rect width=\"20\" height=\"14\" x=\"2\" y=\"6\" rx=\"2\" />", "building-2": "<path d=\"M10 12h4\" /><path d=\"M10 8h4\" /><path d=\"M14 21v-3a2 2 0 0 0-4 0v3\" /><path d=\"M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2\" /><path d=\"M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16\" />", "calculator": "<rect width=\"16\" height=\"20\" x=\"4\" y=\"2\" rx=\"2\" /><line x1=\"8\" x2=\"16\" y1=\"6\" y2=\"6\" /><line x1=\"16\" x2=\"16\" y1=\"14\" y2=\"18\" /><path d=\"M16 10h.01\" /><path d=\"M12 10h.01\" /><path d=\"M8 10h.01\" /><path d=\"M12 14h.01\" /><path d=\"M8 14h.01\" /><path d=\"M12 18h.01\" /><path d=\"M8 18h.01\" />", "calendar": "<path d=\"M8 2v3\" /><path d=\"M16 2v3\" /><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\" /><path d=\"M3 9h18\" />", "chart-column": "<path d=\"M3 3v16a2 2 0 0 0 2 2h16\" /><path d=\"M18 17V9\" /><path d=\"M13 17V5\" /><path d=\"M8 17v-3\" />", "chart-line": "<path d=\"M3 3v16a2 2 0 0 0 2 2h16\" /><path d=\"m19 9-5 5-4-4-3 3\" />", "check": "<path d=\"M20 6 9 17l-5-5\" />", "chevron-down": "<path d=\"m6 9 6 6 6-6\" />", "chevron-left": "<path d=\"m15 18-6-6 6-6\" />", "chevron-right": "<path d=\"m9 18 6-6-6-6\" />", "circle-alert": "<circle cx=\"12\" cy=\"12\" r=\"10\" /><line x1=\"12\" x2=\"12\" y1=\"8\" y2=\"12\" /><line x1=\"12\" x2=\"12.01\" y1=\"16\" y2=\"16\" />", "circle-check": "<circle cx=\"12\" cy=\"12\" r=\"10\" /><path d=\"m16 9-5.5 5.5L8 12\" />", "circle-dollar-sign": "<circle cx=\"12\" cy=\"12\" r=\"10\" /><path d=\"M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8\" /><path d=\"M12 18V6\" />", "circle-x": "<circle cx=\"12\" cy=\"12\" r=\"10\" /><path d=\"m15 9-6 6\" /><path d=\"m9 9 6 6\" />", "clock": "<circle cx=\"12\" cy=\"12\" r=\"10\" /><path d=\"M12 6v6l4 2\" />", "database": "<ellipse cx=\"12\" cy=\"5\" rx=\"9\" ry=\"3\" /><path d=\"M3 5v14a9 3 0 0 0 18 0V5\" /><path d=\"M3 12a9 3 0 0 0 18 0\" />", "download": "<path d=\"M12 15V3\" /><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\" /><path d=\"m7 10 5 5 5-5\" />", "ellipsis-vertical": "<circle cx=\"12\" cy=\"12\" r=\"1\" /><circle cx=\"12\" cy=\"5\" r=\"1\" /><circle cx=\"12\" cy=\"19\" r=\"1\" />", "eye": "<path d=\"M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0\" /><circle cx=\"12\" cy=\"12\" r=\"3\" />", "factory": "<path d=\"M12 16h.01\" /><path d=\"M16 16h.01\" /><path d=\"M3 19a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8.5a.5.5 0 0 0-.769-.422l-4.462 2.844A.5.5 0 0 1 15 10.5v-2a.5.5 0 0 0-.769-.422L9.77 10.922A.5.5 0 0 1 9 10.5V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2z\" /><path d=\"M8 16h.01\" />", "file-chart-column": "<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\" /><path d=\"M14 2v5a1 1 0 0 0 1 1h5\" /><path d=\"M8 18v-1\" /><path d=\"M12 18v-6\" /><path d=\"M16 18v-3\" />", "file-text": "<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\" /><path d=\"M14 2v5a1 1 0 0 0 1 1h5\" /><path d=\"M10 9H8\" /><path d=\"M16 13H8\" /><path d=\"M16 17H8\" />", "folder-kanban": "<path d=\"M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2\" /><path d=\"M8 10v4\" /><path d=\"M12 10v2\" /><path d=\"M16 10v6\" />", "import": "<path d=\"M12 3v12\" /><path d=\"m8 11 4 4 4-4\" /><path d=\"M8 5H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-4\" />", "inbox": "<polyline points=\"22 12 16 12 14 15 10 15 8 12 2 12\" /><path d=\"M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11\" />", "landmark": "<path d=\"M10 18v-7\" /><path d=\"M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z\" /><path d=\"M14 18v-7\" /><path d=\"M18 18v-7\" /><path d=\"M3 22h18\" /><path d=\"M6 18v-7\" />", "languages": "<path d=\"m5 8 6 6\" /><path d=\"m4 14 6-6 2-3\" /><path d=\"M2 5h12\" /><path d=\"M7 2h1\" /><path d=\"m22 22-5-10-5 10\" /><path d=\"M14 18h6\" />", "layout-dashboard": "<rect width=\"7\" height=\"9\" x=\"3\" y=\"3\" rx=\"1\" /><rect width=\"7\" height=\"5\" x=\"14\" y=\"3\" rx=\"1\" /><rect width=\"7\" height=\"9\" x=\"14\" y=\"12\" rx=\"1\" /><rect width=\"7\" height=\"5\" x=\"3\" y=\"16\" rx=\"1\" />", "layout-list": "<rect width=\"7\" height=\"7\" x=\"3\" y=\"3\" rx=\"1\" /><rect width=\"7\" height=\"7\" x=\"3\" y=\"14\" rx=\"1\" /><path d=\"M14 4h7\" /><path d=\"M14 9h7\" /><path d=\"M14 15h7\" /><path d=\"M14 20h7\" />", "life-buoy": "<circle cx=\"12\" cy=\"12\" r=\"10\" /><path d=\"m4.93 4.93 4.24 4.24\" /><path d=\"m14.83 9.17 4.24-4.24\" /><path d=\"m14.83 14.83 4.24 4.24\" /><path d=\"m9.17 14.83-4.24 4.24\" /><circle cx=\"12\" cy=\"12\" r=\"4\" />", "map-pin": "<path d=\"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0\" /><circle cx=\"12\" cy=\"10\" r=\"3\" />", "menu": "<path d=\"M4 5h16\" /><path d=\"M4 12h16\" /><path d=\"M4 19h16\" />", "moon": "<path d=\"M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401\" />", "package": "<path d=\"M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z\" /><path d=\"M12 22V12\" /><polyline points=\"3.29 7 12 12 20.71 7\" /><path d=\"m7.5 4.27 9 5.15\" />", "panel-right-close": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" /><path d=\"M15 3v18\" /><path d=\"m8 9 3 3-3 3\" />", "pencil": "<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\" /><path d=\"m15 5 4 4\" />", "percent": "<line x1=\"19\" x2=\"5\" y1=\"5\" y2=\"19\" /><circle cx=\"6.5\" cy=\"6.5\" r=\"2.5\" /><circle cx=\"17.5\" cy=\"17.5\" r=\"2.5\" />", "person": "<path d=\"M12 8v6\" /><path d=\"m15 21-.578-1.734A26.6 26.6 0 0 0 12 14a26.6 26.6 0 0 0-2.422 5.266L9 21\" /><path d=\"M7 13s2.415-5 5-5 5 5 5 5\" /><circle cx=\"12\" cy=\"4\" r=\"1\" fill=\"currentColor\" />", "play": "<path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\" />", "plug": "<path d=\"M12 22v-5\" /><path d=\"M15 8V2\" /><path d=\"M17 8a1 1 0 0 1 1 1v4a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1z\" /><path d=\"M9 8V2\" />", "plus": "<path d=\"M5 12h14\" /><path d=\"M12 5v14\" />", "radio": "<path d=\"M16.247 7.761a6 6 0 0 1 0 8.478\" /><path d=\"M19.075 4.933a10 10 0 0 1 0 14.134\" /><path d=\"M4.925 19.067a10 10 0 0 1 0-14.134\" /><path d=\"M7.753 16.239a6 6 0 0 1 0-8.478\" /><circle cx=\"12\" cy=\"12\" r=\"2\" />", "receipt": "<path d=\"M12 17V7\" /><path d=\"M16 8h-6a2 2 0 0 0 0 4h4a2 2 0 0 1 0 4H8\" /><path d=\"M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z\" />", "rotate-ccw": "<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\" /><path d=\"M3 3v5h5\" />", "save": "<path d=\"M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z\" /><path d=\"M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7\" /><path d=\"M7 3v4a1 1 0 0 0 1 1h7\" />", "scroll": "<path d=\"M19 17V5a2 2 0 0 0-2-2H4\" /><path d=\"M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3\" />", "search": "<path d=\"m21 21-4.34-4.34\" /><circle cx=\"11\" cy=\"11\" r=\"8\" />", "send": "<path d=\"M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z\" /><path d=\"M20.7 3.3 9.34 14.66\" />", "settings": "<path d=\"M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915\" /><circle cx=\"12\" cy=\"12\" r=\"3\" />", "shield": "<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\" />", "shield-check": "<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\" /><path d=\"m9 12 2 2 4-4\" />", "shopping-bag": "<path d=\"M16 10a4 4 0 0 1-8 0\" /><path d=\"M3.103 6.034h17.794\" /><path d=\"M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z\" />", "shopping-cart": "<path d=\"m2.05 2.05 1.099-.028a1 1 0 0 1 1.008.815l2.69 14.347A1 1 0 0 0 7.83 18H18\" /><path d=\"M4.563 5h16.435a1 1 0 0 1 .981 1.204l-1.026 6.226A2 2 0 0 1 18.962 14H6.25\" /><circle cx=\"18\" cy=\"20\" r=\"2\" /><circle cx=\"8\" cy=\"20\" r=\"2\" />", "sliders-horizontal": "<path d=\"M10 5H3\" /><path d=\"M12 19H3\" /><path d=\"M14 3v4\" /><path d=\"M16 17v4\" /><path d=\"M21 12h-9\" /><path d=\"M21 19h-5\" /><path d=\"M21 5h-7\" /><path d=\"M8 10v4\" /><path d=\"M8 12H3\" />", "sparkles": "<path d=\"M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z\" /><path d=\"M20 2v4\" /><path d=\"M22 4h-4\" /><circle cx=\"4\" cy=\"20\" r=\"2\" />", "store": "<path d=\"M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5\" /><path d=\"M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244\" /><path d=\"M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05\" />", "table": "<path d=\"M12 3v18\" /><rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" /><path d=\"M3 9h18\" /><path d=\"M3 15h18\" />", "target": "<circle cx=\"12\" cy=\"12\" r=\"10\" /><circle cx=\"12\" cy=\"12\" r=\"6\" /><circle cx=\"12\" cy=\"12\" r=\"2\" />", "trash-2": "<path d=\"M10 11v6\" /><path d=\"M14 11v6\" /><path d=\"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6\" /><path d=\"M3 6h18\" /><path d=\"M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2\" />", "trending-down": "<path d=\"M16 17h6v-6\" /><path d=\"m22 17-8.5-8.5-5 5L2 7\" />", "truck": "<path d=\"M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2\" /><path d=\"M15 18H9\" /><path d=\"M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14\" /><circle cx=\"17\" cy=\"18\" r=\"2\" /><circle cx=\"7\" cy=\"18\" r=\"2\" />", "upload": "<path d=\"M12 3v12\" /><path d=\"m17 8-5-5-5 5\" /><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\" />", "user": "<path d=\"M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2\" /><circle cx=\"12\" cy=\"7\" r=\"4\" />", "user-check": "<path d=\"m16 11 2 2 4-4\" /><path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\" /><circle cx=\"9\" cy=\"7\" r=\"4\" />", "user-cog": "<path d=\"M10 15H6a4 4 0 0 0-4 4v2\" /><path d=\"m14.305 16.53.923-.382\" /><path d=\"m15.228 13.852-.923-.383\" /><path d=\"m16.852 12.228-.383-.923\" /><path d=\"m16.852 17.772-.383.924\" /><path d=\"m19.148 12.228.383-.923\" /><path d=\"m19.53 18.696-.382-.924\" /><path d=\"m20.772 13.852.924-.383\" /><path d=\"m20.772 16.148.924.383\" /><circle cx=\"18\" cy=\"15\" r=\"3\" /><circle cx=\"9\" cy=\"7\" r=\"4\" />", "users": "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\" /><path d=\"M16 3.128a4 4 0 0 1 0 7.744\" /><path d=\"M22 21v-2a4 4 0 0 0-3-3.87\" /><circle cx=\"9\" cy=\"7\" r=\"4\" />", "x": "<path d=\"M18 6 6 18\" /><path d=\"m6 6 12 12\" />", "zap": "<path d=\"M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z\" />"};
-const MENU=[["briefcase", "المبيعات", "العملاء|عروض الأسعار|أوامر البيع|إذونات التسليم|فواتير المبيعات|إشعارات دائنة|فاتورة نقدية|مناديب المبيعات|فرق المبيعات|مصروفات المناديب|إعدادات المبيعات"], ["shopping-bag", "المشتريات", "الموردون|أوامر الشراء|إذونات الاستلام|مرتجعات المشتريات|فواتير المشتريات|إشعارات مدينة|مصروفات نقدية|إعدادات المشتريات"], ["boxes", "المخزون", "الأصناف|رصيد افتتاحي للمخزون|طلبات المواد|الأذون المخزنية|الجرد|تحميل المندوب|تسوية عهدة المندوبين|تسوية المخزون|المستودعات|السيريالات|التشغيلات|تنبيهات المخزون|إعدادات المخزون"], ["truck", "إدارة الأسطول", "السائقين|المركبات|رحلات التوصيل|تحميل مخزون المركبة|تسوية الناقل|الأسطول"], ["store", "نقاط البيع", "شاشة البيع|فتح نقطة البيع|إقفال نقطة البيع|فواتير نقاط البيع|دمج الفواتير|إعدادات نقاط البيع"], ["banknote", "المالية", "أرصدة أول المدة|سندات القبض والصرف|الحسابات البنكية والخزائن|المستفيدون|أوامر الدفع|عهد الموظفين|تسليم نقدية المناديب|التسوية البنكية|تسوية المدفوعات|حقوق الملكية وتوزيع الأرباح|إعدادات المالية"], ["calculator", "المحاسبة", "قيود اليومية|شجرة الحسابات|مراكز التكلفة|خطابات المطالبة|إعدادات المحاسبة"], ["target", "إدارة العملاء", "لوحة التحكم|العملاء المحتملين|الصفقات|جهات الاتصال|أعضاء الفريق|الحسابات|المهام والأنشطة|سجل المكالمات|التقويم|إعدادات إدارة العملاء"], ["user-cog", "الموارد البشرية", "الموظفون|الإجازات والحضور|مسيرات الرواتب|صرف الرواتب|الخصومات والجزاءات|طلبات الموظفين|المتقدمون|عروض العمل|التعيين|قوالب تهيئة الموظفين|التنقلات|الترقيات|العمل الإضافي|تعيين الورديات|جداول العمل|شرائح المكافأة|تسجيل التدريب|إنهاء الخدمة|التقييمات|الدورات التدريبية|إعدادات الموارد البشرية"], ["factory", "التصنيع", "تكلفة الصنف|بدء التشغيل|أوامر التشغيل|أوامر التشغيل المرحلية|منصة ورشة العمل|مراكز العمل|قائمة المواد|خطط الإنتاج|بطاقات العمل|جداول الصيانة|سجلات الصيانة|أوامر إعادة التصنيع|سجلات التوقف|إعدادات التصنيع"], ["folder-kanban", "المشاريع", "المشاريع|المهام|سجلات الوقت|مراحل المشاريع|الميزانيات|إعدادات المشاريع"], ["landmark", "الأصول", "الأصول|حركة الأصول|إصلاحات الأصول|تعديل قيمة الأصول|رسملة الأصول|إعدادات الأصول"], ["shield", "الجودة", ""], ["plug", "الربط مع المتاجر", ""], ["file-chart-column", "التقارير", ""], ["database", "بيانات رئيسية", "العناوين|الدول والمدن|المسميات الوظيفية"], ["settings", "الإعدادات المتقدمة", "تصفير البيانات"]];
+const MENU=[["briefcase", "المبيعات", "العملاء|عروض الأسعار|أوامر البيع|إذونات التسليم|فواتير المبيعات|إشعارات دائنة|فاتورة نقدية|مناديب المبيعات|فرق المبيعات|مصروفات المناديب|إعدادات المبيعات"], ["shopping-bag", "المشتريات", "الموردون|أوامر الشراء|إذونات الاستلام|مرتجعات المشتريات|فواتير المشتريات|إشعارات مدينة|مصروفات نقدية|إعدادات المشتريات"], ["boxes", "المخزون", "الأصناف|رصيد افتتاحي للمخزون|طلبات المواد|الأذون المخزنية|الجرد|تحميل المندوب|تسوية عهدة المندوبين|تسوية المخزون|المستودعات|السيريالات|التشغيلات|تنبيهات المخزون|إعدادات المخزون"], ["truck", "إدارة الأسطول", "السائقين|المركبات|رحلات التوصيل|تحميل مخزون المركبة|تسوية الناقل|الأسطول"], ["store", "نقاط البيع", "شاشة البيع|فتح نقطة البيع|إقفال نقطة البيع|فواتير نقاط البيع|دمج الفواتير|إعدادات نقاط البيع"], ["banknote", "المالية", "أرصدة أول المدة|سندات القبض والصرف|الحسابات البنكية والخزائن|المستفيدون|أوامر الدفع|عهد الموظفين|تسليم نقدية المناديب|التسوية البنكية|تسوية المدفوعات|حقوق الملكية وتوزيع الأرباح|إعدادات المالية"], ["calculator", "المحاسبة", "قيود اليومية|شجرة الحسابات|مراكز التكلفة|خطابات المطالبة|إعدادات المحاسبة"], ["target", "إدارة العملاء", "لوحة التحكم|العملاء المحتملين|الصفقات|جهات الاتصال|أعضاء الفريق|الحسابات|المهام والأنشطة|سجل المكالمات|التقويم|إعدادات إدارة العملاء"], ["user-cog", "الموارد البشرية", "الموظفون|الإجازات والحضور|مسيرات الرواتب|صرف الرواتب|الخصومات والجزاءات|طلبات الموظفين|المتقدمون|عروض العمل|التعيين|قوالب تهيئة الموظفين|التنقلات|الترقيات|العمل الإضافي|تعيين الورديات|جداول العمل|شرائح المكافأة|تسجيل التدريب|إنهاء الخدمة|التقييمات|الدورات التدريبية|إعدادات الموارد البشرية"], ["factory", "التصنيع", "تكلفة الصنف|بدء التشغيل|أوامر التشغيل|أوامر التشغيل المرحلية|منصة ورشة العمل|مراكز العمل|قائمة المواد|خطط الإنتاج|بطاقات العمل|جداول الصيانة|سجلات الصيانة|أوامر إعادة التصنيع|سجلات التوقف|إعدادات التصنيع"], ["folder-kanban", "المشاريع", "المشاريع|المهام|سجلات الوقت|مراحل المشاريع|الميزانيات|إعدادات المشاريع"], ["landmark", "الأصول", "الأصول|حركة الأصول|إصلاحات الأصول|تعديل قيمة الأصول|رسملة الأصول|إعدادات الأصول"], ["shield", "الجودة", ""], ["plug", "الربط مع المتاجر", ""], ["file-chart-column", "التقارير", ""], ["database", "بيانات رئيسية", "العناوين|الدول والمدن|المسميات الوظيفية"], ["settings", "الإعدادات المتقدمة", "ضبط المصنع"]];
 const MONTHS=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'].map(m=>m+' 26');
 const sum=a=>a.reduce((x,y)=>x+y,0);
 let gross=null, net=null;
@@ -7232,9 +7232,9 @@ function panel(){
    '</div>'}
   else c2+='<div class="mut" style="font-size:12.5px;padding:8px 0">الاسترجاع بقى فى مكان واحد: <b>الإعدادات ← النسخ الاحتياطي</b> (شاشة مواعيد النسخ). الاسترجاع هنا اتقفل عشان ميبقاش فيه زرارين بوظيفتين مختلفتين.</div>';
   c2+='<input type="file" accept=".json,application/json" data-bk-file hidden></div>';
-  var c3='<div class="card sec" style="border-color:var(--red)"><h4 style="color:var(--red)">تصفير البيانات</h4><p class="mut" style="margin-bottom:12px">يمسح كل بيانات الشركة. اكتب FORMAT في الخانة لتفعيل الزر.</p>';
-  if(ST.fconf){c3+='<div style="border:1px solid var(--red);border-radius:10px;padding:14px;margin-bottom:12px"><p style="margin-bottom:10px">النسخة الاحتياطية بتتنزّل على جهازك الأول، وبعد كده البيانات بتتمسح. متأكد؟</p><div class="mut" style="font-size:12.5px;line-height:1.9;margin-bottom:12px"><div><b>هيتشال:</b> العملاء · الموردين · الأصناف · الفواتير · المبيعات · القيود · المخازن · الخزائن · نقط البيع</div><div><b>هيفضل:</b> المستخدمين · الصلاحيات · شجرة الحسابات · العملات · الوحدات · الضريبة · إعدادات الشركة</div><div style="margin-top:6px">بعد التصفير لازم تختار المخزن والخزنة تانى من الإعدادات.</div></div><div class="acts">'+btn('إلغاء','','g','data-bk="fcancel"')+btn('تأكيد التصفير','trash-2','','data-bk="fconfirm" style="color:var(--red);border-color:var(--red)"'+(ST.busy?' disabled':''))+'</div></div>'}
-  else c3+='<div class="acts"><input class="ctl" data-bk-fin placeholder="FORMAT-ERP-PRO" autocomplete="off" style="max-width:220px"> '+btn('تصفير البيانات','trash-2','','data-bk="fstart" style="color:var(--red);border-color:var(--red)"')+'</div>';
+  var c3='<div class="card sec" style="border-color:var(--red)"><h4 style="color:var(--red)">ضبط المصنع</h4><div style="background:#fef2f2;border:1px solid #fca5a5;border-radius:10px;padding:10px 12px;margin:8px 0;font-size:12.5px;color:#b91c1c"><b>تحذير:</b> ضبط المصنع بيمسح <b>كل البيانات</b> — أصناف · عملاء · موردين · فواتير · أوامر · قيود · مخزون · خزائن — ويسيب <b>شجرة الحسابات</b> بس. <b>مفيش رجوع ولا استرجاع</b> بعد التنفيذ. نزّل نسخة احتياطية الأول.</div><p class="mut" style="margin-bottom:12px">يمسح كل بيانات الشركة. اكتب FORMAT في الخانة لتفعيل الزر.</p>';
+  if(ST.fconf){c3+='<div style="border:1px solid var(--red);border-radius:10px;padding:14px;margin-bottom:12px"><p style="margin-bottom:10px">النسخة الاحتياطية بتتنزّل على جهازك الأول، وبعد كده البيانات بتتمسح. متأكد؟</p><div class="mut" style="font-size:12.5px;line-height:1.9;margin-bottom:12px"><div><b>هيتشال:</b> العملاء · الموردين · الأصناف · الفواتير · المبيعات · القيود · المخازن · الخزائن · نقط البيع</div><div><b>هيفضل:</b> المستخدمين · الصلاحيات · شجرة الحسابات · العملات · الوحدات · الضريبة · إعدادات الشركة</div><div style="margin-top:6px">بعد ضبط المصنع لازم تختار المخزن والخزنة تانى من الإعدادات.</div></div><div class="acts">'+btn('إلغاء','','g','data-bk="fcancel"')+btn('تأكيد ضبط المصنع','trash-2','','data-bk="fconfirm" style="color:var(--red);border-color:var(--red)"'+(ST.busy?' disabled':''))+'</div></div>'}
+  else c3+='<div class="acts"><input class="ctl" data-bk-fin placeholder="FORMAT-ERP-PRO" autocomplete="off" style="max-width:220px"> '+btn('ضبط المصنع','trash-2','','data-bk="fstart" style="color:var(--red);border-color:var(--red)"')+'</div>';
   c3+='</div>';
   var res=ST.res?'<div class="card sec" data-bk-res><p>'+ST.res+'</p></div>':'';
   return '<div class="card sec"><h4>النسخ الاحتياطي</h4><p class="mut">نزّل نسخة من البيانات أو استرجعها من ملف.</p></div>'+res+c1+c2+c3;
@@ -7312,11 +7312,11 @@ async function doFormat(){
       '<div><b>sha256:</b> <bdi dir="ltr" style="font-size:11.5px;word-break:break-all">'+E(bk.sha256||'لم يُسجَّل')+'</bdi></div>'+
       '<div><b>الحجم:</b> '+(bk.bytes!=null?N(bk.bytes)+' بايت':'لم يُسجَّل')+' · <b>الجداول:</b> '+(bk.tables_count!=null?N(bk.tables_count):'لم يُسجَّل')+' · <b>الصفوف:</b> '+(bk.rows!=null?N(bk.rows):'لم يُسجَّل')+'</div></div>';
     if(dlErr){ST.res='<b style="color:#b91c1c">النسخة اتعملت بس التنزيل فشل</b> ('+E(dlErr)+'). محتاج تنزّلها تانى قبل أى حاجة.'+info}
-    else{ST.res='<b>تم تصفير البيانات.</b> النسخة الاحتياطية نزلت على جهازك.'+info+'<div class="mut" style="margin-top:8px">لازم تختار المخزن والخزنة تانى من الإعدادات.</div>'}
+    else{ST.res='<b>تم ضبط المصنع.</b> النسخة الاحتياطية نزلت على جهازك.'+info+'<div class="mut" style="margin-top:8px">لازم تختار المخزن والخزنة تانى من الإعدادات.</div>'}
   }catch(e){
     var raw=(e&&e.message)?String(e.message):String(e||'');
-    if(/permission denied|42501|صلاحية/i.test(raw))ST.res='<b style="color:#b91c1c">مش عندك صلاحية التصفير.</b> العملية محتاجة صلاحية «الإعدادات: تعديل».';
-    else if(/does not exist|PGRST202|42883/i.test(raw))ST.res='<b style="color:#b91c1c">دالة التصفير مش موجودة على قاعدة البيانات.</b> '+E(raw);
+    if(/permission denied|42501|صلاحية/i.test(raw))ST.res='<b style="color:#b91c1c">مش عندك صلاحية ضبط المصنع.</b> العملية محتاجة صلاحية «الإعدادات: تعديل».';
+    else if(/does not exist|PGRST202|42883/i.test(raw))ST.res='<b style="color:#b91c1c">دالة ضبط المصنع مش موجودة على قاعدة البيانات.</b> '+E(raw);
     else ST.res='<b style="color:#b91c1c">الفورمات مااتنفذش.</b> '+E(raw);
   }
   ST.fconf=false;ST.busy=false;render();
@@ -7327,7 +7327,7 @@ document.addEventListener('click',function(e){
   var a=e.target.closest('[data-bk]');if(!a||!s.contains(a))return;e.stopPropagation();if(a.disabled)return;var k=a.getAttribute('data-bk');
   if(k==='export')doExport();else if(k==='pick'){var f=s.querySelector('[data-bk-file]');if(f)f.click()}
   else if(k==='rcancel'){ST.pend=null;ST.fpErr=null;render()}else if(k==='rconfirm'){var we=s.querySelector('[data-bk-word]');var wv2=we?String(we.value||'').trim():'';if(wv2!=='\u0627\u0633\u062a\u0631\u062c\u0627\u0639'){ST.res='<b>\u0644\u0627\u0632\u0645 \u062a\u0643\u062a\u0628 \u00ab\u0627\u0633\u062a\u0631\u062c\u0627\u0639\u00bb \u0628\u0627\u0644\u062d\u0631\u0641 \u0639\u0634\u0627\u0646 \u0627\u0644\u0627\u0633\u062a\u0631\u062c\u0627\u0639 \u064a\u062a\u0646\u0641\u0630.</b>';render();return}doRestore(false)}else if(k==='rforce'){doRestore(true)}
-  else if(k==='fstart'){var fin=s.querySelector('[data-bk-fin]');var wv=fin?String(fin.value||'').trim():'';if(wv!=='FORMAT-ERP-PRO'){ST.fconf=false;ST.res=(wv===''?'<b>اكتب <bdi dir="ltr">FORMAT-ERP-PRO</bdi> بالحرف عشان التصفير يتم.</b>':'<b>نص التأكيد غلط.</b> لازم تكتب <bdi dir="ltr">FORMAT-ERP-PRO</bdi> بالحرف.');render();return}ST.word=wv;ST.res='';ST.fconf=true;render()}else if(k==='fcancel'){ST.fconf=false;render()}else if(k==='fconfirm')doFormat();
+  else if(k==='fstart'){var fin=s.querySelector('[data-bk-fin]');var wv=fin?String(fin.value||'').trim():'';if(wv!=='FORMAT-ERP-PRO'){ST.fconf=false;ST.res=(wv===''?'<b>اكتب <bdi dir="ltr">FORMAT-ERP-PRO</bdi> بالحرف عشان ضبط المصنع يتم.</b>':'<b>نص التأكيد غلط.</b> لازم تكتب <bdi dir="ltr">FORMAT-ERP-PRO</bdi> بالحرف.');render();return}ST.word=wv;ST.res='';ST.fconf=true;render()}else if(k==='fcancel'){ST.fconf=false;render()}else if(k==='fconfirm')doFormat();
 },true);
 document.addEventListener('change',function(e){var f=e.target;if(f&&f.hasAttribute&&f.hasAttribute('data-bk-file')){onFile(f.files&&f.files[0]);f.value=''}});
 document.addEventListener('input',function(e){var i=e.target;if(i&&i.hasAttribute&&i.hasAttribute('data-bk-fin')){var b=i.parentNode.querySelector('[data-bk="fstart"]');if(b)b.disabled=false}});
@@ -11160,7 +11160,7 @@ if(box)box.insertAdjacentHTML('afterbegin','<div style="margin-bottom:8px;font-s
 }).catch(function(e){var m=(e&&(e.message||e.details||e.hint))||'';say(m||'مقدرناش نوصّل المتجر')}).then(function(){if(b){b.disabled=false;b.textContent='توصيل المتجر'}});
 }
 function openDisconnect(){
-modal('فصل الربط عن إيزي أوردرز','<p style="margin-bottom:8px">هيتشال مفتاح الـAPI والـwebhook secret وروابط الأصناف، والمزامنة تقف.</p><p style="margin-bottom:10px">للتأكيد اكتب كلمة <bdi dir="ltr"><b>DISCONNECT</b></bdi> تحت بالحرف الكبير. الكلمة مختلفة عن كلمة تصفير الداتا (<bdi dir="ltr">FORMAT</bdi>).</p><input class="ctl" id="eoDiscWord" placeholder="DISCONNECT" autocomplete="off" dir="ltr">','تأكيد الفصل');
+modal('فصل الربط عن إيزي أوردرز','<p style="margin-bottom:8px">هيتشال مفتاح الـAPI والـwebhook secret وروابط الأصناف، والمزامنة تقف.</p><p style="margin-bottom:10px">للتأكيد اكتب كلمة <bdi dir="ltr"><b>DISCONNECT</b></bdi> تحت بالحرف الكبير. الكلمة مختلفة عن كلمة ضبط المصنع الداتا (<bdi dir="ltr">FORMAT</bdi>).</p><input class="ctl" id="eoDiscWord" placeholder="DISCONNECT" autocomplete="off" dir="ltr">','تأكيد الفصل');
 var ov=document.querySelector('.over');if(!ov)return;
 ov.addEventListener('click',function(ev){
 var b=ev.target.closest&&ev.target.closest('[data-ok]');if(!b)return;
@@ -19527,7 +19527,7 @@ window.__dbMsg=function(s){
  /* v1202: حارس إعادة دخول — ضغطتين متتاليتين كانوا بيعملوا مصروفين وقيدين والفلوس تخرج مرتين. */
  var CE_BUSY=false;
  /* v1203: مفتاح واحد لكل فورم — بيتولد لما الشاشة تفتح، بيتبعت مع كل ضغطة،
-    وبيتجدد بس بعد نجاح أو تصفير. الضغطة التانية بقت آمنة من السيرفر كمان. */
+    وبيتجدد بس بعد نجاح أو ضبط المصنع. الضغطة التانية بقت آمنة من السيرفر كمان. */
  var CE_KEY='';
  function ceNewKey(){
   try{ if(window.crypto&&window.crypto.randomUUID) return window.crypto.randomUUID() }catch(e){}
@@ -20200,7 +20200,7 @@ function paint(){
      +['INSERT','UPDATE','DELETE'].map(function(a){return '<option value="'+a+'"'+(ST.act===a?' selected':'')+'>'+(ACT[a])+'</option>'}).join('')+'</select></div>'
    +'<div class="field2"><label>المستخدم</label><input class="ctl" id="auUsr" dir="ltr" value="'+esc(ST.usr)+'"></div>'
    +'</div>'
-   +'<div class="acts" style="margin-bottom:8px"><button class="b p" type="button" id="auGo">تطبيق</button><button class="b g" type="button" id="auReset">تصفير الفلاتر</button></div>'
+   +'<div class="acts" style="margin-bottom:8px"><button class="b p" type="button" id="auGo">تطبيق</button><button class="b g" type="button" id="auReset">ضبط المصنع الفلاتر</button></div>'
    +(rows?('<div class="tw"><table style="min-width:900px"><thead><tr><th>الوقت</th><th>المستخدم</th><th>العملية</th><th>الجدول</th><th>رقم السجل</th><th>التفاصيل</th></tr></thead><tbody>'+rows+'</tbody></table></div>')
      :('<div class="empty2" style="padding:26px 18px"><b style="font-size:13px">مفيش عمليات مسجّلة</b><p class="mut" style="max-width:420px;margin:4px auto 0">مفيش صفوف مطابقة للفلاتر الحالية فى سجل التدقيق.</p></div>'))
    +'<div class="acts" style="margin-top:10px;display:flex;gap:8px;align-items:center">'
@@ -24604,14 +24604,14 @@ window.__svSAVE['bom-new'].pre=function(L,a){
      var stTxt=(st==='success'?'نجح':(st==='failed'?'فشل':(st||'—')));
      var s2=(r.fileSize!=null)?r.fileSize:(r.file_size!=null?r.file_size:(r.size_bytes!=null?r.size_bytes:null));
      var rs=String(r.reason||'');
-     var kindTxt=(rs==='format')?'نسخة تصفير':(r.reason===null?'نسخة ملف':'نسخة ملف');
+     var kindTxt=(rs==='format')?'نسخة ضبط المصنع':(r.reason===null?'نسخة ملف':'نسخة ملف');
      var inDb=(r.storedInDb===true)||(r.stored_in_db===true);
      var rid=String(r.runId||r.run_id||r.id||'');
      var dl=(inDb&&rid)?('<button class="b sq g" type="button" data-bkfetch="'+rid+'" style="font-size:11px;padding:2px 7px">نزّل</button>'):'<span class="mut" style="font-size:11.5px">من درايف</span>';
      h+='<tr><td>'+dt(when)+'</td><td>'+kindTxt+'</td><td>'+stTxt+'</td><td>'+sz(s2)+'</td><td>'+dl+'</td></tr>';
     });
     host.innerHTML=h+'</tbody></table>'
-      +'<div class="mut" style="font-size:11.5px;margin-top:6px">نسخة التصفير بتتنزّل من هنا. نسخة الملف بتتنزّل من حساب درايف اللى اتعملت عليه.</div>';
+      +'<div class="mut" style="font-size:11.5px;margin-top:6px">نسخة ضبط المصنع بتتنزّل من هنا. نسخة الملف بتتنزّل من حساب درايف اللى اتعملت عليه.</div>';
    }).catch(function(e){
     host.innerHTML='<div class="mut">تعذر تحميل التشغيلات: '+String((e&&e.message)||'')+'</div>';
    });
@@ -32551,7 +32551,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
 
 </script>
 <script>
-/* v837: أزرار النسخ الاحتياطي — نزّل نسخة · استرجاع من ملف · تصفير · نسخ ما قبل التصفير */
+/* v837: أزرار النسخ الاحتياطي — نزّل نسخة · استرجاع من ملف · ضبط المصنع · نسخ ما قبل ضبط المصنع */
 (function(){
  if(window.__v837bk)return; window.__v837bk=1;
  var ST={busy:0,list:null,listErr:'',forcePayload:null};
@@ -32598,8 +32598,8 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   return prefix+'-'+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+'.'+(ext||'json');
  }
  function cardHtml(){
-  return '<div class="card sec" id="bkOps"><div class="top"><b>نسخة كاملة · استرجاع · تصفير</b></div>'
-   +'<div class="mut" style="font-size:12px;margin:6px 0 10px">النسخة الكاملة بتتنزل كملف على جهازك. الاسترجاع بيقرا ملف. التصفير بيعمل نسخة قبل المسح.</div>'
+  return '<div class="card sec" id="bkOps"><div class="top"><b>نسخة كاملة · استرجاع · ضبط المصنع</b></div>'
+   +'<div class="mut" style="font-size:12px;margin:6px 0 10px">النسخة الكاملة بتتنزل كملف على جهازك. الاسترجاع بيقرا ملف. ضبط المصنع بيعمل نسخة قبل المسح.</div>'
    +'<div class="mut" style="font-size:11.5px;margin:-4px 0 10px">القاعدة بتحفظ آخر ٥ نسخ كاملة، والباقي بيتشال منه محتوى النسخة (السجل بيفضل).</div>'
    +'<div class="acts" style="display:flex;gap:8px;flex-wrap:wrap">'
    +'<button class="b p" type="button" id="bkExport">نزّل نسخة</button>'
@@ -32610,9 +32610,9 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    +'<div id="bkFormatRuns" style="margin-top:12px"></div>'
    +'<div id="bkOpsErr" style="color:#b91c1c;font-size:12.5px;min-height:16px;margin-top:6px"></div></div>'
    +'<div class="card sec" id="bkDanger" style="margin-top:14px;border-color:#fca5a5;background:#fff7f7">'
-   +'<div class="top"><b style="color:#991b1b">تصفير الشركة</b></div>'
-   +'<div style="font-size:12.5px;color:#991b1b;margin:6px 0 10px;line-height:1.9">التصفير بيمسح بيانات التشغيل ويرجّع ترقيم المستندات من الأول. مش زي التحميل — ده إجراء مش رجوع فيه.</div>'
-   +'<button class="b g" type="button" id="bkFormat" style="border-color:#dc2626;color:#b91c1c">تصفير…</button></div>';
+   +'<div class="top"><b style="color:#991b1b">ضبط المصنع الشركة</b></div>'
+   +'<div style="font-size:12.5px;color:#991b1b;margin:6px 0 10px;line-height:1.9">ضبط المصنع بيمسح بيانات التشغيل ويرجّع ترقيم المستندات من الأول. مش زي التحميل — ده إجراء مش رجوع فيه.</div>'
+   +'<button class="b g" type="button" id="bkFormat" style="border-color:#dc2626;color:#b91c1c">ضبط المصنع…</button></div>';
  }
  function msg(html){var el=document.getElementById('bkOpsMsg'); if(el)el.innerHTML=html}
  function err(m){var el=document.getElementById('bkOpsErr'); if(el)el.textContent=m||''}
@@ -32683,19 +32683,19 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    msg('<div style="border:1px solid #fca5a5;background:#fef2f2;border-radius:10px;padding:10px 12px"><b style="color:#b91c1c">الاسترجاع اترفض.</b> مفيش صف اتغيّر — ده أمان مش خطأ.<div style="margin-top:6px">'+E(raw)+'</div></div>');
   });
  }
- /* ---------- تصفير ---------- */
+ /* ---------- ضبط المصنع ---------- */
  function doFormat(){
   if(ST.busy)return;
   var old=document.getElementById('bkFmtDlg'); if(old)old.remove();
   var w=document.createElement('div'); w.id='bkFmtDlg';
   w.style.cssText='position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:flex-start;justify-content:center;z-index:10000;padding:50px 12px;overflow:auto';
   w.innerHTML='<div class="card sec" style="background:var(--card,#fff);border-radius:14px;padding:18px 20px;width:min(560px,96vw)">'
-   +'<b style="font-size:15px">تصفير الشركة</b>'
-   +'<p style="margin:10px 0 12px;line-height:1.9">التصفير بيمسح بيانات التشغيل ويرجّع الشركة لحالتها الأولى. <b>ترقيم المستندات هيبدأ من جديد.</b> القاعدة بتعمل نسخة كاملة قبل المسح، والنسخة بتتنزل على جهازك بعد التصفير.</p>'
+   +'<b style="font-size:15px">ضبط المصنع الشركة</b>'
+   +'<p style="margin:10px 0 12px;line-height:1.9">ضبط المصنع بيمسح بيانات التشغيل ويرجّع الشركة لحالتها الأولى. <b>ترقيم المستندات هيبدأ من جديد.</b> القاعدة بتعمل نسخة كاملة قبل المسح، والنسخة بتتنزل على جهازك بعد ضبط المصنع.</p>'
    +'<div class="field2" style="margin:8px 0 4px"><label>اكتب <b dir="ltr">FORMAT-ERP-PRO</b> بنفسك للتأكيد</label>'
    +'<input class="ctl" id="bkFmtCode" dir="ltr" autocomplete="off" placeholder="FORMAT-ERP-PRO"></div>'
    +'<div id="bkFmtErr" style="color:#dc2626;font-size:12.5px;min-height:18px"></div>'
-   +'<div style="margin-top:12px;display:flex;gap:8px"><button class="b p" data-bkfmt-ok type="button" disabled style="background:#dc2626;border-color:#dc2626;opacity:.5">تأكيد التصفير</button>'
+   +'<div style="margin-top:12px;display:flex;gap:8px"><button class="b p" data-bkfmt-ok type="button" disabled style="background:#dc2626;border-color:#dc2626;opacity:.5">تأكيد ضبط المصنع</button>'
    +'<button class="b" data-bkfmt-x type="button">رجوع</button></div></div>';
   document.body.appendChild(w);
   (function gate(){
@@ -32722,18 +32722,18 @@ window.__svSAVE['bom-new'].pre=function(L,a){
     w.remove();
     var rid=o.run_id||o.runId||'';
     var h='<div style="border:1px solid #86efac;background:#f0fdf4;border-radius:10px;padding:10px 12px">';
-    h+='<b>اتعمل التصفير.</b>';
+    h+='<b>اتعمل ضبط المصنع.</b>';
     if(o.wiped_rows!=null) h+=' · صفوف اتمسحت: <b dir="ltr">'+E(o.wiped_rows)+'</b>';
-    h+='<div style="margin-top:6px">نسخة ما قبل التصفير محفوظة، رقمها <b dir="ltr">'+E(rid||'لم يُسجَّل')+'</b>، وتقدر تنزّلها من الإعدادات في أي وقت.</div>';
+    h+='<div style="margin-top:6px">نسخة ما قبل ضبط المصنع محفوظة، رقمها <b dir="ltr">'+E(rid||'لم يُسجَّل')+'</b>، وتقدر تنزّلها من الإعدادات في أي وقت.</div>';
     h+='<div style="margin-top:4px"><b>ترقيم المستندات بدأ من جديد.</b></div>';
-    h+='<div style="margin-top:4px;font-size:12px">النسخة مش فيها مفتاح المساعد — المساعد هيتطلب مفتاح تانى بعد التصفير.</div>';
+    h+='<div style="margin-top:4px;font-size:12px">النسخة مش فيها مفتاح المساعد — المساعد هيتطلب مفتاح تانى بعد ضبط المصنع.</div>';
     h+='</div>';
     msg(h);
-    if(rid) fetchAndDownload(rid,'نسخة ما قبل التصفير');
+    if(rid) fetchAndDownload(rid,'نسخة ما قبل ضبط المصنع');
     else err('مفيش رقم نسخة في الرد — التنزيل التلقائي مش ممكن.');
     loadRuns();
    }).catch(function(e){
-    b.disabled=false; if(er)er.textContent='مقدرناش ننفذ التصفير: '+errText(e);
+    b.disabled=false; if(er)er.textContent='مقدرناش ننفذ ضبط المصنع: '+errText(e);
    });
   });
  }
@@ -32747,15 +32747,15 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    msg((document.getElementById('bkOpsMsg')||{}).innerHTML+='<div style="margin-top:6px">'+(ok?('نزلت '+E(label||'النسخة')+' · <b dir="ltr">'+E(bytes(txt.length))+'</b>'):'المتصفح منع تنزيل الملف.')+'</div>');
   }).catch(function(e){ err('مقدرناش نجيب النسخة: '+errText(e)) });
  }
- /* ---------- قايمة نسخ ما قبل التصفير ---------- */
+ /* ---------- قايمة نسخ ما قبل ضبط المصنع ---------- */
  function loadRuns(){
   var host=document.getElementById('bkFormatRuns'); if(!host)return;
-  host.innerHTML='<div class="mut" style="font-size:12px">بيتم قراءة سجل نسخ التصفير…</div>';
+  host.innerHTML='<div class="mut" style="font-size:12px">بيتم قراءة سجل نسخ ضبط المصنع…</div>';
   SB.rpc('rpc_format_backups_list',{p_limit:20}).then(function(res){
    var o=(res&&(res.data||res))||{};
    var rows=Array.isArray(o.rows)?o.rows:[];
-   if(!rows.length){ host.innerHTML='<div class="mut" style="font-size:12px">مفيش نسخ تصفير مسجّلة.</div>'; return }
-   var h='<div style="font-size:12.5px;font-weight:700;margin-bottom:6px">نسخ ما قبل التصفير <span class="mut" style="font-weight:400">('+rows.length+(o.total!=null?(' من '+E(o.total)):'')+')</span></div>';
+   if(!rows.length){ host.innerHTML='<div class="mut" style="font-size:12px">مفيش نسخ ضبط المصنع مسجّلة.</div>'; return }
+   var h='<div style="font-size:12.5px;font-weight:700;margin-bottom:6px">نسخ ما قبل ضبط المصنع <span class="mut" style="font-weight:400">('+rows.length+(o.total!=null?(' من '+E(o.total)):'')+')</span></div>';
    h+='<div class="tw"><table style="width:100%"><thead><tr><th>التاريخ</th><th>رقم النسخة</th><th>الحجم</th><th>الحالة</th><th></th></tr></thead><tbody>';
    rows.forEach(function(r){
     var rid=r.runId||r.run_id||'';
@@ -32767,7 +32767,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    h+='</tbody></table></div>';
    host.innerHTML=h;
   }).catch(function(e){
-   host.innerHTML='<div style="color:#b91c1c;font-size:12px">مقدرناش نقرا سجل نسخ التصفير: '+E(errText(e))+'</div>';
+   host.innerHTML='<div style="color:#b91c1c;font-size:12px">مقدرناش نقرا سجل نسخ ضبط المصنع: '+E(errText(e))+'</div>';
   });
  }
  function mount(){
@@ -32813,7 +32813,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
    e.preventDefault();e.stopImmediatePropagation();
    var rid=String(d.getAttribute('data-bkdel')||'');
    if(!rid)return;
-   window.__cfm('هتتشال نسخة التصفير دي نهائيًا. تأكد؟',function(){
+   window.__cfm('هتتشال نسخة ضبط المصنع دي نهائيًا. تأكد؟',function(){
    d.disabled=true;
    SB.rpc('rpc_format_backup_delete',{p_run_id:rid}).then(function(res){
     var o=(res&&(res.data||res))||{};
@@ -32826,7 +32826,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
   var b=e.target.closest('[data-bkfetch]');
   if(!b)return;
   e.preventDefault();e.stopImmediatePropagation();
-  fetchAndDownload(b.getAttribute('data-bkfetch'),'نسخة ما قبل التصفير');
+  fetchAndDownload(b.getAttribute('data-bkfetch'),'نسخة ما قبل ضبط المصنع');
  },true);
  var _o=window.openRoute;
  if(typeof _o==='function'&&!_o.__v837){
@@ -36465,7 +36465,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
 
 </script>
 <script>
-/* v703i: تصفير شاشة البيع بعد كل بيعة — الخصم والكمية والصنف المختار */
+/* v703i: ضبط المصنع شاشة البيع بعد كل بيعة — الخصم والكمية والصنف المختار */
 (function(){
  if(window.__v703pos)return; window.__v703pos=1;
  function say(m){try{if(typeof window.toast==='function')window.toast(m);else console.log('[v703i]',m)}catch(e){console.warn('[v703i] toast',e)}}
@@ -36850,7 +36850,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
 </html>
 
 <script>
-/* v706c: تصفير كامل لشاشة البيع — كل خانة بتشارك في الحساب، مش اللي فاكره بس */
+/* v706c: ضبط المصنع كامل لشاشة البيع — كل خانة بتشارك في الحساب، مش اللي فاكره بس */
 (function(){
  if(window.__v706pos)return; window.__v706pos=1;
  function warn(t,e){try{console.warn('[v706] '+t,e)}catch(_){try{window.__swallow&&window.__swallow('L31953',_)}catch(_){}}}
@@ -39072,7 +39072,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
 </script>
 
 <script>
-/* v761: النسخ الاحتياطي — تنزيل نسخة · استرجاع من ملف (بتأكيد مكتوب ونسخة أمان) · تصفير (معطّل) */
+/* v761: النسخ الاحتياطي — تنزيل نسخة · استرجاع من ملف (بتأكيد مكتوب ونسخة أمان) · ضبط المصنع (معطّل) */
 (function(){
  if(window.__v761)return; window.__v761=1;
  function say(m){try{if(typeof window.toast==='function')window.toast(m);else console.log('[v761]',m)}catch(e){try{window.__swallow&&window.__swallow('L33949',e)}catch(_){}}}
@@ -39344,7 +39344,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
  setTimeout(fix,1200);
 })();
 
-/* v807: مشغّل نهائى — تصفير عدّاد الشارة مع كل تنقّل + تثبيت رسالة الشاشات المقفولة */
+/* v807: مشغّل نهائى — ضبط المصنع عدّاد الشارة مع كل تنقّل + تثبيت رسالة الشاشات المقفولة */
 (function(){
  if(window.__finalHook)return; window.__finalHook=1;
  var _o=window.openRoute;
@@ -42901,7 +42901,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
 })();
 </script>
 <script>
-/* v985: تصفير البيانات الانتقائى — rpc_company_reset_preview / rpc_company_reset_selective */
+/* v985: ضبط المصنع الانتقائى — rpc_company_reset_preview / rpc_company_reset_selective */
 (function(){
  if(window.__v985r)return; window.__v985r=1;
  function E(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
@@ -42925,10 +42925,10 @@ window.__rpcErr=window.__rpcErr||function(where,e){
  function view(){
   var sc=document.getElementById('screen'); if(!sc)return;
   var sel=selected();
-  var h='<div class="phead"><div class="ptitle"><h2>تصفير البيانات</h2><small>اختار المجموعات · شوف المعاينة · بعدين نفّذ</small></div>'
+  var h='<div class="phead"><div class="ptitle"><h2>ضبط المصنع</h2><small>اختار المجموعات · شوف المعاينة · بعدين نفّذ</small></div>'
    +'<div class="acts"><button class="b" type="button" id="v985rpv">معاينة</button></div></div>'
    +'<div class="card" style="border:1px solid #f0b429;background:#fffbea;margin-bottom:12px"><b style="color:#7a5b00">تحذير</b>'
-   +'<div style="font-size:13px;color:#7a5b00;margin-top:4px">التصفير محتاج نسخة احتياطية متحققة بالاسترجاع. لو مفيش، السيرفر هيرفض ومش هيمسح حاجة.</div></div>'
+   +'<div style="font-size:13px;color:#7a5b00;margin-top:4px">ضبط المصنع محتاج نسخة احتياطية متحققة بالاسترجاع. لو مفيش، السيرفر هيرفض ومش هيمسح حاجة.</div></div>'
    +'<div class="card" style="margin-bottom:12px"><b style="font-size:13px">المجموعات</b><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:6px;margin-top:8px">';
   for(var i=0;i<GROUPS.length;i++){
    var k=GROUPS[i][0], L=GROUPS[i][1];
@@ -42949,7 +42949,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
  function paintPreview(){
   var host=document.getElementById('v985rprev'); if(!host)return;
   if(NOTREADY){
-   host.innerHTML='<div class="card" style="border:1px solid #fca5a5;background:#fef2f2;margin-bottom:12px"><b style="color:#b91c1c;font-size:13px">التصفير مش متاح دلوقتى</b><div style="font-size:13px;color:#b91c1c;margin-top:4px">الباك إند لسه بيتجهّز — دوال التصفير مش على السيرفر بعد.</div></div>';
+   host.innerHTML='<div class="card" style="border:1px solid #fca5a5;background:#fef2f2;margin-bottom:12px"><b style="color:#b91c1c;font-size:13px">ضبط المصنع مش متاح دلوقتى</b><div style="font-size:13px;color:#b91c1c;margin-top:4px">الباك إند لسه بيتجهّز — دوال ضبط المصنع مش على السيرفر بعد.</div></div>';
    return;
   }
   var BAN='';
@@ -42992,7 +42992,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px">'
    +'<label style="font-size:12.5px">اكتب نص التأكيد <bdi dir="ltr">'+E(CONFIRM_LITERAL)+'</bdi><input class="ctl" id="v985rc" style="width:100%;margin-top:4px" autocomplete="off"></label>'
    +'<label style="font-size:12.5px">اكتب عدد الصفوف اللى المعاينة طلعته ('+n(o.total_rows)+')<input class="ctl" id="v985rr" inputmode="numeric" style="width:100%;margin-top:4px" autocomplete="off"></label>'
-   +'</div><div style="margin-top:10px"><button class="b d" type="button" id="v985rgo" disabled>تنفيذ التصفير</button>'
+   +'</div><div style="margin-top:10px"><button class="b d" type="button" id="v985rgo" disabled>تنفيذ ضبط المصنع</button>'
    +'<span class="mut" style="font-size:12px;margin-inline-start:10px" id="v985rwhy">لازم نص التأكيد + عدد الصفوف الصح</span></div></div>';
   host.innerHTML=h;
   var c=document.getElementById('v985rc'), r=document.getElementById('v985rr'), go=document.getElementById('v985rgo'), why=document.getElementById('v985rwhy');
@@ -43034,7 +43034,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
    var o=(Array.isArray(res)?res[0]:res)||{};
    if(o&&o.ok===false){ ERRMSG=String(o.message||o.reason||'مرفوض'); paintPreview(); return }
    var bits=[]; for(var k in o){ if(k==='ok')continue; var v=o[k]; bits.push(k+': '+(Array.isArray(v)?('['+v.length+' عنصر]'):(v&&typeof v==='object'?'{…}':String(v)))) }
-   RESULT='اتنفذ التصفير. النسخة الاحتياطية اتاخدت قبل التنفيذ.'+(bits.length?(' — رد السيرفر: '+bits.join(' · ')):'');
+   RESULT='اتنفذ ضبط المصنع. النسخة الاحتياطية اتاخدت قبل التنفيذ.'+(bits.length?(' — رد السيرفر: '+bits.join(' · ')):'');
    PREV=null; view();
   },function(e){
    BUSY=false;
@@ -43054,11 +43054,11 @@ window.__rpcErr=window.__rpcErr||function(where,e){
 
  try{
   if(typeof PAGES!=='undefined'&&PAGES&&!PAGES['company-reset']){
-   PAGES['company-reset']={t:'تصفير البيانات',sec:'الإعدادات المتقدمة',html:function(){return '<div id="v985rprev"></div>'}};
+   PAGES['company-reset']={t:'ضبط المصنع',sec:'الإعدادات المتقدمة',html:function(){return '<div id="v985rprev"></div>'}};
   }
  }catch(e){}
- try{ if(window.__b2&&typeof window.__b2.rt==='function')window.__b2.rt('الإعدادات المتقدمة',{'تصفير البيانات':'company-reset'}) }catch(e){}
- try{ if(typeof ROUTES2!=='undefined'){ ROUTES2['الإعدادات المتقدمة']=ROUTES2['الإعدادات المتقدمة']||{}; ROUTES2['الإعدادات المتقدمة']['تصفير البيانات']='company-reset' } }catch(e){}
+ try{ if(window.__b2&&typeof window.__b2.rt==='function')window.__b2.rt('الإعدادات المتقدمة',{'ضبط المصنع':'company-reset'}) }catch(e){}
+ try{ if(typeof ROUTES2!=='undefined'){ ROUTES2['الإعدادات المتقدمة']=ROUTES2['الإعدادات المتقدمة']||{}; ROUTES2['الإعدادات المتقدمة']['ضبط المصنع']='company-reset' } }catch(e){}
 
  var _o=window.openRoute;
  function hook(){
@@ -44940,7 +44940,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
 })();
 </script>
 
-<script>/* v1091: التهيئة الأولى — خزنة · مخزن · عميل نقدى. بعد تصفير البيانات البرنامج بيفضل فاضى ومحدش يعرف يبدأ منين. */
+<script>/* v1091: التهيئة الأولى — خزنة · مخزن · عميل نقدى. بعد ضبط المصنع البرنامج بيفضل فاضى ومحدش يعرف يبدأ منين. */
 (function(){
  if(window.__setup1091)return; window.__setup1091=1;
  window.__v1325='1325';
@@ -50935,7 +50935,7 @@ html.dark #setupBanner, html.dark #setupBanner b, html.dark #setupBanner span, h
 <script id="v1382mark">window.__v1382='1382';</script>
 <script id="v1384mark">window.__v1384='1384';</script>
 <script id="v1385mark">window.__v1385='1385';</script>
-<script id="v1386mark">window.__v1386='1386';window.__v1387='1387';window.__v1388='1388';window.__v1389='1389';window.__v1391='1391';window.__v1392='1392';window.__v1393='1393';window.__v1394='1394';</script>
+<script id="v1386mark">window.__v1386='1386';window.__v1387='1387';window.__v1388='1388';window.__v1389='1389';window.__v1391='1391';window.__v1392='1392';window.__v1393='1393';window.__v1394='1394';window.__v1395='1395';window.__v1396='1396';window.__v1397='1397';</script>
 <script id="v1386flag">
 /* v1386 — شاشة «جاري تحميل بيانات الشركة» مرتبطة بأول تحميل بعد الدخول بس.
    بعد أول تحميل بيتحط علم فى الجلسة، والريفريش بعد كده بيبقى تحميل صامت من غير شاشة. */
@@ -51769,5 +51769,38 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
    try{ window.openRoute('delivery-notes') }catch(x){}
   },function(err){ b.disabled=false; if(m)m.textContent='فشل الإلغاء: '+String((err&&err.message)||err).slice(0,120) });
  },true);
+})();
+</script>
+
+<script id="v1397posimp">
+/* v1397 — استيراد قيود فتح نقاط البيع:
+   قيد فتح نقطة البيع = قيد يومية عادى (قرار المحاسب). الشاشة كانت بلا أزرار استيراد،
+   فبقت تفتح شاشة استيراد القيود نفسها (rpc_import_journal) بنفس القالب والمعاينة والتأكيد. */
+(function(){
+ if(window.__v1397)return; window.__v1397=1;
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__v1397){
+  window.openRoute=function(r){
+   if(String(r)==='imp-pos-opening'){
+    var ret=_o.call(this,'imp-journal-entries');
+    try{ setTimeout(function(){ try{ window.__posImpNote&&window.__posImpNote() }catch(e){} },200) }catch(e){}
+    return ret;
+   }
+   return _o.apply(this,arguments);
+  };
+  try{_o.__v1397=1}catch(e){}
+ }
+ /* ملاحظة على الشاشة: الوصف لازم يبدأ بـ«رصيد افتتاحى — نقطة بيع: <الاسم>» */
+ window.__posImpNote=function(){
+  var sc=document.getElementById('screen'); if(!sc)return;
+  if(document.getElementById('v1397note'))return;
+  var head=sc.querySelector('.phead'); if(!head)return;
+  var d=document.createElement('div');
+  d.id='v1397note';
+  d.style.cssText='background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:10px 12px;margin:10px 0;font-size:12.5px;color:#1e3a8a';
+  d.innerHTML='<b>استيراد قيود فتح نقاط البيع</b> — نفس قالب القيود. اكتب فى عمود <code>description</code> اسم نقطة البيع، '
+   +'والقيد بيتسجل كقيد يومية عادى بتاريخ أول الفترة، والوصف المفروض يبقى: «رصيد افتتاحى — نقطة بيع: &lt;الاسم&gt;».';
+  head.parentNode.insertBefore(d, head.nextSibling);
+ };
 })();
 </script>
