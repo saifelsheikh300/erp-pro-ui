@@ -571,8 +571,8 @@ window.__esc=window.__esc||function(t){return String(t==null?'':t).replace(/[&<>
   return 'حصل خطأ في التحميل، جرّب تاني';
  };
  window.__rpcErrs=[];
- window.addEventListener('hashchange',function(){try{window.__rpcErrs=[];var b=document.getElementById('__rpcBadge');if(b)b.remove()}catch(_){try{window.__swallow&&window.__swallow('L51',_)}catch(_){}}});
- window.addEventListener('popstate',function(){try{window.__rpcErrs=[];var b=document.getElementById('__rpcBadge');if(b)b.remove()}catch(_){try{window.__swallow&&window.__swallow('L52',_)}catch(_){}}});
+ window.addEventListener('hashchange',function(){try{window.__rpcErrs=[]}catch(_){try{window.__swallow&&window.__swallow('L51',_)}catch(_){}}});
+ window.addEventListener('popstate',function(){try{window.__rpcErrs=[]}catch(_){try{window.__swallow&&window.__swallow('L52',_)}catch(_){}}});
  window.addEventListener('error',function(ev){ try{ if(!ev||ev.__inBadge||window.__inBadge)return; }catch(_){try{window.__swallow&&window.__swallow('L53',_)}catch(_){}} });
  window.__rpcErr=window.__rpcErr||function(where,e){
  if(window.__inBadge)return; window.__inBadge=1; /* v1484: الحارس بقى فعّال */
@@ -4499,7 +4499,8 @@ B.P2('crm-calendar', 'التقويم', () => calHTML(2026, 12),
 ACT['cal-new'] = (el) => {
 const iso = el && el.getAttribute && el.getAttribute('data-iso');
 openRoute('crm-act-new');
-setTimeout(() => { const f = document.getElementById('f-crm-act-new-2'); if (f && iso) f.value = iso; }, 60);
+const _prefill = (tries) => { const f = document.getElementById('f-crm-act-new-1'); if (f) { if (iso) f.value = iso; return; } if (tries > 0) setTimeout(() => _prefill(tries - 1), 120); };
+setTimeout(() => _prefill(5), 60);
 };
 ACT['cal-open'] = (el) => {
 const iso = el.getAttribute('data-iso');
@@ -5554,14 +5555,9 @@ window.__sbReady = true;
   });
   _mo.observe(document.body,{childList:true});
  }catch(e){}
- function splash(){ return null; }
- /* v1484: setPct اتشالت — دالة ميتة. */
- function fail(m){
-  var _bb=document.getElementById('v874bar'); if(_bb)_bb.style.width='0%';
-  var e=document.getElementById('v874err'); if(e){e.style.display=''}
-  var r=document.getElementById('v874again'); if(r)r.style.display='';
- }
- function hideSplash(){try{if(!window.__splashGone)window.__splashGone=Date.now()-(window.__splashAt||Date.now())}catch(e){} var d=document.getElementById('v874splash');if(d){d.style.transition='opacity .3s';d.style.opacity='0';setTimeout(function(){try{d.remove()}catch(e){}},320)}}
+ /* v1501: شاشة السبلايش القديمة (v874) اتشالت من البيلد — كل عناصرها (#v874splash · #v874bar ·
+    #v874err · #v874again · #v874co · #v874logo) مابتتعملش فى أى مكان، فالدوال اللى كانت بتلمسها
+    (splash · fail · hideSplash) اتشالت هى كمان. حاجز الجلسة (_v874gate) وتحميل CORE زى ما هما. */
  var CORE=[
   ['rpc_company_get',{},'بنجهّز بيانات الشركة…'],
   ['rpc_lookup_values',{},'بنجهّز القوايم المرجعية…'],
@@ -5589,18 +5585,10 @@ window.__sbReady = true;
   return {bad:bad};
  }
  function begin(){
-  splash();
   var _done=false;
   function finishFast(v){
    if(_done)return; _done=true;
-   try{
-    var o=(v&&(v.data||v))||{};
-    var nm=o.name||o.company_name||o.companyName||'';
-    var co=document.getElementById('v874co'); if(co)co.textContent=nm||'جارى تهيئة الشركة…';
-    var lg=document.getElementById('v874logo'); if(lg&&nm)lg.textContent=String(nm).trim().charAt(0);
-   }catch(e){}
    try{ if(typeof window.openRoute==='function') window.openRoute(window.__lastRoute||'dashboard'); }catch(e){}
-   setTimeout(hideSplash,120);
   }
   setTimeout(function(){finishFast(null)},900);
   runCoreParallel(finishFast);
@@ -6988,17 +6976,12 @@ function say(m){try{if(window.toast)window.toast(m);else alert(m)}catch(e){try{w
 function money(v){if(v==null||v===''||!isFinite(Number(v)))return 'لم يُسجَّل';return Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
 function rpc(n,a){return SB.rpc(n,a||{})}
 function invId(){return window.__docId||null}
-function box(){return document.getElementById('unpayBox')}
-function setMsg(t,isErr){
- var b=box(); if(!b)return;
- var m=document.getElementById('unpayMsg'); if(!m)return;
- m.innerHTML=t||''; m.style.color=isErr?'#dc2626':'#16a34a';
-}
+/* v1501: box() وsetMsg() اتشالوا — #unpayBox و#unpayMsg مابيتعملوش فى أى مكان،
+   والدالتين دول مش بيتنادوا من أى حتة. زرار «فك الدفع» و#unpayErr شغالين زى ما هما. */
 function paint(state){
  var host=document.querySelector('#screen .phead .acts')||document.querySelector('#screen .phead');
  if(!host)return;
  var old=document.getElementById('unpayBtn'); if(old)old.remove();
- var ob=box(); if(ob)ob.remove();
  if(!state||!state.show)return;
  var b=document.createElement('button');
  b.className='b g'; b.type='button'; b.id='unpayBtn';
@@ -15775,7 +15758,6 @@ function firstOfYear(){return new Date().getFullYear()+'-01-01'}
 
 function render(){
 var host=document.getElementById('screen');if(!host)return;
-var notice=document.getElementById('eqNotice');if(notice&&notice.parentNode)notice.parentNode.removeChild(notice);
 var dist=document.getElementById('eqDist'),canc=document.getElementById('eqCancel');
 if(dist)dist.disabled=false;if(canc)canc.disabled=false;
 var from=document.getElementById('eqFrom'),to=document.getElementById('eqTo');
@@ -16277,6 +16259,17 @@ function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'
 function say(m){try{toast(m)}catch(e){try{window.__swallow&&window.__swallow('L14001',e)}catch(_){}}}
 function bar(){
   var host=document.getElementById('coaSel');
+  if(!host){
+    /* v1501: شريط الإجراءات (#coaSel) مكانش بيتعمل فى أى مكان، فكل أزراره
+       (إضافة فرعى · دفتر الأستاذ · تعديل الاسم) كانت كود ميت. بيتبنى هنا أول مرة. */
+    var sc=document.getElementById('screen');
+    if(sc){
+      host=document.createElement('div'); host.id='coaSel'; host.style.margin='0 0 10px';
+      try{console.log('[v1501] شريط إجراءات دليل الحسابات اتبنى')}catch(_){}
+      var _ph=sc.querySelector('.phead');
+      sc.insertBefore(host, _ph?_ph.nextSibling:sc.firstChild);
+    }
+  }
   if(SEL){
     document.querySelectorAll('#screen tr.coa-node').forEach(function(t){
       var on=t.getAttribute('data-coa-code')===SEL.code;
@@ -39128,66 +39121,8 @@ window.__rpcErr=window.__rpcErr||function(where,e){
 })();
 </script>
 
-<script>
-/* v761: النسخ الاحتياطي — تنزيل نسخة · استرجاع من ملف (بتأكيد مكتوب ونسخة أمان) · ضبط المصنع (معطّل) */
-(function(){
- if(window.__v761)return; window.__v761=1;
- function say(m){try{if(typeof window.toast==='function')window.toast(m);else console.log('[v761]',m)}catch(e){try{window.__swallow&&window.__swallow('L33949',e)}catch(_){}}}
- function rpc(n,a){return (window.SB&&typeof SB.rpc==='function')?SB.rpc(n,a||{}):Promise.reject(new Error('SB مش موجود'))}
- function route(){try{return String(typeof ROUTE!=='undefined'?(ROUTE||''):'')}catch(e){return ''}}
- function E(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
- function stamp(){var d=new Date(),p=function(x){return ('0'+x).slice(-2)};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'_'+p(d.getHours())+p(d.getMinutes())}
- function human(bytes){if(!isFinite(bytes))return 'لم يُسجَّل';if(bytes<1024)return bytes+' بايت';if(bytes<1048576)return (bytes/1024).toFixed(1)+' كيلوبايت';return (bytes/1048576).toFixed(2)+' ميجابايت'}
- function describe(p){
-  var out={tables:null,rows:null,fp:null,ver:null};
-  try{
-   var t=p&&(p.tables||p.data); if(t&&typeof t==='object'&&!Array.isArray(t))out.tables=Object.keys(t).length;
-   var c=p&&(p.counts||p.rowCounts);
-   if(c&&typeof c==='object'){var n=0,ok=true;Object.keys(c).forEach(function(k){if(isFinite(Number(c[k])))n+=Number(c[k]);else ok=false});out.rows=ok?n:null}
-   if(p){out.fp=p.fingerprint||p.fp||(p.meta&&(p.meta.fingerprint||p.meta.fp))||null;out.ver=p.version||p.ver||(p.meta&&p.meta.version)||null}
-  }catch(e){try{window.__swallow&&window.__swallow('L33962',e)}catch(_){}}
-  return out;
- }
- function download(obj,name){
-  var blob=new Blob([JSON.stringify(obj)],{type:'application/json'});
-  var url=URL.createObjectURL(blob);
-  var a=document.createElement('a'); a.href=url; a.download=name; document.body.appendChild(a); a.click();
-  setTimeout(function(){try{URL.revokeObjectURL(url);a.remove()}catch(e){try{window.__swallow&&window.__swallow('L33969',e)}catch(_){}}},1500);
- }
- /* DEPRECATED — مش بيتنادى: نسخة قديمة من الشاشة الشغالة. هتتشال فى جولة تنظيم الكود. */
- function exportFlow(d){
-  var out=d.querySelector('#v761out');
-  out.innerHTML='<div class="mut">بيتم تجهيز النسخة…</div>';
-  rpc('rpc_backup_export',{}).then(function(p){
-   if(!p||typeof p!=='object'){out.innerHTML='<div style="color:#b91c1c">الدالة رجعت رد مش مفهوم.</div>';return}
-   var info=describe(p);
-   var bytes=JSON.stringify(p).length;
-   out.innerHTML='<div style="border:1px solid #e5e7eb;border-radius:10px;padding:10px;font-size:12.5px;line-height:1.9">'
-    +'<b>النسخة جاهزة — محتواها:</b><br>'
-    +'الجداول: '+(info.tables==null?'لم يُسجَّل':info.tables)+' · '
-    +'الصفوف: '+(info.rows==null?'لم يُسجَّل':info.rows)+' · '
-    +'الحجم: '+human(bytes)+'<br>'
-    +'التاريخ: '+new Date().toLocaleString('ar-EG')+(info.fp?' · البصمة: <bdi dir="ltr">'+E(String(info.fp).slice(0,12))+'</bdi>':'')
-    +'<div style="margin-top:8px"><button class="b p" type="button" id="v761dl">تنزيل الملف دلوقتي</button></div></div>';
-   out.querySelector('#v761dl').onclick=function(){
-    var _d2=new Date(),_p2=function(x){return ('0'+x).slice(-2)};
-    download(p,'erp-backup-'+_d2.getFullYear()+'-'+_p2(_d2.getMonth()+1)+'-'+_p2(_d2.getDate())+'_'+_p2(_d2.getHours())+_p2(_d2.getMinutes())+'.json'); say('اتنزلت النسخة');
-   };
-  }).catch(function(e){
-   out.innerHTML='<div style="border:1px solid #f0b429;background:#fffbea;color:#7a5b00;border-radius:10px;padding:10px;font-size:12.5px">'+E((e&&(e.message||e.details||e.hint))||'مش قادر أجهّز النسخة')+'</div>';
-  });
- }
- /* DEPRECATED — مش بيتنادى: نسخة قديمة من الشاشة الشغالة. هتتشال فى جولة تنظيم الكود. */
- /* v1484: restoreFlow اتشالت — دالة ميتة. */
- var t=null;
- function sched(){if(t)return;t=setTimeout(function(){t=null;try{
- }catch(e){console.warn('[v761]',e)}},200)}
- var _o=window.openRoute;
- if(typeof _o==='function'&&!_o.__v761){window.openRoute=function(){var r=_o.apply(this,arguments);setTimeout(sched,150);setTimeout(sched,700);return r};try{_o.__v761=1}catch(e){try{window.__swallow&&window.__swallow('L34105',e)}catch(_){}}}
- try{new MutationObserver(sched).observe(document.body,{childList:true,subtree:true})}catch(e){try{window.__swallow&&window.__swallow('L34106',e)}catch(_){}}
- setTimeout(sched,600);
-})();
-</script>
+<!-- v1501: سكربت v761 (نسخة احتياطية قديمة) اتشال بالكامل — كان بيدوّر على #v761out اللى مابيتعملش
+     فى أى مكان، وexportFlow مش بتتنادى من أى حتة، وsched() فاضية. الشاشة الشغالة هى backup-settings. -->
 
 
 <script>
@@ -39326,7 +39261,7 @@ window.__rpcErr=window.__rpcErr||function(where,e){
  var _o=window.openRoute;
  if(typeof _o!=='function')return;
  window.openRoute=function(){
-  try{ window.__rpcErrs=[]; var b0=document.getElementById('__rpcBadge'); if(b0&&b0.remove)b0.remove(); }catch(e){}
+  try{ window.__rpcErrs=[]; }catch(e){}
   var r=_o.apply(this,arguments);
   var fire=function(){ try{window.__closedPaint&&window.__closedPaint()}catch(e){} try{window.__loadingWatch&&window.__loadingWatch()}catch(e){} try{window.aiFill&&window.aiFill()}catch(e){} };
   setTimeout(fire,250); setTimeout(fire,900); setTimeout(fire,2200);
@@ -49608,11 +49543,10 @@ window.__bootLoaderHide=function(){ try{ var d=document.getElementById('v1295loa
 <script id="v1266one">
 (function(){
   if(window.__v1266)return; window.__v1266=1;
-  function bootOn(){ return !!document.getElementById('v1265ov') }
   /* v1484: restyle اتشالت — دالة ميتة. */
-  function kill(){ try{ var sp=document.getElementById('v874splash'); if(sp){ sp.remove() } }catch(e){} }
-  try{ new MutationObserver(kill).observe(document.documentElement,{childList:true,subtree:true}); setInterval(kill,300) }catch(e){}
-  function loading(){ return bootOn() || (window.__v1261if||0)>0 || window.__dashBusy===true || !window.__v1265done }
+  /* v1501: bootOn() وkill() اتشالوا — #v1265ov و#v874splash مابيتعملوش فى أى مكان،
+     وكان فيه MutationObserver + setInterval كل 300 مللى بيدوّروا عليهم من غير فايدة. */
+  function loading(){ return (window.__v1261if||0)>0 || window.__dashBusy===true || !window.__v1265done }
   function sweep(){
     try{
       var on=loading();
@@ -52673,7 +52607,6 @@ window.ensureDlgCss=ensureDlgCss; /* v1483: النسخة الحقيقية */
   window.openRoute.__v1431=1;
  }
  /* (1) لو أى بلوك قديم ساب صندوق على الشاشة، بيتشال */
- try{ setInterval(function(){ try{ var b=document.getElementById('v1427err'); if(b&&b.parentNode)b.parentNode.removeChild(b) }catch(e){} },800); }catch(e){}
 })();
 
 </script>
@@ -56367,8 +56300,18 @@ function dnPaint(){
 </script>
 
 
-<script id="v1500fix">
-/* v1500 — بلوك رفع النسخة بس؛ كل الإصلاحات فى المصدر (v1500base.html). */
+<script id="v1501fix">
+/* v1501 — جولة الباتشات الميتة (12 بلوك). كل التعديلات اتعملت فى المصدر مباشرة.
+   1) #v761out: سكربت v761 كله اتشال (4394 بايت) — exportFlow/sched فاضية، والعنصر مابيتعملش.
+   2) #unpayMsg: box()+setMsg() اتشالوا (مش بيتنادوا، #unpayBox مابيتعملش).
+   3) #coaSel: بقى بيتعمل فعلاً جوه bar() → أزرار إضافة فرعى/دفتر الأستاذ/تعديل الاسم بقت تبان.
+   4) #eqNotice: سطر تنظيف ميت اتشال.
+   5) #v1427err: setInterval كل 800 مللى بيدوّر على عنصر مش موجود — اتشال.
+   6) #f-crm-act-new-2: بقى -1 (خانة التاريخ هى رقم 1، مش 2) + إعادة محاولة 5 مرات.
+   7-10) #v874bar/splash/co/logo: splash()+fail()+hideSplash()+اللمسات الميتة اتشالوا.
+   11) #v1265ov: bootOn()+kill()+MutationObserver+setInterval كل 300 مللى اتشالوا.
+   12) #__rpcBadge: حراس الحذف الثلاثة اتشالوا (الشارة اتشالت من v875).
+*/
 
 </script>
-<script id="v1500mark">window.__v1500='1500';</script>
+<script id="v1501mark">window.__v1501='1501';</script>
