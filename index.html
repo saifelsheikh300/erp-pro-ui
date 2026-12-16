@@ -52958,3 +52958,81 @@ window.__v1379lab={'orders':'إلغاء الأمر','quotations':'إلغاء ع�
 
 </script>
 <script id="v1434mark">window.__v1434='1434';</script>
+
+<script id="v1435fix">
+/* v1435 — أخطاء RPC تقول اسم الدالة، ومسار #debug لآخر 20 خطأ.
+   1) كل فشل RPC بيتسجل فى window.__rpcErrs (وقت · دالة · code · message · details · hint · شاشة).
+   2) نص الخطأ بيضيف اسم الدالة، فالـtoast بيقول أى دالة فشلت.
+   3) تمييز: فشل شبكة → «مفيش اتصال — جرّب تانى» · 42501 → «مش معاك صلاحية».
+   4) #debug بيعرض الجدول. */
+(function(){
+ if(window.__v1435init)return; window.__v1435init=1;
+ window.__rpcErrs=window.__rpcErrs||[];
+ function push(rec){ try{ window.__rpcErrs.push(rec); if(window.__rpcErrs.length>20)window.__rpcErrs.shift() }catch(e){} }
+ function scr(){ try{ return String(window.__lastRoute||'') }catch(e){ return '' } }
+ function friendly(e,nm){
+  var code=String((e&&(e.code||e.status))||'');
+  var net=!!(e&&(e.__net||e.name==='TypeError'&&/fetch|network/i.test(String(e.message||''))));
+  var raw=String((e&&(e.message||e.details||e.hint))||'').trim();
+  if(net)return 'مفيش اتصال — جرّب تانى';
+  if(code==='42501'||/permission denied|صلاحية/i.test(raw))return 'مش معاك صلاحية للعملية دى';
+  if(!raw)return 'القاعدة رفضت العملية من غير ما توضّح السبب';
+  return raw;
+ }
+ try{
+  if(window.SB&&typeof SB.rpc==='function'&&!SB.rpc.__v1435){
+   var _r=SB.rpc.bind(SB);
+   SB.rpc=function(n,a){
+    var nm=String(n||'');
+    var p=_r(n,a);
+    try{
+     if(p&&typeof p.then==='function'){
+      p.then(null,function(e){
+       try{
+        var msg=friendly(e,nm);
+        push({t:new Date().toISOString().slice(11,19), rpc:nm, code:(e&&(e.code||e.status))||null,
+              message:String((e&&e.message)||'').slice(0,200), details:String((e&&e.details)||'').slice(0,200),
+              hint:String((e&&e.hint)||'').slice(0,120), screen:scr()});
+        try{ if(e){ e.__erpRpc=nm; e.message=msg+' — '+nm } }catch(_){}
+       }catch(_){}
+      });
+     }
+    }catch(e){}
+    return p;
+   };
+   SB.rpc.__v1435=1;
+  }
+ }catch(e){}
+ function panel(){
+  var old=document.getElementById('v1435dbg'); if(old)try{ old.remove() }catch(e){}
+  var d=document.createElement('div'); d.id='v1435dbg';
+  d.style.cssText='position:fixed;inset:0;z-index:100001;background:#0f172a;color:#e2e8f0;overflow:auto;padding:14px;direction:ltr;font:12px ui-monospace,monospace';
+  var rows=(window.__rpcErrs||[]).slice().reverse().map(function(x){
+   return '<tr><td>'+x.t+'</td><td style="color:#fca5a5">'+x.rpc+'</td><td>'+(x.code||'')+'</td><td>'+
+    (x.message||'').replace(/</g,'&lt;')+'</td><td>'+(x.details||'').replace(/</g,'&lt;')+'</td><td>'+
+    (x.hint||'').replace(/</g,'&lt;')+'</td><td>'+x.screen+'</td></tr>';
+  }).join('');
+  d.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">'+
+   '<b>آخر '+((window.__rpcErrs||[]).length)+' خطأ RPC</b>'+
+   '<button id="v1435x" style="background:#334155;color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer">إغلاق</button></div>'+
+   (rows?'<table style="width:100%;border-collapse:collapse;font-size:11.5px"><thead><tr style="text-align:left;color:#94a3b8">'+
+   '<th>time</th><th>rpc</th><th>code</th><th>message</th><th>details</th><th>hint</th><th>screen</th></tr></thead><tbody>'+
+   rows.replace(/<td>/g,'<td style="border-top:1px solid #1e293b;padding:4px 6px;vertical-align:top">')+'</tbody></table>'
+   :'<div style="color:#94a3b8">مفيش أخطاء مسجّلة.</div>');
+  (document.body||document.documentElement).appendChild(d);
+  var x=document.getElementById('v1435x');
+  if(x)x.addEventListener('click',function(){ try{ d.remove() }catch(e){} },true);
+ }
+ function checkHash(){
+  try{
+   var h=String(location.hash||'');
+   if(/#debug\b/.test(h))panel();
+   else{ var d=document.getElementById('v1435dbg'); if(d)try{ d.remove() }catch(e){} }
+  }catch(e){}
+ }
+ window.addEventListener('hashchange',checkHash,false);
+ setTimeout(checkHash,1500);
+})();
+
+</script>
+<script id="v1435mark">window.__v1435='1435';</script>
