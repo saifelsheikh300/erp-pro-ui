@@ -682,7 +682,46 @@ html.dark .setnav .setgrp{color:#94a1b8}
    بتتفتح بتاريخ 14/12 والمستند بيتسجل INV-20261214-001 — تاريخ غلط للأبد. */
 window.__todayLocal=function(){var d=new Date(),p=function(x){return ('0'+x).slice(-2)};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())};
 </script>
-<body><script id="v1495selfupd">
+<body>
+<div id="bootGate" role="status" aria-live="polite"><div>جاري تحميل بيانات الشركة</div><i></i></div>
+<style id="v1529css">
+#bootGate{position:fixed;inset:0;z-index:2147483000;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font:600 16px system-ui,sans-serif;color:#334155}
+#bootGate[hidden]{display:none}
+#bootGate i{width:150px;height:4px;border-radius:4px;background:linear-gradient(90deg,#2f7cf0 40%,#e5e7eb 40%) 0 0/200% 100%;animation:bg1529 1s linear infinite}
+@keyframes bg1529{to{background-position:-200% 0}}
+#v1295loader{display:none!important}
+</style>
+<script id="v1529gate">
+/* v1529: بوابة واحدة للإقلاع: دخول ← «جاري تحميل بيانات الشركة» ← الشاشة جاهزة. من غير ومضات. */
+(function(){
+ var gate=document.getElementById('bootGate'),busy=0,quiet=Date.now(),start=Date.now(),was=null,open=false;
+ var f=window.fetch;
+ window.fetch=function(u){
+  var p=f.apply(this,arguments);
+  if(String((u&&u.url)||u).indexOf('/rest/v1/')<0)return p;
+  busy++;var done=function(){busy--;quiet=Date.now()};p.then(done,done);return p;
+ };
+ function close(){open=false;gate.hidden=true}
+ open=true;
+ /* أول ما شاشة الدخول تتشال بعد دخول ناجح: البوابة تطلع قبل ما المتصفح يرسم */
+ new MutationObserver(function(m){
+  for(var i=0;i<m.length;i++)for(var j=0;j<m[i].removedNodes.length;j++){
+   if(m[i].removedNodes[j].id==='lgw'){var ok=false;try{ok=!!SB.signedIn()}catch(e){}
+    if(ok){open=true;was=true;gate.hidden=false;start=quiet=Date.now()}}}
+ }).observe(document.body,{childList:true,subtree:true});
+ setInterval(function(){
+  var signed=false;try{signed=!!SB.signedIn()}catch(e){}
+  if(signed&&was===false){open=true;gate.hidden=false;start=quiet=Date.now()}
+  was=signed;
+  if(!open)return;
+  var now=Date.now();
+  if(!signed){if(document.getElementById('lgw')||now-start>6000)close();return}
+  /* جاهز = مفيش طلبات شغالة من ٧٠٠ms. السقف ١٠ ثوانى عشان مفيش تعليق أبداً. */
+  if((now-start>900&&busy<=0&&now-quiet>700)||now-start>10000)close();
+ },40);
+})();
+</script>
+<script id="v1495selfupd">
 /* v1495 self-update: مفيش ريلود وانت شغال.
    بيقرا build.json بـno-store ويقارن بأعلى __vNNNN. لو السيرفر أحدث:
    - الشاشة فاضية ومفيش كتابة → شريط + ريلود بعد 1.2 ثانية.
@@ -58112,3 +58151,4 @@ function dnPaint(){
 </script>
 <script id="v1527mark">window.__v1527='1527';</script>
 <script id="v1528mark">window.__v1528='1528';</script>
+<script id="v1529mark">window.__v1529='1529';</script>
