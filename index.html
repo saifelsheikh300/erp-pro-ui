@@ -5336,6 +5336,14 @@ user: r.data.user || S.user
 });
 return S;
 }
+const PRE = new Map();
+function afterLogin(path, opt) {
+  const k = path + '|' + JSON.stringify(opt.body || {});
+  if (!PRE.has(k)) PRE.set(k, new Promise((res, rej) => {
+    (function wait() { if (!S) return setTimeout(wait, 250); PRE.delete(k); call(path, opt).then(res, rej); })();
+  }));
+  return PRE.get(k);
+}
 async function call(path, opt) {
 opt = opt || {};
 /* v822: شاشة مقفولة = صفر نداء شبكة. الحارس قبل أى fetch وقبل أى refresh. */
@@ -5345,7 +5353,11 @@ try{ var _cr=String(typeof ROUTE!=='undefined'?(ROUTE||''):'');
   setTimeout(function(){try{window.__closedPaint&&window.__closedPaint()}catch(_){}},0);
   return {ok:false,__closed:1,message:'الشاشة دي مش متاحة دلوقتى.',rows:[]};
  } }catch(_){}
-if (!S) throw new Error('محتاج تسجيل دخول.');
+if (!S) {
+  /* v1528: قراءة قبل الدخول تستنى الجلسة وتتنفذ مرة واحدة (نفس النداء بيتشارك). أى كتابة بترفض زى ما هى. */
+  if (!opt.method || /^\/rest\/v1\/rpc\/rpc_(me|company_get|enums|accounts_tree|lookup_values|[a-z0-9_]+_list)$/.test(path)) return afterLogin(path, opt);
+  throw new Error('محتاج تسجيل دخول.');
+}
 if (S.expires_at && Date.now() > S.expires_at - 30000) { try { await refresh(); } catch (_e) { if (_e && _e.__net) { throw new Error(arErr(null, 0)); } writeSess(null); showLogin('انتهت الجلسة. سجّل الدخول تاني.'); throw new Error('انتهت الجلسة.'); } }
 const h = { apikey: CFG.key, Authorization: 'Bearer ' + S.access_token };
 if (opt.body) h['Content-Type'] = 'application/json';
@@ -28192,7 +28204,7 @@ window.fillProjectCode=fillProjectCode; /* v1483: النسخة الحقيقية 
    if(r!=='crm-act-new'&&r!=='crm-call-new')return;
    var s=scr(); if(!s)return;
    /* شيل زرار المولّد القديم وزرار البلوك القديم من الـDOM */
-   var kill=s.querySelectorAll('[data-act^="sv-"], [data-sv593]');
+   var kill=s.querySelectorAll('[data-act^="sv-"], [data-act="save"], [data-sv593]');
    for(var i=0;i<kill.length;i++){ try{ if(kill[i].id!=='v642save') kill[i].parentNode.removeChild(kill[i]) }catch(e){try{window.__swallow&&window.__swallow('L24150',e)}catch(_){}} }
    /* حقل «موضوع المكالمة» لمكالمة CRM */
    if(r==='crm-call-new'&&!document.getElementById('v642subj')){
@@ -54520,7 +54532,10 @@ function dnPaint(){
  try{
   var st=document.createElement('style'); st.id='v1465css';
   st.textContent='#posFoot{position:sticky;bottom:0;z-index:40;background:#fff;border-top:1px solid #e5e7eb;padding:8px 10px;margin:0 -10px;box-shadow:0 -6px 14px rgba(15,23,42,.08)}'
-   +'@media (max-width:760px){#posFoot{padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}#posFoot .b.p{width:100%;height:42px;font-size:15px}}';
+   +'@media (max-width:760px){#posFoot{padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}#posFoot .b.p{width:100%;height:42px;font-size:15px}}'
+   /* v1528: على الكمبيوتر الشريط كان بيغطى السلة والتنبيهات */
+   +'@media (min-width:1100px){#posFoot{position:static;margin:0;grid-column:1/-1;border:1px solid #e5e7eb;border-radius:12px;box-shadow:none}}'
+   +'@media (min-width:700px){#posSheetClose{display:none!important}}';
   document.head.appendChild(st);
  }catch(e){}
 
@@ -55297,7 +55312,7 @@ function dnPaint(){
   return {title:'السجل',key:''};
  }
  function nameOf(r,a){
-  var o=Array.isArray(r)?r[0]:(r||{});
+  var o=(Array.isArray(r)?r[0]:r)||{};
   var cands=[o.name,o.full_name,o.customer_name,o.product_name,o.supplier_name,o.employee_name,
              o.code,o.order_no,o.orderNo,o.invoice_no,o.invoice_number,o.doc_no,o.number,
              a&&a.p_name,a&&a.p_code,a&&a.p_customer_name,a&&a.p_product_name,a&&a.p_full_name];
@@ -58096,3 +58111,4 @@ function dnPaint(){
 
 </script>
 <script id="v1527mark">window.__v1527='1527';</script>
+<script id="v1528mark">window.__v1528='1528';</script>
