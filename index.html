@@ -19431,8 +19431,12 @@ window.__dbMsg=function(s){
     return '<tr><td>'+esc(m.name||'')+'</td><td>'+esc(m.kind||'')+'</td><td>'+esc(m.treasuryName||'—')+'</td><td>'+esc((m.accountCode||'')+(m.accountName?(' — '+m.accountName):'')||'—')+'</td><td>'+(m.active===false?'لأ':'نعم')+'</td></tr>';
    }).join('')+'</tbody></table></div>';
  }
+ var _pm356last=null;
  function tick(){
   var r=route();
+  /* v1595: كانت بتضرب rpc_pos_settings كل 1.2 ثانية طول ما الراوت مفتوح — بقت مرة واحدة عند تغيير الراوت */
+  if(r===_pm356last)return;
+  _pm356last=r;
   if(r==='pos-screen'){ loadCredit().then(function(){ posUI() }); posUI(); }
   else if(r==='pos-return'){ loadCredit().then(function(){ retUI() }); retUI(); }
   else if(r==='payment-method'){ pmScreen(); }
@@ -58021,6 +58025,7 @@ body.pos-fs #posHost{top:0!important;height:100vh!important}
 <script id="v1592mark">window.__v1592='1592';</script>
 <script id="v1593mark">window.__v1593='1593';</script>
 <script id="v1594mark">window.__v1594='1594';</script>
+<script id="v1595mark">window.__v1595='1595';</script>
 <script id="v1577nav">
 /* v1577: تظليل القائمة يتبع المسار الفعلي — مفيش «لوحة التحكم» متظللة واحنا على شاشة البيع */
 (function(){
