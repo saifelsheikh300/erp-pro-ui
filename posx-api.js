@@ -10,8 +10,8 @@
 
   function mapItem(r){
     return {
-      id:String(r.variant_code||r.code||r.id||''),
-      name:String(r.name||r.item_name||r.ar_name||''),
+      id:String(r.variant_code||r.variantCode||r.variant_id||r.variantId||r.code||r.id||''),
+      name:String(r.product_name||r.productName||r.name||r.item_name||r.ar_name||''),
       price:num(r.sale_price!=null?r.sale_price:(r.salePrice!=null?r.salePrice:r.price)),
       stock:(r.stock!=null?num(r.stock):(r.qty_on_hand!=null?num(r.qty_on_hand):(r.available!=null?num(r.available):null))),
       unit:String(r.uom||r.unit||''),
@@ -101,5 +101,29 @@
     };
     return true;
   }
-  var n=0,iv=setInterval(function(){ if(install()||++n>40)clearInterval(iv); },400);
+  /* v1606: CONFIG من القاعدة بدل بيانات التصميم التجريبية */
+  function loadConfig(){
+    if(!window.POSX||!window.POSX.CONFIG)return Promise.resolve();
+    var C=window.POSX.CONFIG;
+    return Promise.all([
+      rpc('rpc_company_get',{}).catch(function(){return null}),
+      rpc('rpc_me',{}).catch(function(){return null}),
+      rpc('rpc_pos_settings',{}).catch(function(){return null})
+    ]).then(function(a){
+      var co=one(a[0]), me=one(a[1]), st=one(a[2]);
+      if(co&&co.name)C.company=String(co.name);
+      var nm=me&&(me.full_name||me.fullName||me.name||me.username);
+      if(nm)C.cashier=String(nm);
+      var prof=(st&&(st.profile||st.posProfile||st.name))||'';
+      C.profile=prof?String(prof):('نقطة بيع - '+String(C.company||''));
+      var tr=Number((co&&(co.vatRate!=null?co.vatRate:(co.vat_rate!=null?co.vat_rate:(co.taxRate||co.tax_rate))))||0);
+      if(tr>1)tr=tr/100;
+      if(tr>0&&tr<1)C.taxRate=tr;
+    }).catch(function(){});
+  }
+  window.__posxCfgReady=null;
+  var n=0,iv=setInterval(function(){
+    if(install()){ clearInterval(iv); window.__posxCfgReady=loadConfig(); }
+    else if(++n>40)clearInterval(iv);
+  },400);
 })();

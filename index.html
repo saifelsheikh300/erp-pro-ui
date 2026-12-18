@@ -58281,7 +58281,10 @@ main{flex:1;min-width:0;display:flex;flex-direction:column;min-height:0}
       var scr=mn.querySelector('#scroll'); if(scr){ scr.style.setProperty('display','none','important'); scr.__posxHidden=1; }
       mn.appendChild(host);
     }
-    try{ window.POSX.mount(host); }catch(e){ try{console.warn('posx mount',e)}catch(_){} }
+    var go=function(){ try{ window.POSX.mount(host); }catch(e){ try{console.warn('posx mount',e)}catch(_){} }
+      if(host.shadowRoot){ injectStyle(host.shadowRoot); fsBtn(host.shadowRoot); label(host.shadowRoot); } };
+    if(window.__posxCfgReady){ window.__posxCfgReady.then(go); } else { go(); }
+    return;
     if(host.shadowRoot){ injectStyle(host.shadowRoot); fsBtn(host.shadowRoot); label(host.shadowRoot); }
   }
   function cleanup(){
@@ -58312,6 +58315,7 @@ main{flex:1;min-width:0;display:flex;flex-direction:column;min-height:0}
 <script id="v1603mark">window.__v1603='1603';</script>
 <script id="v1604mark">window.__v1604='1604';</script>
 <script id="v1605mark">window.__v1605='1605';</script>
+<script id="v1606mark">window.__v1606='1606';</script>
 <script id="v1577nav">
 /* v1577: تظليل القائمة يتبع المسار الفعلي — مفيش «لوحة التحكم» متظللة واحنا على شاشة البيع */
 (function(){
@@ -58512,6 +58516,9 @@ main{flex:1;min-width:0;display:flex;flex-direction:column;min-height:0}
     }catch(e){}
   }
   function mount(){
+    /* v1606: لما شاشة posx شغالة، الإطار القديم ما يتركبش خالص */
+    if(String(location.search||'').indexOf('posx')>=0)return;
+    if(document.getElementById('posx-host'))return;
     var sc=document.getElementById('screen'); if(!sc)return;
     if(!document.getElementById('posFrame')){
       /* v1562: مبنمسحش #screen — الإطار بيغطيه، ومسحه كان بيسيب الشاشة فاضية بعد الخروج */
