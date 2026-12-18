@@ -118,6 +118,15 @@ function pxToggleFs(){
   const on=!pxFsOn();
   try{ localStorage.setItem(PX_FS_KEY,on?'1':'0') }catch(e){}
   pxChrome(on);
+  try{
+    if(on){ const el=document.documentElement;
+      if(!document.fullscreenElement&&el.requestFullscreen)el.requestFullscreen().catch(function(){});
+      else if(!document.fullscreenElement&&el.webkitRequestFullscreen)el.webkitRequestFullscreen();
+    }else{
+      if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(function(){});
+      else if(document.webkitFullscreenElement&&document.webkitExitFullscreen)document.webkitExitFullscreen();
+    }
+  }catch(e){}
   toast(on?'شاشة كاملة':'القائمة ظاهرة');
 }
 function pxEnsureFsBtn(){
@@ -154,7 +163,7 @@ function pxReady(){
 /* ======================= تشغيل الشاشة ======================= */
 async function pxStart(){
   if(!pxReady())return;
-  pxEnsureFsBtn(); pxChrome(pxFsOn()); try{pxPolish()}catch(e){}
+  pxEnsureFsBtn(); pxEnsureSideBtn(); pxChrome(pxFsOn()); try{pxPolish()}catch(e){}
   try{
     const w=document.querySelector('#screen > [data-form]');
     if(w){w.style.display='block'; w.style.gridTemplateColumns='none'; w.style.width='100%'; w.style.maxWidth='none'; w.style.gap='0';}
@@ -348,6 +357,102 @@ function pxPolish(){
     try{ var btn=b.querySelector('button'); if(btn&&tries.length<3){ tries.push(now); btn.click(); } }catch(e){}
     try{ b.parentNode&&b.parentNode.removeChild(b); }catch(e){}
   };
+  try{ new MutationObserver(kill).observe(document.documentElement,{childList:true,subtree:true}); }catch(e){}
+  try{ setInterval(kill,1500); }catch(e){}
+})();
+
+/* ======================= القائمة الجانبية جوه شاشة البيع ======================= */
+function pxEnsureSideBtn(){
+  try{
+    if(document.getElementById('px-sideBtn'))return;
+    const bar=document.getElementById('px-bar'); if(!bar)return;
+    const b=document.createElement('button'); b.type='button'; b.id='px-sideBtn'; b.className='b';
+    b.innerHTML=icon('menu',16)+'<span>القائمة</span>';
+    b.title='إظهار أو إخفاء القائمة الجانبية'; b.setAttribute('aria-label','إظهار أو إخفاء القائمة الجانبية');
+    b.onclick=function(ev){ ev.preventDefault(); pxToggleSide(); };
+    const anchor=document.getElementById('px-fsBtn');
+    if(anchor&&anchor.parentNode)anchor.parentNode.insertBefore(b,anchor);
+    else bar.appendChild(b);
+  }catch(e){}
+}
+function pxToggleSide(){
+  try{
+    const t=document.getElementById('toggle');
+    if(t){ t.click(); return true; }
+    const a=document.querySelector('#app>aside');
+    if(a){ a.style.display=(a.style.display==='none')?'':'none'; return true; }
+  }catch(e){}
+  return false;
+}
+
+/* ======================= الشاشة الكاملة الحقيقية ======================= */
+function pxFsSync(){
+  const on=!!(document.fullscreenElement||document.webkitFullscreenElement);
+  document.body.classList.toggle('px-full',on);
+  try{ pxChrome(on) }catch(e){}
+  const b=document.getElementById('px-fsBtn');
+  if(b){ const lbl=on?'خروج من الشاشة الكاملة':'شاشة كاملة'; b.title=lbl; b.setAttribute('aria-label',lbl);
+    const s=b.querySelector('span'); if(s)s.textContent=lbl; }
+}
+try{
+  document.addEventListener('fullscreenchange',pxFsSync);
+  document.addEventListener('webkitfullscreenchange',pxFsSync);
+}catch(e){}
+
+/* ======================= فاصل السلة قابل للسحب ======================= */
+(function(){
+  let drag=null;
+  function cartEl(){ return document.querySelector('#px-root .cart'); }
+  function onDown(ev){
+    const pos=document.getElementById('px-pos'); const c=cartEl(); if(!pos||!c)return;
+    drag={x:ev.clientX,w:c.getBoundingClientRect().width};
+    document.body.style.cursor='col-resize'; document.body.style.userSelect='none';
+    ev.preventDefault();
+  }
+  function onMove(ev){
+    if(!drag)return;
+    const pos=document.getElementById('px-pos'); if(!pos)return;
+    const rtl=(getComputedStyle(document.getElementById('px-root')).direction==='rtl');
+    const d=(rtl? (drag.x-ev.clientX) : (ev.clientX-drag.x));
+    const w=Math.max(280,Math.min(560,Math.round(drag.w+d)));
+    pos.style.setProperty('--cartw',w+'px');
+  }
+  function onUp(){ if(!drag)return; drag=null; document.body.style.cursor=''; document.body.style.userSelect=''; }
+  document.addEventListener('mousedown',function(ev){
+    const pos=document.getElementById('px-pos'); if(!pos)return;
+    const t=ev.target; if(!t)return;
+    const kids=pos.children; if(kids.length<3)return;
+    if(t===kids[1]||t.closest&&t.closest('[data-px-div]'))onDown(ev);
+  });
+  document.addEventListener('mousemove',onMove);
+  document.addEventListener('mouseup',onUp);
+})();
+
+/* ======================= مفيش رسايل فشل ولا تحميل للكاشير ======================= */
+(function(){
+  try{
+    var st=document.createElement('style'); st.id='pxNoErr';
+    st.textContent='#v1523bar,#v1518err,#v1441bar{display:none!important;visibility:hidden!important}';
+    (document.head||document.documentElement).appendChild(st);
+  }catch(e){}
+  var tries=[];
+  function kill(){
+    try{
+      var cands=[].slice.call(document.querySelectorAll('div')).filter(function(d){
+        if(d.id==='px-root'||d.closest&&d.closest('#px-root'))return false;
+        var t=(d.textContent||'').trim();
+        if(t.length>160)return false;
+        return t.indexOf('جرب تاني')>=0||t.indexOf('جرب تاني')>=0||t.indexOf('تعذر التحميل')>=0||t.indexOf('حصل خطأ')>=0;
+      });
+      cands.forEach(function(d){
+        var now=Date.now(); tries=tries.filter(function(x){return now-x<60000});
+        try{ var btn=[].slice.call(d.querySelectorAll('button')).find(function(b){return (b.textContent||'').indexOf('جرب')>=0});
+          if(btn&&tries.length<3){ tries.push(now); btn.click(); } }catch(e){}
+        try{ d.style.display='none'; }catch(e){}
+        try{ d.parentNode&&d.parentNode.removeChild(d); }catch(e){}
+      });
+    }catch(e){}
+  }
   try{ new MutationObserver(kill).observe(document.documentElement,{childList:true,subtree:true}); }catch(e){}
   try{ setInterval(kill,1500); }catch(e){}
 })();
