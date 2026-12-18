@@ -28,7 +28,7 @@
       price:num(r.price!=null?r.price:(r.item_price!=null?r.item_price:(r.sale_price!=null?r.sale_price:r.salePrice))),
       stock:(r.quantity!=null?num(r.quantity):(r.stock!=null?num(r.stock):(r.qty_on_hand!=null?num(r.qty_on_hand):null))),
       unit:String(r.uom||r.unit||''),
-      group:String(r.group_name||r.category_name||'')
+      cat:(String(r.category_name||r.categoryName||r.group_name||'').trim()||'عام')
     };
   }
   function mapCustomer(r){
@@ -45,7 +45,7 @@
     A.getProducts=async function(){
       if(_cache.products)return _cache.products;
       var o=await rpc('rpc_items_list',{p_search:null,p_category_code:null,p_warehouse_id:null,p_status:null,p_low_stock:null,p_sort:null,p_dir:null,p_page:1,p_size:500,p_supplier_id:null,p_code:null,p_after_code:null});
-      _cache.products=rows(o).map(mapItem).filter(function(x){return x.id});
+      _cache.products=rows(o).map(mapItem).filter(function(x){return x.id&&x.name});
       return _cache.products;
     };
 
