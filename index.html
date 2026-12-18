@@ -58926,6 +58926,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount};
 <script id="v1622mark">window.__v1622='1622';</script>
 <script id="v1623mark">window.__v1623='1623';</script>
 <script id="v1626mark">window.__v1626='1626';</script>
+<script id="v1627mark">window.__v1627='1627';</script>
 <script id="v1577nav">
 /* v1577: تظليل القائمة يتبع المسار الفعلي — مفيش «لوحة التحكم» متظللة واحنا على شاشة البيع */
 (function(){
@@ -58991,6 +58992,23 @@ window.POSX={CONFIG,DB,API,mount:posxMount};
   function busy(){
     try{
       if(document.querySelector('.over'))return true;
+      /* v1627: مفيش تحديث ذاتي وورا الكاشير بيعة شغالة أو فاتورة مفتوحة */
+      try{
+        if(window.POSX&&window.POSX.DB&&window.POSX.DB.held&&window.POSX.DB.held.length)return true;
+        var ph=document.getElementById('posx-host');
+        if(ph&&ph.shadowRoot){
+          var sr=ph.shadowRoot;
+          if(sr.querySelectorAll('.li').length)return true;
+          if(sr.querySelector('.lock'))return true;
+          if(sr.querySelector('.modal,.over,.confirm'))return true;
+          var pay=sr.querySelector('#pay'); if(pay&&!pay.disabled)return true;
+        }
+        if(document.querySelector('.lock,.modal,.over'))return true;
+        var hs=document.querySelector('#posx-host'); if(hs&&hs.shadowRoot){
+          var inputs=hs.shadowRoot.querySelectorAll('input'); 
+          for(var z=0;z<inputs.length;z++){ if(String(inputs[z].value||'').trim()&&inputs[z].type!=='checkbox')return true; }
+        }
+      }catch(e){}
       if(document.querySelector('#modal')&&String(document.querySelector('#modal').textContent||'').trim())return true;
       var f=document.getElementById('posFrame');
       if(f&&f.contentWindow){
