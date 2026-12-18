@@ -58639,19 +58639,19 @@ document.addEventListener('change',e=>{
  if(d.disc!=null){const l=CART[+d.disc];l.disc=Math.min(l.dtype==='amt'?lineGross(l):100,Math.max(0,+e.target.value||0));drawCart()}
  if(d.dt!=null){const l=CART[+d.dt];l.dtype=e.target.value;l.disc=0;drawCart()}
  if(d.method!=null)PAY.rows[+d.method].m=e.target.value;
- if(e.target.id==='dtype'){PAY.type=e.target.value;syncFull()}
+ if(e.target.id==='px-dtype'){PAY.type=e.target.value;syncFull()}
 });
 function syncFull(){if(PAY.rows.length===1){PAY.rows[0].v=String(due());PAY.fresh=true;drawRows()}else drawPaid()}
 document.addEventListener('input',e=>{
  if(!document.getElementById('px-root'))return;const t=e.target,d=t.dataset;
- if(t.id==='q')drawProducts();
- if(t.id==='cust'){CUST=null;drawDrop()}
- if(t.id==='dval'){PAY.disc=Math.max(0,+t.value||0);syncFull()}
+ if(t.id==='px-q')drawProducts();
+ if(t.id==='px-cust'){CUST=null;drawDrop()}
+ if(t.id==='px-dval'){PAY.disc=Math.max(0,+t.value||0);syncFull()}
  if(d.amt!=null){PAY.rows[+d.amt].v=t.value;PAY.fresh=false;drawPaid()}
  if(d.count!=null){const out=$(`[data-diff="${d.count}"]`),diff=r2(t.value-d.exp);out.innerHTML=t.value===''?'—':money(diff);out.style.color=diff<0?'var(--red)':'var(--green)'}
 });
 document.addEventListener('focusin',e=>{
- if(!document.getElementById('px-root'))return;if(e.target.id==='cust'){e.target.select();drawDrop()}
+ if(!document.getElementById('px-root'))return;if(e.target.id==='px-cust'){e.target.select();drawDrop()}
  const d=e.target.dataset;if(d.amt!=null){PAY.active=+d.amt;PAY.fresh=true;document.querySelectorAll('[data-amt]').forEach(x=>x.classList.toggle('act',x===e.target))}});
 document.addEventListener('keydown',e=>{
  if(!document.getElementById('px-root'))return;
@@ -58661,7 +58661,7 @@ document.addEventListener('keydown',e=>{
  if(e.key==='F2'){e.preventDefault();$('#px-q').focus()}
  if(e.key==='F4'){e.preventDefault();hold()}
  if(e.key==='F9'){e.preventDefault();if(CART.some(l=>l.qty))openPay()}
- if(e.key==='Enter'&&e.target.id==='q'){const q=e.target.value.trim().toLowerCase(),p=products.find(p=>p.id.toLowerCase()===q);if(p){add(p.id);e.target.value='';drawProducts()}}
+ if(e.key==='Enter'&&e.target.id==='px-q'){const q=e.target.value.trim().toLowerCase(),p=products.find(p=>p.id.toLowerCase()===q);if(p){add(p.id);e.target.value='';drawProducts()}}
  if(e.key==='Enter'&&e.target.matches('a[tabindex]'))e.target.click();
 });
 
