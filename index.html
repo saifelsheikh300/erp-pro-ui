@@ -57690,12 +57690,11 @@ function dnPaint(){
    (3) شريط صغير غير معطّل: «البيانات بطيئة — اضغط تحديث» بدل شاشة فاضية أو معلّقة.
    (4) كل نداء انتهت مهلته بيتسجل فى window.__slowCalls ويظهر فى #debug. */
 (function(){
- /* v1543: شريط «البيانات بطيئة» اتشال — مفيش شريط ولا إعادة محاولة */
- return;
  if(window.__v1523)return; window.__v1523=1;
  window.__slowCalls=window.__slowCalls||[];
  var shown=0;
- function strip(){
+ function strip(){ /* v1545: الشريط اتشال — المهل الزمنية بتاعت الإقلاع زي ما هي */ return; }
+ function strip_old(){
   try{
    if(document.getElementById('v1523bar'))return;
    var d=document.createElement('div'); d.id='v1523bar';
@@ -57923,7 +57922,7 @@ function dnPaint(){
 </script>
 <script id="v1527mark">window.__v1527='1527';</script>
 <script id="v1528mark">window.__v1528='1528';</script>
-<script id="v1544mark">window.__v1544='1544';</script>
+<script id="v1545mark">window.__v1545='1545';</script>
 <script id="v1542pos">
 /* v1542: مسار شاشة البيع بيعرض ملف سيف في إطار مستقل — بنلفّ openRoute عشان مسجّل المسارات بيتبني جوّه البرنامج */
 (function(){
