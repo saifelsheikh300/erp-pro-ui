@@ -58586,32 +58586,32 @@ async function closeShift(){
 document.addEventListener('click',async e=>{
  if(!document.getElementById('px-root'))return;
  const c=s=>e.target.closest(s);let x;
- if(!c('.combo')&&!c('#newCust'))$('#px-drop').hidden=true;
+ if(!c('.combo')&&!c('#px-newCust'))$('#px-drop').hidden=true;
  if(x=c('[data-add]'))add(x.dataset.add);
  else if(x=c('[data-cat]')){CAT=x.dataset.cat;drawProducts(true)}
  else if(x=c('[data-rm]')){CART.splice(+x.dataset.rm,1);drawCart()}
  else if(x=c('[data-q]')){const[i,d]=x.dataset.q.split('|').map(Number);setQty(i,CART[i].qty+d)}
  else if(x=c('[data-cust]')){CUST=customers[+x.dataset.cust];$('#px-cust').value=CUST.name;$('#px-drop').hidden=true}
- else if(c('[data-newcust]')||c('#newCust')){$('#px-drop').hidden=true;newCustomer()}
- else if(c('#retCancel'))reset();
- else if(c('#hold'))await hold();
- else if(c('#pay'))openPay();
+ else if(c('[data-newcust]')||c('#px-newCust')){$('#px-drop').hidden=true;newCustomer()}
+ else if(c('#px-retCancel'))reset();
+ else if(c('#px-hold'))await hold();
+ else if(c('#px-pay'))openPay();
  else if(c('[data-resume]')){if(CART.length)return toast('علّق السلة الحالية أو أنهها أولاً',1);const o=await API.resumeOrder(+c('[data-resume]').dataset.resume);CART=o.cart;CUST=o.cust;$('#px-cust').value=o.cust?.name||'';drawCart();toast('تم استئناف الطلب')}
  else if(x=c('[data-view]'))receipt(DB.invoices.find(v=>v.no===x.dataset.view));
- else if(c('#held')){$('#px-recent').open=!$('#px-recent').open}
+ else if(c('#px-held')){$('#px-recent').open=!$('#px-recent').open}
  else if(c('[data-close]'))closeModal();
  else if(c('[data-print]'))print();
  else if(x=c('[data-key]')){const r=PAY.rows[PAY.active],k=x.dataset.key;let v=PAY.fresh?'':r.v;
    if(k==='⌫')v=r.v.slice(0,-1);else if(!(k==='.'&&v.includes('.')))v+=k;r.v=v;PAY.fresh=false;drawRows()}
  else if(x=c('[data-full]'))fillFull(+x.dataset.full);
- else if(c('#addRow')){if(PAY.rows.length<3){const rest=Math.max(0,r2(due()-paidSum()));PAY.rows.push({m:PMNAMES().find(m=>!PAY.rows.some(r=>r.m===m)),v:String(rest)});PAY.active=PAY.rows.length-1;PAY.fresh=true;drawRows()}}
+ else if(c('#px-addRow')){if(PAY.rows.length<3){const rest=Math.max(0,r2(due()-paidSum()));PAY.rows.push({m:PMNAMES().find(m=>!PAY.rows.some(r=>r.m===m)),v:String(rest)});PAY.active=PAY.rows.length-1;PAY.fresh=true;drawRows()}}
  else if(x=c('[data-delrow]')){PAY.rows.splice(+x.dataset.delrow,1);PAY.active=0;drawRows()}
- else if(c('#confirm'))await confirmPay();
- else if(c('#retBtn')){if(CART.length)return toast('علّق السلة الحالية أو أنهها أولاً',1);await openReturn()}
- else if(c('#lockBtn'))lock();
- else if(c('#closeBtn'))await closeShift();
- else if(c('#fab'))$('#px-pos').classList.add('open');
- else if(c('#mclose'))$('#px-pos').classList.remove('open');
+ else if(c('#px-confirm'))await confirmPay();
+ else if(c('#px-retBtn')){if(CART.length)return toast('علّق السلة الحالية أو أنهها أولاً',1);await openReturn()}
+ else if(c('#px-lockBtn'))lock();
+ else if(c('#px-closeBtn'))await closeShift();
+ else if(c('#px-fab'))$('#px-pos').classList.add('open');
+ else if(c('#px-mclose'))$('#px-pos').classList.remove('open');
  else if(c('[data-soon]'))toast('خارج نطاق شاشة البيع',1);
 });
 async function hold(){if(!CART.length||RET)return;await API.holdOrder({cart:CART,cust:CUST,total:totals().total});reset();toast('تم تعليق الطلب بنجاح')}
