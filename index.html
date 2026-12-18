@@ -57922,7 +57922,7 @@ function dnPaint(){
 </script>
 <script id="v1527mark">window.__v1527='1527';</script>
 <script id="v1528mark">window.__v1528='1528';</script>
-<script id="v1547mark">window.__v1547='1547';</script>
+<script id="v1548mark">window.__v1548='1548';</script>
 <script id="v1547pos">
 /* v1547: مسار شاشة البيع = ملف سيف في إطار مستقل، ملزوق على الشمال لحد حد السايدبار،
    وزرار طى القائمة جوه الشاشة (بيستخدم زرار البرنامج نفسه) */
@@ -57932,18 +57932,12 @@ function dnPaint(){
     var h=document.getElementById('posHost'); if(!h)return;
     var a=asideEl(); var ar=a?a.getBoundingClientRect():null;
     var shown=!!(a&&getComputedStyle(a).display!=='none'&&ar&&ar.width>1);
-    var right=shown?Math.round(ar.left):Math.round(window.innerWidth);
+    var rightGap=shown?Math.max(0,Math.round(window.innerWidth-ar.left)):0;
     var top=Math.round((document.querySelector('#app>main')||document.body).getBoundingClientRect().top);
-    h.style.position='fixed';
-    h.style.top=top+'px';
-    h.style.left='0px';
-    h.style.width=Math.max(320,right)+'px';
-    h.style.height=Math.max(320,window.innerHeight-top)+'px';
-    /* تصحيح: لو فيه أب متحوّل بيفرض إحداثيات مختلفة، نقيس ونصلّح */
-    var r=h.getBoundingClientRect();
-    if(Math.abs(r.left)>1){ h.style.left=(-r.left)+'px'; }
-    r=h.getBoundingClientRect();
-    if(Math.abs(r.left)>1){ h.style.left=(parseFloat(h.style.left||'0')-r.left)+'px'; }
+    h.style.cssText='position:fixed;top:'+top+'px;left:0;right:'+rightGap+'px;bottom:0;width:auto;height:auto;'+
+      'z-index:5;background:#fff;overflow:hidden;margin:0;padding:0';
+    var f=document.getElementById('posFrame');
+    if(f){ f.style.cssText='width:100%;height:100%;border:0;display:block;background:#fff'; }
     var b=document.getElementById('posSideBtn');
     if(b){ b.style.left='8px'; b.style.top=(top+8)+'px'; }
   }
