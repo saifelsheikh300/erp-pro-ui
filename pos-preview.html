@@ -58154,7 +58154,7 @@ function dnPaint(){
 <script id="v1529mark">window.__v1529='1529';</script>
 
 <!-- posx-layer: شاشة البيع الجديدة (تصميم سيف) مربوطة بالدوال الحقيقية -->
-<script id="v1533mark">window.__v1533='1533';</script>
+<script id="v1534mark">window.__v1534='1534';</script>
 <style id="posx-css">
 #px-root{--pri:#2f7bf0;--on:#e8f1ff;--side:#f1f5fc;--ink:#18202f;--mut:#6b7385;--line:#e9edf3;--red:#dc2626;--amber:#d97706;--green:#16a34a;--r:12px;--ease:cubic-bezier(.22,1,.36,1)}
 #px-root{box-sizing:border-box;margin:0;padding:0}
@@ -59349,14 +59349,13 @@ function pxEnsureSideBtn(){
 function pxToggleSide(){
   window.__pxSideManual=true;
   try{
-    const a0=document.querySelector('#app>aside');
-    if(a0&&getComputedStyle(a0).display==='none'){ a0.style.removeProperty('display'); const s0=document.querySelector('#app>.shade'); if(s0)s0.style.removeProperty('display'); return true; }
-    const t=document.getElementById('toggle');
-    if(t){ t.click(); return true; }
-    const a=document.querySelector('#app>aside');
-    if(a){ a.style.display=(a.style.display==='none')?'':'none'; return true; }
-  }catch(e){}
-  return false;
+    const a=document.querySelector('#app>aside'), s=document.querySelector('#app>.shade');
+    if(!a)return false;
+    const hidden=getComputedStyle(a).display==='none';
+    if(hidden){ a.style.setProperty('display','flex','important'); if(s)s.style.setProperty('display','block','important'); }
+    else { a.style.setProperty('display','none','important'); if(s)s.style.setProperty('display','none','important'); }
+    return true;
+  }catch(e){ return false; }
 }
 
 /* ======================= الشاشة الكاملة الحقيقية ======================= */
@@ -59406,14 +59405,17 @@ try{
 (function(){
   try{
     var st=document.createElement('style'); st.id='pxNoErr';
-    st.textContent='#v1523bar,#v1518err,#v1441bar{display:none!important;visibility:hidden!important}';
+    st.textContent='html.px-on #v1523bar,html.px-on #v1518err,html.px-on #v1441bar{display:none!important;visibility:hidden!important}';
     (document.head||document.documentElement).appendChild(st);
   }catch(e){}
   var tries=[];
   function kill(){
     try{
+      if(!document.getElementById('px-root'))return;
+      try{document.documentElement.classList.add('px-on')}catch(e){}
       var cands=[].slice.call(document.querySelectorAll('div')).filter(function(d){
         if(d.id==='px-root'||d.closest&&d.closest('#px-root'))return false;
+        if(d.classList&&(d.classList.contains('toast')||d.closest&&d.closest('.toast')))return false;
         var t=(d.textContent||'').trim();
         if(t.length>160)return false;
         return t.indexOf('جرب تاني')>=0||t.indexOf('جرب تاني')>=0||t.indexOf('تعذر التحميل')>=0||t.indexOf('حصل خطأ')>=0;

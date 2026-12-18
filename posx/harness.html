@@ -6,9 +6,8 @@
 <script>
 window.__fsReq=0; window.__fsExit=0;
 Element.prototype.requestFullscreen=function(){window.__fsReq++;return Promise.resolve()};
-try{Object.defineProperty(Document.prototype,'fullscreenElement',{get:function(){return (window.__fsReq||0)>(window.__fsExit||0)?document.body:null},configurable:true})}catch(e){};
 document.exitFullscreen=function(){window.__fsExit++;return Promise.resolve()};
-
+try{Object.defineProperty(Document.prototype,'fullscreenElement',{get:function(){return (window.__fsReq||0)>(window.__fsExit||0)?document.body:null},configurable:true})}catch(e){}
 var ROUTE='pos-screen';
 var PAGES={};
 var PAGES_ORDER=[];
@@ -961,7 +960,9 @@ function pxChrome(on){
   try{
     document.body.classList.toggle('px-full',!!on);
     const a=document.querySelector('#app>aside'), s=document.querySelector('#app>.shade');
-    [a,s].forEach(el=>{ if(!el)return; if(on)el.style.setProperty('display','none','important'); else el.style.removeProperty('display'); });
+    /* الشاشة الكاملة تخفي القائمة افتراضيًا، وزرار القائمة يقدر يرجّعها جوه الشاشة الكاملة */
+    if(on){ if(!window.__pxSideManual){ [a,s].forEach(function(el){ if(el)el.style.setProperty('display','none','important'); }); } }
+    else { window.__pxSideManual=false; [a,s].forEach(function(el){ if(el)el.style.removeProperty('display'); }); }
     const r=document.getElementById('px-root');
     if(r){ if(on){ r.style.removeProperty('height'); } else { const t=r.getBoundingClientRect().top; r.style.height=Math.max(320,Math.round(innerHeight-t-8))+'px'; } }
     const b=document.getElementById('px-fsBtn');
@@ -1231,13 +1232,15 @@ function pxEnsureSideBtn(){
   }catch(e){}
 }
 function pxToggleSide(){
+  window.__pxSideManual=true;
   try{
-    const t=document.getElementById('toggle');
-    if(t){ t.click(); return true; }
-    const a=document.querySelector('#app>aside');
-    if(a){ a.style.display=(a.style.display==='none')?'':'none'; return true; }
-  }catch(e){}
-  return false;
+    const a=document.querySelector('#app>aside'), s=document.querySelector('#app>.shade');
+    if(!a)return false;
+    const hidden=getComputedStyle(a).display==='none';
+    if(hidden){ a.style.setProperty('display','flex','important'); if(s)s.style.setProperty('display','block','important'); }
+    else { a.style.setProperty('display','none','important'); if(s)s.style.setProperty('display','none','important'); }
+    return true;
+  }catch(e){ return false; }
 }
 
 /* ======================= الشاشة الكاملة الحقيقية ======================= */
@@ -1287,14 +1290,17 @@ try{
 (function(){
   try{
     var st=document.createElement('style'); st.id='pxNoErr';
-    st.textContent='#v1523bar,#v1518err,#v1441bar{display:none!important;visibility:hidden!important}';
+    st.textContent='html.px-on #v1523bar,html.px-on #v1518err,html.px-on #v1441bar{display:none!important;visibility:hidden!important}';
     (document.head||document.documentElement).appendChild(st);
   }catch(e){}
   var tries=[];
   function kill(){
     try{
+      if(!document.getElementById('px-root'))return;
+      try{document.documentElement.classList.add('px-on')}catch(e){}
       var cands=[].slice.call(document.querySelectorAll('div')).filter(function(d){
         if(d.id==='px-root'||d.closest&&d.closest('#px-root'))return false;
+        if(d.classList&&(d.classList.contains('toast')||d.closest&&d.closest('.toast')))return false;
         var t=(d.textContent||'').trim();
         if(t.length>160)return false;
         return t.indexOf('جرب تاني')>=0||t.indexOf('جرب تاني')>=0||t.indexOf('تعذر التحميل')>=0||t.indexOf('حصل خطأ')>=0;
@@ -1386,7 +1392,7 @@ try{
     add('38 taxLabel', (document.getElementById('px-tot')||{}).textContent.indexOf('لم يتم تعيين قالب ضريبة')<0 ? 'ok' : 'STILL-THERE');
     const sb2=document.getElementById('px-sideBtn');
     add('39 sideBtn', !!sb2);
-    if(sb2){ const before=(window.__tg||0); sb2.click(); await new Promise(r=>setTimeout(r,150)); add('40 sideToggled', (window.__tg||0)>before); }
+    if(sb2){ const a1=document.querySelector('#app>aside'); const b1=getComputedStyle(a1).display; sb2.click(); await new Promise(r=>setTimeout(r,200)); const a2=getComputedStyle(a1).display; add('40 sideToggled', b1+'->'+a2); sb2.click(); await new Promise(r=>setTimeout(r,200)); }
     document.getElementById('px-fsBtn').click(); await new Promise(r=>setTimeout(r,200));
     add('41 fsApi', window.__fsReq>0);
     document.getElementById('px-fsBtn').click(); await new Promise(r=>setTimeout(r,200));
@@ -1400,6 +1406,18 @@ try{
     const err=document.createElement('div'); err.id='v1518err'; err.innerHTML='<div>حصل خطأ في التحميل</div><button>جرب تاني</button>';
     document.body.appendChild(err); await new Promise(r=>setTimeout(r,300));
     add('44 errGone', !document.getElementById('v1518err'));
+    const tst=document.createElement('div'); tst.className='toast'; tst.innerHTML='<span>البيعة ما اتسجلتش — جرّب تاني</span>';
+    document.body.appendChild(tst); await new Promise(r=>setTimeout(r,400));
+    add('45 saleToastKept', !!document.querySelector('.toast'));
+    const rootEl=document.getElementById('px-root'); rootEl.remove();
+    const err2=document.createElement('div'); err2.id='v1518err'; err2.innerHTML='<div>حصل خطأ</div>'; document.body.appendChild(err2);
+    await new Promise(r=>setTimeout(r,300));
+    add('46 otherScreenErrKept', !!document.getElementById('v1518err'));
+    err2.remove(); document.getElementById('screen').innerHTML='';
+    openRoute('pos-screen'); await new Promise(r=>setTimeout(r,1200));
+    const fsb=document.getElementById('px-fsBtn'); fsb.click(); await new Promise(r=>setTimeout(r,300));
+    const sb3=document.getElementById('px-sideBtn'); if(sb3)sb3.click(); await new Promise(r=>setTimeout(r,300));
+    add('47 sideInFull', getComputedStyle(document.querySelector('#app>aside')).display);
   }catch(e){ R.push('FATAL = '+e.message+' @ '+(e.stack||'').split('\n')[1]); }
   document.getElementById('out').textContent='RESULT\n'+R.join('\n');
 })();
