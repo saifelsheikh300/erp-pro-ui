@@ -57922,39 +57922,63 @@ function dnPaint(){
 </script>
 <script id="v1527mark">window.__v1527='1527';</script>
 <script id="v1528mark">window.__v1528='1528';</script>
-<script id="v1546mark">window.__v1546='1546';</script>
-<script id="v1542pos">
-/* v1542: مسار شاشة البيع بيعرض ملف سيف في إطار مستقل — بنلفّ openRoute عشان مسجّل المسارات بيتبني جوّه البرنامج */
+<script id="v1547mark">window.__v1547='1547';</script>
+<script id="v1547pos">
+/* v1547: مسار شاشة البيع = ملف سيف في إطار مستقل، ملزوق على الشمال لحد حد السايدبار،
+   وزرار طى القائمة جوه الشاشة (بيستخدم زرار البرنامج نفسه) */
 (function(){
+  function asideEl(){ return document.querySelector('#app>aside'); }
+  function place(){
+    var h=document.getElementById('posHost'); if(!h)return;
+    var a=asideEl(); var ar=a?a.getBoundingClientRect():null;
+    var shown=!!(a&&getComputedStyle(a).display!=='none'&&ar&&ar.width>1);
+    var right=shown?Math.round(ar.left):Math.round(window.innerWidth);
+    var top=Math.round((document.querySelector('#app>main')||document.body).getBoundingClientRect().top);
+    h.style.position='fixed';
+    h.style.top=top+'px';
+    h.style.left='0px';
+    h.style.width=Math.max(320,right)+'px';
+    h.style.height=Math.max(320,window.innerHeight-top)+'px';
+    /* تصحيح: لو فيه أب متحوّل بيفرض إحداثيات مختلفة، نقيس ونصلّح */
+    var r=h.getBoundingClientRect();
+    if(Math.abs(r.left)>1){ h.style.left=(-r.left)+'px'; }
+    r=h.getBoundingClientRect();
+    if(Math.abs(r.left)>1){ h.style.left=(parseFloat(h.style.left||'0')-r.left)+'px'; }
+    var b=document.getElementById('posSideBtn');
+    if(b){ b.style.left='8px'; b.style.top=(top+8)+'px'; }
+  }
+  function sideBtn(){
+    if(document.getElementById('posSideBtn'))return;
+    var b=document.createElement('button'); b.id='posSideBtn'; b.type='button';
+    b.textContent='☰ القائمة';
+    b.setAttribute('style','position:fixed;z-index:9;background:#fff;border:1px solid #d6dbe6;border-radius:8px;padding:5px 10px;font:12px system-ui;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.12)');
+    b.onclick=function(ev){ ev.preventDefault();
+      var t=document.getElementById('toggle');
+      if(t){ t.click(); } else { var a=asideEl(); if(a)a.style.display=(getComputedStyle(a).display==='none')?'flex':'none'; }
+      setTimeout(place,120); setTimeout(place,500);
+    };
+    document.body.appendChild(b);
+  }
   function mount(){
     var sc=document.getElementById('screen'); if(!sc)return;
-    if(document.getElementById('posFrame'))return;
-    sc.innerHTML='<div id="posHost"><iframe id="posFrame" src="pos-preview.html" title="شاشة البيع" style="width:100%;height:100%;border:0;display:block;background:#fff"></iframe></div>';
-    var main=document.querySelector('#app>main')||sc.parentElement;
-    var r=main.getBoundingClientRect();
-    var a=document.querySelector('#app>aside');
-    var ar=a?a.getBoundingClientRect():null;
-    var aShown=!!(a&&getComputedStyle(a).display!=='none'&&ar.width>0);
-    var W=aShown?Math.round(ar.left):Math.round(window.innerWidth);
-    var H=Math.round(r.height||window.innerHeight);
-    var h=document.getElementById('posHost');
-    h.style.cssText='position:fixed!important;left:0!important;top:'+Math.max(0,Math.round(r.top))+'px!important;'+
-      'width:'+W+'px!important;height:'+H+'px!important;z-index:5;background:#fff;overflow:hidden;margin:0;padding:0';
-    var fr=document.getElementById('posFrame');
-    if(fr){ fr.style.width=W+'px'; fr.style.height=H+'px'; }
+    if(!document.getElementById('posFrame')){
+      sc.innerHTML='<div id="posHost"><iframe id="posFrame" src="pos-preview.html" title="شاشة البيع" style="width:100%;height:100%;border:0;display:block;background:#fff"></iframe></div>';
+    }
+    sideBtn(); place(); setTimeout(place,300); setTimeout(place,1200);
   }
   function wrap(){
     if(typeof window.openRoute!=='function'||window.openRoute.__pos)return;
     var _o=window.openRoute;
     window.openRoute=function(r){
       var res=_o.apply(this,arguments);
-      if(String(r)==='pos-screen'){ setTimeout(mount,80); setTimeout(mount,600); }
+      if(String(r)==='pos-screen'){ setTimeout(mount,80); setTimeout(mount,700); }
+      else { var b=document.getElementById('posSideBtn'); if(b)b.remove(); }
       return res;
     };
     window.openRoute.__pos=1;
   }
-  wrap();
-  setTimeout(wrap,1500); setTimeout(wrap,4000);
+  wrap(); setTimeout(wrap,1500); setTimeout(wrap,4000);
+  window.addEventListener('resize',function(){ setTimeout(place,150); });
   if(String(typeof ROUTE!=='undefined'?ROUTE:'')==='pos-screen')setTimeout(mount,1200);
 })();
 </script>
