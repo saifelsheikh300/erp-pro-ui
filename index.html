@@ -57980,6 +57980,7 @@ body.pos-fs #posHost{top:0!important;height:100vh!important}
 <script id="v1560mark">window.__v1560='1560';</script>
 <script id="v1561mark">window.__v1561='1561';</script>
 <script id="v1562mark">window.__v1562='1562';</script>
+<script id="v1563mark">window.__v1563='1563';</script>
 <script id="v1547pos">
 /* v1561: مسار شاشة البيع = ملف سيف في إطار بياخد مساحة المحتوى، السايدبار والهيدر في التخطيط،
    وزرار «ملء الشاشة» في شريط أدواته (Fullscreen API) + زرار رجوع جواه. */
@@ -58031,6 +58032,8 @@ body.pos-fs #posHost{top:0!important;height:100vh!important}
     var hh=(hd&&getComputedStyle(hd).display!=='none')?Math.round(hd.getBoundingClientRect().height):0;
     var top=Math.round(mn.getBoundingClientRect().top)+hh;
     var H=Math.max(320,Math.round(window.innerHeight-top));
+    if(window.__posLast===W+'|'+top+'|'+H){ return; }   /* v1563: مش بنعيد نفس القياس كل شوية */
+    window.__posLast=W+'|'+top+'|'+H;
     h.style.setProperty('position','fixed','important');
     h.style.setProperty('top',top+'px','important');
     h.style.setProperty('left','0px','important');
@@ -58043,7 +58046,7 @@ body.pos-fs #posHost{top:0!important;height:100vh!important}
     var f=document.getElementById('posFrame');
     if(f){ f.style.setProperty('width',W+'px','important'); f.style.setProperty('height',H+'px','important'); f.style.setProperty('border','0','important'); f.style.setProperty('display','block','important'); }
   }
-  function settle(){ var n=0; var iv=setInterval(function(){ place(); if(++n>12)clearInterval(iv); },400); }
+  function settle(){ var n=0; var iv=setInterval(function(){ place(); if(++n>5)clearInterval(iv); },150); }
   function collapseForPos(){
     try{
       var a=asideEl(); if(!a)return;
@@ -58064,7 +58067,7 @@ body.pos-fs #posHost{top:0!important;height:100vh!important}
         ev.preventDefault(); ev.stopPropagation();
         var t=document.getElementById('toggle');
         if(t)t.click();
-        setTimeout(place,120); setTimeout(place,500); setTimeout(place,900);
+        setTimeout(place,260); setTimeout(place,620);
       },true);
     }catch(e){}
   }
@@ -58084,7 +58087,7 @@ body.pos-fs #posHost{top:0!important;height:100vh!important}
     window.openRoute=function(r){
       var res=_o.apply(this,arguments);
       if(String(r)==='pos-screen'){ setTimeout(mount,80); setTimeout(mount,700); }
-      else { var b=document.getElementById('posSideBtn'); if(b)b.remove(); var hh=document.getElementById('posHost'); if(hh)hh.remove(); restoreAside();
+      else { window.__posLast=null; var b=document.getElementById('posSideBtn'); if(b)b.remove(); var hh=document.getElementById('posHost'); if(hh)hh.remove(); restoreAside();
              try{ document.body.classList.remove('pos-fs'); }catch(e){} }
       return res;
     };
