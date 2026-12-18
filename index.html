@@ -58282,6 +58282,45 @@ main{flex:1;min-width:0;display:flex;flex-direction:column;min-height:0}
 <script id="v1615mark">window.__v1615='1615';</script>
 <script id="v1616mark">window.__v1616='1616';</script>
 <script id="v1617mark">window.__v1617='1617';</script>
+<script id="v1618slidefx">
+/* v1618: حركة السايدبار بالـtransform بدل الـwidth — ورا ?slidefx=1 لحد ما المراقب يقيسها */
+(function(){
+  if(String(location.search||'').indexOf('slidefx')<0)return;
+  var reduce=false;
+  try{ reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches; }catch(e){}
+  if(reduce)return;
+  var st=document.createElement('style'); st.id='slidefxCss';
+  st.textContent='#app>aside{transition:none!important}';
+  document.head.appendChild(st);
+  var EASE='cubic-bezier(.4,0,.2,1)', DUR=400, running=false;
+  function mainEl(){ return document.querySelector('#app>main'); }
+  function hostEl(){ return document.getElementById('posx-host'); }
+  function animate(delta){
+    var host=hostEl(); if(!host||!delta)return;
+    running=true;
+    try{
+      var anim=host.animate(
+        [{transform:'translateX('+(-delta)+'px)'},{transform:'translateX(0px)'}],
+        {duration:DUR,easing:EASE,fill:'none'}
+      );
+      anim.onfinish=function(){ try{ host.style.transform=''; }catch(e){} running=false; };
+      anim.oncancel=function(){ try{ host.style.transform=''; }catch(e){} running=false; };
+    }catch(e){ running=false; }
+  }
+  document.addEventListener('click',function(ev){
+    var t=ev.target&&ev.target.closest?ev.target.closest('#toggle,#menuBtn'):null;
+    if(!t)return;
+    var m=mainEl(); if(!m)return;
+    var w0=m.getBoundingClientRect().width;
+    setTimeout(function(){
+      var w1=mainEl().getBoundingClientRect().width;
+      animate(Math.round(w1-w0));
+    },0);
+  },true);
+  window.__slidefx={on:true,animate:animate};
+})();
+</script>
+<script id="v1618mark">window.__v1618='1618';</script>
 <script id="v1577nav">
 /* v1577: تظليل القائمة يتبع المسار الفعلي — مفيش «لوحة التحكم» متظللة واحنا على شاشة البيع */
 (function(){
