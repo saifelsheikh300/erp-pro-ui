@@ -49677,7 +49677,7 @@ window.__bootLoaderHide=function(){ try{ var d=document.getElementById('v1295loa
     try{ window.__bootDoneAt=Math.round(performance.now()); window.__bootFails2=(fails||[]).slice(); window.__bootPhase=0 }catch(e){}
     try{ if(!window.__loaderReady||window.__loaderReady()) window.__bootLoaderHide&&window.__bootLoaderHide() }catch(e){}
     try{ window.__v1265done=1 }catch(e){}
-    if(false&&fails&&fails.length){   /* v1564: شريط «تعذّر تحميل» مش بيظهر للكاشير خلاص */
+    if(fails&&fails.length&&!(typeof ROUTE!=='undefined'&&String(ROUTE).indexOf('pos-screen')>=0)){   /* v1566: الشريط مخفي على شاشة البيع بس (شاشته بتقول لو بياناتها فشلت) */
       try{
         var bar=document.createElement('div'); bar.id='v1265fail';
         bar.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99997;background:#fffbea;color:#7a5b00;border-bottom:1px solid #f0b429;padding:6px 12px;font-size:12px;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap';
@@ -57993,6 +57993,7 @@ body.pos-fs #posHost{top:0!important;height:100vh!important}
 <script id="v1563mark">window.__v1563='1563';</script>
 <script id="v1564mark">window.__v1564='1564';</script>
 <script id="v1565mark">window.__v1565='1565';</script>
+<script id="v1566mark">window.__v1566='1566';</script>
 <script id="v1547pos">
 /* v1561: مسار شاشة البيع = ملف سيف في إطار بياخد مساحة المحتوى، السايدبار والهيدر في التخطيط،
    وزرار «ملء الشاشة» في شريط أدواته (Fullscreen API) + زرار رجوع جواه. */
