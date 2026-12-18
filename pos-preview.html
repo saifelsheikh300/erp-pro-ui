@@ -437,19 +437,37 @@ function W_rpc(name,args){
  });
 }
 function W_wh(){ return window.__wwh||null; }
+function W_cfgCache(v){
+ try{
+  if(v){ localStorage.setItem('pos.cfgcache',JSON.stringify(v)); return; }
+  var c=JSON.parse(localStorage.getItem('pos.cfgcache')||'null');
+  if(!c)return null;
+  if(c.company)CONFIG.company=c.company;
+  if(c.cashier)CONFIG.cashier=c.cashier;
+  if(c.profile)CONFIG.profile=c.profile;
+  if(c.taxRate!=null)CONFIG.taxRate=c.taxRate;
+  var el=document.getElementById('profile'); if(el)el.textContent=CONFIG.profile||'';
+  return c;
+ }catch(e){ return null; }
+}
 function W_config(){
  if(window.__wcfgdone)return Promise.resolve();
  window.__wcfgdone=1;
- if(!W_tok()){ W_cfgNA(); W_notice('sess'); return Promise.resolve(); }
- return Promise.all([
+ var t=0;
+ function load(){
+  return Promise.all([
    W_t(W_rpc('rpc_company_get'),null,6000),
    W_t(W_rpc('rpc_me'),null,6000),
    W_t(W_rpc('rpc_pos_settings'),null,6000)
- ]).then(function(a){
+  ]).then(function(a){
    var co=Array.isArray(a[0])?a[0][0]:(a[0]||{}), me=Array.isArray(a[1])?a[1][0]:(a[1]||{}), st=Array.isArray(a[2])?a[2][0]:(a[2]||{});
    var nm=me&&(me.full_name||me.fullName||me.name||me.username);
    var prof=(st&&(st.profile||st.posProfile||st.name))||'';
-   if(!(co&&co.name)&&!nm&&!prof){ W_cfgNA(); return; }
+   if(!(co&&co.name)&&!nm&&!prof){
+     if(t++<2){ window.__wcfg=null; return new Promise(function(r){setTimeout(r,900)}).then(load); }
+     var cached=W_cfgCache(null); if(cached){ try{ if(typeof drawCart==='function')drawCart(); }catch(e){} return; }
+     W_cfgNA(); return;
+   }
    if(co&&co.name)CONFIG.company=String(co.name);
    if(nm)CONFIG.cashier=String(nm);
    CONFIG.profile=prof?String(prof):('نقطة بيع — '+String(CONFIG.company||''));
@@ -457,10 +475,25 @@ function W_config(){
    if(tr>1)tr=tr/100;
    if(tr>0&&tr<1)CONFIG.taxRate=tr;
    if(st&&st.defaultWarehouseId)window.__wwh=st.defaultWarehouseId;
+   W_cfgCache({company:CONFIG.company,cashier:CONFIG.cashier,profile:CONFIG.profile,taxRate:CONFIG.taxRate});
    var el=document.getElementById('profile'); if(el)el.textContent=CONFIG.profile;
    try{ if(typeof drawCart==='function')drawCart(); }catch(e){}
    try{ if(typeof renderCats==='function')renderCats(); }catch(e){}
- }).catch(function(){});
+  }).catch(function(){
+   if(t++<2){ window.__wcfg=null; return new Promise(function(r){setTimeout(r,900)}).then(load); }
+   var cached=W_cfgCache(null); if(cached){ try{ if(typeof drawCart==='function')drawCart(); }catch(e){} return; }
+  });
+ }
+ function attempt(){
+  if(!W_tok()){
+   if(t++<6){ window.__wcfg=null; return new Promise(function(r){setTimeout(r,Math.min(300*t,1500))}).then(attempt); }
+   var cached=W_cfgCache(null);
+   if(cached){ try{ if(typeof drawCart==='function')drawCart(); }catch(e){} return Promise.resolve(); }
+   W_cfgNA(); W_notice('sess'); return Promise.resolve();
+  }
+  return load();
+ }
+ return attempt();
 }
 function W_methods(){
  if(window.__wpm)return Promise.resolve(window.__wpm);

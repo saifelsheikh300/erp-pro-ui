@@ -30254,18 +30254,7 @@ window.fillProjectCode=fillProjectCode; /* v1483: النسخة الحقيقية 
  function install(){ var ok=wrapFetch(); if(ok)window.__v675wired=1; return ok }
  if(!install()){(function again(){ if(install())return; if(++t2>60)return; setTimeout(again,250) })()}
 
- /* «نقاط البيع» في السايدبار يفتح شاشة البيع على طول */
- document.addEventListener('click',function(e){
-  var t=e.target;
-  if(!t||!t.closest)return;
-  var nav=t.closest('#nav button.item');
-  if(!nav)return;
-  var txt=String(nav.textContent||'').replace(/\s+/g,' ').trim();
-  if(txt.indexOf('نقاط البيع')!==0&&txt.indexOf('نقاط البيع')<0)return;
-  if(t.closest('.sub'))return;
-  try{ if(typeof window.openRoute==='function')window.openRoute('pos-screen') }catch(x){ console.warn('[v675] nav pos',x) }
- },true);
-
+ /* v1594: شيلنا المستمع القديم بتاع v675 — كان بيفتح شاشة البيع على طول ويمنع قائمة «نقاط البيع» من الفتح؛ v1267nav بيعمل التنقل صح */
  /* زرار «مرتجع» على صفوف فواتير نقاط البيع */
  function returnModal(invId,label){
   /* v1346: المودال القديم ده كان بيبعت p_items فاضى وبيتجاهل الاختيار.
@@ -58031,6 +58020,7 @@ body.pos-fs #posHost{top:0!important;height:100vh!important}
 <script id="v1591mark">window.__v1591='1591';</script>
 <script id="v1592mark">window.__v1592='1592';</script>
 <script id="v1593mark">window.__v1593='1593';</script>
+<script id="v1594mark">window.__v1594='1594';</script>
 <script id="v1577nav">
 /* v1577: تظليل القائمة يتبع المسار الفعلي — مفيش «لوحة التحكم» متظللة واحنا على شاشة البيع */
 (function(){
