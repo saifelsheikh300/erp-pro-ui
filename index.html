@@ -58971,6 +58971,38 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 <script id="v1633mark">window.__v1633='1633';</script>
 <script id="v1634mark">window.__v1634='1634';</script>
 <script id="v1635mark">window.__v1635='1635';</script>
+<script id="v1637wtimeout">
+/* v1637: أي كتابة لازم ترجع — مهلة + رفض مسموع. الربط على fetch عشان SB.rpc بيتبدّل في 80+ موضع */
+(function(){
+  if(window.__wTO)return; window.__wTO=1;
+  var orig=window.fetch;
+  if(typeof orig!=='function')return;
+  function isWrite(url,method){
+    if(method==='GET'||method==='HEAD'||method==='OPTIONS')return false;
+    return String(url).indexOf('/rest/v1/')>=0;
+  }
+  window.fetch=function(input,init){
+    var url=(typeof input==='string')?input:((input&&input.url)||'');
+    var method=String((init&&init.method)||(input&&input.method)||'GET').toUpperCase();
+    var p=orig.apply(this,arguments);
+    if(!isWrite(url,method))return p;
+    var bootDone=(typeof window.__v1265done==='undefined')?true:!!window.__v1265done;
+    var ms=bootDone?25000:5000;
+    var to=null;
+    var guard=new Promise(function(_,rej){
+      to=setTimeout(function(){
+        var msg=bootDone?'السيرفر ما ردّش على الحفظ — العملية ما اتسجلتش. جرّب تاني.'
+                        :'الصفحة لسه ما خلصتش تحميل — الحفظ ما اتنفذش. حدّث الصفحة وجرّب تاني.';
+        try{ if(typeof toast==='function')toast(msg,1); }catch(e){}
+        try{ window.__lastWriteFail={url:url,at:Date.now(),bootDone:bootDone}; }catch(e){}
+        rej(new Error(msg));
+      },ms);
+    });
+    return Promise.race([p,guard]).then(function(r){ clearTimeout(to); return r; }, function(e){ clearTimeout(to); throw e; });
+  };
+})();
+</script>
+<script id="v1637mark">window.__v1637='1637';</script>
 <script id="v1577nav">
 /* v1577: تظليل القائمة يتبع المسار الفعلي — مفيش «لوحة التحكم» متظللة واحنا على شاشة البيع */
 (function(){
