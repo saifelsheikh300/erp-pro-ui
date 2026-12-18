@@ -57922,7 +57922,7 @@ function dnPaint(){
 </script>
 <script id="v1527mark">window.__v1527='1527';</script>
 <script id="v1528mark">window.__v1528='1528';</script>
-<script id="v1548mark">window.__v1548='1548';</script>
+<script id="v1549mark">window.__v1549='1549';</script>
 <script id="v1547pos">
 /* v1547: مسار شاشة البيع = ملف سيف في إطار مستقل، ملزوق على الشمال لحد حد السايدبار،
    وزرار طى القائمة جوه الشاشة (بيستخدم زرار البرنامج نفسه) */
@@ -57938,6 +57938,13 @@ function dnPaint(){
       'z-index:5;background:#fff;overflow:hidden;margin:0;padding:0';
     var f=document.getElementById('posFrame');
     if(f){ f.style.cssText='width:100%;height:100%;border:0;display:block;background:#fff'; }
+    /* تصحيح الحد الشمال: فيه ستايل من البرنامج بيزقّه، فبنقيس ونصلّح */
+    for(var k=0;k<3;k++){
+      var rr=h.getBoundingClientRect();
+      if(Math.abs(rr.left)<1)break;
+      var cur=parseFloat(h.style.left||'0')||0;
+      h.style.left=(cur-rr.left)+'px';
+    }
     var b=document.getElementById('posSideBtn');
     if(b){ b.style.left='8px'; b.style.top=(top+8)+'px'; }
   }
