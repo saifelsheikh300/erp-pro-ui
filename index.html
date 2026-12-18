@@ -57926,13 +57926,20 @@ function dnPaint(){
 <script id="v1552mark">window.__v1552='1552';</script>
 <script id="v1553mark">window.__v1553='1553';</script>
 <script id="v1554mark">window.__v1554='1554';</script>
+<script id="v1555mark">window.__v1555='1555';</script>
 <script id="v1547pos">
 /* v1554: مسار شاشة البيع = ملف سيف في إطار مستقل بياخد المساحة كلها، والسايدبار يفضل
    في تخطيط البرنامج (مش طافي فوق الشاشة) والشاشة بتبدأ والسايدبار مطوي على شريط 50px */
 (function(){
   function asideEl(){ return document.querySelector('#app>aside'); }
+  function unFull(){
+    try{
+      if(document.body.classList.contains('pos-full')){ window.__posHadFull=1; document.body.classList.remove('pos-full'); }
+    }catch(e){}
+  }
   function place(){
     var h=document.getElementById('posHost'); if(!h)return;
+    unFull();
     var a=asideEl(); var ar=a?a.getBoundingClientRect():null;
     var shown=!!(a&&getComputedStyle(a).display!=='none'&&ar&&ar.width>1);
     var W=shown?Math.round(ar.left):Math.round(window.innerWidth);
@@ -57950,7 +57957,12 @@ function dnPaint(){
     var f=document.getElementById('posFrame');
     if(f){ f.style.setProperty('width',W+'px','important'); f.style.setProperty('height',H+'px','important'); f.style.setProperty('border','0','important'); f.style.setProperty('display','block','important'); }
     var b=document.getElementById('posSideBtn');
-    if(b){ b.style.left='8px'; b.style.right='auto'; b.style.top=(top+8)+'px'; b.style.zIndex='9'; }
+    if(b){
+      var mb=document.getElementById('menuBtn');
+      var vis=!!(mb&&mb.offsetWidth>0&&getComputedStyle(mb).display!=='none');
+      b.style.display=vis?'none':'block';     /* زرار البرنامج نفسه ظاهر؟ يبقى مش محتاجين زرارنا */
+      b.style.left='8px'; b.style.right='auto'; b.style.top=(top+8)+'px'; b.style.zIndex='9';
+    }
   }
   function settle(){ var n=0; var iv=setInterval(function(){ place(); if(!window.__posCollapsedByMe)collapseForPos(); if(++n>12)clearInterval(iv); },400); }
   function collapseForPos(){
@@ -57992,7 +58004,8 @@ function dnPaint(){
     window.openRoute=function(r){
       var res=_o.apply(this,arguments);
       if(String(r)==='pos-screen'){ setTimeout(mount,80); setTimeout(mount,700); }
-      else { var b=document.getElementById('posSideBtn'); if(b)b.remove(); var hh=document.getElementById('posHost'); if(hh)hh.remove(); restoreAside(); }
+      else { var b=document.getElementById('posSideBtn'); if(b)b.remove(); var hh=document.getElementById('posHost'); if(hh)hh.remove(); restoreAside();
+             try{ if(window.__posHadFull){ document.body.classList.add('pos-full'); window.__posHadFull=0; } }catch(e){} }
       return res;
     };
     window.openRoute.__pos=1;
