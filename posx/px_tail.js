@@ -257,16 +257,12 @@ receipt=function(v){
 
 /* ---- أيقونات وعناوين واضحة لكل زرار ---- */
 try{
-  ICONS['zoom-in']='<circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/><path d="M11 8.5v5"/><path d="M8.5 11h5"/>';
-  ICONS['zoom-out']='<circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/><path d="M8.5 11h5"/>';
 }catch(e){}
 function pxPolish(){
   const set=function(id,ic,label){
     const b=document.getElementById(id); if(!b)return;
     b.innerHTML=icon(ic,16); b.setAttribute('title',label); b.setAttribute('aria-label',label);
   };
-  set('px-zOut','zoom-out','تصغير كروت الأصناف');
-  set('px-zIn','zoom-in','تكبير كروت الأصناف');
   set('px-catBtn','layout-list','إظهار أو إخفاء التصنيفات');
   set('px-newCust','plus','عميل جديد');
   set('px-mclose','x','إغلاق السلة');
@@ -275,12 +271,7 @@ function pxPolish(){
   title('px-lockBtn','قفل الشاشة بكلمة سر حسابك');
   title('px-closeBtn','إغلاق الوردية');
   title('px-retBtn','مرتجع من فاتورة سابقة');
-  const z=document.getElementById('px-zIn');
-  if(z&&z.parentNode&&z.parentNode.parentNode&&!document.getElementById('px-zLbl')){
-    const s=document.createElement('span'); s.id='px-zLbl'; s.className='mut';
-    s.style.cssText='font-size:10px;margin-inline-start:6px;white-space:nowrap';
-    s.textContent='حجم الكروت'; z.parentNode.parentNode.insertBefore(s,z.parentNode.nextSibling);
-  }
+
 }
 
 /* ======================= نسخة جديدة: مقارنة صامتة بدون شريط وبدون ريلود ======================= */
@@ -323,29 +314,18 @@ function pxPolish(){
 /* ---- أيقونات وعناوين واضحة لكل زرار ---- */
 (function(){
   try{
-    ICONS['zoom-in']='<circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/><path d="M11 8.5v5"/><path d="M8.5 11h5"/>';
-    ICONS['zoom-out']='<circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/><path d="M8.5 11h5"/>';
   }catch(e){}
   const set=function(id,ic,label){
     const b=document.getElementById(id); if(!b)return;
     b.innerHTML=icon(ic,16); b.setAttribute('title',label); b.setAttribute('aria-label',label);
   };
   setTimeout(function(){
-    set('px-zOut','zoom-out','تصغير كروت الأصناف');
-    set('px-zIn','zoom-in','تكبير كروت الأصناف');
     set('px-catBtn','layout-list','إظهار أو إخفاء التصنيفات');
     set('px-newCust','plus','عميل جديد');
     set('px-mclose','x','إغلاق السلة');
     set('px-closeBtn','file-text','إغلاق الوردية');
     set('px-held','bookmark','الطلبات المعلقة');
   },400);
-  setTimeout(function(){
-    const z=document.getElementById('px-zIn'); if(z&&z.parentNode&&!document.getElementById('px-zLbl')){
-      const s=document.createElement('span'); s.id='px-zLbl'; s.className='mut';
-      s.style.cssText='font-size:10px;margin-inline-start:4px;white-space:nowrap';
-      s.textContent='حجم الكروت'; z.parentNode.parentNode.insertBefore(s,z.parentNode.nextSibling);
-    }
-  },900);
 })();
 
 /* ======================= إخفاء إشعار «البيانات بطيئة» مع إعادة محاولة صامتة ======================= */
@@ -404,35 +384,6 @@ try{
   document.addEventListener('fullscreenchange',pxFsSync);
   document.addEventListener('webkitfullscreenchange',pxFsSync);
 }catch(e){}
-
-/* ======================= فاصل السلة قابل للسحب ======================= */
-(function(){
-  let drag=null;
-  function cartEl(){ return document.querySelector('#px-root .cart'); }
-  function onDown(ev){
-    const pos=document.getElementById('px-pos'); const c=cartEl(); if(!pos||!c)return;
-    drag={x:ev.clientX,w:c.getBoundingClientRect().width};
-    document.body.style.cursor='col-resize'; document.body.style.userSelect='none';
-    ev.preventDefault();
-  }
-  function onMove(ev){
-    if(!drag)return;
-    const pos=document.getElementById('px-pos'); if(!pos)return;
-    const rtl=(getComputedStyle(document.getElementById('px-root')).direction==='rtl');
-    const d=(rtl? (drag.x-ev.clientX) : (ev.clientX-drag.x));
-    const w=Math.max(280,Math.min(560,Math.round(drag.w+d)));
-    pos.style.setProperty('--cartw',w+'px');
-  }
-  function onUp(){ if(!drag)return; drag=null; document.body.style.cursor=''; document.body.style.userSelect=''; }
-  document.addEventListener('mousedown',function(ev){
-    const pos=document.getElementById('px-pos'); if(!pos)return;
-    const t=ev.target; if(!t)return;
-    const kids=pos.children; if(kids.length<3)return;
-    if(t===kids[1]||t.closest&&t.closest('[data-px-div]'))onDown(ev);
-  });
-  document.addEventListener('mousemove',onMove);
-  document.addEventListener('mouseup',onUp);
-})();
 
 /* ======================= مفيش رسايل فشل ولا تحميل للكاشير ======================= */
 (function(){
