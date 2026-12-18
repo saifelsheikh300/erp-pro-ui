@@ -6228,7 +6228,11 @@ window.__dashStatePaint=function(st){
    if(st==='loading'){ b.setAttribute('data-wait','1'); b.textContent='بيتم التحميل…'; b.title='' ; return }
    if(st==='error'){
     b.removeAttribute('data-wait');
-    b.textContent='تعذّر التحميل'; b.title='تعذّر تحميل بيانات لوحة التحكم — اضغط «تحديث» أو أعد تحميل الصفحة';
+    /* v1620: نحتفظ بآخر قيمة صحيحة على الشاشة — مانمسحش الأرقام لمجرد إن نداء اتأخر */
+    var cur=String(b.textContent||'').trim();
+    if(!cur||cur==='بيتم التحميل…'||cur==='—'||cur==='0'){
+      b.textContent='تعذّر التحميل'; b.title='تعذّر تحميل بيانات لوحة التحكم — اضغط «تحديث» أو أعد تحميل الصفحة';
+    }
     return;
    }
    b.removeAttribute('data-wait');
@@ -6281,7 +6285,8 @@ window.__dashLoad=async function(kind){
     window.__dashStatePaint(window.__dashState);
   }catch(_){}
   if(!dashVisible())return;
-  try{if(typeof show==='function')show(current)}catch(e){try{window.__swallow&&window.__swallow('L4871',e)}catch(_){}}
+  /* v1620: لو الحالة خطأ، مش بنعيد رسم الشاشة من بيانات ناقصة (ده اللي كان بيسيب الصفحة فاضية) */
+  if(window.__dashState!=='error'){ try{if(typeof show==='function')show(current)}catch(e){try{window.__swallow&&window.__swallow('L4871',e)}catch(_){}} }
   try{ var _st=window.__dashState||'ready'; setTimeout(function(){try{window.__dashStatePaint(_st)}catch(_){}},40); setTimeout(function(){try{window.__dashStatePaint(_st)}catch(_){}},260); }catch(_){}
   segSync();
 };
@@ -58362,6 +58367,7 @@ main{flex:1;min-width:0;display:flex;flex-direction:column;min-height:0}
 })();
 </script>
 <script id="v1619mark">window.__v1619='1619';</script>
+<script id="v1620mark">window.__v1620='1620';</script>
 <script id="v1577nav">
 /* v1577: تظليل القائمة يتبع المسار الفعلي — مفيش «لوحة التحكم» متظللة واحنا على شاشة البيع */
 (function(){
