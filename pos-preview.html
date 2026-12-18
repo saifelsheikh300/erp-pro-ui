@@ -183,14 +183,14 @@ const DB={
 const API={
  /* ===== الأجسام دي بس هي اللي اتغيّرت — كلها بتروح للسيرفر الحقيقي ===== */
  async getProducts(){
-   const o=await W_rpc('rpc_pos_products_list',{p_search:null,p_page:1,p_size:400});
+   const o=await W_t(W_rpc('rpc_pos_products_list',{p_search:null,p_page:1,p_size:400}),null);
    const r=W_rows(o);
    if(!r.length)return DB.products;
    return r.map(x=>({id:String(x.variantCode||x.code),name:String(x.name||''),price:Number(x.price||0),
      stock:(x.availableQty!=null?Number(x.availableQty):null),cat:String(x.categoryName||'بدون تصنيف')}));
  },
  async getCustomers(){
-   const r=W_rows(await W_rpc('rpc_customers_list',{p_search:null,p_page:1,p_size:50}));
+   const r=W_rows(await W_t(W_rpc('rpc_customers_list',{p_search:null,p_page:1,p_size:50}),null));
    return r.map(x=>({id:String(x.id),name:String(x.name||''),phone:String(x.phone||'')}));
  },
  async addCustomer(c){
@@ -225,7 +225,7 @@ const API={
    DB.invoices.unshift(inv); return inv;
  },
  async getReturnable(){
-   const r=W_rows(await W_rpc('rpc_sales_list',{p_search:null,p_page:1,p_size:40}));
+   const r=W_rows(await W_t(W_rpc('rpc_sales_list',{p_search:null,p_page:1,p_size:40}),null));
    return r.filter(x=>String(x.doc_status||'posted')!=='void').map(x=>({
      no:String(x.invoice_number||x.sale_number),saleId:x.id,total:Number(x.total||0),
      date:x.sale_date||x.created_at,customer:{name:String(x.customer_name||'عميل نقدي')},items:[]}));
@@ -243,7 +243,7 @@ const API={
  async resumeOrder(i){ return i; },
  async unlock(password){ return await W_unlock(password); },
  async getShiftSummary(){
-   const s=await W_shift();
+   const s=await W_t(W_shift(),null,5000);
    if(!s)return [];
    return [{method:'نقدي',opening:Number(s.openingBalance||0),expected:Number(s.expectedCash||0),shiftNo:s.shiftNo}];
  },
@@ -258,6 +258,7 @@ const API={
 /* ===== أدوات الربط (مش جزء من التصميم) ===== */
 function W_rows(o){ if(Array.isArray(o))return o; if(o&&Array.isArray(o.rows))return o.rows; return []; }
 function W_r2(n){ return Math.round((Number(n)+Number.EPSILON)*100)/100; }
+function W_t(p,fb,ms){ return Promise.race([p,new Promise(function(res){setTimeout(function(){res(fb)},ms||6000)})]).catch(function(){return fb}); }
 function W_uid(){ try{ return crypto.randomUUID(); }catch(e){ return 'w'+Date.now()+Math.random(); } }
 function W_cfg(){
   if(window.__wcfg)return window.__wcfg;
