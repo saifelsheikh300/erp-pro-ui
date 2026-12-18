@@ -59480,6 +59480,81 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 })();
 </script>
 <script id="v1640mark">window.__v1640m='1640';</script>
+<script id="v1641dedupe">
+/* v1641: طبقة منع تكرار على مستوى fetch — نفس الطلب المتطابق بيتنفذ مرة واحدة،
+   والطلبات اللي بتدخل وهو شغال تستنى على نفس الوعد. وكاش قصير لنداءات الإعدادات والهوية بس.
+   أي كتابة ناجحة (غير GET على /rest/v1/) بتفضّي الكاش. */
+(function(){
+ if(window.__v1641)return; window.__v1641=1;
+ if(typeof window.fetch!=='function')return;
+ var orig=window.fetch;
+ var STAT={calls:0,deduped:0,cached:0,writes:0};
+ window.__net1641=STAT;
+ var inflight=Object.create(null), cache=Object.create(null);
+ /* النداءات الثابتة اللي ليها كاش — الإعدادات والهوية بس، زي ما اتفق */
+ var CACHEABLE=/(rpc_company_get|rpc_pos_settings|rpc_me|rpc_enums|rpc_lookup_values|rpc_currencies_list|rpc_payment_methods_list)$/i;
+ var TTL=15000;
+ function keyOf(url,opt){
+  var m=String((opt&&opt.method)||'GET').toUpperCase();
+  if(m!=='POST')return null;                 /* القراءات هنا كلها POST على /rest/v1/rpc/ */
+  if(!/\/rest\/v1\/rpc\//.test(url))return null;
+  return url+'|'+String((opt&&opt.body)||'');
+ }
+ function nameOf(url){ var m=/\/rest\/v1\/rpc\/([^\/\?]+)/.exec(url); return m?m[1]:'' }
+ function isWrite(url,opt){
+  var m=String((opt&&opt.method)||'GET').toUpperCase();
+  if(m==='GET'||m==='HEAD')return false;
+  if(!/\/rest\/v1\//.test(url))return false;
+  /* أي نداء كتابة حقيقي بيفضّي الكاش — القراءات المتكررة بتتنده POST على /rpc/ برضه،
+     فبنعتمد على اسم الدالة: اللي مش من قايمة القراءات المعروفة بنعتبره كتابة */
+  if(/\/rest\/v1\/rpc\//.test(url)){
+   var nm=nameOf(url).toLowerCase();
+   if(/^(rpc_[a-z0-9_]+_(list|get|search|report|summary|counts|tree|options)|rpc_me|rpc_enums|rpc_lookup_values|rpc_company_get|rpc_pos_settings|rpc_shift_current|rpc_dashboard[a-z0-9_]*|rpc_aging_report|rpc_inventory_valuation|rpc_cash_accounts|rpc_trial_balance|rpc_pos_invoices_list|rpc_pos_holds_list|rpc_pos_held_list|rpc_get_invoice_details|rpc_sale_returnable|rpc_shift_cash_breakdown)$/.test(nm))return false;
+   return true;
+  }
+  return true;
+ }
+ window.fetch=function(u,opt){
+  var url=String((u&&u.url)||u||'');
+  try{
+   if(isWrite(url,opt)){
+    STAT.writes++;
+    inflight=Object.create(null);
+    cache=Object.create(null);
+   }
+   var k=keyOf(url,opt);
+   if(k){
+    var now=Date.now();
+    if(CACHEABLE.test(url)&&cache[k]&&(now-cache[k].t)<TTL){
+     STAT.cached++;
+     return cache[k].p.then(function(r){ return r&&r.clone?r.clone():r });
+    }
+    if(inflight[k]){
+     STAT.deduped++;
+     return inflight[k].then(function(r){ return r&&r.clone?r.clone():r });
+    }
+   }
+   STAT.calls++;
+   var p=orig.apply(this,arguments);
+   if(!k)return p;
+   var q=p.then(function(r){ return (r&&r.clone)?r.clone():r }, function(e){ throw e });
+   inflight[k]=q;
+   var done=function(){ if(inflight[k]===q) delete inflight[k] };
+   q.then(done,done);
+   if(CACHEABLE.test(url)) cache[k]={p:q,t:Date.now()};
+   return q.then(function(r){ return r&&r.clone?r.clone():r });
+  }catch(e){
+   return orig.apply(this,arguments);
+  }
+ };
+ /* تقرير مختصر في الكونسول عشان القياس */
+ setTimeout(function(){
+  try{ console.info('[v1641] نداءات الشبكة: إجمالي '+STAT.calls+' · اتكرر ومنع '+STAT.deduped+' · من الكاش '+STAT.cached+' · كتابات '+STAT.writes) }catch(e){}
+ },8000);
+})();
+</script>
+<script id="v1641mark">window.__v1641m='1641';</script>
+
 
 
 <script id="v1577nav">
