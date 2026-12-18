@@ -59051,7 +59051,7 @@ async function pxStart(){
 
 /* ======================= تسجيل الشاشة ======================= */
 (function(){
-  const html=()=>PX_MARKUP;
+  const html=()=>'<div id="px-root" dir="rtl">'+PX_MARKUP+'</div>';
   PAGES['pos-screen']={t:'شاشة البيع',sec:'نقاط البيع',up:'pos-opening',html:html,after:function(){
     try{ __pxBoot(); }catch(e){ console.warn('[posx] boot',e); }
     pxStart();
