@@ -1,1 +1,0 @@
-window.POS_CONFIG={url:'https://tmeeujfsjslcbddbhgsd.supabase.co',key:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRtZWV1amZzanNsY2JkZGJoZ3NkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzNDAzMDUsImV4cCI6MjExMTkxNjMwNX0.yfILu2vz_P9mkFI7cgZLbq4RR2sP3WEy-zTkwNiPZsE'};
