@@ -58025,6 +58025,7 @@ body.pos-fs #posHost{top:0!important;height:100vh!important}
 <script id="v1582mark">window.__v1582='1582';</script>
 <script id="v1583mark">window.__v1583='1583';</script>
 <script id="v1584mark">window.__v1584='1584';</script>
+<script id="v1585mark">window.__v1585='1585';</script>
 <script id="v1577nav">
 /* v1577: تظليل القائمة يتبع المسار الفعلي — مفيش «لوحة التحكم» متظللة واحنا على شاشة البيع */
 (function(){
@@ -58142,12 +58143,12 @@ body.pos-fs #posHost{top:0!important;height:100vh!important}
       if(String(typeof ROUTE!=='undefined'?ROUTE:'')!=='pos-screen')return;
       if(document.getElementById('posRoot')){clearInterval(iv);return;}
       var host=document.querySelector('#app>main'); if(!host)return;
-      var mountNow=function(){ try{ window.__posInline.mount(host); if(window.__posInlinePlace)window.__posInlinePlace(); }catch(e){}
+      var mountNow=function(){ try{ window.__posInline.mount(host); }catch(e){}
       };
       if(window.__posInline){ mountNow(); return; }
       if(window.__posInlineLoading)return;
       window.__posInlineLoading=1;
-      var s=document.createElement('script'); s.src='pos-inline.js';
+      var s=document.createElement('script'); s.src='pos-inline.js?v=1585';
       s.onload=function(){ window.__posInlineLoading=0; mountNow(); };
       s.onerror=function(){ window.__posInlineLoading=0; };
       document.body.appendChild(s);

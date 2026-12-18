@@ -52,7 +52,12 @@ def scope_css(text):
             k+=1
         block=text[j+1:k-1]
         if prelude.startswith('@media') or prelude.startswith('@supports'):
-            out.append(prelude+'{\n'+scope_css(block)+'\n}')
+            p2=prelude
+            # v1585: الاستعلامات بقت على عرض الشاشة نفسها (container) مش على عرض النافذة
+            for a,b in (('max-width:1100px','(max-width:1100px)'),('max-width:760px','(max-width:760px)'),('min-width:761px','(min-width:761px)')):
+                if a in p2 and 'print' not in p2 and 'reduced-motion' not in p2:
+                    p2='@container pos '+b
+            out.append(p2+'{\n'+scope_css(block)+'\n}')
         elif prelude.startswith('@keyframes') or prelude.startswith('@-webkit-keyframes') or prelude.startswith('@font-face'):
             out.append(prelude+'{'+block+'}')
         else:
@@ -61,7 +66,12 @@ def scope_css(text):
         i=k
     return ''.join(out)
 
-scoped=scope_css(css)+'\n'+scope_css(css_dark)
+BASE = '''
+#posRoot{container-type:inline-size;container-name:pos;flex:1 1 auto;min-height:0;width:100%;display:flex;flex-direction:column;overflow:hidden;position:relative;background:var(--bg);color:var(--ink);font-family:inherit}
+#posRoot .app{height:100%!important;min-height:0;flex:1 1 auto}
+#posRoot #toasts{position:absolute}
+'''
+scoped=BASE+scope_css(css)+'\n'+scope_css(css_dark)
 
 # ---- scope his JS lookups
 jst=js
