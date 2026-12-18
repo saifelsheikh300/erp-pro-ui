@@ -1,0 +1,3 @@
+
+.posx-host{display:block;flex:none;height:calc(100vh - var(--top-h) - 64px);height:calc(100dvh - var(--top-h) - 64px);min-height:520px;animation:none!important}
+@media (max-width:760px){.posx-host{height:calc(100dvh - var(--top-h) - 30px)}}
