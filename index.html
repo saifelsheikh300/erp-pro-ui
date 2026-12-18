@@ -5402,12 +5402,14 @@ if (!S) {
   if (!opt.method || /^\/rest\/v1\/rpc\/rpc_(me|company_get|enums|accounts_tree|lookup_values|[a-z0-9_]+_list)$/.test(path)) return afterLogin(path, opt);
   throw new Error('محتاج تسجيل دخول.');
 }
-if (S.expires_at && Date.now() > S.expires_at - 30000) { try { await refresh(); } catch (_e) { if (_e && _e.__net) { throw new Error(arErr(null, 0)); } writeSess(null); showLogin('انتهت الجلسة. سجّل الدخول تاني.'); throw new Error('انتهت الجلسة.'); } }
+if (S.expires_at && Date.now() > S.expires_at - 30000) { try { await Promise.race([refresh(), new Promise(function(_,rj){ setTimeout(function(){ var te=new Error('تجديد الجلسة اتأخر'); te.__net=1; rj(te) },15000) })]); } catch (_e) { if (_e && _e.__net) { throw new Error(arErr(null, 0)); } writeSess(null); showLogin('انتهت الجلسة. سجّل الدخول تاني.'); throw new Error('انتهت الجلسة.'); } }
 const h = { apikey: CFG.key, Authorization: 'Bearer ' + S.access_token };
 if (opt.body) h['Content-Type'] = 'application/json';
 let r;
-try { r = await fetch(CFG.url + path, { method: opt.method || 'GET', headers: h, body: opt.body ? JSON.stringify(opt.body) : undefined }); }
-catch (e) { throw new Error(arErr(null, 0)); }
+let _ac=null,_tm=null; try{ _ac=new AbortController(); _tm=setTimeout(function(){ try{_ac.abort()}catch(_){} },30000); }catch(_){}
+try { r = await fetch(CFG.url + path, { method: opt.method || 'GET', headers: h, body: opt.body ? JSON.stringify(opt.body) : undefined, signal: _ac?_ac.signal:undefined }); }
+catch (e) { if(_tm)clearTimeout(_tm); if(e&&e.name==='AbortError'){ var _te=new Error('الطلب اتأخر أكتر من 30 ثانية'+((opt.method&&opt.method!=='GET')?' — مش مضمون إنه اتسجل. راجع القايمة قبل ما تعيد الحفظ.':' — جرّب تحدّث.')); _te.__timeout=1; throw _te; } throw new Error(arErr(null, 0)); }
+if(_tm)clearTimeout(_tm);
 let j = null; try { j = await r.json(); } catch(_){try{window.__swallow&&window.__swallow('L4270',_)}catch(_){}}
 const _msg = String((j && (j.message || j.error_description || j.hint)) || '');
 const _code = (j && j.code) || '';
@@ -58562,8 +58564,10 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
     try{ if(String(name).indexOf('payment_methods')>=0)console.log('[posx] rpc',name,JSON.stringify(args||{})); }catch(e){}
     var t=tok();
     if(!t)return Promise.reject(new Error('مفيش جلسة'));
-    return fetch(SUPA+'/rest/v1/rpc/'+name,{method:'POST',headers:{'apikey':ANON,'Authorization':'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify(args||{})})
-      .then(function(r){
+    var ac=new AbortController(),tm=setTimeout(function(){ac.abort()},30000);
+    return fetch(SUPA+'/rest/v1/rpc/'+name,{method:'POST',headers:{'apikey':ANON,'Authorization':'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify(args||{}),signal:ac.signal})
+      .catch(function(e){ clearTimeout(tm); throw (e&&e.name==='AbortError')?new Error('الطلب اتأخر أكتر من 30 ثانية — مش مضمون إنه اتسجل، راجع قبل ما تعيد'):e; })
+      .then(function(r){ clearTimeout(tm);
         if(r.status===401||r.status===403){
           try{ if(window.showLogin)window.showLogin('انتهت الجلسة — سجّل الدخول من جديد'); }catch(e){}
           throw new Error('انتهت الجلسة');
