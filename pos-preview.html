@@ -183,12 +183,16 @@ const DB={
 const API={
  /* ===== الأجسام دي بس هي اللي اتغيّرت — كلها بتروح للسيرفر الحقيقي ===== */
  async getProducts(){
+   if(window.__wProdP)return window.__wProdP;
+   window.__wProdP=(async function(){
    try{ W_config(); }catch(e){}
    const o=await W_t(W_rpc('rpc_pos_products_list',{p_search:null,p_page:1,p_size:400}),null);
    const r=W_rows(o);
    if(!r.length)return DB.products;
    return r.map(x=>({id:String(x.variantCode||x.code),name:String(x.name||''),price:Number(x.price||0),
      stock:(x.availableQty!=null?Number(x.availableQty):null),cat:String(x.categoryName||'بدون تصنيف')}));
+   })();
+   return window.__wProdP;
  },
  async getCustomers(){
    const r=W_rows(await W_t(W_rpc('rpc_customers_list',{p_search:null,p_page:1,p_size:50}),null));
@@ -209,6 +213,7 @@ const API={
    if(!items.length)throw new Error('السلة فاضية');
    const params={p_items:items,p_payment_method:W_pm((d.paid&&d.paid[0]&&d.paid[0][0])||'كاش'),
      p_discount:W_r2(d.discount||0),p_warehouse_id:W_wh(),p_idempotency_key:W_uid()};
+   try{ await W_methods(); var mid=W_pmId((d.paid&&d.paid[0]&&d.paid[0][0])||'كاش'); if(mid)params.p_payment_method_id=mid; }catch(e){}
    if(d.customer&&d.customer.id)params.p_customer_id=d.customer.id;
    else params.p_customer_name=(d.customer&&d.customer.name)||'عميل نقدي';
    if(d.phone)params.p_customer_phone=d.phone;
@@ -300,7 +305,26 @@ function W_config(){
     try{ if(typeof renderCats==='function')renderCats(); }catch(e){}
   }).catch(function(){});
 }
+function W_methods(){
+  if(window.__wpm)return Promise.resolve(window.__wpm);
+  return W_t(W_rpc('rpc_payment_methods_list'),null,6000).then(function(o){
+    var r=W_rows(o); window.__wpm=r; return r;
+  });
+}
 function W_pm(name){
+  var n=String(name||'').trim();
+  var list=window.__wpm||[];
+  var want={'نقدي':'كاش','نقدى':'كاش','كاش':'كاش','بطاقة':'فيزا / ماستر','تحويل':'إنستاباي','آجل':'آجل'}[n]||n;
+  var hit=list.find(function(m){return String(m.name||'').trim()===want});
+  if(!hit)hit=list.find(function(m){return String(m.name||'').indexOf('كاش')>=0});
+  return hit?String(hit.name):'كاش';
+}
+function W_pmId(name){
+  var list=window.__wpm||[]; var nm=W_pm(name);
+  var hit=list.find(function(m){return String(m.name||'').trim()===nm});
+  return hit?hit.id:null;
+}
+function W_pmOld(name){
   var n=String(name||'').trim();
   var map={'نقدي':'كاش','نقدى':'كاش','نقداً':'كاش','نقدا':'كاش','كاش':'كاش',
            'بطاقة':'فيزا / ماستر','فيزا':'فيزا / ماستر','تحويل':'تحويل بنكي'};
