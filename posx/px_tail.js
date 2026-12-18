@@ -334,3 +334,20 @@ function pxPolish(){
     }
   },900);
 })();
+
+/* ======================= إخفاء إشعار «البيانات بطيئة» مع إعادة محاولة صامتة ======================= */
+(function(){
+  try{
+    var st=document.createElement('style'); st.id='pxNoSlow';
+    st.textContent='#v1523bar{display:none!important;visibility:hidden!important}';
+    (document.head||document.documentElement).appendChild(st);
+  }catch(e){}
+  var tries=[],kill=function(){
+    var b=document.getElementById('v1523bar'); if(!b)return;
+    var now=Date.now(); tries=tries.filter(function(x){return now-x<60000});
+    try{ var btn=b.querySelector('button'); if(btn&&tries.length<3){ tries.push(now); btn.click(); } }catch(e){}
+    try{ b.parentNode&&b.parentNode.removeChild(b); }catch(e){}
+  };
+  try{ new MutationObserver(kill).observe(document.documentElement,{childList:true,subtree:true}); }catch(e){}
+  try{ setInterval(kill,1500); }catch(e){}
+})();

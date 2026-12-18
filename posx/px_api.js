@@ -81,10 +81,16 @@ API.createInvoice=async function(d){
   PX.idem=null;
   o=Array.isArray(o)?o[0]:(o||{});
   const srvTotal=(o.total!=null?Number(o.total):d.total);
+  /* المدفوع لازم يتبع إجمالي السيرفر (اللي فيه الضريبة) — مش تقدير الشاشة */
+  const paidRows=(d.paid||[]).map(x=>[x[0],Number(x[1])]);
+  const paidSum=paidRows.reduce((s,x)=>s+Number(x[1]||0),0);
+  const adjPaid=(Math.abs(paidSum-Number(d.total||0))<0.01 && paidRows.length===1)?[[paidRows[0][0],srvTotal]]:paidRows;
+  const srvTax=(o.totalTax!=null?Number(o.totalTax):null);
+  const calcTax=Math.max(0,r2(srvTotal-(Number(d.sub||0)-Number(d.discount||0))));
   const inv={no:String(o.invoiceNumber||o.saleNumber||'—'),saleId:o.saleId,saleNumber:o.saleNumber,
     invoiceNumber:o.invoiceNumber,date:new Date(),customer:d.customer,items:d.items,
-    sub:d.sub,discount:d.discount,tax:0,total:srvTotal,
-    paid:d.paid,change:d.change,session:true,shiftNo:o.shiftNo,currency:o.currency,
+    sub:d.sub,discount:d.discount,tax:(srvTax!=null?srvTax:calcTax),total:srvTotal,
+    paid:adjPaid,change:Math.max(0,r2(paidSum-srvTotal)),session:true,shiftNo:o.shiftNo,currency:o.currency,
     printReceipt:o.printReceipt};
   if(Math.abs(srvTotal-Number(d.total||0))>0.01){ inv.serverTotal=true; inv.localTotal=Number(d.total||0); }
   DB.invoices.unshift(inv);

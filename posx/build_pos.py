@@ -23,6 +23,7 @@ def pref(s):
 mk = body_raw
 mk = re.sub(r'<header>.*?</header>', '', mk, flags=re.S)
 mk = re.sub(r'\s+', ' ', mk).strip()
+mk = mk.replace('— لم يتم تعيين قالب ضريبة', 'تُحسب عند الحفظ')
 for i in sorted(ids, key=len, reverse=True):
     mk = mk.replace('id="%s"' % i, 'id="px-%s"' % i)
 # shift bar right after the .bar div
@@ -158,6 +159,7 @@ layer_js = ("(function(){\n'use strict';\nconst PX_MARKUP=" + json.dumps(mk, ens
             + js + "\n" + api + "\n" + tailov + "\n})();\n")
 
 open('/tmp/px_layer.css','w',encoding='utf-8').write(css_scoped + extra_css)
+layer_js = layer_js.replace('— لم يتم تعيين قالب ضريبة', 'تُحسب عند الحفظ')
 open('/tmp/px_layer.js','w',encoding='utf-8').write(layer_js)
 open('/tmp/px_markup.html','w',encoding='utf-8').write(mk)
 print("css", len(css_scoped)+len(extra_css), "js", len(layer_js), "markup", len(mk))

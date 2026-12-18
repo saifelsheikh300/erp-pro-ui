@@ -350,7 +350,7 @@ function drawCart(){
  const rec=$('#px-recent');rec.innerHTML=`<summary>${icon('clock',13)}الطلبات المعلقة والأخيرة (${DB.held.length+DB.invoices.length})${icon('chevron-down',13)}</summary>`+
   DB.held.map((o,i)=>`<div class="ro"><span>معلق: ${esc(o.cust?.name||'بدون عميل')} · ${money(o.total)}</span><a data-resume="${i}" tabindex="0">استئناف</a></div>`).join('')+
   DB.invoices.slice(0,5).map(v=>`<div class="ro"><bdi>${v.no}</bdi><span>${money(v.total)}</span><a data-view="${v.no}" tabindex="0">عرض</a></div>`).join('');
- $('#px-tot').innerHTML=`<div class="m"><span>المجموع الفرعي</span><span>${money(sign*t.sub)}</span></div>${t.sub>t.lines?`<div style="color:var(--green)"><span>خصومات الأصناف</span><span>${money(-sign*(t.sub-t.lines))}</span></div>`:''}<div class="m"><span>الضريبة</span><span>${CONFIG.taxRate?money(sign*t.tax):'— لم يتم تعيين قالب ضريبة'}</span></div><div class="g"><span>المجموع الإجمالي</span><span>${money(sign*t.total)}</span></div>`;
+ $('#px-tot').innerHTML=`<div class="m"><span>المجموع الفرعي</span><span>${money(sign*t.sub)}</span></div>${t.sub>t.lines?`<div style="color:var(--green)"><span>خصومات الأصناف</span><span>${money(-sign*(t.sub-t.lines))}</span></div>`:''}<div class="m"><span>الضريبة</span><span>${CONFIG.taxRate?money(sign*t.tax):'تُحسب عند الحفظ'}</span></div><div class="g"><span>المجموع الإجمالي</span><span>${money(sign*t.total)}</span></div>`;
  const none=!units;
  $('#px-acts').innerHTML=RET?`<button class="b w grow" id="px-pay" ${none?'disabled':''}>${icon('rotate-ccw')}تنفيذ الاسترجاع</button>`:`<button class="b" id="px-hold" ${none?'disabled':''}>⏸ تعليق</button><button class="b p grow" id="px-pay" ${none?'disabled':''}>${icon('banknote')}ادفع الآن</button>`;
  $('#px-fab').innerHTML=`${icon('shopping-cart')} ${RET?'المرتجع':'السلة'} (${units}) · ${money(sign*t.total)}`;
@@ -665,10 +665,16 @@ API.createInvoice=async function(d){
   PX.idem=null;
   o=Array.isArray(o)?o[0]:(o||{});
   const srvTotal=(o.total!=null?Number(o.total):d.total);
+  /* المدفوع لازم يتبع إجمالي السيرفر (اللي فيه الضريبة) — مش تقدير الشاشة */
+  const paidRows=(d.paid||[]).map(x=>[x[0],Number(x[1])]);
+  const paidSum=paidRows.reduce((s,x)=>s+Number(x[1]||0),0);
+  const adjPaid=(Math.abs(paidSum-Number(d.total||0))<0.01 && paidRows.length===1)?[[paidRows[0][0],srvTotal]]:paidRows;
+  const srvTax=(o.totalTax!=null?Number(o.totalTax):null);
+  const calcTax=Math.max(0,r2(srvTotal-(Number(d.sub||0)-Number(d.discount||0))));
   const inv={no:String(o.invoiceNumber||o.saleNumber||'—'),saleId:o.saleId,saleNumber:o.saleNumber,
     invoiceNumber:o.invoiceNumber,date:new Date(),customer:d.customer,items:d.items,
-    sub:d.sub,discount:d.discount,tax:0,total:srvTotal,
-    paid:d.paid,change:d.change,session:true,shiftNo:o.shiftNo,currency:o.currency,
+    sub:d.sub,discount:d.discount,tax:(srvTax!=null?srvTax:calcTax),total:srvTotal,
+    paid:adjPaid,change:Math.max(0,r2(paidSum-srvTotal)),session:true,shiftNo:o.shiftNo,currency:o.currency,
     printReceipt:o.printReceipt};
   if(Math.abs(srvTotal-Number(d.total||0))>0.01){ inv.serverTotal=true; inv.localTotal=Number(d.total||0); }
   DB.invoices.unshift(inv);
@@ -1179,6 +1185,23 @@ function pxPolish(){
   },900);
 })();
 
+/* ======================= إخفاء إشعار «البيانات بطيئة» مع إعادة محاولة صامتة ======================= */
+(function(){
+  try{
+    var st=document.createElement('style'); st.id='pxNoSlow';
+    st.textContent='#v1523bar{display:none!important;visibility:hidden!important}';
+    (document.head||document.documentElement).appendChild(st);
+  }catch(e){}
+  var tries=[],kill=function(){
+    var b=document.getElementById('v1523bar'); if(!b)return;
+    var now=Date.now(); tries=tries.filter(function(x){return now-x<60000});
+    try{ var btn=b.querySelector('button'); if(btn&&tries.length<3){ tries.push(now); btn.click(); } }catch(e){}
+    try{ b.parentNode&&b.parentNode.removeChild(b); }catch(e){}
+  };
+  try{ new MutationObserver(kill).observe(document.documentElement,{childList:true,subtree:true}); }catch(e){}
+  try{ setInterval(kill,1500); }catch(e){}
+})();
+
 })();
 </script>
 <pre id="out" style="white-space:pre-wrap"></pre>
@@ -1247,6 +1270,10 @@ function pxPolish(){
     add('34 lockLabel', (document.getElementById('px-lockBtn')||{}).textContent||'');
     add('35 closeLabel', (document.getElementById('px-closeBtn')||{}).textContent||'');
     add('36 retLabel', (document.getElementById('px-retBtn')||{}).textContent||'');
+    const sb=document.createElement('div'); sb.id='v1523bar'; sb.innerHTML='<span>البيانات بطيئة — اضغط تحديث</span><button>تحديث</button>';
+    document.body.appendChild(sb); await new Promise(r=>setTimeout(r,300));
+    add('37 slowBarGone', !document.getElementById('v1523bar'));
+    add('38 taxLabel', (document.getElementById('px-tot')||{}).textContent.indexOf('لم يتم تعيين قالب ضريبة')<0 ? 'ok' : 'STILL-THERE');
   }catch(e){ R.push('FATAL = '+e.message+' @ '+(e.stack||'').split('\n')[1]); }
   document.getElementById('out').textContent='RESULT\n'+R.join('\n');
 })();
