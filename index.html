@@ -58241,7 +58241,7 @@ function drawProducts(anim){
  $('#cats').innerHTML='<h5>التصنيفات</h5>'+['الكل',...new Set(products.map(p=>p.cat))].map(c=>`<button class="${c===CAT?'on':''}" data-cat="${c}">${c}</button>`).join('');
  const list=products.filter(p=>(CAT==='الكل'||p.cat===CAT)&&(!q||(p.name+' '+p.id).toLowerCase().includes(q)));
  $('#grid').innerHTML=list.map((p,i)=>{const left=p.stock==null?null:p.stock-(RET?0:inCart(p.id)),out=left!=null&&left<=0;
-  return `<button style="--i:${Math.min(i,14)}" class="pc ${!RET&&inCart(p.id)?'on':''}" data-add="${p.id}" ${out||RET?'disabled':''}>${left==null?'':`<span class="sk ${out?'out':left<=CONFIG.lowStock?'low':''}">${out?'نفد':left}</span>`}<span class="pic">${icon('package',19)}</span><span class="nm">${esc(p.name)}</span><b>${money(p.price)}</b></button>`}).join('')||'<div class="empty">لا توجد أصناف مطابقة</div>';
+  return `<button style="--i:${Math.min(i,14)}" class="pc ${!RET&&inCart(p.id)?'on':''} ${out?'out':''}" data-add="${p.id}" ${RET?'disabled':''} ${out?'aria-disabled="true"':''}>${left==null?'':`<span class="sk ${out?'out':left<=CONFIG.lowStock?'low':''}">${out?'نفد':left}</span>`}<span class="pic">${icon('package',19)}</span><span class="nm">${esc(p.name)}</span><b>${money(p.price)}</b></button>`}).join('')||'<div class="empty">لا توجد أصناف مطابقة</div>';
 }
 function drawCart(opts){
  const o=opts||{};
@@ -58297,7 +58297,7 @@ const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 const bump=(el,s)=>{if(el&&!calm())el.animate([{transform:'scale(1)'},{transform:`scale(${s})`},{transform:'scale(1)'}],{duration:280,easing:'ease-out'})};
 function add(id){
  if(RET)return;const p=products.find(x=>x.id===id),l=CART.find(x=>x.id===id);
- if(p.stock!=null&&inCart(id)>=p.stock)return toast('الصنف غير متاح بالمخزون',1);
+ if(p.stock!=null&&inCart(id)>=p.stock)return toast(p.stock<=0?'الصنف ده نفد من المخزون — مش هينفع يتباع':'الكمية أكبر من المتاح بالمخزون',1);
  if(l){ l.qty++; }
  else { CART.push({id:p.id,name:p.name,price:p.price,qty:1,disc:0,dtype:'pct'});NEW=p.id; }
  drawCart({keepGrid:true});   /* v1617: السلة تتحدث فوراً في نفس الفريم، شبكة الأصناف ما بتتعادش على كل لمسة */
@@ -58927,6 +58927,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount};
 <script id="v1623mark">window.__v1623='1623';</script>
 <script id="v1626mark">window.__v1626='1626';</script>
 <script id="v1627mark">window.__v1627='1627';</script>
+<script id="v1628mark">window.__v1628='1628';</script>
 <script id="v1577nav">
 /* v1577: تظليل القائمة يتبع المسار الفعلي — مفيش «لوحة التحكم» متظللة واحنا على شاشة البيع */
 (function(){
