@@ -58723,7 +58723,7 @@ async function pxLoadCore(){
 API.getProducts=async function(){
   await pxLoadCore();
   let out=[],page=1,wh=(PX.settings&&PX.settings.defaultWarehouseId)||null,term=PX.terminal?PX.terminal.id:null;
-  for(;page<=30;page++){
+  for(;page<=5;page++){
     const r=await SB.rpc('rpc_pos_products_list',{p_page:page,p_size:200,p_warehouse_id:wh||null,p_terminal_id:term});
     const rows=pxRows(r); out=out.concat(rows);
     if(rows.length<200)break;
@@ -59154,8 +59154,7 @@ receipt=function(v){
       if(String(typeof ROUTE!=='undefined'?ROUTE:'')==='pos-screen' && !document.getElementById('px-root')) openRoute('pos-screen');
     }catch(e){}
   };
-  let pxTries=0;
-  const pxIv=setInterval(function(){ pxTries++; pxReboot(); if(pxTries>20)clearInterval(pxIv); },500);
+  setTimeout(pxReboot,2500); setTimeout(pxReboot,6000);
 })();
 
 })();
