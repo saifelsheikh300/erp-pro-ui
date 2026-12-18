@@ -4,8 +4,11 @@ var __ROOT=null;
 function __BYID(id){ return __ROOT?__ROOT.querySelector('#'+id):null; }
 window.__posInline={mount:function(host){
   if(!__ROOT){
-    host.innerHTML='<style>'+__CSS+'</style>'+__MARKUP;
-    __ROOT=host.querySelector('#posRoot')||host;
+    var st=document.createElement('style'); st.id='posInlineCss'; st.textContent=__CSS; document.head.appendChild(st);
+    var box=document.createElement('div'); box.id='posInlineBox';
+    box.style.cssText='display:flex;flex-direction:column;flex:1 1 auto;min-height:0;width:100%;position:relative';
+    box.innerHTML=__MARKUP; host.appendChild(box);
+    __ROOT=box.querySelector('#posRoot')||box;
     try{ __RUN(); }catch(e){ try{console.error('POS inline',e)}catch(_){} }
     try{ __ROOT.classList.toggle('dark',document.documentElement.classList.contains('dark')); }catch(e){}
   }
