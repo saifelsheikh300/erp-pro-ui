@@ -59094,8 +59094,18 @@ function pxEnsureFsBtn(){
     try{_o.__pxChrome=1}catch(e){}
   }
 })();
+/* ======================= بوابة: مفيش أي شغل قبل ما البرنامج يبقى جاهز ======================= */
+function pxReady(){
+  try{
+    if(document.getElementById('bootGate'))return false;
+    if(!(window.SB&&SB.signedIn&&SB.signedIn()))return false;
+    return true;
+  }catch(e){ return false; }
+}
+
 /* ======================= تشغيل الشاشة ======================= */
 async function pxStart(){
+  if(!pxReady())return;
   pxEnsureFsBtn(); pxChrome(pxFsOn());
   try{
     const w=document.querySelector('#screen > [data-form]');
@@ -59138,8 +59148,14 @@ receipt=function(v){
     pxStart();
   }};
   /* لو البرنامج فتح على شاشة البيع قبل ما الطبقة تتحمّل، بنعيد الرسم مرة */
-  const pxReboot=function(){ try{ if(String(typeof ROUTE!=='undefined'?ROUTE:'')==='pos-screen' && !document.getElementById('px-root')) openRoute('pos-screen'); }catch(e){} };
-  setTimeout(pxReboot,120); setTimeout(pxReboot,800); setTimeout(pxReboot,2000);
+  const pxReboot=function(){
+    try{
+      if(!pxReady())return;
+      if(String(typeof ROUTE!=='undefined'?ROUTE:'')==='pos-screen' && !document.getElementById('px-root')) openRoute('pos-screen');
+    }catch(e){}
+  };
+  let pxTries=0;
+  const pxIv=setInterval(function(){ pxTries++; pxReboot(); if(pxTries>20)clearInterval(pxIv); },500);
 })();
 
 })();
