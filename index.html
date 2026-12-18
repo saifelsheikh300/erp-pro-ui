@@ -58260,6 +58260,7 @@ main{flex:1;min-width:0;display:flex;flex-direction:column;min-height:0}
     window.openRoute.__posx=1;
   }
   setTimeout(mountNow,1500); setTimeout(mountNow,4000);
+  window.__posxMountNow=mountNow;
   var n=0; var iv=setInterval(function(){ mountNow(); if(++n>20)clearInterval(iv); },500);
 })();
 </script>
@@ -58321,6 +58322,46 @@ main{flex:1;min-width:0;display:flex;flex-direction:column;min-height:0}
 })();
 </script>
 <script id="v1618mark">window.__v1618='1618';</script>
+<script id="v1619fast">
+/* v1619: الشاشة تظهر أول ما محتواها يبقى جاهز، مش على جدول البوابة؛ والراوت العميق بيركّب الشاشة مهما طال الإقلاع */
+(function(){
+  function hideGate(){
+    try{
+      var g=document.getElementById('bootGate'); if(g&&g.parentNode){ g.parentNode.removeChild(g); }
+      var l=document.getElementById('v1295loader'); if(l&&l.parentNode){ l.parentNode.removeChild(l); }
+      document.documentElement.classList.remove('bootgate');
+    }catch(e){}
+  }
+  function contentReady(){
+    try{
+      var nav=document.querySelector('#nav button.item'); if(!nav)return false;
+      var main=document.querySelector('#app>main'); if(!main)return false;
+      var host=document.getElementById('posx-host');
+      if(host&&host.shadowRoot&&host.shadowRoot.querySelector('.pc'))return true;
+      var sc=document.getElementById('screen'); if(sc&&sc.children.length)return true;
+      var home=document.getElementById('home'); if(home&&home.children.length)return true;
+      return false;
+    }catch(e){ return false; }
+  }
+  var t0=Date.now();
+  (function tick(){
+    if(contentReady()){ hideGate(); return; }
+    if(Date.now()-t0>20000){ hideGate(); return; }
+    setTimeout(tick,150);
+  })();
+  /* الراوت العميق: راقب الهاش والمسار باستمرار بدل عدّاد محدود */
+  function wantPos(){ return String(location.hash||'').replace('#','')==='pos-screen' || /(^|&)pos(=|&|$)/.test(String(location.search||'').slice(1)); }
+  setInterval(function(){
+    try{
+      if(!wantPos())return;
+      if(document.getElementById('posx-host'))return;
+      var ev=new Event('hashchange'); window.dispatchEvent(ev);
+      if(window.__posxMountNow)window.__posxMountNow();
+    }catch(e){}
+  },700);
+})();
+</script>
+<script id="v1619mark">window.__v1619='1619';</script>
 <script id="v1577nav">
 /* v1577: تظليل القائمة يتبع المسار الفعلي — مفيش «لوحة التحكم» متظللة واحنا على شاشة البيع */
 (function(){
