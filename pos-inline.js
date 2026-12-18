@@ -7,6 +7,7 @@ window.__posInline={mount:function(host){
     host.innerHTML='<style>'+__CSS+'</style>'+__MARKUP;
     __ROOT=host.querySelector('#posRoot')||host;
     try{ __RUN(); }catch(e){ try{console.error('POS inline',e)}catch(_){} }
+    try{ __ROOT.classList.toggle('dark',document.documentElement.classList.contains('dark')); }catch(e){}
   }
   __ROOT.style.display='';
 },unmount:function(){ if(__ROOT)__ROOT.style.display='none'; },root:function(){return __ROOT}};

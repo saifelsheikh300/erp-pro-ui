@@ -58014,6 +58014,7 @@ body.pos-fs #posHost{top:0!important;height:100vh!important}
 <script id="v1570mark">window.__v1570='1570';</script>
 <script id="v1571mark">window.__v1571='1571';</script>
 <script id="v1572mark">window.__v1572='1572';</script>
+<script id="v1573mark">window.__v1573='1573';</script>
 <script id="v1572inline">
 /* v1572: تشغيل النسخة المدمجة بـ?posinline=1 — سكربت مستقل عشان أي خطأ في غيره ما يوقّفهوش */
 (function(){
@@ -58025,7 +58026,8 @@ body.pos-fs #posHost{top:0!important;height:100vh!important}
       if(String(typeof ROUTE!=='undefined'?ROUTE:'')!=='pos-screen')return;
       if(document.getElementById('posRoot')){clearInterval(iv);return;}
       var host=document.querySelector('#app>main'); if(!host)return;
-      var mountNow=function(){ try{ window.__posInline.mount(host); if(window.__posInlinePlace)window.__posInlinePlace(); }catch(e){} };
+      var mountNow=function(){ try{ window.__posInline.mount(host); if(window.__posInlinePlace)window.__posInlinePlace(); }catch(e){}
+        try{ var a=document.querySelector('#app>aside'); if(a&&a.getBoundingClientRect().width>60){ var t=document.getElementById('toggle'); if(t)t.click(); setTimeout(function(){ if(window.__posInlinePlace)window.__posInlinePlace(); },260); setTimeout(function(){ if(window.__posInlinePlace)window.__posInlinePlace(); },620); } }catch(e){} };
       if(window.__posInline){ mountNow(); return; }
       if(window.__posInlineLoading)return;
       window.__posInlineLoading=1;
