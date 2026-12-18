@@ -10669,6 +10669,54 @@ st2();
 
 /* v1541: شاشة البيع القديمة اتشالت — المسار بقى يعرض ملف سيف (شوف v1540pos) */
 
+/* v1638: عيب 30 — الشاشة كانت بتنادي wire(..., INVOICES) وINVOICES غير معرّفة أصلاً، فمفيش أي طلب للفواتير. */
+window.__posInvoicesLoad = function(){
+  var host=document.getElementById('piRows'); if(!host)return;
+  function val(k){ var e=document.querySelector('[data-posf="'+k+'"]'); return e?String(e.value||'').trim():''; }
+  function money(v){ try{ return Number(v||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}) }catch(e){ return String(v) } }
+  function d(v){ try{ if(!v)return '—'; var x=new Date(v); return x.toLocaleDateString('en-GB')+' '+x.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}) }catch(e){ return String(v||'—') } }
+  var args={p_terminal_id:null,p_shift_id:null,p_from:val('from')||null,p_to:val('to')||null,p_payment_method:val('method')||null,p_page:1,p_size:50};
+  host.innerHTML='<tr><td colspan="9" class="mut" style="text-align:center">بيتم التحميل…</td></tr>';
+  if(!window.SB||typeof SB.rpc!=='function'){
+    host.innerHTML='<tr><td colspan="9" style="text-align:center;color:#b91c1c">تعذّر تحميل الفواتير — الاتصال بالسيرفر مش جاهز. جرّب تحديث الصفحة.</td></tr>';
+    return;
+  }
+  SB.rpc('rpc_pos_invoices_list',args).then(function(res){
+    var rows=(res&&(res.rows||res.data))||[];
+    var stats=document.getElementById('piStats');
+    if(stats){
+      var tot=rows.reduce(function(s,r){return s+Number(r.total||0)},0);
+      stats.innerHTML='<div class="kpi"><b>'+rows.length+'</b><span>فواتير في الفترة</span></div><div class="kpi"><b>'+money(tot)+'</b><span>إجمالي المبالغ</span></div>';
+    }
+    if(!rows.length){
+      host.innerHTML='<tr><td colspan="9" class="mut" style="text-align:center;padding:18px">لا توجد فواتير في الفترة المحددة.</td></tr>';
+      return;
+    }
+    host.innerHTML=rows.map(function(r){
+      var st=r.isVoided?'ملغاة':(r.docStatus||'مدفوعة');
+      var pay=r.paymentMethod||r.paymentKind||'—';
+      return '<tr>'
+        +'<td dir="ltr">'+String(r.saleNumber||r.invoiceNumber||'—')+'</td>'
+        +'<td dir="ltr">'+d(r.saleDate)+'</td>'
+        +'<td>'+String(r.customerName||'عميل نقدي')+'</td>'
+        +'<td dir="ltr">'+money(r.total)+'</td>'
+        +'<td>'+String(pay)+'</td>'
+        +'<td>'+st+'</td>'
+        +'<td dir="ltr">'+String(r.shiftNo||'—')+'</td>'
+        +'<td>'+String(r.terminalName||'—')+'</td>'
+        +'<td><button class="b" type="button" data-posret="'+String(r.id)+'" data-posret-no="'+String(r.saleNumber||'')+'">مرتجع</button></td>'
+        +'</tr>';
+    }).join('');
+  }).catch(function(e){
+    var msg=(e&&(e.message||e.details))||String(e);
+    host.innerHTML='<tr><td colspan="9" style="text-align:center;color:#b91c1c">تعذّر تحميل الفواتير: '+String(msg).slice(0,160)+'</td></tr>';
+    try{ if(typeof toast==='function')toast('تعذّر تحميل فواتير نقاط البيع',1) }catch(_){}
+  });
+};
+document.addEventListener('change',function(e){
+  var t=e.target; if(!t||!t.getAttribute)return;
+  if(t.getAttribute('data-posf')!==null){ try{ window.__posInvoicesLoad() }catch(_){} }
+},true);
 PAGES['pos-invoices'] = {
 t: 'فواتير نقاط البيع', sec: 'نقاط البيع', up: 'pos-opening',
 html: () => '<div data-form><div class="phead"><div class="ptitle"><div><h2>فواتير نقاط البيع</h2><small>كل فاتورة خرجت من الكاشير</small></div></div><div class="acts"></div></div>' +
@@ -10679,7 +10727,7 @@ html: () => '<div data-form><div class="phead"><div class="ptitle"><div><h2>فو
 '<div><label class="mut" style="font-size:11.5px">طريقة الدفع</label><select class="ctl" data-posf="method"><option value="">الكل</option><option value="كاش">كاش</option><option value="آجل">آجل</option></select></div>' +
 '</div><div class="tw"><table style="width:100%;min-width:900px"><thead><tr><th>رقم الفاتورة</th><th>التاريخ</th><th>العميل</th><th>الإجمالي</th><th>الدفع</th><th>الحالة</th><th>الوردية</th><th>الجهاز</th><th>إجراء</th></tr></thead><tbody id="piRows"></tbody></table></div>' +
 '<div class="mut" id="piPage" style="display:flex;justify-content:space-between;align-items:center;margin-top:10px"></div></div></div>',
-after: () => wire({ key: 'pos-invoices', stats: 'piStats' }, INVOICES)
+after: () => window.__posInvoicesLoad()
 };
 
 PAGES['pos-closing'] = {
@@ -59003,6 +59051,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 })();
 </script>
 <script id="v1637mark">window.__v1637='1637';</script>
+<script id="v1638mark">window.__v1638='1638';</script>
 <script id="v1577nav">
 /* v1577: تظليل القائمة يتبع المسار الفعلي — مفيش «لوحة التحكم» متظللة واحنا على شاشة البيع */
 (function(){
