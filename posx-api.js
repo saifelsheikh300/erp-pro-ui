@@ -1,0 +1,105 @@
+/* v1602: ربط POSX.API بالبرنامج الحقيقي — بيشتغل بعد posx.js، وبيعدّل نفس الكائن اللي الشاشة بتستخدمه */
+(function(){
+  function rpc(name,args){
+    if(!window.SB||typeof window.SB.rpc!=='function')return Promise.reject(new Error('SB غير متاح'));
+    return window.SB.rpc(name,args||{});
+  }
+  function rows(o){ if(Array.isArray(o))return o; if(o&&Array.isArray(o.rows))return o.rows; if(o&&Array.isArray(o.data))return o.data; return []; }
+  function one(o){ var r=rows(o); return r[0]||(o&&!Array.isArray(o)?o:null)||{}; }
+  function num(v){ var n=Number(v); return isFinite(n)?n:0; }
+
+  function mapItem(r){
+    return {
+      id:String(r.variant_code||r.code||r.id||''),
+      name:String(r.name||r.item_name||r.ar_name||''),
+      price:num(r.sale_price!=null?r.sale_price:(r.salePrice!=null?r.salePrice:r.price)),
+      stock:(r.stock!=null?num(r.stock):(r.qty_on_hand!=null?num(r.qty_on_hand):(r.available!=null?num(r.available):null))),
+      unit:String(r.uom||r.unit||''),
+      group:String(r.group_name||r.category_name||'')
+    };
+  }
+  function mapCustomer(r){
+    return {id:String(r.id||''),name:String(r.name||r.customer_name||''),phone:String(r.phone||r.mobile||'')};
+  }
+
+  function install(){
+    if(!window.POSX||!window.POSX.API)return false;
+    var A=window.POSX.API;
+    if(A.__wired)return true;
+    A.__wired=1;
+
+    A.getProducts=async function(){
+      var o=await rpc('rpc_items_list',{p_search:null,p_category_code:null,p_warehouse_id:null,p_status:null,p_low_stock:null,p_sort:null,p_dir:null,p_page:1,p_size:500,p_supplier_id:null,p_code:null,p_after_code:null});
+      return rows(o).map(mapItem).filter(function(x){return x.id});
+    };
+
+    A.getCustomers=async function(){
+      var o=await rpc('rpc_customers_list',{p_search:null,p_page:1,p_size:200});
+      return rows(o).map(mapCustomer);
+    };
+
+    A.addCustomer=async function(c){
+      var o=await rpc('rpc_add_customer',{p_name:(c&&c.name)||'',p_phone:(c&&c.phone)||null,p_address:null,p_credit_limit:null,p_price_list_id:null});
+      var r=one(o);
+      return mapCustomer(r.name?r:{id:r.id||'',name:(c&&c.name)||'',phone:(c&&c.phone)||''});
+    };
+
+    A.createInvoice=async function(d){
+      var items=(d.items||[]).map(function(l){
+        var o={variant_code:String(l.id),qty:num(l.qty),price:num(l.price)};
+        if(l.uom)o.uom=l.uom;
+        if(num(l.discount)>0)o.discount=num(l.discount);
+        return o;
+      });
+      var params={p_items:items,p_payment_method:'كاش',p_discount:num(d.discount)};
+      if(d.customer&&d.customer.id)params.p_customer_id=d.customer.id;
+      if(d.customer&&d.customer.name)params.p_customer_name=d.customer.name;
+      if(d.customer&&d.customer.phone)params.p_customer_phone=d.customer.phone;
+      var wh=window.__wwh||window.__posWhId;
+      if(wh)params.p_warehouse_id=wh;
+      var o=await rpc('rpc_pos_sale',params);
+      var r=one(o);
+      return {no:String(r.saleNumber||r.sale_number||r.number||''),total:num(r.total),date:new Date(),raw:r};
+    };
+
+    /* مش موصولة: محتاجة توقيع rpc_record_return وربط الفاتورة بسطورها */
+    A.getReturnable=async function(){ throw new Error('المرتجعات: لسه مش موصولة بالبرنامج (محتاجة rpc_pos_invoices_list + rpc_get_invoice_details)'); };
+    A.createReturn=async function(){ throw new Error('إنشاء مرتجع: لسه مش موصول (محتاج توقيع rpc_record_return)'); };
+
+    /* محلية: بتعيش بعد إعادة تحميل الصفحة */
+    var HK='posx.held.v1';
+    function held(){ try{ return JSON.parse(localStorage.getItem(HK)||'[]'); }catch(e){ return []; } }
+    function saveHeld(a){ try{ localStorage.setItem(HK,JSON.stringify(a)); }catch(e){} }
+    A.holdOrder=async function(o){ var a=held(); a.push({cart:o.cart,cust:o.cust||null,total:o.total||0,at:Date.now()}); saveHeld(a); };
+    A.resumeOrder=async function(i){ var a=held(); var o=a.splice(i,1)[0]||{cart:[],cust:null}; saveHeld(a); return o; };
+
+    /* قفل الشاشة: تحقق حقيقي بكلمة سر الحساب — مش أي كلمة زي التصميم */
+    A.unlock=async function(password){
+      if(!password)return false;
+      try{
+        var c=window.__wcfg||{}; var email='';
+        try{ var s=JSON.parse(localStorage.getItem('erp_sess_v1')||'null'); email=(s&&s.user&&s.user.email)||''; }catch(e){}
+        if(!email||!c.url||!c.key)return false;
+        var r=await fetch(c.url+'/auth/v1/token?grant_type=password',{method:'POST',headers:{'apikey':c.key,'Content-Type':'application/json'},body:JSON.stringify({email:email,password:password})});
+        return !!r.ok;
+      }catch(e){ return false; }
+    };
+
+    A.getShiftSummary=async function(){
+      var o=await rpc('rpc_shift_current',{}); var s=one(o);
+      var opening=num(s.openingBalance!=null?s.openingBalance:s.opening_balance);
+      var expected=num(s.expectedCash!=null?s.expectedCash:(s.expected_cash!=null?s.expected_cash:opening));
+      return [{method:'نقدي',opening:opening,expected:expected}];
+    };
+    A.closeShift=async function(rowsIn){
+      var o=await rpc('rpc_shift_current',{}); var s=one(o);
+      var id=s.id||s.shiftId||s.shift_id;
+      if(!id)throw new Error('مفيش وردية مفتوحة');
+      var bal=0; (rowsIn||[]).forEach(function(r){ bal+=num(r.counted) });
+      await rpc('rpc_shift_close',{p_shift_id:id,p_closing_balance:bal,p_notes:'إقفال من شاشة البيع'});
+      return true;
+    };
+    return true;
+  }
+  var n=0,iv=setInterval(function(){ if(install()||++n>40)clearInterval(iv); },400);
+})();
