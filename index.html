@@ -58325,6 +58325,9 @@ function newCustomer(){
 
 /* ===== الدفع / الاسترجاع ===== */
 let PAY;
+let METHODS=[{name:'كاش',kind:'نقدى'}];
+function setMethods(list){ try{ if(Array.isArray(list)&&list.length){ METHODS=list.map(function(x){return {name:String(x.name),kind:String(x.kind||'')}}); } }catch(e){} }
+function isCredit(name){ var m=METHODS.find(function(x){return x.name===name}); return !!m&&m.kind==='آجل'; }
 function openPay(){
  const base=totals().total;
  PAY={disc:0,type:'pct',rows:[{m:'نقدي',v:String(base)}],active:0,fresh:true};
@@ -58340,7 +58343,7 @@ function openPay(){
 function due(){const t=totals().total,d=PAY.type==='pct'?t*Math.min(100,PAY.disc)/100:Math.min(t,PAY.disc);return r2(t-d)}
 const paidSum=()=>r2(PAY.rows.reduce((s,r)=>s+(Number(r.v)||0),0));
 function drawRows(){
- $('#rows').innerHTML=PAY.rows.map((r,i)=>`<div class="pr"><select data-method="${i}" aria-label="طريقة الدفع">${['نقدي','بطاقة','تحويل'].map(m=>`<option ${m===r.m?'selected':''}>${m}</option>`).join('')}</select><input class="ctl ${i===PAY.active?'act':''}" data-amt="${i}" value="${r.v}" inputmode="decimal" aria-label="المبلغ"><button class="link" data-full="${i}">المبلغ كاملاً</button>${PAY.rows.length>1?`<button class="x" data-delrow="${i}" aria-label="حذف">${icon('x',12)}</button>`:'<span></span>'}</div>`).join('');
+ $('#rows').innerHTML=PAY.rows.map((r,i)=>`<div class="pr"><select data-method="${i}" aria-label="طريقة الدفع">${METHODS.map(m=>`<option ${m.name===r.m?'selected':''}>${esc(m.name)}</option>`).join('')}</select><input class="ctl ${i===PAY.active?'act':''}" data-amt="${i}" value="${r.v}" inputmode="decimal" aria-label="المبلغ"><button class="link" data-full="${i}">المبلغ كاملاً</button>${PAY.rows.length>1?`<button class="x" data-delrow="${i}" aria-label="حذف">${icon('x',12)}</button>`:'<span></span>'}</div>`).join('');
  drawPaid();
 }
 function drawPaid(){
@@ -58599,7 +58602,8 @@ window.POSX={CONFIG,DB,API,mount:posxMount};
         if(num(l.discount)>0)o.discount=num(l.discount);
         return o;
       });
-      var params={p_items:items,p_payment_method:'كاش',p_discount:num(d.discount)};
+      var params={p_items:items,p_payment_method:String(d.paymentMethod||'كاش'),p_discount:num(d.discount)};
+      if(d.customerId)params.p_customer_id=d.customerId;
       if(d.customer&&d.customer.id)params.p_customer_id=d.customer.id;
       if(d.customer&&d.customer.name)params.p_customer_name=d.customer.name;
       if(d.customer&&d.customer.phone)params.p_customer_phone=d.customer.phone;
@@ -58633,6 +58637,14 @@ window.POSX={CONFIG,DB,API,mount:posxMount};
       }catch(e){ return false; }
     };
 
+    A.getPaymentMethods=async function(){
+      var o=await rpc('rpc_payment_methods_list',{p_search:null,p_page:1,p_size:100});
+      var list=rows(o).filter(function(x){return x&&x.name&&x.active!==false});
+      var st=one(await rpc('rpc_pos_settings',{}).catch(function(){return null}));
+      var allow=(st&&(st.allowCreditSales===true||st.allow_credit_sales===true||String(st.allowCreditSales)==='true'));
+      return list.filter(function(x){ return String(x.kind||'')!=='آجل' || allow; })
+                 .map(function(x){ return {name:String(x.name),kind:String(x.kind||'')}; });
+    };
     A.getShiftSummary=async function(){
       var o=await rpc('rpc_shift_current',{}); var s=one(o);
       var opening=num(s.openingBalance!=null?s.openingBalance:s.opening_balance);
@@ -58679,13 +58691,15 @@ window.POSX={CONFIG,DB,API,mount:posxMount};
     var jobs=[
       (window.POSX&&window.POSX.API?window.POSX.API.getProducts():Promise.resolve([])).catch(function(){return []}),
       (window.POSX&&window.POSX.API?window.POSX.API.getCustomers():Promise.resolve([])).catch(function(){return []}),
-      loadConfig()
+      loadConfig(),
+      (window.POSX&&window.POSX.API&&window.POSX.API.getPaymentMethods?window.POSX.API.getPaymentMethods():Promise.resolve([])).catch(function(){return []})
     ];
     window.__posxPrefetchP=Promise.all(jobs).then(function(res){
       try{
         if(window.POSX&&window.POSX.DB){
           window.POSX.DB.products=(res[0]&&res[0].length)?res[0]:[];
           window.POSX.DB.customers=(res[1]&&res[1].length)?res[1]:[];
+          if(res[3]&&res[3].length&&window.POSX.setMethods)window.POSX.setMethods(res[3]);
         }
         window.__posxTiming={products:res[0]?res[0].length:0,customers:res[1]?res[1].length:0,ms:Math.round(((window.performance&&performance.now)?performance.now():Date.now())-t0)};
       }catch(e){}
@@ -58928,6 +58942,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount};
 <script id="v1626mark">window.__v1626='1626';</script>
 <script id="v1627mark">window.__v1627='1627';</script>
 <script id="v1628mark">window.__v1628='1628';</script>
+<script id="v1629mark">window.__v1629='1629';</script>
 <script id="v1577nav">
 /* v1577: تظليل القائمة يتبع المسار الفعلي — مفيش «لوحة التحكم» متظللة واحنا على شاشة البيع */
 (function(){
