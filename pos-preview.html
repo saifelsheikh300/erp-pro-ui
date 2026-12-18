@@ -124,6 +124,54 @@ header,.bar{animation:up .45s var(--ease) backwards}.srow{animation:up .45s var(
 @media print{body *{visibility:hidden}.rc,.rc *{visibility:visible}.rc{position:fixed;top:0;inset-inline:0}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
+<style id="wdark">
+/* ===== الوضع الليلي: نفس متغيّرات التصميم بس — مفيش أي تغيير في التخطيط أو المقاسات ===== */
+body.dark{--pri:#6aa5ff;--on:#1d2a44;--side:#161d2b;--ink:#e7ecf6;--mut:#9aa6bd;--line:#28313f;
+ --red:#f87171;--amber:#f5b942;--green:#3ddc97;background:#0e131d;color:var(--ink);color-scheme:dark}
+body.dark .b{background:#141b28;border-color:var(--line);color:var(--ink)}
+body.dark .b:not(:disabled):hover{background:#1b2434}
+body.dark .b.p{background:var(--pri);border-color:var(--pri);color:#0b1220}
+body.dark .b.w{background:#8a5a12;border-color:#8a5a12;color:#fff}
+body.dark .ico:hover,body.dark .x:hover{background:var(--on)}
+body.dark .field,body.dark .inp,body.dark .ctl,body.dark .pr select,body.dark .drop{background:#141b28;border-color:var(--line);color:var(--ink)}
+body.dark .inp input{color:var(--ink)}
+body.dark .zoom{background:var(--on);border-color:#2a3550}
+body.dark .zoom>button{background:#141b28;color:var(--pri)}
+body.dark .cats button{background:#141b28;border-color:var(--line);color:var(--ink)}
+body.dark .cats button.on{background:var(--pri);border-color:var(--pri);color:#0b1220}
+body.dark .pc{background:#141b28;border-color:var(--line)}
+body.dark .pc.on{border-color:var(--pri);background:#17223a}
+body.dark .pc .pic{background:#1b2434;color:#9fb0cc}
+body.dark .pc b{color:var(--pri)}
+body.dark .sk{background:#12331f;color:var(--green)}
+body.dark .sk.low{background:#3a2a10;color:var(--amber)}
+body.dark .sk.out{background:#3a1414;color:var(--red)}
+body.dark .cart{background:#0e131d}
+body.dark .ch,body.dark .tot,body.dark .recent,body.dark .li,body.dark .ret{border-color:var(--line)}
+body.dark .ret{background:#2a2210;color:#f5c777;border-color:#4a3a12}
+body.dark .sum{background:var(--on)}
+body.dark .q,body.dark .disc,body.dark .qv{background:#141b28;border-color:var(--line);color:var(--ink)}
+body.dark .disc select{background:var(--on);color:var(--pri)}
+body.dark .modal{background:#121926}
+body.dark .over{background:#00000099}
+body.dark .mh,body.dark .mf,body.dark .keys button{border-color:var(--line)}
+body.dark .keys button{background:#141b28;color:var(--ink)}
+body.dark .keys button:hover{background:var(--on)}
+body.dark .toast{background:#141b28;border-color:var(--line);color:var(--green)}
+body.dark .toast span{color:var(--ink)}
+body.dark .lock{background:#0b1119}
+body.dark .lock form,body.dark .card,body.dark .inv{background:#121926;border-color:var(--line)}
+body.dark .inv:hover{background:#17223a}
+body.dark .close{background:#0e131d}
+body.dark .f3 input{background:var(--side);color:var(--ink)}
+body.dark .split{background:var(--line)}
+body.dark .split::after{background:#3b4a63}
+body.dark .link,body.dark .ro a{color:var(--pri)}
+body.dark .empty{color:var(--mut)}
+body.dark .rc td,body.dark .rc th{border-color:var(--line)}
+body.dark .bars rect{fill:#dbe4f3}
+body.dark .fab{background:var(--pri);color:#0b1220}
+</style>
 </head>
 <body>
 <div class="app">
@@ -497,6 +545,24 @@ document.addEventListener('click',function(ev){
 },true);
 try{ W_wrapRows(); }catch(e){}
 try{ setInterval(function(){ try{ if(document.querySelector('#rows select[data-method]'))W_chips(); }catch(e){} },400); }catch(e){}
+
+/* ===== الوضع الليلي: الشاشة تتبع ثيم البرنامج ===== */
+function W_theme(){
+ try{
+  var on=false;
+  try{ on=!!(window.parent&&window.parent!==window&&window.parent.document&&window.parent.document.body.classList.contains('dark')); }catch(e){}
+  document.body.classList.toggle('dark',on);
+ }catch(e){}
+}
+function W_watchTheme(){
+ try{
+  W_theme();
+  var pd=null; try{ pd=window.parent.document; }catch(e){}
+  if(pd&&pd.body&&window.MutationObserver){ new MutationObserver(function(){W_theme()}).observe(pd.body,{attributes:true,attributeFilter:['class']}); }
+  setInterval(W_theme,1500);
+ }catch(e){}
+}
+try{ W_watchTheme(); }catch(e){}
 
 /* ===== مش بيانات وهمية: مسح كتالوج/عملاء/فواتير الديمو من التشغيل الحقيقي ===== */
 try{ if(window.__wDemo!==true){ DB.products.length=0; DB.customers.length=0; DB.invoices.length=0; } }catch(e){}
