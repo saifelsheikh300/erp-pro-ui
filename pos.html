@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>شاشة البيع - ERP Pro</title>
+<!--
+  ملاحظة للمبرمج
+  ------------------------------------------------------------
+  واجهة شاشة البيع (Prototype) بنفس ثيم ERP Pro. كل البيانات وهمية.
+  - نقاط الربط مع قاعدة البيانات كلها في كائن API (أول السكربت). استبدل محتوى دواله بنداءات السيرفر.
+  - السيرفر لازم يعيد حساب الأسعار والخصومات والإجماليات، ويتحقق من المخزون والكمية القابلة للإرجاع.
+    لا تعتمد على أرقام المتصفح.
+  - قفل الشاشة هنا شكلي (يقبل أي كلمة مرور)؛ التحقق الحقيقي في API.unlock.
+  - الإعدادات (اسم الشركة، نقطة البيع، الضريبة) في كائن CONFIG.
+  - اختصارات: F2 بحث، F4 تعليق، F9 دفع، Esc إغلاق النافذة.
+-->
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-arabic@5/400.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-arabic@5/500.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-arabic@5/600.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-arabic@5/700.css"><link rel="stylesheet" href="pos/style.css">
+</head>
+<body>
+<div class="app">
+<main>
+ <header><div class="cr"><span>نقاط البيع</span><span>›</span><div id="crumb">شاشة البيع</div></div><div class="field" data-ic="search">بحث (⌘K)...</div><div class="field" data-ic="sparkles">منجز، مساعدك الذكي</div><button class="ico" data-ic="moon" aria-label="الوضع الليلي" data-soon></button><button class="ico" data-ic="bell" aria-label="التنبيهات" data-soon></button><button class="ico" data-ic="user" aria-label="الحساب" data-soon></button></header>
+ <div class="bar" id="bar">
+  <button class="b sq" data-ic="arrow-right" aria-label="رجوع" data-soon></button><h2>شاشة البيع</h2><span class="badge" id="profile"></span><span class="sp"></span>
+  <button class="b" id="lockBtn" data-ic="shield" aria-label="قفل شاشة البيع"><span>قفل شاشة البيع</span></button>
+  <button class="b" id="closeBtn" data-ic="file-text" aria-label="إغلاق الوردية"><span>إغلاق الوردية</span></button>
+  <button class="b o" id="retBtn" data-ic="rotate-ccw" aria-label="مرتجع"><span>مرتجع</span></button>
+  <span id="clock" style="color:var(--mut)"></span>
+ </div>
+ <div class="pos" id="pos">
+  <section class="left">
+   <div class="srow">
+    <button class="b sq" id="catBtn" data-ic="layout-list" aria-label="إظهار أو إخفاء التصنيفات" title="إظهار أو إخفاء التصنيفات"></button>
+    <label class="inp" data-ic="search"><input id="q" placeholder="ابحث عن الأصناف أو امسح الباركود..." aria-label="بحث الأصناف" autocomplete="off"></label>
+    <div class="combo"><label class="inp" data-ic="user"><input id="cust" placeholder="اختر العميل" aria-label="العميل" autocomplete="off"></label><div class="drop" id="drop" hidden></div></div>
+    <button class="b sq" id="newCust" data-ic="plus" aria-label="عميل جديد"></button>
+    <div class="zoom" role="group" aria-label="حجم عرض المنتجات"><button id="zOut" aria-label="تصغير المنتجات" title="تصغير المنتجات"><span data-ic="package" class="sm"></span></button><span class="dots" id="dots"><button data-z="0" aria-label="مقاس 1"></button><button data-z="1" aria-label="مقاس 2"></button><button data-z="2" aria-label="مقاس 3"></button><button data-z="3" aria-label="مقاس 4"></button><button data-z="4" aria-label="مقاس 5"></button></span><button id="zIn" aria-label="تكبير المنتجات" title="تكبير المنتجات"><span data-ic="package" class="lg"></span></button></div>
+   </div>
+   <div class="body"><nav class="cats" id="cats"></nav><div class="grid" id="grid"></div></div>
+  </section>
+  <div class="split" id="split" role="separator" aria-orientation="vertical" aria-label="تغيير عرض السلة" tabindex="0" title="اسحب لتغيير عرض السلة، ودبل كليك للمقاس الأصلي"></div>
+  <aside class="cart">
+   <div class="ch"><h3 id="ctitle">السلة</h3><button class="held" id="held" hidden></button><button class="x mclose" id="mclose" aria-label="إغلاق السلة" data-ic="x"></button></div>
+   <div id="retbox"></div>
+   <div class="lines" id="lines"></div>
+   <details class="recent" id="recent"></details>
+   <div class="tot" id="tot"></div>
+   <div class="acts" id="acts"></div>
+  </aside>
+  <button class="b p fab" id="fab"></button>
+ </div>
+ <div class="close" id="close" hidden></div>
+</main>
+</div>
+<div id="modal"></div><div id="toasts" aria-live="polite"></div>
+<script src="pos/config.js"></script><script src="pos/auth.js"></script><script src="pos/app/part1.js"></script><script src="pos/app/part2.js"></script><script src="pos/app/part2b.js"></script><script src="pos/app/part3.js"></script><script src="pos/app/part4.js"></script>
+</body>
+</html>
