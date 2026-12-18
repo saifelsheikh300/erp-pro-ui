@@ -262,7 +262,9 @@ function W_t(p,fb,ms){ return Promise.race([p,new Promise(function(res){setTimeo
 function W_uid(){ try{ return crypto.randomUUID(); }catch(e){ return 'w'+Date.now()+Math.random(); } }
 function W_cfg(){
   if(window.__wcfg)return window.__wcfg;
-  var raw=null; try{ for(var k in localStorage){ if(/^sb-.*-auth-token$/.test(k))raw=JSON.parse(localStorage.getItem(k)); } }catch(e){}
+  var raw=null;
+  try{ for(var k in localStorage){ if(/^sb-.*-auth-token$/.test(k))raw=JSON.parse(localStorage.getItem(k)); } }catch(e){}
+  if(!raw){ try{ var s=localStorage.getItem('erp_sess_v1')||sessionStorage.getItem('erp_sess_v1'); if(s)raw=JSON.parse(s); }catch(e){} }
   var c={url:(window.W_SUPA_URL||'https://tmeeujfsjslcbddbhgsd.supabase.co'),key:(window.W_SUPA_KEY||'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRtZWV1amZzanNsY2JkZGJoZ3NkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzNDAzMDUsImV4cCI6MjExMTkxNjMwNX0.yfILu2vz_P9mkFI7cgZLbq4RR2sP3WEy-zTkwNiPZsE'),
          tok:raw&&(raw.access_token||(raw.currentSession&&raw.currentSession.access_token))};
   window.__wcfg=c; return c;
@@ -282,7 +284,7 @@ function W_unlock(password){
   var c=W_cfg();
   return fetch(c.url+'/auth/v1/token?grant_type=password',{method:'POST',
     headers:{'apikey':c.key,'Content-Type':'application/json'},
-    body:JSON.stringify({email:(window.__wemail||''),password:password})}).then(function(r){return r.ok}).catch(function(){return false});
+    body:JSON.stringify({email:(window.__wemail||(function(){try{var s=localStorage.getItem('erp_sess_v1');return s?(JSON.parse(s).user&&JSON.parse(s).user.email)||'':''}catch(e){return ''}})()),password:password})}).then(function(r){return r.ok}).catch(function(){return false});
 }
 
 
