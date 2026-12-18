@@ -10662,7 +10662,249 @@ const st2 = function () { const sc = document.getElementById('screen'); if (sc) 
 st2();
 } catch(e){try{window.__swallow&&window.__swallow('L8432',e)}catch(_){}}
 
-/* v1541: شاشة البيع القديمة اتشالت — المسار بقى يعرض ملف سيف (شوف v1540pos) */
+PAGES['pos-screen'] = {
+t: 'شاشة البيع', sec: 'نقاط البيع', up: 'pos-opening',
+html: () => '<div data-form><div class="phead"><div class="ptitle"><div><h2>شاشة البيع</h2><small id="posHint">بيع كاش من الوردية المفتوحة</small></div></div>' +
+'<div class="acts"><button class="b" id="posRefresh" type="button">تحديث الأصناف</button></div></div>' +
+'<div id="posShiftBar"></div>' +
+'<div class="bar2" style="margin-bottom:12px;display:flex;gap:10px;flex-wrap:wrap">' +
+'<div class="sbox" style="flex:1;min-width:220px"><input class="ctl" id="posQ" aria-label="بحث الأصناف فى نقطة البيع" placeholder="ابحث باسم الصنف أو الكود"></div>' +
+'<div style="min-width:200px"><select class="ctl" id="posCust" aria-label="اختيار العميل فى نقطة البيع"><option value="">بدون عميل</option></select></div>' +
+'</div>' +
+'<div class="card sec" style="margin-bottom:12px"><div class="top"><h4>الأصناف</h4><small class="mut">الرقم على الكارت هو المتاح للبيع</small></div>' +
+'<div id="posGrid" class="pgrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;padding:8px 0"></div></div>' +
+'<div class="card sec"><div class="top"><h4>السلة</h4><small class="mut" id="posCartHint"></small></div>' +
+'<div class="tw"><table id="posCartTbl" style="width:100%"><thead><tr><th>الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th><th></th></tr></thead>' +
+'<tbody id="posCart"><tr><td colspan="5" style="text-align:center;padding:18px">السلة فاضية. اضغط على صنف عشان تضيفه.</td></tr></tbody></table></div>' +
+'<div id="posTotals" style="margin-top:10px"></div>' +
+'<div class="mut" id="posErr" style="color:var(--red);min-height:18px;margin-top:6px"></div>' +
+'<div style="margin-top:6px"><button class="b p" id="posPay" type="button" disabled>ادفع الآن</button></div></div>' +
+'<div id="posOut"></div></div>',
+after: function () {
+CART = []; PRODS = []; SHIFT = null; VAT = null; LASTQ = '';
+refreshShift(); refreshVat(); loadProducts('');
+const grid = document.getElementById('posGrid');
+if (grid) grid.addEventListener('click', function (e) {
+const b = e.target.closest && e.target.closest('[data-pos-add]');
+if (!b) return;
+const p = PRODS[Number(b.getAttribute('data-pos-add'))];
+if (p) addToCart(p);
+});
+const cart = document.getElementById('posCart');
+if (cart) {
+cart.addEventListener('input', function (e) {
+const t = e.target; if (!t || t.getAttribute('data-pos-qty') == null) return;
+const i = Number(t.getAttribute('data-pos-qty'));
+const row = CART[i]; if (!row) return;
+const v = Number(String(t.value || '').replace(/,/g, ''));
+if (!isFinite(v) || v <= 0) return;
+if (row.avail !== null && v > row.avail) { say('المتاح من الصنف ده ' + fmtQ(row.avail) + ' بس'); t.value = fmtQ(row.qty); return; }
+row.qty = v; renderCart();
+});
+cart.addEventListener('focusout', function (e) {
+const t = e.target; if (!t || t.getAttribute('data-pos-qty') == null) return;
+const i = Number(t.getAttribute('data-pos-qty')); const row = CART[i];
+if (row) t.value = fmtQ(row.qty);
+});
+cart.addEventListener('click', function (e) {
+const b = e.target.closest && e.target.closest('[data-pos-del]');
+if (!b) return;
+CART.splice(Number(b.getAttribute('data-pos-del')), 1); renderCart();
+});
+}
+const q = document.getElementById('posQ');
+if (q) {
+let tm = null;
+q.addEventListener('input', function () {
+clearTimeout(tm);
+tm = setTimeout(function () { LASTQ = String(q.value || '').trim(); loadProducts(LASTQ); }, 350);
+});
+q.addEventListener('keydown', function (e) {
+if (e.key === 'Enter') { e.preventDefault(); LASTQ = String(q.value || '').trim(); loadProducts(LASTQ); }
+});
+}
+const rf = document.getElementById('posRefresh');
+if (rf) rf.addEventListener('click', function () { loadProducts(LASTQ); refreshShift(); });
+const payBtn = document.getElementById('posPay');
+if (payBtn) payBtn.addEventListener('click', pay);
+document.addEventListener('click', function (e) {
+const b = e.target.closest && e.target.closest('[data-pos]');
+if (!b) return;
+const k = b.getAttribute('data-pos');
+if (k === 'openshift') { try { openRoute('pos-opening-new'); } catch(er){try{window.__swallow&&window.__swallow('L8503',er)}catch(_){}} }
+else if (k === 'closeshift') closeShiftModal();
+});
+}
+};
+})();
+</script>
+<script>
+/* ---- v211: قوايم نقاط البيع (فواتير · إقفالات · أجهزة) ---- */
+(() => {
+/* خد ملكية الشاشات من القوايم القديمة (LISTS بيسبق PAGES فى openRoute) */
+['pos-invoices', 'pos-closing', 'pos-profiles'].forEach(function (k) {
+try { if (typeof LISTS !== 'undefined' && LISTS[k]) delete LISTS[k]; } catch(e){try{window.__swallow&&window.__swallow('L8515',e)}catch(_){}}
+try { if (typeof SHELLS !== 'undefined' && SHELLS[k]) delete SHELLS[k]; } catch(e){try{window.__swallow&&window.__swallow('L8516',e)}catch(_){}}
+});
+const esc = v => v == null ? '' : String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const rowsOf = r => window.__rowsOf(r);
+const isNum = v => v != null && String(v).trim() !== '' && isFinite(Number(v));
+const n0 = v => isNum(v) ? Number(v) : 0;
+const fmt = v => Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmtQ = v => Number(v).toLocaleString('en-US', { maximumFractionDigits: 3 });
+const money = v => isNum(v) ? '<bdi dir="ltr">' + fmt(v) + '</bdi>' : 'لم يُسجَّل';
+const cnt = v => isNum(v) ? '<bdi dir="ltr">' + Number(v).toLocaleString('en-US') + '</bdi>' : 'لم يُسجَّل';
+const txt = v => (v == null || String(v).trim() === '') ? 'لم يُسجَّل' : esc(v);
+const say = t => { try { toast(t); } catch(e){try{window.__swallow&&window.__swallow('L8527',e)}catch(_){}} };
+function rawErr(e) { return (e && e.message) ? String(e.message) : String(e || ''); }
+function errText(e) {
+const raw = rawErr(e);
+if (/does not exist|PGRST202|schema cache|42883/i.test(raw)) return 'الدالة مش موجودة على قاعدة البيانات';
+if (/permission denied|42501/i.test(raw)) return 'مش عندك صلاحية العرض';
+if (/Failed to fetch|network|timeout/i.test(raw)) return 'الاتصال بقاعدة البيانات اتقطع، جرّب تاني';
+return raw || 'خطأ غير متوقع';
+}
+const dateTxt = v => { const s = v == null ? '' : String(v).slice(0, 10); return /^\d{4}-\d{2}-\d{2}$/.test(s) ? '<bdi dir="ltr">' + s + '</bdi>' : 'لم يُسجَّل'; };
+const ST = { paid: 'مدفوعة', posted: 'مرحّل', draft: 'مسودة', cancelled: 'ملغى', canceled: 'ملغى', void: 'ملغى', voided: 'ملغاة',
+ refunded: 'مرتجع', partially_returned: 'مرتجع جزئى', returned: 'مرتجع', partial: 'جزئى',
+ open: 'مفتوحة', closed: 'مقفولة', completed: 'مكتمل', approved: 'معتمد', rejected: 'مرفوض',
+ pending: 'معلّق', active: 'نشط', inactive: 'معطّل', sent: 'مُرسل', confirmed: 'مؤكد',
+ received: 'مستلم', converted: 'محوّل', expired: 'منتهي', overdue: 'متأخر', paid_partial: 'مدفوعة جزئيًا' };
+/* v726: أي حالة بتتعرض لازم عربي بس — مفيش كلمة إنجليزي تطلع للمستخدم */
+window.__arSt = function (v) {
+ var raw = v == null ? '' : String(v).trim();
+ if (!raw) return 'لم يُسجَّل';
+ if (/[\u0600-\u06FF]/.test(raw)) return raw;
+ var k = raw.toLowerCase().replace(/[\s-]+/g, '_');
+ if (ST[k]) return ST[k];
+ if (/^void|cancel/.test(k)) return 'ملغاة';
+ return 'حالة غير معروفة';
+};
+const stTxt = v => esc(window.__arSt(v));
+
+function makeList(cfg) {
+const S = { page: 1, size: 25, data: [], total: 0, busy: false, tok: 0, filters: {} };
+async function load() {
+if (typeof ROUTE === 'undefined' || ROUTE !== cfg.key) return;
+const tok = ++S.tok;
+S.busy = true;
+const tb = document.getElementById(cfg.tb);
+if (tb && !S.data.length) tb.innerHTML = '<tr><td colspan="' + cfg.cols.length + '" style="text-align:center;padding:16px">جاري التحميل…</td></tr>';
+try {
+const args = Object.assign({}, cfg.args(S), { p_page: S.page, p_size: S.size });
+const res = await SB.rpc(cfg.rpc, args);
+if (tok !== S.tok) return;
+const rows = rowsOf(res);
+S.data = rows; S.total = isNum(res && res.total) ? Number(res.total) : rows.length;
+renderTable(); renderStats(res && res.totals);
+const pg = document.getElementById(cfg.pg);
+if (pg) {
+const from = rows.length ? ((S.page - 1) * S.size + 1) : 0;
+pg.innerHTML = (rows.length ? ('<span class="mut">عرض ' + cnt(from) + ' إلى ' + cnt(from + rows.length - 1) + ' من ' + cnt(S.total) + '</span>') : '<span class="mut">مفيش صفوف</span>') +
+'<span style="display:flex;gap:8px"><button class="b" data-pl="prev" type="button"' + (S.page <= 1 ? ' disabled' : '') + '>السابق</button>' +
+'<button class="b" data-pl="next" type="button"' + (rows.length < S.size ? ' disabled' : '') + '>التالي</button></span>';
+}
+} catch (e) {
+if (tok !== S.tok) return;
+if (tb) tb.innerHTML = '<tr><td colspan="' + cfg.cols.length + '" style="text-align:center;padding:16px;color:#b91c1c">مش قادر أجيب البيانات: ' + esc(errText(e)) + '</td></tr>';
+} finally { S.busy = false; }
+}
+function renderTable() {
+const tb = document.getElementById(cfg.tb);
+if (!tb) return;
+if (!S.data.length) {
+tb.innerHTML = '<tr><td colspan="' + cfg.cols.length + '" style="text-align:center;padding:16px">' + esc(cfg.empty || 'مفيش سجلات فى الفترة دى.') + '</td></tr>';
+return;
+}
+tb.innerHTML = S.data.map(function (r) {
+return '<tr data-pl-row>' + cfg.cols.map(function (c) { return '<td>' + c(r) + '</td>'; }).join('') + '</tr>';
+}).join('');
+}
+function renderStats(t) {
+const host = document.getElementById(cfg.stats);
+if (!host) return;
+t = t || {};
+host.innerHTML = '<div style="display:flex;gap:10px;flex-wrap:wrap">' + cfg.statDefs.map(function (d) {
+const v = t[d.k];
+const warnBox = (d.k === 'unknown_total' && Number(v) > 0);
+if (warnBox) { return '<div style="flex:1;min-width:150px;background:#fff7ed;border:1px solid #f59e0b;border-radius:12px;padding:10px 12px"><small class="mut" style="font-size:11.5px;display:block;color:#b45309">⚠ ' + d.t + '</small><b style="font-size:15px;color:#b45309">' + money(v) + '</b></div>'; }
+return '<div style="flex:1;min-width:150px;background:var(--card,#fff);border:1px solid #e5e9f0;border-radius:12px;padding:10px 12px"><small class="mut" style="font-size:11.5px;display:block">' + d.t + '</small><b style="font-size:15px">' + (d.money ? money(v) : cnt(v)) + '</b></div>';
+}).join('') + '</div>';
+}
+return { S: S, load: load, renderTable: renderTable };
+}
+
+const INVOICES = makeList({
+key: 'pos-invoices', rpc: 'rpc_pos_invoices_list', tb: 'piRows', pg: 'piPage', stats: 'piStats',
+empty: 'مفيش فواتير نقطة بيع فى الفترة دى.',
+args: S => ({ p_terminal_id: S.filters.terminal || null, p_shift_id: null, p_from: S.filters.from || null, p_to: S.filters.to || null, p_payment_method: S.filters.method || null }),
+statDefs: [{ k: 'invoices', t: 'عدد الفواتير' }, { k: 'cash_only', t: 'مبيعات نقدية', money: true }, { k: 'bank_total', t: 'مبيعات بنك', money: true }, { k: 'wallet_total', t: 'مبيعات محفظة', money: true }, { k: 'credit_only', t: 'مبيعات آجل', money: true }, { k: 'unknown_total', t: 'طريقة دفع غير معروفة', money: true }, { k: 'grand_total', t: 'الإجمالي', money: true }, { k: 'voided', t: 'ملغاة' }],
+cols: [
+r => txt(r.invoiceNumber || r.saleNumber),
+r => dateTxt(r.saleDate),
+r => txt(r.customerName),
+r => money(r.total),
+r => txt(r.paymentMethod),
+r => (r.isVoided === true ? '<span class="tag2 red">ملغاة</span>' : stTxt(r.docStatus)),
+r => txt(r.shiftNo),
+r => txt(r.terminalName),
+r => (r.isVoided === true ? '<span class="mut">ملغاة</span>' : '<button type="button" class="b sq g" data-void-sale="' + String(r.id || '').replace(/"/g, '&quot;') + '" data-sale-no="' + String(r.saleNumber || '').replace(/"/g, '&quot;') + '" data-sale-total="' + String(r.total == null ? '' : r.total).replace(/"/g, '&quot;') + '" style="font-size:11px;padding:2px 7px">إلغاء</button>')
+]
+});
+const CLOSINGS = makeList({
+key: 'pos-closing', rpc: 'rpc_shift_closings_list', tb: 'pcRows', pg: 'pcPage', stats: 'pcStats',
+empty: 'مفيش إقفالات ورديات فى الفترة دى.',
+args: S => ({ p_from: S.filters.from || null, p_to: S.filters.to || null, p_terminal_id: null }),
+statDefs: [{ k: 'closings', t: 'عدد الإقفالات' }, { k: 'difference_total', t: 'إجمالي الفروق', money: true }, { k: 'zero_difference', t: 'إقفالات مطابقة' }],
+cols: [
+r => txt(r.closeNo),
+r => txt(r.shiftNo),
+r => dateTxt(r.closedAt),
+r => txt(r.cashierName),
+r => money(r.expectedCash),
+r => money(r.countedCash),
+r => money(r.salesCash),
+r => money(r.cashIn),
+r => isNum(r.difference) ? '<b style="color:' + (Math.abs(n0(r.difference)) < 0.005 ? '#15803d' : '#b91c1c') + '">' + money(r.difference) + '</b>' : 'لم يُسجَّل',
+r => (r.invoicesCount==null?'لم يُسجَّل':('<bdi dir="ltr">'+Number(r.invoicesCount)+'</bdi>')),
+r => txt(r.terminalName)
+]
+});
+const TERMINALS = makeList({
+key: 'pos-profiles', rpc: 'rpc_pos_terminals_list', tb: 'ptRows', pg: 'ptPage', stats: 'ptStats',
+empty: 'مفيش أجهزة نقطة بيع مسجلة. ضيف جهاز الأول.',
+args: S => ({ p_search: S.filters.search || null, p_active: null }),
+statDefs: [{ k: 'terminals', t: 'عدد الأجهزة' }, { k: 'active', t: 'نشطة' }],
+cols: [
+r => txt(r.code),
+r => txt(r.name),
+r => (r.isActive === true ? '<span class="tag2 green">نشط</span>' : (r.isActive === false ? '<span class="tag2 red">معطل</span>' : 'لم يُسجَّل')),
+r => txt(r.openShiftNo),
+r => (r.openSessions==null?'لم يُسجَّل':('<bdi dir="ltr">'+Number(r.openSessions)+'</bdi>')),
+r => txt(r.warehouseName),
+r => txt(r.treasuryName),
+r => txt(r.invoicePrefix)
+]
+});
+
+function wire(cfg, inst) {
+const host = document.getElementById(cfg.stats);
+if (host) host.parentNode.addEventListener('click', function (e) {
+const b = e.target.closest && e.target.closest('[data-pl]');
+if (!b) return;
+if (b.getAttribute('data-pl') === 'prev' && inst.S.page > 1) { inst.S.page--; inst.load(); }
+else if (b.getAttribute('data-pl') === 'next') { inst.S.page++; inst.load(); }
+});
+[].slice.call(document.querySelectorAll('#screen [data-posf]')).forEach(function (el) {
+el.addEventListener('change', function () {
+const k = el.getAttribute('data-posf');
+inst.S.filters[k] = String(el.value || '').trim();
+inst.S.page = 1;
+inst.load();
+});
+});
+inst.load();
+}
 
 PAGES['pos-invoices'] = {
 t: 'فواتير نقاط البيع', sec: 'نقاط البيع', up: 'pos-opening',
@@ -57921,20 +58163,4 @@ function dnPaint(){
 </script>
 <script id="v1527mark">window.__v1527='1527';</script>
 <script id="v1528mark">window.__v1528='1528';</script>
-<script id="v1541mark">window.__v1541='1541';</script>
-<script id="v1540pos">
-/* v1540: شاشة البيع = ملف سيف زي ما هو، جوّه البرنامج في إطار مستقل عشان الستايل والأيديهات بتاعته ماتلمسش باقي الشاشات */
-(function(){
-  if(!window.PAGES)return;
-  var src='pos-preview.html';
-  PAGES['pos-screen']={ t:'شاشة البيع', sec:'نقاط البيع', up:'pos-opening',
-    html:function(){
-      return '<div id="posHost" style="width:100%;height:calc(100vh - 92px);min-height:520px;display:block">'+
-        '<iframe id="posFrame" src="'+src+'" title="شاشة البيع" style="width:100%;height:100%;border:0;display:block;background:#fff"></iframe>'+
-      '</div>';
-    },
-    after:function(){ try{ var f=document.getElementById('posFrame'); if(f&&f.contentWindow)f.contentWindow.focus(); }catch(e){} }
-  };
-})();
-</script>
-
+<script id="v1539mark">window.__v1539='1539';</script>
