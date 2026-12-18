@@ -59050,12 +59050,14 @@ document.addEventListener('click',async e=>{
 
 /* ---- زرار الشاشة الكاملة: بيخفي السايدبار والهيدر، والحالة بتتحفظ على الجهاز ---- */
 const PX_FS_KEY='pos.fullscreen';
-function pxFsOn(){ try{ var v=localStorage.getItem(PX_FS_KEY); return v===null?true:v==='1'; }catch(e){ return true; } }
+function pxFsOn(){ try{ return localStorage.getItem(PX_FS_KEY)==='1'; }catch(e){ return false; } }
 function pxChrome(on){
   try{
     document.body.classList.toggle('px-full',!!on);
     const a=document.querySelector('#app>aside'), s=document.querySelector('#app>.shade');
     [a,s].forEach(el=>{ if(!el)return; if(on)el.style.setProperty('display','none','important'); else el.style.removeProperty('display'); });
+    const r=document.getElementById('px-root');
+    if(r){ if(on){ r.style.removeProperty('height'); } else { const t=r.getBoundingClientRect().top; r.style.height=Math.max(320,Math.round(innerHeight-t-8))+'px'; } }
     const b=document.getElementById('px-fsBtn');
     if(b){ b.setAttribute('aria-pressed',on?'true':'false'); b.title=on?'إظهار القائمة':'شاشة كاملة';
       b.innerHTML=icon(on?'panel-right-close':'layout-dashboard',15)+'<span>'+(on?'إظهار القائمة':'شاشة كاملة')+'</span>'; }
