@@ -729,6 +729,8 @@ window.__todayLocal=function(){var d=new Date(),p=function(x){return ('0'+x).sli
      شريط ثابت «فيه نسخة جديدة — اضغط لتحديث» بزرار «حدّث دلوقتى» وزرار «بعدين».
    - بيتحدّث تلقائى أول ما الشغل يخلص (مفيش مودال ولا تعديل) ولو المستخدم مضايقش «بعدين». */
 (function(){
+/* v1539: آلية التحديث الذاتى اتشالت بالكامل — مفيش fetch لـbuild.json، مفيش مقارنة، مفيش شريط، مفيش ريلود. */
+return;
  if(window.__v1495selfupd)return; window.__v1495selfupd=1;
  var SKEY='erp.selfupd', pending=0, dismissed=0, dirty=false, lastRoute='';
  function log(o){try{console.log('[v1491] self-update',JSON.stringify(o))}catch(e){}}
@@ -53435,6 +53437,8 @@ window.ensureDlgCss=ensureDlgCss; /* v1483: النسخة الحقيقية */
    فبتلاقى أقصى رقم = البيلد السابق → الشريط بيظهر على أحدث نسخة.
    الحل: رقم البيلد بيتقرا **وقت الفحص** مش وقت التهيئة، والعلامة بتتقرا من آخر سكريبت فى الصفحة. */
 (function(){
+/* v1539: آلية التحديث الذاتى اتشالت بالكامل — مفيش fetch لـbuild.json، مفيش مقارنة، مفيش شريط، مفيش ريلود. */
+return;
  if(window.__v1441init)return; window.__v1441init=1;
  function buildNo(){
   var best=0;
@@ -53773,6 +53777,8 @@ window.ensureDlgCss=ensureDlgCss; /* v1483: النسخة الحقيقية */
 /* v1450 — #47 من الجذر: فورم العميل بقى فيه «الاسم الأول» و«اسم العائلة» (تعديل فى المصدر).
    + النقر على الصف يفتح التعديل + __buildCheck + تقييد التليفون 15 بلا قص صامت. */
 (function(){
+/* v1539: آلية التحديث الذاتى اتشالت بالكامل — مفيش fetch لـbuild.json، مفيش مقارنة، مفيش شريط، مفيش ريلود. */
+return;
  if(window.__v1450init)return; window.__v1450init=1;
  function scr(){ return document.getElementById('screen') }
  try{
@@ -58157,4 +58163,4 @@ function dnPaint(){
 </script>
 <script id="v1527mark">window.__v1527='1527';</script>
 <script id="v1528mark">window.__v1528='1528';</script>
-<script id="v1538mark">window.__v1538='1538';</script>
+<script id="v1539mark">window.__v1539='1539';</script>
