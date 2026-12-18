@@ -313,8 +313,5 @@ function printReceipt(){
 }
 
 window.POSX={CONFIG,DB,API,mount:posxMount};
-PAGES['pos-screen']={t:'شاشة البيع',
-  crumb:'<span class="crumb" data-crumb="pos-screen">نقاط البيع</span> <span class="mut">‹</span> <span>شاشة البيع</span>',
-  html:()=>'<div class="posx-host" id="posx-host"></div>',
-  after:()=>posxMount(document.getElementById('posx-host'))};
+/* v1599: التسجيل في PAGES بتاع البرنامج بيحصل من سكربت المضيف */
 })();
