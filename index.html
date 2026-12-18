@@ -58037,6 +58037,41 @@ body.pos-fs #posHost{top:0!important;height:100vh!important}
 <script id="v1594mark">window.__v1594='1594';</script>
 <script id="v1595mark">window.__v1595='1595';</script>
 <script id="v1596mark">window.__v1596='1596';</script>
+<script id="v1597navdedupe">
+/* v1597: بعض بناة القائمة بيضيفوا مجموعة تانية بنفس الاسم بعد buildNav — بنلمّهم بالاسم ونضم بنودهم */
+(function(){
+  function norm(t){ return String(t||'').replace(/\s+/g,' ').trim(); }
+  function run(){
+    try{
+      var nav=document.getElementById('nav'); if(!nav)return;
+      var seen={};
+      [].slice.call(nav.children).forEach(function(el){
+        if(!(el.tagName==='BUTTON'&&el.classList.contains('item')))return;
+        var t=norm(el.textContent); if(!t)return;
+        var isGroup=el.hasAttribute('aria-expanded');
+        if(!isGroup)return;
+        if(!seen[t]){ seen[t]=el; return; }
+        var keep=seen[t];
+        var keepSub=keep.nextElementSibling&&keep.nextElementSibling.classList.contains('sub')?keep.nextElementSibling:null;
+        var dupSub=el.nextElementSibling&&el.nextElementSibling.classList.contains('sub')?el.nextElementSibling:null;
+        if(dupSub&&keepSub){
+          [].slice.call(dupSub.querySelectorAll('button')).forEach(function(b){
+            var bt=norm(b.textContent);
+            var has=[].slice.call(keepSub.querySelectorAll('button')).some(function(x){return norm(x.textContent)===bt});
+            if(!has)keepSub.querySelector('div')?keepSub.querySelector('div').appendChild(b):keepSub.appendChild(b);
+          });
+        }
+        try{ if(dupSub&&dupSub.parentNode)dupSub.parentNode.removeChild(dupSub); }catch(e){}
+        try{ el.parentNode.removeChild(el); }catch(e){}
+      });
+    }catch(e){}
+  }
+  var n=0, iv=setInterval(function(){ run(); if(++n>20)clearInterval(iv); },700);
+  setTimeout(run,300); setTimeout(run,1500); setTimeout(run,4000); setTimeout(run,9000);
+  try{ new MutationObserver(function(){ run(); }).observe(document.getElementById('nav')||document.body,{childList:true,subtree:true}); }catch(e){}
+})();
+</script>
+<script id="v1597mark">window.__v1597='1597';</script>
 <script id="v1577nav">
 /* v1577: تظليل القائمة يتبع المسار الفعلي — مفيش «لوحة التحكم» متظللة واحنا على شاشة البيع */
 (function(){
