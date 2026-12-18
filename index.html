@@ -57924,6 +57924,7 @@ function dnPaint(){
 <script id="v1528mark">window.__v1528='1528';</script>
 <script id="v1551mark">window.__v1551='1551';</script>
 <script id="v1552mark">window.__v1552='1552';</script>
+<script id="v1553mark">window.__v1553='1553';</script>
 <script id="v1547pos">
 /* v1547: مسار شاشة البيع = ملف سيف في إطار مستقل، ملزوق على الشمال لحد حد السايدبار،
    وزرار طى القائمة جوه الشاشة (بيستخدم زرار البرنامج نفسه) */
@@ -57938,8 +57939,8 @@ function dnPaint(){
     var H=Math.max(320,Math.round(window.innerHeight-top));
     if(a){ /* v1552: السايدبار يطفو فوق الشاشة بدل ما ياخد من عرضها */
       a.style.setProperty('position','fixed','important');
-      a.style.setProperty('left','0px','important');
-      a.style.setProperty('right','auto','important');
+      a.style.setProperty('right','0px','important');
+      a.style.setProperty('left','auto','important');
       a.style.setProperty('top',top+'px','important');
       a.style.setProperty('bottom','auto','important');
       a.style.setProperty('height',H+'px','important');
@@ -57958,7 +57959,7 @@ function dnPaint(){
     var f=document.getElementById('posFrame');
     if(f){ f.style.setProperty('width',W+'px','important'); f.style.setProperty('height',H+'px','important'); f.style.setProperty('border','0','important'); f.style.setProperty('display','block','important'); }
     var b=document.getElementById('posSideBtn');
-    if(b){ b.style.left=((shown&&ar?Math.round(ar.right):0)+8)+'px'; b.style.top=(top+8)+'px'; b.style.zIndex='9'; }
+    if(b){ b.style.left='8px'; b.style.right='auto'; b.style.top=(top+8)+'px'; b.style.zIndex='9'; }
   }
   function settle(){ var n=0; var iv=setInterval(function(){ place(); if(++n>12)clearInterval(iv); },400); }
   function sideBtn(){
