@@ -1,4 +1,5 @@
 <!doctype html><html lang="ar" dir="rtl" class="locked"><head>
+<script id="v1630boot">window.__bootHash=String(location.hash||'');window.__bootSearch=String(location.search||'');</script>
 <script id="v1482prelude">
 /* v1482: أسماء بتتنادى من بلوكات مالهاش تعريف محلى — بنعرّفها عالمى مرة واحدة.
    esc بقى موجود عالمى (42 نداء فى 15 بلوك كانوا بيرموا ReferenceError)، ومعاه بقية الأسماء اللى
@@ -58916,17 +58917,48 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
   }catch(e){}
   }
   if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',injectScrim)}else{injectScrim()}
+  /* v1630: الـscrim بيتحرك بالـWeb Animations API — مفيش CSS transition بيكسب */
+  function animShade(open){
+    try{
+      var s=document.getElementById('shade'); if(!s||!s.animate)return;
+      try{ s.getAnimations().forEach(function(a){a.cancel()}) }catch(e){}
+      s.animate([{opacity:open?'0':'1'},{opacity:open?'1':'0'}],{duration:400,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'});
+    }catch(e){}
+  }
+  var _wasDrawer=null;
+  function watchDrawer(){
+    try{
+      var isDrawer=function(){ return document.body.classList.contains('drawer')||document.documentElement.classList.contains('drawer'); };
+      if(_wasDrawer===null)_wasDrawer=isDrawer();
+      var now=isDrawer();
+      if(now!==_wasDrawer){ _wasDrawer=now; animShade(now); }
+    }catch(e){}
+  }
+  setInterval(watchDrawer,60);
+  try{ window.__animShade=animShade; }catch(e){}
   /* الراوت العميق: راقب الهاش والمسار باستمرار بدل عدّاد محدود */
+  /* v1630: قرار الراوت من الهاش اللي اتقرأ أول لحظة، مش من location.hash بعد ما حد يغيّره */
+  function bootWantsPos(){
+    var bh=String(window.__bootHash||'').replace('#','').replace('/','');
+    var bs=String(window.__bootSearch||'');
+    return bh==='pos-screen'||bh==='pos'||/(^|&)pos(=|&|$)/.test(bs.slice(1));
+  }
   function wantPos(){
     var hs=String(location.hash||'').replace('#','').replace('/','');
     if(hs==='pos-screen'||hs==='pos')return true;
     if(/(^|&)pos(=|&|$)/.test(String(location.search||'').slice(1)))return true;
     try{ if(typeof ROUTE!=='undefined'&&String(ROUTE)==='pos-screen')return true; }catch(e){}
-    return false;
+    return bootWantsPos();
   }
+  var _forced=false;
   setInterval(function(){
     try{
       if(!wantPos())return;
+      if(!_forced&&bootWantsPos()){
+        _forced=true;
+        try{ if(String(location.hash||'')!=='#pos-screen'){ location.hash='#pos-screen'; } }catch(e){}
+        try{ if(typeof window.openRoute==='function')window.openRoute('pos-screen'); }catch(e){}
+      }
       if(document.getElementById('posx-host'))return;
       var ev=new Event('hashchange'); window.dispatchEvent(ev);
       if(window.__posxMountNow)window.__posxMountNow();
@@ -58943,6 +58975,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 <script id="v1627mark">window.__v1627='1627';</script>
 <script id="v1628mark">window.__v1628='1628';</script>
 <script id="v1629mark">window.__v1629='1629';</script>
+<script id="v1630mark">window.__v1630='1630';</script>
 <script id="v1577nav">
 /* v1577: تظليل القائمة يتبع المسار الفعلي — مفيش «لوحة التحكم» متظللة واحنا على شاشة البيع */
 (function(){
