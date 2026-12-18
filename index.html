@@ -16905,6 +16905,16 @@ function buildNav(){
     }
     if(el.classList&&el.classList.contains('sub')&&cur){cur.sub=el;[].slice.call(el.querySelectorAll('button')).forEach(function(b){cur.items.push(b)})}
   });
+  /* v1596: مجموعة مكررة بنفس الاسم — بنشيل التانية وبنضم بنودها للأولى */
+  var _gn={};
+  groups=groups.filter(function(g){
+    if(_gn[g.name]){ var keep=_gn[g.name];
+      g.items.forEach(function(b){ if(!keep.items.some(function(x){return norm(x.textContent)===norm(b.textContent)})) keep.items.push(b); });
+      try{ if(g.sub&&g.sub.parentNode)g.sub.parentNode.removeChild(g.sub); }catch(e){}
+      try{ if(g.btn&&g.btn.parentNode)g.btn.parentNode.removeChild(g.btn); }catch(e){}
+      return false; }
+    _gn[g.name]=g; return true;
+  });
   // شيل البند المكرر
   groups.forEach(function(g){
     var d=DROP[g.name]||[];
@@ -58026,6 +58036,7 @@ body.pos-fs #posHost{top:0!important;height:100vh!important}
 <script id="v1593mark">window.__v1593='1593';</script>
 <script id="v1594mark">window.__v1594='1594';</script>
 <script id="v1595mark">window.__v1595='1595';</script>
+<script id="v1596mark">window.__v1596='1596';</script>
 <script id="v1577nav">
 /* v1577: تظليل القائمة يتبع المسار الفعلي — مفيش «لوحة التحكم» متظللة واحنا على شاشة البيع */
 (function(){
