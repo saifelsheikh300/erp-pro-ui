@@ -57922,7 +57922,7 @@ function dnPaint(){
 </script>
 <script id="v1527mark">window.__v1527='1527';</script>
 <script id="v1528mark">window.__v1528='1528';</script>
-<script id="v1550mark">window.__v1550='1550';</script>
+<script id="v1551mark">window.__v1551='1551';</script>
 <script id="v1547pos">
 /* v1547: مسار شاشة البيع = ملف سيف في إطار مستقل، ملزوق على الشمال لحد حد السايدبار،
    وزرار طى القائمة جوه الشاشة (بيستخدم زرار البرنامج نفسه) */
@@ -57965,7 +57965,10 @@ function dnPaint(){
   function mount(){
     var sc=document.getElementById('screen'); if(!sc)return;
     if(!document.getElementById('posFrame')){
-      sc.innerHTML='<div id="posHost"><iframe id="posFrame" src="pos-preview.html" title="شاشة البيع" style="width:100%;height:100%;border:0;display:block;background:#fff"></iframe></div>';
+      sc.innerHTML='';
+      var h=document.createElement('div'); h.id='posHost';
+      h.innerHTML='<iframe id="posFrame" src="pos-preview.html" title="شاشة البيع" style="width:100%;height:100%;border:0;display:block;background:#fff"></iframe>';
+      document.body.appendChild(h);   /* بره أي أب متحوّل، عشان position:fixed يبقى بالنسبة للشاشة */
     }
     sideBtn(); place(); settle();
   }
@@ -57975,7 +57978,7 @@ function dnPaint(){
     window.openRoute=function(r){
       var res=_o.apply(this,arguments);
       if(String(r)==='pos-screen'){ setTimeout(mount,80); setTimeout(mount,700); }
-      else { var b=document.getElementById('posSideBtn'); if(b)b.remove(); }
+      else { var b=document.getElementById('posSideBtn'); if(b)b.remove(); var hh=document.getElementById('posHost'); if(hh)hh.remove(); }
       return res;
     };
     window.openRoute.__pos=1;
