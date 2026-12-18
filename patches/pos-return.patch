@@ -1,0 +1,15 @@
+diff --git a/index.html b/index.html
+index ba8eba2..3513f9d 100644
+--- a/index.html
++++ b/index.html
+@@ -30733,6 +30733,7 @@ window.fillProjectCode=fillProjectCode; /* v1483: النسخة الحقيقية
+   });
+  }
+  window.__v677return=openReturn;
++ window.__v677pick=pickInvoice;
+ 
+  /* ===== ٣) الزرار في شاشة فواتير نقاط البيع ===== */
+  function btn(){
+@@ -58454,7 +58455,7 @@ R.addEventListener('click',async e=>{
+  else if(c('#addRow')){if(PAY.rows.length<3){const rest=Math.max(0,r2(due()-paidSum()));PAY.rows.push({m:['نقدي','بطاقة','تحويل'].find(m=>!PAY.rows.some(r=>r.m===m)),v:String(rest)});PAY.active=0;drawRows()}}
+PLACEHOLDER_REPLACED_BELOW
