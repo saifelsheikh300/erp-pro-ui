@@ -58163,4 +58163,20 @@ function dnPaint(){
 </script>
 <script id="v1527mark">window.__v1527='1527';</script>
 <script id="v1528mark">window.__v1528='1528';</script>
-<script id="v1539mark">window.__v1539='1539';</script>
+<script id="v1540mark">window.__v1540='1540';</script>
+<script id="v1540pos">
+/* v1540: شاشة البيع = ملف سيف زي ما هو، جوّه البرنامج في إطار مستقل عشان الستايل والأيديهات بتاعته ماتلمسش باقي الشاشات */
+(function(){
+  if(!window.PAGES)return;
+  var src='pos-preview.html';
+  PAGES['pos-screen']={ t:'شاشة البيع', sec:'نقاط البيع', up:'pos-opening',
+    html:function(){
+      return '<div id="posHost" style="width:100%;height:calc(100vh - 92px);min-height:520px;display:block">'+
+        '<iframe id="posFrame" src="'+src+'" title="شاشة البيع" style="width:100%;height:100%;border:0;display:block;background:#fff"></iframe>'+
+      '</div>';
+    },
+    after:function(){ try{ var f=document.getElementById('posFrame'); if(f&&f.contentWindow)f.contentWindow.focus(); }catch(e){} }
+  };
+})();
+</script>
+
