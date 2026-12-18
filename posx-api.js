@@ -15,7 +15,13 @@
     var t=tok();
     if(!t)return Promise.reject(new Error('مفيش جلسة'));
     return fetch(SUPA+'/rest/v1/rpc/'+name,{method:'POST',headers:{'apikey':ANON,'Authorization':'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify(args||{})})
-      .then(function(r){ return r.text().then(function(txt){ if(!r.ok)throw new Error(txt.slice(0,200)); try{return JSON.parse(txt)}catch(e){return null} }); });
+      .then(function(r){
+        if(r.status===401||r.status===403){
+          try{ if(window.showLogin)window.showLogin('انتهت الجلسة — سجّل الدخول من جديد'); }catch(e){}
+          throw new Error('انتهت الجلسة');
+        }
+        return r.text().then(function(txt){ if(!r.ok)throw new Error(txt.slice(0,200)); try{return JSON.parse(txt)}catch(e){return null} });
+      });
   }
   function rows(o){ if(Array.isArray(o))return o; if(o&&Array.isArray(o.rows))return o.rows; if(o&&Array.isArray(o.data))return o.data; return []; }
   function one(o){ var r=rows(o); return r[0]||(o&&!Array.isArray(o)?o:null)||{}; }
