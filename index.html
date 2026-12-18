@@ -57690,6 +57690,8 @@ function dnPaint(){
    (3) شريط صغير غير معطّل: «البيانات بطيئة — اضغط تحديث» بدل شاشة فاضية أو معلّقة.
    (4) كل نداء انتهت مهلته بيتسجل فى window.__slowCalls ويظهر فى #debug. */
 (function(){
+ /* v1543: شريط «البيانات بطيئة» اتشال — مفيش شريط ولا إعادة محاولة */
+ return;
  if(window.__v1523)return; window.__v1523=1;
  window.__slowCalls=window.__slowCalls||[];
  var shown=0;
@@ -57921,15 +57923,19 @@ function dnPaint(){
 </script>
 <script id="v1527mark">window.__v1527='1527';</script>
 <script id="v1528mark">window.__v1528='1528';</script>
-<script id="v1542mark">window.__v1542='1542';</script>
+<script id="v1543mark">window.__v1543='1543';</script>
 <script id="v1542pos">
 /* v1542: مسار شاشة البيع بيعرض ملف سيف في إطار مستقل — بنلفّ openRoute عشان مسجّل المسارات بيتبني جوّه البرنامج */
 (function(){
   function mount(){
     var sc=document.getElementById('screen'); if(!sc)return;
     if(document.getElementById('posFrame'))return;
-    sc.innerHTML='<div id="posHost" style="width:100%;height:calc(100vh - 92px);min-height:520px;display:block">'+
-      '<iframe id="posFrame" src="pos-preview.html" title="شاشة البيع" style="width:100%;height:100%;border:0;display:block;background:#fff"></iframe></div>';
+    sc.innerHTML='<div id="posHost"><iframe id="posFrame" src="pos-preview.html" title="شاشة البيع" style="width:100%;height:100%;border:0;display:block;background:#fff"></iframe></div>';
+    var main=document.querySelector('#app>main')||sc.parentElement;
+    var r=main.getBoundingClientRect();
+    var h=document.getElementById('posHost');
+    h.style.cssText='position:fixed;top:'+Math.max(0,Math.round(r.top))+'px;left:'+Math.round(r.left)+'px;'+
+      'width:'+Math.round(r.width)+'px;height:'+Math.round(r.height)+'px;z-index:5;background:#fff;overflow:hidden;margin:0;padding:0';
   }
   function wrap(){
     if(typeof window.openRoute!=='function'||window.openRoute.__pos)return;
