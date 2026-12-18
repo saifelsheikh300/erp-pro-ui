@@ -183,6 +183,7 @@ const DB={
 const API={
  /* ===== الأجسام دي بس هي اللي اتغيّرت — كلها بتروح للسيرفر الحقيقي ===== */
  async getProducts(){
+   try{ W_config(); }catch(e){}
    const o=await W_t(W_rpc('rpc_pos_products_list',{p_search:null,p_page:1,p_size:400}),null);
    const r=W_rows(o);
    if(!r.length)return DB.products;
@@ -276,6 +277,27 @@ function W_rpc(name,args){
    .then(function(r){ if(!r.ok)return r.text().then(function(t){throw new Error(t.slice(0,180))}); return r.json(); });
 }
 function W_wh(){ return window.__wwh||null; }
+function W_config(){
+  if(window.__wcfgdone)return Promise.resolve();
+  window.__wcfgdone=1;
+  return Promise.all([
+    W_t(W_rpc('rpc_company_get'),null,6000),
+    W_t(W_rpc('rpc_me'),null,6000),
+    W_t(W_rpc('rpc_pos_settings'),null,6000)
+  ]).then(function(a){
+    var co=Array.isArray(a[0])?a[0][0]:(a[0]||{}), me=Array.isArray(a[1])?a[1][0]:(a[1]||{}), st=Array.isArray(a[2])?a[2][0]:(a[2]||{});
+    if(co&&co.name)CONFIG.company=String(co.name);
+    if(me&&(me.fullName||me.name))CONFIG.cashier=String(me.fullName||me.name);
+    var prof=(st&&(st.profile||st.posProfile||st.name))||'';
+    CONFIG.profile=prof?String(prof):('نقطة بيع — '+String(CONFIG.company||''));
+    var tr=Number((co&&(co.taxRate||co.tax_rate))||(st&&(st.taxRate||st.tax_rate))||0);
+    if(tr>1)tr=tr/100;
+    if(tr>0&&tr<1)CONFIG.taxRate=tr;
+    var el=document.getElementById('profile'); if(el)el.textContent=CONFIG.profile;
+    try{ if(typeof drawCart==='function')drawCart(); }catch(e){}
+    try{ if(typeof renderCats==='function')renderCats(); }catch(e){}
+  }).catch(function(){});
+}
 function W_pm(name){
   var n=String(name||'').trim();
   var map={'نقدي':'كاش','نقدى':'كاش','نقداً':'كاش','نقدا':'كاش','كاش':'كاش',
