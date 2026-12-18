@@ -5698,7 +5698,7 @@ window.__sbReady = true;
   var _done=false;
   function finishFast(v){
    if(_done)return; _done=true;
-   try{ if(typeof window.openRoute==='function') window.openRoute(window.__lastRoute||'dashboard'); }catch(e){}
+   try{ if(typeof window.openRoute==='function'){ var _lr=window.__lastRoute; if(String(_lr)==='pos-screen')_lr='overview'; window.openRoute(_lr||'dashboard'); } }catch(e){}
   }
   setTimeout(function(){finishFast(null)},900);
   runCoreParallel(finishFast);
@@ -58016,14 +58016,44 @@ body.pos-fs #posHost{top:0!important;height:100vh!important}
 <script id="v1572mark">window.__v1572='1572';</script>
 <script id="v1573mark">window.__v1573='1573';</script>
 <script id="v1574mark">window.__v1574='1574';</script>
+<script id="v1577nav">
+/* v1577: تظليل القائمة يتبع المسار الفعلي — مفيش «لوحة التحكم» متظللة واحنا على شاشة البيع */
+(function(){
+  function labelFor(route){
+    try{ var m=window.ROUTES_ONE||{}; for(var k in m){ if(m[k]===route)return k; } }catch(e){}
+    return null;
+  }
+  function paint(){
+    try{
+      var r=String(typeof ROUTE!=='undefined'?ROUTE:(window.__lastRoute||''));
+      if(!r)return;
+      var nav=document.getElementById('nav'); if(!nav)return;
+      var lbl=labelFor(r);
+      var btns=nav.querySelectorAll('.item,.sub button');
+      var target=null;
+      for(var i=0;i<btns.length;i++){ if(lbl&&btns[i].textContent.trim()===lbl){ target=btns[i]; break; } }
+      if(r==='overview'){ for(var j=0;j<btns.length;j++){ if(btns[j].hasAttribute('data-home')){ target=btns[j]; break; } } }
+      if(!target)return;
+      if(target.classList.contains('current')||target.classList.contains('on'))return;
+      [].slice.call(nav.querySelectorAll('.on,.current,.parent')).forEach(function(x){ x.classList.remove('on','current','parent'); x.removeAttribute('aria-current'); });
+      target.classList.add('current'); target.setAttribute('aria-current','page');
+      var par=target.closest('.sub');
+      if(par&&par.previousElementSibling){ par.previousElementSibling.classList.add('parent'); par.previousElementSibling.setAttribute('aria-expanded','true'); }
+    }catch(e){}
+  }
+  setInterval(paint,700); setTimeout(paint,1500);
+})();
+</script>
 <script id="v1576posowner">
 /* v1576: مسار شاشة البيع له مالك واحد — تسجيل فاضي بياخد مكان التسجيلين القديمين
    (P و P2) فمفيش شاشة قديمة بتترسم تحت بتاعتنا. */
 (function(){
   function clear(){
     try{
-      if(typeof window.P2==='function'){ window.P2('pos-screen','شاشة البيع',function(){ return ''; }); window.__posOwner='P2'; }
-      else if(typeof window.P==='function'){ window.P(window.S&&window.S.pos,'pos-screen','شاشة البيع',function(){ return ''; }); window.__posOwner='P'; }
+      var owners=[];
+      try{ if(typeof window.P2==='function'){ window.P2('pos-screen','شاشة البيع',function(){ return ''; }); owners.push('P2'); } }catch(e){}
+      try{ if(typeof window.P==='function'&&window.S&&window.S.pos){ window.P(window.S.pos,'pos-screen','شاشة البيع',function(){ return ''; }); owners.push('P'); } }catch(e){}
+      window.__posOwner=owners.join('+');
     }catch(e){}
   }
   clear(); setTimeout(clear,600); setTimeout(clear,2000); setTimeout(clear,5000);
