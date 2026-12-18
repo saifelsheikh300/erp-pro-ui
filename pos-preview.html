@@ -58154,6 +58154,7 @@ function dnPaint(){
 <script id="v1529mark">window.__v1529='1529';</script>
 
 <!-- posx-layer: شاشة البيع الجديدة (تصميم سيف) مربوطة بالدوال الحقيقية -->
+<script id="v1530mark">window.__v1530='1530';</script>
 <style id="posx-css">
 #px-root{--pri:#2f7bf0;--on:#e8f1ff;--side:#f1f5fc;--ink:#18202f;--mut:#6b7385;--line:#e9edf3;--red:#dc2626;--amber:#d97706;--green:#16a34a;--r:12px;--ease:cubic-bezier(.22,1,.36,1)}
 #px-root{box-sizing:border-box;margin:0;padding:0}
@@ -59178,8 +59179,9 @@ receipt=function(v){
         return of.apply(this,arguments).then(function(r){
           try{
             return r.clone().json().then(function(j){
-              var mine=String(window.__BUILD__||'');
-              if(!mine){ for(var k in window){ if(/^__v1\d{3}$/.test(k)){ var v=String(window[k]||''); if(v>mine)mine=v; } } }
+              var mine='';
+              try{ for(var k in window){ if(/^__v1\d{3}$/.test(k)){ var v=String(window[k]||''); if(v>mine)mine=v; } } }catch(e){}
+              if(!mine)mine=String(window.__BUILD__||'');
               if(j&&j.version&&mine&&String(j.version)!==mine){
                 try{ console.info('[build] السيرفر '+j.version+' · الشغّال '+mine+' — التحديث بيحصل لما الصفحة تتفتح من جديد') }catch(e){}
               }
@@ -59196,4 +59198,3 @@ receipt=function(v){
 })();
 
 </script>
-<script id="v1530mark">window.__v1530='1530';</script>
