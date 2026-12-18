@@ -1,8 +1,21 @@
 /* v1602: ربط POSX.API بالبرنامج الحقيقي — بيشتغل بعد posx.js، وبيعدّل نفس الكائن اللي الشاشة بتستخدمه */
 (function(){
+  /* v1607: النداء بقى مباشر على Supabase من الجلسة في localStorage —
+     window.SB مش متاح عالمياً في البرنامج، وده اللي كان بيخلي كل حاجة ترجع لبيانات التصميم */
+  var SUPA='https://tmeeujfsjslcbddbhgsd.supabase.co';
+  var ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRtZWV1amZzanNsY2JkZGJoZ3NkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzNDAzMDUsImV4cCI6MjExMTkxNjMwNX0.yfILu2vz_P9mkFI7cgZLbq4RR2sP3WEy-zTkwNiPZsE';
+  function tok(){
+    try{
+      for(var k in localStorage){ if(/^sb-.*-auth-token$/.test(k)){ var j=JSON.parse(localStorage.getItem(k)); if(j&&j.access_token)return j.access_token; } }
+      var s2=localStorage.getItem('erp_sess_v1'); if(s2){ var o=JSON.parse(s2); return o.access_token||(o.currentSession&&o.currentSession.access_token)||null; }
+    }catch(e){}
+    return null;
+  }
   function rpc(name,args){
-    if(!window.SB||typeof window.SB.rpc!=='function')return Promise.reject(new Error('SB غير متاح'));
-    return window.SB.rpc(name,args||{});
+    var t=tok();
+    if(!t)return Promise.reject(new Error('مفيش جلسة'));
+    return fetch(SUPA+'/rest/v1/rpc/'+name,{method:'POST',headers:{'apikey':ANON,'Authorization':'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify(args||{})})
+      .then(function(r){ return r.text().then(function(txt){ if(!r.ok)throw new Error(txt.slice(0,200)); try{return JSON.parse(txt)}catch(e){return null} }); });
   }
   function rows(o){ if(Array.isArray(o))return o; if(o&&Array.isArray(o.rows))return o.rows; if(o&&Array.isArray(o.data))return o.data; return []; }
   function one(o){ var r=rows(o); return r[0]||(o&&!Array.isArray(o)?o:null)||{}; }
