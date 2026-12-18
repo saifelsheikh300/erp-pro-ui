@@ -57933,8 +57933,10 @@ body.pos-full #app{display:flex!important}
 body.pos-full #app>aside{display:flex!important;flex:none!important}
 body.pos-full #app>main>header{display:flex!important}
 body.pos-full #app>main{width:auto!important;flex:1 1 auto!important;min-width:0!important}
+body.pos-full #app>main>header #menuBtn{display:inline-flex!important;visibility:visible!important}
 </style>
 <script id="v1556mark">window.__v1556='1556';</script>
+<script id="v1557mark">window.__v1557='1557';</script>
 <script id="v1547pos">
 /* v1554: مسار شاشة البيع = ملف سيف في إطار مستقل بياخد المساحة كلها، والسايدبار يفضل
    في تخطيط البرنامج (مش طافي فوق الشاشة) والشاشة بتبدأ والسايدبار مطوي على شريط 50px */
@@ -57950,7 +57952,10 @@ body.pos-full #app>main{width:auto!important;flex:1 1 auto!important;min-width:0
     var a=asideEl(); var ar=a?a.getBoundingClientRect():null;
     var shown=!!(a&&getComputedStyle(a).display!=='none'&&ar&&ar.width>1);
     var W=shown?Math.round(ar.left):Math.round(window.innerWidth);
-    var top=Math.round((document.querySelector('#app>main')||document.body).getBoundingClientRect().top);
+    var mn=document.querySelector('#app>main')||document.body;
+    var hd=document.querySelector('#app>main>header');
+    var hh=(hd&&getComputedStyle(hd).display!=='none')?Math.round(hd.getBoundingClientRect().height):0;
+    var top=Math.round(mn.getBoundingClientRect().top)+hh;
     var H=Math.max(320,Math.round(window.innerHeight-top));
     h.style.setProperty('position','fixed','important');
     h.style.setProperty('top',top+'px','important');
