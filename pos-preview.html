@@ -186,6 +186,7 @@ const API={
    if(window.__wProdP)return window.__wProdP;
    window.__wProdP=(async function(){
    try{ W_config(); }catch(e){}
+   try{ if(!localStorage.getItem('pos.cartw'))localStorage.setItem('pos.cartw','340px'); }catch(e){}
    const o=await W_t(W_rpc('rpc_pos_products_list',{p_search:null,p_page:1,p_size:400}),null);
    const r=W_rows(o);
    if(!r.length)return DB.products;
@@ -275,11 +276,34 @@ function W_cfg(){
          tok:raw&&(raw.access_token||(raw.currentSession&&raw.currentSession.access_token))};
   window.__wcfg=c; return c;
 }
+function W_refresh(){
+  var c=W_cfg(); var raw=null;
+  try{ for(var k in localStorage){ if(/^sb-.*-auth-token$/.test(k))raw=JSON.parse(localStorage.getItem(k)); } }catch(e){}
+  if(!raw){ try{ var s=localStorage.getItem('erp_sess_v1')||sessionStorage.getItem('erp_sess_v1'); if(s)raw=JSON.parse(s); }catch(e){} }
+  var rt=raw&&(raw.refresh_token||(raw.currentSession&&raw.currentSession.refresh_token));
+  if(!rt)return Promise.resolve(false);
+  return fetch(c.url+'/auth/v1/token?grant_type=refresh_token',{method:'POST',
+    headers:{'apikey':c.key,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:rt})})
+    .then(function(r){ if(!r.ok)return false; return r.json().then(function(j){
+      try{
+        for(var k2 in localStorage){ if(/^sb-.*-auth-token$/.test(k2)){ localStorage.setItem(k2,JSON.stringify(j)); } }
+        var s2=localStorage.getItem('erp_sess_v1');
+        if(s2){ var o=JSON.parse(s2); o.access_token=j.access_token; o.refresh_token=j.refresh_token||o.refresh_token; o.expires_at=j.expires_at||o.expires_at; localStorage.setItem('erp_sess_v1',JSON.stringify(o)); }
+        if(window.__wcfg){ window.__wcfg.tok=j.access_token; }
+      }catch(e){}
+      return true; }); }).catch(function(){return false});
+}
 function W_rpc(name,args){
-  var c=W_cfg();
-  return fetch(c.url+'/rest/v1/rpc/'+name,{method:'POST',headers:{'apikey':c.key,
-    'Authorization':'Bearer '+(c.tok||c.key),'Content-Type':'application/json'},body:JSON.stringify(args||{})})
-   .then(function(r){ if(!r.ok)return r.text().then(function(t){throw new Error(t.slice(0,180))}); return r.json(); });
+  function go(){
+    var c=W_cfg();
+    return fetch(c.url+'/rest/v1/rpc/'+name,{method:'POST',headers:{'apikey':c.key,
+      'Authorization':'Bearer '+(c.tok||c.key),'Content-Type':'application/json'},body:JSON.stringify(args||{})})
+     .then(function(r){ if(r.status===401||r.status===403)return {__retry:true}; if(!r.ok)return r.text().then(function(t){throw new Error(t.slice(0,180))}); return r.json(); });
+  }
+  return go().then(function(o){
+    if(o&&o.__retry){ return W_refresh().then(function(ok){ if(!ok)throw new Error('الجلسة انتهت'); window.__wcfg=null; return go(); }); }
+    return o;
+  });
 }
 function W_wh(){ return window.__wwh||null; }
 function W_config(){
