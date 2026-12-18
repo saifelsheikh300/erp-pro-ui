@@ -59220,9 +59220,11 @@ function pxPolish(){
   set('px-catBtn','layout-list','إظهار أو إخفاء التصنيفات');
   set('px-newCust','plus','عميل جديد');
   set('px-mclose','x','إغلاق السلة');
-  set('px-lockBtn','shield','قفل الشاشة بكلمة سر حسابك');
-  set('px-closeBtn','file-text','إغلاق الوردية');
-  set('px-retBtn','rotate-ccw','مرتجع من فاتورة سابقة');
+  /* الأزرار اللي عندها نص: العنوان بس، من غير ما نمسح الكلام */
+  const title=function(id,label){ const b=document.getElementById(id); if(!b)return; b.setAttribute('title',label); b.setAttribute('aria-label',label); };
+  title('px-lockBtn','قفل الشاشة بكلمة سر حسابك');
+  title('px-closeBtn','إغلاق الوردية');
+  title('px-retBtn','مرتجع من فاتورة سابقة');
   const z=document.getElementById('px-zIn');
   if(z&&z.parentNode&&z.parentNode.parentNode&&!document.getElementById('px-zLbl')){
     const s=document.createElement('span'); s.id='px-zLbl'; s.className='mut';
@@ -59284,9 +59286,7 @@ function pxPolish(){
     set('px-catBtn','layout-list','إظهار أو إخفاء التصنيفات');
     set('px-newCust','plus','عميل جديد');
     set('px-mclose','x','إغلاق السلة');
-    set('px-lockBtn','shield','قفل الشاشة (كلمة سر حسابك)');
     set('px-closeBtn','file-text','إغلاق الوردية');
-    set('px-retBtn','rotate-ccw','مرتجع من فاتورة سابقة');
     set('px-held','bookmark','الطلبات المعلقة');
   },400);
   setTimeout(function(){
