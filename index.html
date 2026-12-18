@@ -58017,6 +58017,7 @@ body.pos-fs #posHost{top:0!important;height:100vh!important}
 <script id="v1573mark">window.__v1573='1573';</script>
 <script id="v1574mark">window.__v1574='1574';</script>
 <script id="v1578mark">window.__v1578='1578';</script>
+<script id="v1579mark">window.__v1579='1579';</script>
 <script id="v1577nav">
 /* v1577: تظليل القائمة يتبع المسار الفعلي — مفيش «لوحة التحكم» متظللة واحنا على شاشة البيع */
 (function(){
@@ -58051,13 +58052,24 @@ body.pos-fs #posHost{top:0!important;height:100vh!important}
 (function(){
   function clear(){
     try{
-      var owners=[];
-      try{ if(typeof window.P2==='function'){ window.P2('pos-screen','شاشة البيع',function(){ return ''; }); owners.push('P2'); } }catch(e){}
-      try{ if(typeof window.P==='function'&&window.S&&window.S.pos){ window.P(window.S.pos,'pos-screen','شاشة البيع',function(){ return ''; }); owners.push('P'); } }catch(e){}
-      window.__posOwner=owners.join('+');
+      /* P و P2 مش على window (نطاق بلوك)، فبنشيل ماركب الشاشة القديمة من الشاشة نفسها */
+      try{
+        var scr=document.getElementById('screen');
+        if(scr && String(typeof ROUTE!=='undefined'?ROUTE:'')==='pos-screen'){
+          [].slice.call(scr.children).forEach(function(c){
+            if(c.id==='posHost'||c.id==='posRoot'||c.id==='posFrame')return;
+            var cl=String(c.className||'');
+            if(cl.indexOf('phead')>=0||cl.indexOf('pos2')>=0||cl.indexOf('posg')>=0||cl===''){ try{ c.remove(); }catch(e){} }
+          });
+        }
+      }catch(e){}
     }catch(e){}
   }
   clear(); setTimeout(clear,600); setTimeout(clear,2000); setTimeout(clear,5000);
+  try{
+    var scr0=document.getElementById('screen');
+    if(scr0&&window.MutationObserver){ new MutationObserver(function(){ clear(); }).observe(scr0,{childList:true}); }
+  }catch(e){}
 })();
 </script>
 <script id="v1575upd">
