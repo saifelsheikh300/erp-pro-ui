@@ -57979,6 +57979,7 @@ body.pos-fs #posHost{top:0!important;height:100vh!important}
 <script id="v1559mark">window.__v1559='1559';</script>
 <script id="v1560mark">window.__v1560='1560';</script>
 <script id="v1561mark">window.__v1561='1561';</script>
+<script id="v1562mark">window.__v1562='1562';</script>
 <script id="v1547pos">
 /* v1561: مسار شاشة البيع = ملف سيف في إطار بياخد مساحة المحتوى، السايدبار والهيدر في التخطيط،
    وزرار «ملء الشاشة» في شريط أدواته (Fullscreen API) + زرار رجوع جواه. */
@@ -58070,7 +58071,7 @@ body.pos-fs #posHost{top:0!important;height:100vh!important}
   function mount(){
     var sc=document.getElementById('screen'); if(!sc)return;
     if(!document.getElementById('posFrame')){
-      sc.innerHTML='';
+      /* v1562: مبنمسحش #screen — الإطار بيغطيه، ومسحه كان بيسيب الشاشة فاضية بعد الخروج */
       var h=document.createElement('div'); h.id='posHost';
       h.innerHTML='<iframe id="posFrame" src="pos-preview.html" title="شاشة البيع" style="width:100%;height:100%;border:0;display:block;background:#fff"></iframe>';
       document.body.appendChild(h);
