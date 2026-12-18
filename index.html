@@ -57921,20 +57921,29 @@ function dnPaint(){
 </script>
 <script id="v1527mark">window.__v1527='1527';</script>
 <script id="v1528mark">window.__v1528='1528';</script>
-<script id="v1541mark">window.__v1541='1541';</script>
-<script id="v1540pos">
-/* v1540: شاشة البيع = ملف سيف زي ما هو، جوّه البرنامج في إطار مستقل عشان الستايل والأيديهات بتاعته ماتلمسش باقي الشاشات */
+<script id="v1542mark">window.__v1542='1542';</script>
+<script id="v1542pos">
+/* v1542: مسار شاشة البيع بيعرض ملف سيف في إطار مستقل — بنلفّ openRoute عشان مسجّل المسارات بيتبني جوّه البرنامج */
 (function(){
-  if(!window.PAGES)return;
-  var src='pos-preview.html';
-  PAGES['pos-screen']={ t:'شاشة البيع', sec:'نقاط البيع', up:'pos-opening',
-    html:function(){
-      return '<div id="posHost" style="width:100%;height:calc(100vh - 92px);min-height:520px;display:block">'+
-        '<iframe id="posFrame" src="'+src+'" title="شاشة البيع" style="width:100%;height:100%;border:0;display:block;background:#fff"></iframe>'+
-      '</div>';
-    },
-    after:function(){ try{ var f=document.getElementById('posFrame'); if(f&&f.contentWindow)f.contentWindow.focus(); }catch(e){} }
-  };
+  function mount(){
+    var sc=document.getElementById('screen'); if(!sc)return;
+    if(document.getElementById('posFrame'))return;
+    sc.innerHTML='<div id="posHost" style="width:100%;height:calc(100vh - 92px);min-height:520px;display:block">'+
+      '<iframe id="posFrame" src="pos-preview.html" title="شاشة البيع" style="width:100%;height:100%;border:0;display:block;background:#fff"></iframe></div>';
+  }
+  function wrap(){
+    if(typeof window.openRoute!=='function'||window.openRoute.__pos)return;
+    var _o=window.openRoute;
+    window.openRoute=function(r){
+      var res=_o.apply(this,arguments);
+      if(String(r)==='pos-screen'){ setTimeout(mount,80); setTimeout(mount,600); }
+      return res;
+    };
+    window.openRoute.__pos=1;
+  }
+  wrap();
+  setTimeout(wrap,1500); setTimeout(wrap,4000);
+  if(String(typeof ROUTE!=='undefined'?ROUTE:'')==='pos-screen')setTimeout(mount,1200);
 })();
 </script>
 
