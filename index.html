@@ -58012,6 +58012,7 @@ body.pos-fs #posHost{top:0!important;height:100vh!important}
 <script id="v1568mark">window.__v1568='1568';</script>
 <script id="v1569mark">window.__v1569='1569';</script>
 <script id="v1570mark">window.__v1570='1570';</script>
+<script id="v1571mark">window.__v1571='1571';</script>
 <script id="v1547pos">
 /* v1561: مسار شاشة البيع = ملف سيف في إطار بياخد مساحة المحتوى، السايدبار والهيدر في التخطيط،
    وزرار «ملء الشاشة» في شريط أدواته (Fullscreen API) + زرار رجوع جواه. */
@@ -58131,7 +58132,15 @@ body.pos-fs #posHost{top:0!important;height:100vh!important}
   wrap(); setTimeout(wrap,1500); setTimeout(wrap,4000);
   window.addEventListener('resize',function(){ setTimeout(place,150); try{ window.__posInlinePlace&&window.__posInlinePlace(); }catch(e){} });
   if(String(typeof ROUTE!=='undefined'?ROUTE:'')==='pos-screen')setTimeout(function(){ if(String(location.search||'').indexOf('posinline')>=0)mountInline(); else mount(); },1200);
-  setTimeout(function(){ if(String(typeof ROUTE!=='undefined'?ROUTE:'')==='pos-screen'&&!document.getElementById('posFrame')&&!document.getElementById('posRoot')){ if(String(location.search||'').indexOf('posinline')>=0)mountInline(); else mount(); } },3000);
+  /* v1571: لو الصفحة اتفتحت على المسار مباشرة، نركّب أول ما المسار يبقى جاهز */
+  var _guard=0; var _giv=setInterval(function(){
+    if(++_guard>40){ clearInterval(_giv); return; }
+    try{
+      if(String(typeof ROUTE!=='undefined'?ROUTE:'')!=='pos-screen')return;
+      if(document.getElementById('posFrame')||document.getElementById('posRoot')){ clearInterval(_giv); return; }
+      if(String(location.search||'').indexOf('posinline')>=0)mountInline(); else mount();
+    }catch(e){}
+  },500);
 })();
 </script>
 
