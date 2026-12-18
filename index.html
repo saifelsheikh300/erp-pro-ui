@@ -58758,7 +58758,9 @@ API.createInvoice=async function(d){
   const mname=used[0]||CASHNAME();
   const pm=PX.methods.find(x=>String(x.name)===String(mname));
   if(!pm)throw new Error('طريقة الدفع «'+mname+'» مش معروفة على النظام');
-  const items=d.items.filter(l=>l.qty>0).map(l=>{ const o={variant_code:l.id,qty:l.qty,price:l.price};
+  /* السعر مابيتشالش غير لو الكاشير غيّره بنفسه — غير كده السيرفر هو اللى يسعّر (قائمة أسعار + شرائح كمية + عروض) */
+  const items=d.items.filter(l=>l.qty>0).map(l=>{ const o={variant_code:l.id,qty:l.qty};
+    if(l.manual===true&&l.price!=null)o.price=Number(l.price);
     const ld=lineDisc(l); if(ld>0)o.discount=r2(ld); return o; });
   if(!items.length)throw new Error('السلة فاضية');
   const t=totals();
@@ -58775,11 +58777,13 @@ API.createInvoice=async function(d){
   catch(e){ PX.idem=null; throw e; }
   PX.idem=null;
   o=Array.isArray(o)?o[0]:(o||{});
+  const srvTotal=(o.total!=null?Number(o.total):d.total);
   const inv={no:String(o.invoiceNumber||o.saleNumber||'—'),saleId:o.saleId,saleNumber:o.saleNumber,
     invoiceNumber:o.invoiceNumber,date:new Date(),customer:d.customer,items:d.items,
-    sub:d.sub,discount:d.discount,tax:0,total:(o.total!=null?Number(o.total):d.total),
+    sub:d.sub,discount:d.discount,tax:0,total:srvTotal,
     paid:d.paid,change:d.change,session:true,shiftNo:o.shiftNo,currency:o.currency,
     printReceipt:o.printReceipt};
+  if(Math.abs(srvTotal-Number(d.total||0))>0.01){ inv.serverTotal=true; inv.localTotal=Number(d.total||0); }
   DB.invoices.unshift(inv);
   PX.lastSale=inv;
   products.forEach(p=>{const l=d.items.find(x=>x.id===p.id); if(l&&p.stock!=null)p.stock-=l.qty;});
@@ -59102,6 +59106,21 @@ async function pxStart(){
   const pf=document.getElementById('px-profile'); if(pf)pf.textContent=CONFIG.profile||'';
 }
 
+
+/* ---- إشعار في الإيصال لما السيرفر يسعّر بقائمة أسعار مختلفة ---- */
+const __pxReceipt=receipt;
+receipt=function(v){
+  __pxReceipt.apply(this,arguments);
+  try{
+    if(v&&v.serverTotal){
+      const box=document.querySelector('#px-modal .rc');
+      if(box){ const d=document.createElement('div'); d.className='mut'; d.style.cssText='font-size:11px;margin-top:6px;line-height:1.6';
+        d.textContent='الإجمالي من السيرفر حسب قائمة أسعار العميل'+(v.localTotal!=null?(' (المعروض على الشاشة كان '+r2(v.localTotal)+' قبل التطبيق)'):'');
+        box.appendChild(d); }
+    }
+  }catch(e){}
+};
+
 /* ======================= تسجيل الشاشة ======================= */
 (function(){
   const html=()=>'<div id="px-root" dir="rtl">'+PX_MARKUP+'</div>';
@@ -59117,3 +59136,4 @@ async function pxStart(){
 })();
 
 </script>
+<script id="v1530mark">window.__v1530='1530';</script>
