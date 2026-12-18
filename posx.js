@@ -86,20 +86,45 @@ function drawCart(){
  NEW=null;
  drawProducts();
 }
+/* v1616: تحديث رخيص — بيلمس السطر اللي اتغير والإجماليات بس، مش السلة كلها ولا شبكة الأصناف */
+function refreshNumbers(){
+ const t=totals(),sign=RET?-1:1,units=CART.reduce((s,l)=>s+l.qty,0);
+ const lines=$('#lines');
+ if(lines&&lines.children.length===CART.length){
+  CART.forEach((l,i)=>{
+   const row=lines.children[i]; if(!row)return;
+   const amt=row.querySelector('b'); if(amt)amt.textContent=money(sign*lineTotal(l));
+   const q=row.querySelector('input.qv'); if(q&&String(q.value)!==String(l.qty))q.value=l.qty;
+  });
+ }else{ drawCart(); return; }
+ const tot=$('#tot');
+ if(tot){
+  const vals=tot.querySelectorAll('.m span:last-child, .g span:last-child');
+  const subEl=tot.querySelector('.m span:last-child');
+  if(subEl)subEl.textContent=money(sign*t.sub);
+  const g=tot.querySelector('.g span:last-child'); if(g)g.textContent=money(sign*t.total);
+  const taxRows=tot.querySelectorAll('.m');
+  const taxRow=taxRows[taxRows.length-1];
+  if(taxRow){const v=taxRow.querySelector('span:last-child'); if(v)v.textContent=CONFIG.taxRate?money(sign*t.tax):'— لم يتم تعيين قالب ضريبة';}
+ }
+ const fab=$('#fab'); if(fab)fab.innerHTML=`${icon('shopping-cart')} ${RET?'المرتجع':'السلة'} (${units}) · ${money(sign*t.total)}`;
+ const pay=$('#pay'), hold=$('#hold'); const none=!units;
+ if(pay)pay.disabled=none; if(hold)hold.disabled=none;
+}
 function setQty(i,n){
  const l=CART[i];n=Math.floor(Number(n)||0);
  if(RET){if(n>l.max){toast('يتجاوز الكمية القابلة للإرجاع',1);n=l.max}n=Math.max(0,n)}
  else{const p=products.find(x=>x.id===l.id);n=Math.max(1,n);if(p.stock!=null&&n>p.stock){toast('الكمية أكبر من المتاح بالمخزون',1);n=p.stock}}
- l.qty=n;drawCart();
+ l.qty=n;refreshNumbers();
 }
 const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 const bump=(el,s)=>{if(el&&!calm())el.animate([{transform:'scale(1)'},{transform:`scale(${s})`},{transform:'scale(1)'}],{duration:280,easing:'ease-out'})};
 function add(id){
  if(RET)return;const p=products.find(x=>x.id===id),l=CART.find(x=>x.id===id);
  if(p.stock!=null&&inCart(id)>=p.stock)return toast('الصنف غير متاح بالمخزون',1);
- if(l)l.qty++;else{CART.push({id:p.id,name:p.name,price:p.price,qty:1,disc:0,dtype:'pct'});NEW=p.id}
- drawCart();
- bump($(`[data-add="${id}"]`),.93);bump($('#tot .g'),1.04);
+ if(l){ l.qty++; refreshNumbers(); }
+ else { CART.push({id:p.id,name:p.name,price:p.price,qty:1,disc:0,dtype:'pct'});NEW=p.id; drawCart(); }
+ const card=$(`[data-add="${id}"]`); if(card&&!RET)card.classList.add('on');
 }
 function reset(){CART=[];CUST=null;RET=null;$('#cust').value='';$('#pos').classList.remove('open');drawCart()}
 
