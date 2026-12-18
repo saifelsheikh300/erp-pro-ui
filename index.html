@@ -8,7 +8,7 @@
  if(typeof window.fetch!=='function')return;
  var orig=window.fetch;
  var STAT={calls:0,deduped:0,cached:0,writes:0};
- window.__net1642=STAT;
+ window.__net1643=STAT;
  var inflight=Object.create(null), cache=Object.create(null);
  /* النداءات الثابتة اللي ليها كاش — الإعدادات والهوية بس، زي ما اتفق */
  var CACHEABLE=/(rpc_company_get|rpc_pos_settings|rpc_me|rpc_enums|rpc_lookup_values|rpc_currencies_list|rpc_payment_methods_list|_list|_get|_search|_report|_summary|_counts|_tree|_options|_history|_breakdown|_current|_settings|_stats|_totals|_dashboard[a-z0-9_]*)$/i;
@@ -72,6 +72,29 @@
  /* تقرير مختصر في الكونسول عشان القياس */
  setTimeout(function(){
   try{ console.info('[v1642] نداءات الشبكة: إجمالي '+STAT.calls+' · اتكرر ومنع '+STAT.deduped+' · من الكاش '+STAT.cached+' · كتابات '+STAT.writes) }catch(e){}
+
+ /* v1644: بعد أي «انتهت الجلسة» → شاشة دخول نظيفة، وبعد الدخول الشاشة اللي كان عليها تكمّل لوحدها */
+ (function(){
+  if(window.__v1644)return; window.__v1644=1;
+  var wasLocked=false;
+  function resume(){
+   try{
+    var r=String(typeof ROUTE!=='undefined'?(ROUTE||''):'');
+    if(r&&typeof window.openRoute==='function'){ window.openRoute(r); return }
+    if(typeof window.render==='function'){ window.render(); return }
+    location.reload();
+   }catch(e){ try{ location.reload() }catch(_){} }
+  }
+  try{
+   var mo=new MutationObserver(function(){
+    var lg=document.getElementById('lgw');
+    if(lg){ wasLocked=true; return }
+    if(wasLocked){ wasLocked=false; setTimeout(resume,500) }
+   });
+   var start=function(){ try{ mo.observe(document.body,{childList:true,subtree:true}) }catch(e){} };
+   if(document.body) start(); else document.addEventListener('DOMContentLoaded',start);
+  }catch(e){}
+ })();
  },8000);
 })();
 </script>
@@ -59580,7 +59603,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 </script>
 <script id="v1640mark">window.__v1640m='1640';</script>
 
-<script id="v1643mark">window.__v1643m='1643';</script>
+<script id="v1644mark">window.__v1644m='1644';</script>
 
 
 
