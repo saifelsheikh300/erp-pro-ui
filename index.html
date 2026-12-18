@@ -58172,6 +58172,7 @@ main{flex:1;min-width:0;display:flex;flex-direction:column;min-height:0}
 </div>
 <div id="modal"></div><div id="toasts" aria-live="polite"></div></template>
 <script id="posxModule">
+try{
 
 
 (()=>{
@@ -58212,6 +58213,9 @@ const API={
  async closeShift(rows){return true}
 };
 
+let METHODS=[{name:'نقدي',kind:'نقدى'},{name:'بطاقة',kind:'بنك'},{name:'تحويل',kind:'بنك'}];
+function setMethods(list){ try{ if(Array.isArray(list)&&list.length){ METHODS=list.map(function(x){return {name:String(x.name),kind:String(x.kind||'')}}); } }catch(e){} }
+function isCredit(name){ var m=METHODS.find(function(x){return x.name===name}); return !!m&&m.kind==='آجل'; }
 function posxMount(host){
   if(!host||host.shadowRoot)return;
   const R=host.attachShadow({mode:'open'});
@@ -58325,9 +58329,6 @@ function newCustomer(){
 
 /* ===== الدفع / الاسترجاع ===== */
 let PAY;
-let METHODS=[{name:'نقدي',kind:'نقدى'},{name:'بطاقة',kind:'بنك'},{name:'تحويل',kind:'بنك'}];
-function setMethods(list){ try{ if(Array.isArray(list)&&list.length){ METHODS=list.map(function(x){return {name:String(x.name),kind:String(x.kind||'')}}); } }catch(e){} }
-function isCredit(name){ var m=METHODS.find(function(x){return x.name===name}); return !!m&&m.kind==='آجل'; }
 function openPay(){
  const base=totals().total;
  PAY={disc:0,type:'pct',rows:[{m:'نقدي',v:String(base)}],active:0,fresh:true};
@@ -58522,7 +58523,11 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 })();
 
 
+
+}catch(e){ try{console.error('posx module failed to initialise',e)}catch(_){}
+  try{window.__posxModuleError=String((e&&e.message)||e)}catch(_){} }
 </script>
+<script id="posxGuard">if(!window.POSX){try{console.error('posx module failed to initialise')}catch(e){}}</script>
 <script id="posxApi">
 
 /* v1602: ربط POSX.API بالبرنامج الحقيقي — بيشتغل بعد posx.js، وبيعدّل نفس الكائن اللي الشاشة بتستخدمه */
@@ -58945,6 +58950,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 <script id="v1627mark">window.__v1627='1627';</script>
 <script id="v1631mark">window.__v1631='1631';</script>
 <script id="v1632mark">window.__v1632='1632';</script>
+<script id="v1633mark">window.__v1633='1633';</script>
 <script id="v1577nav">
 /* v1577: تظليل القائمة يتبع المسار الفعلي — مفيش «لوحة التحكم» متظللة واحنا على شاشة البيع */
 (function(){
