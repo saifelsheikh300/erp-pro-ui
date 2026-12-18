@@ -436,7 +436,7 @@ try{
 (function(){
   try{
     var st=document.createElement('style'); st.id='pxNoErr';
-    st.textContent='html.px-on #v1523bar,html.px-on #v1518err,html.px-on #v1441bar{display:none!important;visibility:hidden!important}';
+    st.textContent='html.px-on #v1523bar,html.px-on #v1518err,html.px-on #v1441bar,html.px-on #v1265fail{display:none!important;visibility:hidden!important}';
     (document.head||document.documentElement).appendChild(st);
   }catch(e){}
   var tries=[];
@@ -449,7 +449,7 @@ try{
         if(d.classList&&(d.classList.contains('toast')||d.closest&&d.closest('.toast')))return false;
         var t=(d.textContent||'').trim();
         if(t.length>160)return false;
-        return t.indexOf('جرب تاني')>=0||t.indexOf('جرب تاني')>=0||t.indexOf('تعذر التحميل')>=0||t.indexOf('حصل خطأ')>=0;
+        return t.indexOf('جرب تاني')>=0||t.indexOf('تعذر التحميل')>=0||t.indexOf('تعذّر تحميل')>=0||t.indexOf('إعادة تحميل البيانات')>=0||t.indexOf('حصل خطأ')>=0;
       });
       cands.forEach(function(d){
         var now=Date.now(); tries=tries.filter(function(x){return now-x<60000});
