@@ -57922,7 +57922,7 @@ function dnPaint(){
 </script>
 <script id="v1527mark">window.__v1527='1527';</script>
 <script id="v1528mark">window.__v1528='1528';</script>
-<script id="v1545mark">window.__v1545='1545';</script>
+<script id="v1546mark">window.__v1546='1546';</script>
 <script id="v1542pos">
 /* v1542: مسار شاشة البيع بيعرض ملف سيف في إطار مستقل — بنلفّ openRoute عشان مسجّل المسارات بيتبني جوّه البرنامج */
 (function(){
@@ -57933,13 +57933,15 @@ function dnPaint(){
     var main=document.querySelector('#app>main')||sc.parentElement;
     var r=main.getBoundingClientRect();
     var a=document.querySelector('#app>aside');
-    var aw=(a&&getComputedStyle(a).display!=='none')?Math.round(a.getBoundingClientRect().width):0;
+    var ar=a?a.getBoundingClientRect():null;
+    var aShown=!!(a&&getComputedStyle(a).display!=='none'&&ar.width>0);
+    var W=aShown?Math.round(ar.left):Math.round(window.innerWidth);
+    var H=Math.round(r.height||window.innerHeight);
     var h=document.getElementById('posHost');
-    var W=Math.max(320,Math.round(window.innerWidth-aw));
-    h.style.cssText='position:fixed;top:'+Math.max(0,Math.round(r.top))+'px;left:0px;'+
-      'width:'+W+'px;height:'+Math.round(r.height||window.innerHeight)+'px;z-index:5;background:#fff;overflow:hidden;margin:0;padding:0';
+    h.style.cssText='position:fixed!important;left:0!important;top:'+Math.max(0,Math.round(r.top))+'px!important;'+
+      'width:'+W+'px!important;height:'+H+'px!important;z-index:5;background:#fff;overflow:hidden;margin:0;padding:0';
     var fr=document.getElementById('posFrame');
-    if(fr){ fr.style.width=W+'px'; fr.style.height=Math.round(r.height||window.innerHeight)+'px'; }
+    if(fr){ fr.style.width=W+'px'; fr.style.height=H+'px'; }
   }
   function wrap(){
     if(typeof window.openRoute!=='function'||window.openRoute.__pos)return;
