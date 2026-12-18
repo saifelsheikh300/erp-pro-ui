@@ -58222,6 +58222,21 @@ function posxMount(host){
   R.appendChild(document.getElementById('posx-tpl').content.cloneNode(true));
 /* ===== أدوات ===== */
 const $=s=>R.querySelector(s);
+/* v1635: نص زرار التأكيد بيتبع الطريقة المختارة — آجل = «تسجيل آجل — بدون تحصيل» */
+function payLabel(){
+  try{
+    var b=R.querySelector('#confirm'); if(!b)return;
+    var sel=R.querySelector('[data-method]');
+    var m=sel?String(sel.value||''):'';
+    var mObj=null; try{ mObj=(window.POSX&&window.POSX.METHODS)?null:null; }catch(e){}
+    var credit=false;
+    try{ if(typeof isCredit==='function')credit=isCredit(m); }catch(e){}
+    if(!credit){ try{ var mm=(METHODS||[]).find(function(x){return x.name===m}); credit=!!mm&&mm.kind==='آجل'; }catch(e){} }
+    b.textContent=credit?'تسجيل آجل — بدون تحصيل':'إتمام الدفع';
+  }catch(e){}
+}
+try{ R.addEventListener('change',function(ev){ try{ if(ev.target&&ev.target.getAttribute&&ev.target.getAttribute('data-method')!==null)payLabel(); }catch(e){} },true); }catch(e){}
+
 const icon=(n,s=15)=>`<svg class="i" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]||''}</svg>`;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const r2=n=>Math.round((n+Number.EPSILON)*100)/100;
@@ -58339,8 +58354,7 @@ function openPay(){
  <div id="rows" style="display:grid;gap:8px"></div><button class="link" id="addRow">+ إضافة طريقة دفع</button>
  <div class="keys">${['7','8','9','4','5','6','1','2','3','0','.','⌫'].map(k=>`<button data-key="${k}">${k}</button>`).join('')}</div><div id="paid"></div>`,
  `<button class="b ${RET?'w':'p'}" id="confirm">${RET?'تأكيد الاسترجاع':'إتمام الدفع'}</button><button class="b" data-close>إلغاء</button>`);
- drawRows();
-}
+ drawRows(); try{payLabel()}catch(e){} }
 function due(){const t=totals().total,d=PAY.type==='pct'?t*Math.min(100,PAY.disc)/100:Math.min(t,PAY.disc);return r2(t-d)}
 const paidSum=()=>r2(PAY.rows.reduce((s,r)=>s+(Number(r.v)||0),0));
 function drawRows(){
@@ -58956,6 +58970,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 <script id="v1632mark">window.__v1632='1632';</script>
 <script id="v1633mark">window.__v1633='1633';</script>
 <script id="v1634mark">window.__v1634='1634';</script>
+<script id="v1635mark">window.__v1635='1635';</script>
 <script id="v1577nav">
 /* v1577: تظليل القائمة يتبع المسار الفعلي — مفيش «لوحة التحكم» متظللة واحنا على شاشة البيع */
 (function(){
