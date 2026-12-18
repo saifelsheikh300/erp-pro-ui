@@ -1,0 +1,23 @@
+name: apply-patches
+on:
+  push:
+    branches: ['fix/**']
+    paths: ['patches/*.patch','.github/workflows/apply-patches.yml']
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply pending patches
+        run: |
+          set -e
+          for p in patches/*.patch; do
+            [ -e "$p" ] || continue
+            git apply --check "$p" && git apply "$p" && git rm -q "$p" || { echo "FAILED: $p"; exit 1; }
+          done
+      - name: Commit result
+        run: |
+          git config user.name "patch-bot"; git config user.email "bot@users.noreply.github.com"
+          git add -A && git commit -m "تطبيق باتشات (بدون تغيير build.json)" && git push
