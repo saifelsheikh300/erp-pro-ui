@@ -48502,10 +48502,19 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
   }
   function mountInline(){
     try{
-      var sc=document.getElementById('screen'); if(!sc)return;
-      if(window.__posInline){ window.__posInline.mount(sc); return; }
+      var host=document.querySelector('#app>main'); if(!host)return;
+      var place2=function(){
+        try{
+          window.__posInline.mount(host);
+          var rt=document.getElementById('posRoot'); if(!rt)return;
+          var hd=document.querySelector('#app>main>header');
+          var hh=(hd&&getComputedStyle(hd).display!=='none')?Math.round(hd.getBoundingClientRect().height):0;
+          rt.style.cssText='position:fixed;left:0;top:'+hh+'px;width:'+window.innerWidth+'px;height:'+(window.innerHeight-hh)+'px;z-index:5;overflow:hidden';
+        }catch(e){}
+      };
+      if(window.__posInline){ place2(); return; }
       var s=document.createElement('script'); s.src='pos-inline.js';
-      s.onload=function(){ try{ window.__posInline&&window.__posInline.mount(sc); }catch(e){} };
+      s.onload=function(){ place2(); };
       s.onerror=function(){ try{ console.error('pos-inline.js failed') }catch(e){} };
       document.body.appendChild(s);
     }catch(e){}
@@ -57995,6 +58004,7 @@ body.pos-fs #posHost{top:0!important;height:100vh!important}
 <script id="v1565mark">window.__v1565='1565';</script>
 <script id="v1566mark">window.__v1566='1566';</script>
 <script id="v1567mark">window.__v1567='1567';</script>
+<script id="v1568mark">window.__v1568='1568';</script>
 <script id="v1547pos">
 /* v1561: مسار شاشة البيع = ملف سيف في إطار بياخد مساحة المحتوى، السايدبار والهيدر في التخطيط،
    وزرار «ملء الشاشة» في شريط أدواته (Fullscreen API) + زرار رجوع جواه. */

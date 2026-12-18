@@ -374,7 +374,7 @@ function W_theme(){
   var on=false;
   try{ var pd0=window.parent&&window.parent!==window?window.parent.document:null;
        if(pd0){ on=!!(pd0.documentElement.classList.contains('dark')||(pd0.body&&pd0.body.classList.contains('dark'))); } }catch(e){}
-  document.body.classList.toggle('dark',on);
+  (__BYID('posRoot')||document.body).classList.toggle('dark',on);
  }catch(e){}
 }
 function W_watchTheme(){
