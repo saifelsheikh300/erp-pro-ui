@@ -58371,7 +58371,9 @@ body.px-full #px-root{height:100dvh}
 #px-root .app{display:flex;height:100%;min-height:0;flex:1;width:100%!important;max-width:none!important;grid-column:1/-1!important}
 #px-root .cart{width:100%!important;min-width:0;height:100%!important}
 #px-root .left{height:100%!important}
-#px-root .pos{height:100%!important;min-height:0!important}
+#px-root .pos{height:100%!important;min-height:0!important;grid-template-rows:minmax(0,1fr)!important;align-content:stretch!important}
+#px-root{grid-template-rows:minmax(0,1fr)!important}
+#px-root .lines{min-height:0!important}
 #px-root main{flex:1;min-width:0;width:100%!important;max-width:none!important;display:flex;flex-direction:column;min-height:0;overflow:hidden}
 #px-root .pos{width:100%!important;max-width:none!important;grid-template-columns:minmax(0,1fr) 8px 380px!important}
 #px-root .left{width:100%!important;max-width:none!important}
@@ -59196,6 +59198,36 @@ receipt=function(v){
       window.fetch.__pxUpd=1;
     }
   }catch(e){}
+})();
+
+/* ---- أيقونات وعناوين واضحة لكل زرار ---- */
+(function(){
+  try{
+    ICONS['zoom-in']='<circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/><path d="M11 8.5v5"/><path d="M8.5 11h5"/>';
+    ICONS['zoom-out']='<circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/><path d="M8.5 11h5"/>';
+  }catch(e){}
+  const set=function(id,ic,label){
+    const b=document.getElementById(id); if(!b)return;
+    b.innerHTML=icon(ic,16); b.setAttribute('title',label); b.setAttribute('aria-label',label);
+  };
+  setTimeout(function(){
+    set('px-zOut','zoom-out','تصغير كروت الأصناف');
+    set('px-zIn','zoom-in','تكبير كروت الأصناف');
+    set('px-catBtn','layout-list','إظهار أو إخفاء التصنيفات');
+    set('px-newCust','plus','عميل جديد');
+    set('px-mclose','x','إغلاق السلة');
+    set('px-lockBtn','shield','قفل الشاشة (كلمة سر حسابك)');
+    set('px-closeBtn','file-text','إغلاق الوردية');
+    set('px-retBtn','rotate-ccw','مرتجع من فاتورة سابقة');
+    set('px-held','bookmark','الطلبات المعلقة');
+  },400);
+  setTimeout(function(){
+    const z=document.getElementById('px-zIn'); if(z&&z.parentNode&&!document.getElementById('px-zLbl')){
+      const s=document.createElement('span'); s.id='px-zLbl'; s.className='mut';
+      s.style.cssText='font-size:10px;margin-inline-start:4px;white-space:nowrap';
+      s.textContent='حجم الكروت'; z.parentNode.parentNode.insertBefore(s,z.parentNode.nextSibling);
+    }
+  },900);
 })();
 
 })();
