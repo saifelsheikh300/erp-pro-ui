@@ -57922,7 +57922,7 @@ function dnPaint(){
 </script>
 <script id="v1527mark">window.__v1527='1527';</script>
 <script id="v1528mark">window.__v1528='1528';</script>
-<script id="v1549mark">window.__v1549='1549';</script>
+<script id="v1550mark">window.__v1550='1550';</script>
 <script id="v1547pos">
 /* v1547: مسار شاشة البيع = ملف سيف في إطار مستقل، ملزوق على الشمال لحد حد السايدبار،
    وزرار طى القائمة جوه الشاشة (بيستخدم زرار البرنامج نفسه) */
@@ -57932,22 +57932,24 @@ function dnPaint(){
     var h=document.getElementById('posHost'); if(!h)return;
     var a=asideEl(); var ar=a?a.getBoundingClientRect():null;
     var shown=!!(a&&getComputedStyle(a).display!=='none'&&ar&&ar.width>1);
-    var rightGap=shown?Math.max(0,Math.round(window.innerWidth-ar.left)):0;
+    var W=shown?Math.round(ar.left):Math.round(window.innerWidth);
     var top=Math.round((document.querySelector('#app>main')||document.body).getBoundingClientRect().top);
-    h.style.cssText='position:fixed;top:'+top+'px;left:0;right:'+rightGap+'px;bottom:0;width:auto;height:auto;'+
-      'z-index:5;background:#fff;overflow:hidden;margin:0;padding:0';
+    var H=Math.max(320,Math.round(window.innerHeight-top));
+    h.style.setProperty('position','fixed','important');
+    h.style.setProperty('top',top+'px','important');
+    h.style.setProperty('left','0px','important');
+    h.style.setProperty('right','auto','important');
+    h.style.setProperty('width',W+'px','important');
+    h.style.setProperty('height',H+'px','important');
+    h.style.setProperty('margin','0','important');
+    h.style.setProperty('padding','0','important');
+    h.style.setProperty('z-index','5','important');
     var f=document.getElementById('posFrame');
-    if(f){ f.style.cssText='width:100%;height:100%;border:0;display:block;background:#fff'; }
-    /* تصحيح الحد الشمال: فيه ستايل من البرنامج بيزقّه، فبنقيس ونصلّح */
-    for(var k=0;k<3;k++){
-      var rr=h.getBoundingClientRect();
-      if(Math.abs(rr.left)<1)break;
-      var cur=parseFloat(h.style.left||'0')||0;
-      h.style.left=(cur-rr.left)+'px';
-    }
+    if(f){ f.style.setProperty('width',W+'px','important'); f.style.setProperty('height',H+'px','important'); f.style.setProperty('border','0','important'); f.style.setProperty('display','block','important'); }
     var b=document.getElementById('posSideBtn');
     if(b){ b.style.left='8px'; b.style.top=(top+8)+'px'; }
   }
+  function settle(){ var n=0; var iv=setInterval(function(){ place(); if(++n>12)clearInterval(iv); },400); }
   function sideBtn(){
     if(document.getElementById('posSideBtn'))return;
     var b=document.createElement('button'); b.id='posSideBtn'; b.type='button';
@@ -57965,7 +57967,7 @@ function dnPaint(){
     if(!document.getElementById('posFrame')){
       sc.innerHTML='<div id="posHost"><iframe id="posFrame" src="pos-preview.html" title="شاشة البيع" style="width:100%;height:100%;border:0;display:block;background:#fff"></iframe></div>';
     }
-    sideBtn(); place(); setTimeout(place,300); setTimeout(place,1200);
+    sideBtn(); place(); settle();
   }
   function wrap(){
     if(typeof window.openRoute!=='function'||window.openRoute.__pos)return;
