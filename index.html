@@ -48466,6 +48466,40 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
       });
     });
   }
+  function fsLabel(){
+    try{
+      var f=document.getElementById('posFrame'); var d=f&&f.contentDocument; if(!d)return;
+      var b=d.getElementById('posFsBtn'); if(b&&b.firstChild)b.firstChild.textContent=(document.fullscreenElement?'رجوع':'ملء الشاشة');
+    }catch(e){}
+  }
+  function fsBtn(){
+    try{
+      var f=document.getElementById('posFrame'); var d=f&&f.contentDocument; if(!d)return;
+      var bar=d.querySelector('.bar'); if(!bar)return;
+      var b=d.getElementById('posFsBtn');
+      if(!b){
+        b=d.createElement('button'); b.id='posFsBtn'; b.type='button'; b.className='b';
+        b.appendChild(d.createTextNode('ملء الشاشة'));
+        b.addEventListener('click',function(ev){
+          ev.preventDefault(); ev.stopPropagation();
+          try{
+            if(document.fullscreenElement){ document.exitFullscreen(); }
+            else if(document.documentElement.requestFullscreen){ document.documentElement.requestFullscreen(); }
+            else { document.body.classList.toggle('pos-fs'); setTimeout(place,120); }
+          }catch(e){ document.body.classList.toggle('pos-fs'); setTimeout(place,120); }
+        });
+        bar.appendChild(b);
+      }
+      fsLabel();
+    }catch(e){}
+  }
+  function onFsChange(){
+    try{
+      document.body.classList.toggle('pos-fs',!!document.fullscreenElement);
+      setTimeout(place,100); setTimeout(place,400); setTimeout(place,900);
+      setTimeout(fsLabel,150); setTimeout(fsLabel,600);
+    }catch(e){}
+  }
   function mount(){
     var scr=document.getElementById('screen'); if(!scr)return;
     if(document.getElementById('v1237add')){ refreshBtn(); return }
@@ -57934,11 +57968,16 @@ body.pos-full #app>aside{display:flex!important;flex:none!important}
 body.pos-full #app>main>header{display:flex!important}
 body.pos-full #app>main{width:auto!important;flex:1 1 auto!important;min-width:0!important}
 body.pos-full #app>main>header #menuBtn{display:inline-flex!important;visibility:visible!important}
+/* v1560: وضع ملء الشاشة على شاشة البيع */
+body.pos-fs #app>aside{display:none!important}
+body.pos-fs #app>main>header{display:none!important}
+body.pos-fs #posHost{top:0!important;height:100vh!important}
 </style>
 <script id="v1556mark">window.__v1556='1556';</script>
 <script id="v1557mark">window.__v1557='1557';</script>
 <script id="v1558mark">window.__v1558='1558';</script>
 <script id="v1559mark">window.__v1559='1559';</script>
+<script id="v1560mark">window.__v1560='1560';</script>
 <script id="v1547pos">
 /* v1554: مسار شاشة البيع = ملف سيف في إطار مستقل بياخد المساحة كلها، والسايدبار يفضل
    في تخطيط البرنامج (مش طافي فوق الشاشة) والشاشة بتبدأ والسايدبار مطوي على شريط 50px */
@@ -57968,6 +58007,7 @@ body.pos-full #app>main>header #menuBtn{display:inline-flex!important;visibility
     h.style.setProperty('margin','0','important');
     h.style.setProperty('padding','0','important');
     h.style.setProperty('z-index','5','important');
+    fsBtn();
     var f=document.getElementById('posFrame');
     if(f){ f.style.setProperty('width',W+'px','important'); f.style.setProperty('height',H+'px','important'); f.style.setProperty('border','0','important'); f.style.setProperty('display','block','important'); }
 
@@ -58019,6 +58059,7 @@ body.pos-full #app>main>header #menuBtn{display:inline-flex!important;visibility
     };
     window.openRoute.__pos=1;
   }
+  document.addEventListener('fullscreenchange',onFsChange);
   wrap(); setTimeout(wrap,1500); setTimeout(wrap,4000);
   window.addEventListener('resize',function(){ setTimeout(place,150); });
   if(String(typeof ROUTE!=='undefined'?ROUTE:'')==='pos-screen')setTimeout(mount,1200);
