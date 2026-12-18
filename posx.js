@@ -68,7 +68,8 @@ function drawProducts(anim){
  $('#grid').innerHTML=list.map((p,i)=>{const left=p.stock==null?null:p.stock-(RET?0:inCart(p.id)),out=left!=null&&left<=0;
   return `<button style="--i:${Math.min(i,14)}" class="pc ${!RET&&inCart(p.id)?'on':''}" data-add="${p.id}" ${out||RET?'disabled':''}>${left==null?'':`<span class="sk ${out?'out':left<=CONFIG.lowStock?'low':''}">${out?'نفد':left}</span>`}<span class="pic">${icon('package',19)}</span><span class="nm">${esc(p.name)}</span><b>${money(p.price)}</b></button>`}).join('')||'<div class="empty">لا توجد أصناف مطابقة</div>';
 }
-function drawCart(){
+function drawCart(opts){
+ const o=opts||{};
  const t=totals(),sign=RET?-1:1,units=CART.reduce((s,l)=>s+l.qty,0);
  $('#ctitle').textContent=RET?'مرتجع':'السلة';
  $('#retbox').innerHTML=RET?`<div class="ret">${icon('rotate-ccw')}<span>إرجاع <bdi><b>${RET.no}</b></bdi> — ${esc(RET.customer)}</span><button class="x" id="retCancel" aria-label="إلغاء المرتجع">${icon('x',13)}</button></div>`:'';
@@ -84,7 +85,7 @@ function drawCart(){
  $('#acts').innerHTML=RET?`<button class="b w grow" id="pay" ${none?'disabled':''}>${icon('rotate-ccw')}تنفيذ الاسترجاع</button>`:`<button class="b" id="hold" ${none?'disabled':''}>⏸ تعليق</button><button class="b p grow" id="pay" ${none?'disabled':''}>${icon('banknote')}ادفع الآن</button>`;
  $('#fab').innerHTML=`${icon('shopping-cart')} ${RET?'المرتجع':'السلة'} (${units}) · ${money(sign*t.total)}`;
  NEW=null;
- drawProducts();
+ if(!o.keepGrid)drawProducts();
 }
 /* v1616: تحديث رخيص — بيلمس السطر اللي اتغير والإجماليات بس، مش السلة كلها ولا شبكة الأصناف */
 function refreshNumbers(){
@@ -115,15 +116,16 @@ function setQty(i,n){
  const l=CART[i];n=Math.floor(Number(n)||0);
  if(RET){if(n>l.max){toast('يتجاوز الكمية القابلة للإرجاع',1);n=l.max}n=Math.max(0,n)}
  else{const p=products.find(x=>x.id===l.id);n=Math.max(1,n);if(p.stock!=null&&n>p.stock){toast('الكمية أكبر من المتاح بالمخزون',1);n=p.stock}}
- l.qty=n;refreshNumbers();
+ l.qty=n;drawCart({keepGrid:true});
 }
 const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 const bump=(el,s)=>{if(el&&!calm())el.animate([{transform:'scale(1)'},{transform:`scale(${s})`},{transform:'scale(1)'}],{duration:280,easing:'ease-out'})};
 function add(id){
  if(RET)return;const p=products.find(x=>x.id===id),l=CART.find(x=>x.id===id);
  if(p.stock!=null&&inCart(id)>=p.stock)return toast('الصنف غير متاح بالمخزون',1);
- if(l){ l.qty++; refreshNumbers(); }
- else { CART.push({id:p.id,name:p.name,price:p.price,qty:1,disc:0,dtype:'pct'});NEW=p.id; drawCart(); }
+ if(l){ l.qty++; }
+ else { CART.push({id:p.id,name:p.name,price:p.price,qty:1,disc:0,dtype:'pct'});NEW=p.id; }
+ drawCart({keepGrid:true});   /* v1617: السلة تتحدث فوراً في نفس الفريم، شبكة الأصناف ما بتتعادش على كل لمسة */
  const card=$(`[data-add="${id}"]`); if(card&&!RET)card.classList.add('on');
 }
 function reset(){CART=[];CUST=null;RET=null;$('#cust').value='';$('#pos').classList.remove('open');drawCart()}

@@ -146,6 +146,9 @@
     }).catch(function(){});
   }
   /* v1609: تحميل متوازي قبل الرسم — كل النداءات بتخرج مع بعض، والشاشة بتترسم بعد ما توصل */
+  function clearDemo(){ try{ if(window.POSX&&window.POSX.DB){ window.POSX.DB.products=[]; window.POSX.DB.customers=[]; } }catch(e){} }
+  window.__posxClearDemo=clearDemo;
+  clearDemo();
   window.__posxPrefetch=function(){
     if(window.__posxPrefetchP)return window.__posxPrefetchP;
     var t0=(window.performance&&performance.now)?performance.now():Date.now();
@@ -157,8 +160,8 @@
     window.__posxPrefetchP=Promise.all(jobs).then(function(res){
       try{
         if(window.POSX&&window.POSX.DB){
-          if(res[0]&&res[0].length)window.POSX.DB.products=res[0];
-          if(res[1]&&res[1].length)window.POSX.DB.customers=res[1];
+          window.POSX.DB.products=(res[0]&&res[0].length)?res[0]:[];
+          window.POSX.DB.customers=(res[1]&&res[1].length)?res[1]:[];
         }
         window.__posxTiming={products:res[0]?res[0].length:0,customers:res[1]?res[1].length:0,ms:Math.round(((window.performance&&performance.now)?performance.now():Date.now())-t0)};
       }catch(e){}
