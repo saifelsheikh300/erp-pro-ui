@@ -58544,6 +58544,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
     return null;
   }
   function rpc(name,args){
+    try{ if(String(name).indexOf('payment_methods')>=0)console.log('[posx] rpc',name,JSON.stringify(args||{})); }catch(e){}
     var t=tok();
     if(!t)return Promise.reject(new Error('مفيش جلسة'));
     return fetch(SUPA+'/rest/v1/rpc/'+name,{method:'POST',headers:{'apikey':ANON,'Authorization':'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify(args||{})})
@@ -58574,12 +58575,23 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
   }
 
   function install(){
+    try{ return installInner(); }catch(e){ try{console.error('[posx] install failed',e)}catch(_){} return true; }
+  }
+  function installInner(){
     if(!window.POSX||!window.POSX.API)return false;
     var A=window.POSX.API;
     if(A.__wired)return true;
     A.__wired=1;
 
     var _cache={};
+    A.getPaymentMethods=async function(){
+      var o=await rpc('rpc_payment_methods_list',{p_include_inactive:false});
+      var list=rows(o).filter(function(x){return x&&x.name&&x.active!==false});
+      var st=null; try{ st=one(await rpc('rpc_pos_settings',{})); }catch(e){}
+      var allow=(st&&(st.allowCreditSales===true||st.allow_credit_sales===true||String(st.allowCreditSales)==='true'));
+      return list.filter(function(x){ return String(x.kind||'')!=='آجل' || allow; })
+                 .map(function(x){ return {name:String(x.name),kind:String(x.kind||'')}; });
+    };
     A.getProducts=async function(){
       if(_cache.products)return _cache.products;
       var o=await rpc('rpc_items_list',{p_search:null,p_category_code:null,p_warehouse_id:null,p_status:null,p_low_stock:null,p_sort:null,p_dir:null,p_page:1,p_size:500,p_supplier_id:null,p_code:null,p_after_code:null});
@@ -58642,14 +58654,6 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
       }catch(e){ return false; }
     };
 
-    A.getPaymentMethods=async function(){
-      var o=await rpc('rpc_payment_methods_list',{p_include_inactive:false});
-      var list=rows(o).filter(function(x){return x&&x.name&&x.active!==false});
-      var st=null; try{ st=one(await rpc('rpc_pos_settings',{})); }catch(e){}
-      var allow=(st&&(st.allowCreditSales===true||st.allow_credit_sales===true||String(st.allowCreditSales)==='true'));
-      return list.filter(function(x){ return String(x.kind||'')!=='آجل' || allow; })
-                 .map(function(x){ return {name:String(x.name),kind:String(x.kind||'')}; });
-    };
     A.getShiftSummary=async function(){
       var o=await rpc('rpc_shift_current',{}); var s=one(o);
       var opening=num(s.openingBalance!=null?s.openingBalance:s.opening_balance);
@@ -58951,6 +58955,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 <script id="v1631mark">window.__v1631='1631';</script>
 <script id="v1632mark">window.__v1632='1632';</script>
 <script id="v1633mark">window.__v1633='1633';</script>
+<script id="v1634mark">window.__v1634='1634';</script>
 <script id="v1577nav">
 /* v1577: تظليل القائمة يتبع المسار الفعلي — مفيش «لوحة التحكم» متظللة واحنا على شاشة البيع */
 (function(){
