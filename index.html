@@ -58016,6 +58016,19 @@ body.pos-fs #posHost{top:0!important;height:100vh!important}
 <script id="v1572mark">window.__v1572='1572';</script>
 <script id="v1573mark">window.__v1573='1573';</script>
 <script id="v1574mark">window.__v1574='1574';</script>
+<script id="v1576posowner">
+/* v1576: مسار شاشة البيع له مالك واحد — تسجيل فاضي بياخد مكان التسجيلين القديمين
+   (P و P2) فمفيش شاشة قديمة بتترسم تحت بتاعتنا. */
+(function(){
+  function clear(){
+    try{
+      if(typeof window.P2==='function'){ window.P2('pos-screen','شاشة البيع',function(){ return ''; }); window.__posOwner='P2'; }
+      else if(typeof window.P==='function'){ window.P(window.S&&window.S.pos,'pos-screen','شاشة البيع',function(){ return ''; }); window.__posOwner='P'; }
+    }catch(e){}
+  }
+  clear(); setTimeout(clear,600); setTimeout(clear,2000); setTimeout(clear,5000);
+})();
+</script>
 <script id="v1575upd">
 /* v1575: تحديث ذاتي صامت — بيسأل build.json كل دقيقة، ولو فيه نسخة أحدث بيعمل ريلود
    من غير أي شريط أو رسالة. مش بيعمل ريلود لو فيه سلة فيها أصناف أو نافذة مفتوحة. */
