@@ -128,7 +128,6 @@ header,.bar{animation:up .45s var(--ease) backwards}.srow{animation:up .45s var(
 <body>
 <div class="app">
 <main>
- <header><div class="cr"><span>نقاط البيع</span><span>›</span><div id="crumb">شاشة البيع</div></div><div class="field" data-ic="search">بحث (⌘K)...</div><div class="field" data-ic="sparkles">منجز، مساعدك الذكي</div><button class="ico" data-ic="moon" aria-label="الوضع الليلي" data-soon></button><button class="ico" data-ic="bell" aria-label="التنبيهات" data-soon></button><button class="ico" data-ic="user" aria-label="الحساب" data-soon></button></header>
  <div class="bar" id="bar">
   <button class="b sq" data-ic="arrow-right" aria-label="رجوع" data-soon></button><h2>شاشة البيع</h2><span class="badge" id="profile"></span><span class="sp"></span>
   <button class="b" id="lockBtn" data-ic="shield" aria-label="قفل شاشة البيع"><span>قفل شاشة البيع</span></button>
@@ -654,11 +653,11 @@ function lock(){
 }
 
 /* ===== إغلاق الوردية ===== */
-function showPos(){$('#close').hidden=true;$('#pos').hidden=false;$('#bar').hidden=false;$('#crumb').textContent='شاشة البيع'}
+function showPos(){$('#close').hidden=true;$('#pos').hidden=false;$('#bar').hidden=false;var cr=$('#crumb');if(cr)cr.textContent='شاشة البيع'}
 async function closeShift(){
  if(CART.length||DB.held.length)return toast('أنهِ السلة والطلبات المعلقة قبل إغلاق الوردية',1);
  const rows=await API.getShiftSummary();
- $('#pos').hidden=true;$('#bar').hidden=true;$('#close').hidden=false;$('#crumb').textContent='إغلاق الوردية';
+ $('#pos').hidden=true;$('#bar').hidden=true;$('#close').hidden=false;var cr2=$('#crumb');if(cr2)cr2.textContent='إغلاق الوردية';
  const f=(l,v)=>`<label>${l}<input class="ctl" readonly value="${v}"></label>`;
  $('#close').innerHTML=`<div style="display:flex;gap:9px;align-items:center;margin-bottom:14px"><button class="b sq" id="backPos" aria-label="رجوع">${icon('arrow-right')}</button><h2 style="margin-inline-end:auto">قيد إقفال نقطة بيع جديد</h2><button class="b p" id="saveClose">${icon('save')}حفظ</button></div>
  <div class="card"><h4>عام</h4><div class="f3">${f('قيد الافتتاح','POS-OPE-2026-00003')}${f('ملف نقطة البيع',CONFIG.profile)}${f('أمين الصندوق',CONFIG.cashier)}${f('بداية الفترة',when(DB.openedAt))}${f('نهاية الفترة',when(new Date()))}${f('عدد الفواتير',DB.invoices.filter(i=>i.session).length)}</div></div>
