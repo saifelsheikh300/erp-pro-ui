@@ -796,6 +796,9 @@ window.__todayLocal=function(){var d=new Date(),p=function(x){return ('0'+x).sli
  }
  function killBar(){ try{ var b=document.getElementById('v1495bar'); if(b)b.remove() }catch(e){} }
  function bar(v,why){
+  /* v1538: مفيش شريط نسخة جديدة — المقارنة تتسجل فى الكونسول بس، ومفيش ريلود */
+  try{ console.info('[build] فيه نسخة أحدث على السيرفر ('+v+') — التحديث بيحصل لما الصفحة تتفتح من جديد') }catch(e){}
+  return;
   try{
    var d=document.getElementById('v1495bar');
    if(!d){
@@ -53458,6 +53461,9 @@ window.ensureDlgCss=ensureDlgCss; /* v1483: النسخة الحقيقية */
   (document.head||document.documentElement).appendChild(s);
  }
  function show(remote){
+  /* v1538: شريط النسخة الجديدة اتشال — الكونسول بس */
+  try{ console.info('[build] السيرفر '+remote+' — التحديث بيحصل لما الصفحة تتفتح من جديد') }catch(e){}
+  return;
   if(shown||dismissed)return; shown=true; css();
   try{
    var d=document.createElement('div'); d.id='v1441bar';
@@ -58151,4 +58157,4 @@ function dnPaint(){
 </script>
 <script id="v1527mark">window.__v1527='1527';</script>
 <script id="v1528mark">window.__v1528='1528';</script>
-<script id="v1529mark">window.__v1529='1529';</script>
+<script id="v1538mark">window.__v1538='1538';</script>
