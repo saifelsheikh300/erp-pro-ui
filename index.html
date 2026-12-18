@@ -58361,7 +58361,7 @@ async function confirmPay(){
  busy=true;const btn=$('#confirm');btn.disabled=true;btn.textContent='جاري الحفظ...';
  try{
   const t=totals(),items=CART.filter(l=>l.qty>0).map(l=>({...l}));   // الأصناف بكمية صفر لا تُرسل
-  const data={customer:RET?RET.customer:(CUST?.name||'عميل نقدي'),phone:$('#phone')?.value||'',items,sub:t.sub,discount:r2(t.sub+t.tax-d),tax:t.tax,total:d,paid,change,session:true};
+  const _m=(PAY.rows[0]&&PAY.rows[0].m)||'كاش';if(!RET&&isCredit(_m)&&!CUST){ busy=false;btn.disabled=false;btn.textContent='إتمام الدفع';toast('البيع الآجل لازم عميل مسجل',1);return } const data={customer:RET?RET.customer:(CUST?.name||'عميل نقدي'),phone:$('#phone')?.value||'',items,sub:t.sub,discount:r2(t.sub+t.tax-d),tax:t.tax,total:d,paid,change,session:true,paymentMethod:_m,customerId:(CUST&&CUST.id)||null};
   const inv=RET?await API.createReturn({...data,against:RET.no}):await API.createInvoice(data);
   busy=false;reset();receipt(inv);
  }catch(e){busy=false;btn.disabled=false;btn.textContent='إعادة المحاولة';toast('تعذر الحفظ، حاول مرة أخرى',1)}
@@ -58517,7 +58517,7 @@ function printReceipt(){
 
 }
 
-window.POSX={CONFIG,DB,API,mount:posxMount};
+window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCredit};
 /* v1599: التسجيل في PAGES بتاع البرنامج بيحصل من سكربت المضيف */
 })();
 
