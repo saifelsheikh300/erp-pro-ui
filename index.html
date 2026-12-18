@@ -57994,6 +57994,7 @@ body.pos-fs #posHost{top:0!important;height:100vh!important}
 <script id="v1564mark">window.__v1564='1564';</script>
 <script id="v1565mark">window.__v1565='1565';</script>
 <script id="v1566mark">window.__v1566='1566';</script>
+<script id="v1567mark">window.__v1567='1567';</script>
 <script id="v1547pos">
 /* v1561: مسار شاشة البيع = ملف سيف في إطار بياخد مساحة المحتوى، السايدبار والهيدر في التخطيط،
    وزرار «ملء الشاشة» في شريط أدواته (Fullscreen API) + زرار رجوع جواه. */
@@ -58100,7 +58101,7 @@ body.pos-fs #posHost{top:0!important;height:100vh!important}
     window.openRoute=function(r){
       var res=_o.apply(this,arguments);
       if(String(r)==='pos-screen'){
-        if(String(location.hash||'').indexOf('pos-inline')>=0){ setTimeout(mountInline,80); setTimeout(mountInline,700); }
+        if(String(location.search||'').indexOf('posinline')>=0){ setTimeout(mountInline,80); setTimeout(mountInline,700); }
         else { setTimeout(mount,80); setTimeout(mount,700); }
       }
       else { window.__posLast=null; var b=document.getElementById('posSideBtn'); if(b)b.remove(); var hh=document.getElementById('posHost'); if(hh)hh.remove(); restoreAside();
@@ -58112,7 +58113,7 @@ body.pos-fs #posHost{top:0!important;height:100vh!important}
   document.addEventListener('fullscreenchange',onFsChange);
   wrap(); setTimeout(wrap,1500); setTimeout(wrap,4000);
   window.addEventListener('resize',function(){ setTimeout(place,150); });
-  if(String(typeof ROUTE!=='undefined'?ROUTE:'')==='pos-screen')setTimeout(function(){ if(String(location.hash||'').indexOf('pos-inline')>=0)mountInline(); else mount(); },1200);
+  if(String(typeof ROUTE!=='undefined'?ROUTE:'')==='pos-screen')setTimeout(function(){ if(String(location.search||'').indexOf('posinline')>=0)mountInline(); else mount(); },1200);
   setTimeout(function(){ if(String(typeof ROUTE!=='undefined'?ROUTE:'')==='pos-screen'&&!document.getElementById('posFrame'))mount(); },3000);
 })();
 </script>
