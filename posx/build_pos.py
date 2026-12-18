@@ -158,6 +158,19 @@ js = js.replace("document.querySelectorAll('[data-ic]')", "document.querySelecto
 layer_js = ("(function(){\n'use strict';\nconst PX_MARKUP=" + json.dumps(mk, ensure_ascii=False) + ";\n"
             + js + "\n" + api + "\n" + tailov + "\n})();\n")
 
+
+# ---- ارتفاع صفحة البيع = قد الشاشة، والتمرير جوه المحتوى والسايدبار ----
+extra_css += '''
+html.px-on,html.px-on body{height:100vh!important;max-height:100vh!important;overflow:hidden!important}
+html.px-on #app{height:100vh!important;max-height:100vh!important;overflow:hidden!important}
+html.px-on #app>main{height:100vh!important;max-height:100vh!important;overflow:hidden!important;min-height:0!important}
+html.px-on #app>main>#scroll,html.px-on #scroll{height:100%!important;max-height:100%!important;overflow:auto!important;min-height:0!important}
+html.px-on #app>aside{height:100vh!important;max-height:100vh!important;overflow-y:auto!important;overflow-x:hidden!important}
+html.px-on #px-root{height:100%!important;max-height:100%!important;min-height:0!important;overflow:hidden!important}
+html.px-on #px-root .app{height:100%!important;min-height:0!important}
+html.px-on #px-root main{min-height:0!important}
+'''
+
 open('/tmp/px_layer.css','w',encoding='utf-8').write(css_scoped + extra_css)
 layer_js = layer_js.replace('— لم يتم تعيين قالب ضريبة', 'تُحسب عند الحفظ')
 open('/tmp/px_layer.js','w',encoding='utf-8').write(layer_js)

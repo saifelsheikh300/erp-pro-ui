@@ -110,7 +110,7 @@ function pxChrome(on){
     if(on){ if(!window.__pxSideManual){ [a,s].forEach(function(el){ if(el)el.style.setProperty('display','none','important'); }); } }
     else { window.__pxSideManual=false; [a,s].forEach(function(el){ if(el)el.style.removeProperty('display'); }); }
     const r=document.getElementById('px-root');
-    if(r){ if(on){ r.style.removeProperty('height'); } else { const t=r.getBoundingClientRect().top; r.style.height=Math.max(320,Math.round(innerHeight-t-8))+'px'; } }
+    if(r){ r.style.removeProperty('height'); }
     const b=document.getElementById('px-fsBtn');
     if(b){ b.setAttribute('aria-pressed',on?'true':'false'); b.title=on?'إظهار القائمة':'شاشة كاملة';
       b.innerHTML=icon(on?'panel-right-close':'layout-dashboard',15)+'<span>'+(on?'إظهار القائمة':'شاشة كاملة')+'</span>'; }
@@ -143,7 +143,9 @@ function pxEnsureFsBtn(){
   const _o=window.openRoute;
   if(typeof _o==='function'&&!_o.__pxChrome){
     window.openRoute=function(){ const r=_o.apply(this,arguments);
-      setTimeout(()=>{ const on=String(typeof ROUTE!=='undefined'?ROUTE:'')==='pos-screen'; if(!on){document.body.classList.remove('px-full'); const a=document.querySelector('#app>aside'); if(a)a.style.removeProperty('display'); const s=document.querySelector('#app>.shade'); if(s)s.style.removeProperty('display');} },60);
+      setTimeout(()=>{ const on=String(typeof ROUTE!=='undefined'?ROUTE:'')==='pos-screen';
+        try{ document.documentElement.classList.toggle('px-on',on); }catch(e){}
+        if(!on){document.body.classList.remove('px-full'); const a=document.querySelector('#app>aside'); if(a)a.style.removeProperty('display'); const s=document.querySelector('#app>.shade'); if(s)s.style.removeProperty('display');} },60);
       return r; };
     try{_o.__pxChrome=1}catch(e){}
   }

@@ -58154,7 +58154,7 @@ function dnPaint(){
 <script id="v1529mark">window.__v1529='1529';</script>
 
 <!-- posx-layer: شاشة البيع الجديدة (تصميم سيف) مربوطة بالدوال الحقيقية -->
-<script id="v1535mark">window.__v1535='1535';</script>
+<script id="v1536mark">window.__v1536='1536';</script>
 <style id="posx-css">
 #px-root{--pri:#2f7bf0;--on:#e8f1ff;--side:#f1f5fc;--ink:#18202f;--mut:#6b7385;--line:#e9edf3;--red:#dc2626;--amber:#d97706;--green:#16a34a;--r:12px;--ease:cubic-bezier(.22,1,.36,1)}
 #px-root{box-sizing:border-box;margin:0;padding:0}
@@ -58389,6 +58389,15 @@ body.px-full #px-root{height:100dvh}
 #px-root .lock form{display:flex;flex-direction:column;gap:10px;width:min(320px,90vw);text-align:center;align-items:center}
 #px-root .lock form .ctl{width:100%;text-align:center}
 #px-root .lock form .b{width:100%}
+
+html.px-on,html.px-on body{height:100vh!important;max-height:100vh!important;overflow:hidden!important}
+html.px-on #app{height:100vh!important;max-height:100vh!important;overflow:hidden!important}
+html.px-on #app>main{height:100vh!important;max-height:100vh!important;overflow:hidden!important;min-height:0!important}
+html.px-on #app>main>#scroll,html.px-on #scroll{height:100%!important;max-height:100%!important;overflow:auto!important;min-height:0!important}
+html.px-on #app>aside{height:100vh!important;max-height:100vh!important;overflow-y:auto!important;overflow-x:hidden!important}
+html.px-on #px-root{height:100%!important;max-height:100%!important;min-height:0!important;overflow:hidden!important}
+html.px-on #px-root .app{height:100%!important;min-height:0!important}
+html.px-on #px-root main{min-height:0!important}
 
 </style>
 <script id="posx-layer">
@@ -59079,7 +59088,7 @@ function pxChrome(on){
     if(on){ if(!window.__pxSideManual){ [a,s].forEach(function(el){ if(el)el.style.setProperty('display','none','important'); }); } }
     else { window.__pxSideManual=false; [a,s].forEach(function(el){ if(el)el.style.removeProperty('display'); }); }
     const r=document.getElementById('px-root');
-    if(r){ if(on){ r.style.removeProperty('height'); } else { const t=r.getBoundingClientRect().top; r.style.height=Math.max(320,Math.round(innerHeight-t-8))+'px'; } }
+    if(r){ r.style.removeProperty('height'); }
     const b=document.getElementById('px-fsBtn');
     if(b){ b.setAttribute('aria-pressed',on?'true':'false'); b.title=on?'إظهار القائمة':'شاشة كاملة';
       b.innerHTML=icon(on?'panel-right-close':'layout-dashboard',15)+'<span>'+(on?'إظهار القائمة':'شاشة كاملة')+'</span>'; }
@@ -59112,7 +59121,9 @@ function pxEnsureFsBtn(){
   const _o=window.openRoute;
   if(typeof _o==='function'&&!_o.__pxChrome){
     window.openRoute=function(){ const r=_o.apply(this,arguments);
-      setTimeout(()=>{ const on=String(typeof ROUTE!=='undefined'?ROUTE:'')==='pos-screen'; if(!on){document.body.classList.remove('px-full'); const a=document.querySelector('#app>aside'); if(a)a.style.removeProperty('display'); const s=document.querySelector('#app>.shade'); if(s)s.style.removeProperty('display');} },60);
+      setTimeout(()=>{ const on=String(typeof ROUTE!=='undefined'?ROUTE:'')==='pos-screen';
+        try{ document.documentElement.classList.toggle('px-on',on); }catch(e){}
+        if(!on){document.body.classList.remove('px-full'); const a=document.querySelector('#app>aside'); if(a)a.style.removeProperty('display'); const s=document.querySelector('#app>.shade'); if(s)s.style.removeProperty('display');} },60);
       return r; };
     try{_o.__pxChrome=1}catch(e){}
   }
