@@ -224,7 +224,9 @@ const API={
    if(d.customer&&d.customer.id)params.p_customer_id=d.customer.id;
    else params.p_customer_name=(d.customer&&d.customer.name)||'عميل نقدي';
    if(d.phone)params.p_customer_phone=d.phone;
-   let o=await W_rpc('rpc_pos_sale',params);
+   let o;
+   try{ o=await W_rpc('rpc_pos_sale',params); }
+   catch(e){ try{ var mm=String((e&&e.message)||e||''); var jj=null; try{ jj=JSON.parse(mm); }catch(e2){} if(jj&&jj.message)mm=jj.message; if(typeof toast==='function')toast(mm.slice(0,180),1); }catch(e3){} throw e; }
    o=Array.isArray(o)?o[0]:(o||{});
    const srvTotal=(o.total!=null?Number(o.total):Number(d.total||0));
    let paid=(d.paid||[]).map(x=>[x[0],Number(x[1])]);
