@@ -59103,7 +59103,12 @@ function pxEnsureFsBtn(){
 /* ======================= بوابة: مفيش أي شغل قبل ما البرنامج يبقى جاهز ======================= */
 function pxReady(){
   try{
-    if(document.getElementById('bootGate'))return false;
+    var g=document.getElementById('bootGate');
+    if(g){
+      var cs=null; try{cs=getComputedStyle(g)}catch(e){}
+      var hidden=(g.hidden===true)||(g.style&&g.style.display==='none')||(cs&&(cs.display==='none'||cs.visibility==='hidden'||cs.opacity==='0'));
+      if(!hidden)return false;
+    }
     if(!(window.SB&&SB.signedIn&&SB.signedIn()))return false;
     return true;
   }catch(e){ return false; }
