@@ -58016,6 +58016,53 @@ body.pos-fs #posHost{top:0!important;height:100vh!important}
 <script id="v1572mark">window.__v1572='1572';</script>
 <script id="v1573mark">window.__v1573='1573';</script>
 <script id="v1574mark">window.__v1574='1574';</script>
+<script id="v1575upd">
+/* v1575: تحديث ذاتي صامت — بيسأل build.json كل دقيقة، ولو فيه نسخة أحدث بيعمل ريلود
+   من غير أي شريط أو رسالة. مش بيعمل ريلود لو فيه سلة فيها أصناف أو نافذة مفتوحة. */
+(function(){
+  function curVer(){
+    var m=0; try{ for(var k in window){ var mm=/^__v(\d+)$/.exec(k); if(mm){ var v=+mm[1]; if(v>m)m=v; } } }catch(e){}
+    return m;
+  }
+  function busy(){
+    try{
+      if(document.querySelector('.over'))return true;
+      if(document.querySelector('#modal')&&String(document.querySelector('#modal').textContent||'').trim())return true;
+      var f=document.getElementById('posFrame');
+      if(f&&f.contentWindow){
+        try{ var n=Number(f.contentWindow.eval('(typeof CART!=="undefined")?CART.length:-1')); if(n>0)return true; }catch(e){}
+        try{ var d=f.contentDocument; if(d&&d.querySelector('#modal')&&String(d.querySelector('#modal').textContent||'').trim())return true; }catch(e){}
+      }
+      var rt=document.getElementById('posRoot');
+      if(rt){ var rm=rt.querySelector('#modal'); if(rm&&String(rm.textContent||'').trim())return true; }
+      if(Date.now()-(window.__lastClick||0)<2500)return true;
+      return false;
+    }catch(e){ return false; }
+  }
+  function go(ver){
+    try{
+      var u=location.pathname+'?v='+ver+(location.hash||'');
+      window.__updGoing=ver;
+      location.replace(u);
+    }catch(e){}
+  }
+  function check(){
+    if(window.__updGoing)return;
+    var opts={cache:'no-store'};
+    fetch('build.json?t='+Date.now(),opts).then(function(r){ return r.ok?r.json():null; }).then(function(j){
+      if(!j||!j.version)return;
+      var srv=parseInt(String(j.version).replace(/\D/g,''),10)||0;
+      var mine=curVer();
+      window.__updState={srv:srv,mine:mine,at:Date.now()};
+      if(srv>mine && !busy()) go(srv);
+    }).catch(function(){});
+  }
+  document.addEventListener('click',function(){ window.__lastClick=Date.now(); },true);
+  setTimeout(check,8000);
+  setInterval(check,60000);
+  window.__updCheck=check;
+})();
+</script>
 <script id="v1572inline">
 /* v1572: تشغيل النسخة المدمجة بـ?posinline=1 — سكربت مستقل عشان أي خطأ في غيره ما يوقّفهوش */
 (function(){
