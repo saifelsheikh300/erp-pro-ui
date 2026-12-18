@@ -57927,6 +57927,14 @@ function dnPaint(){
 <script id="v1553mark">window.__v1553='1553';</script>
 <script id="v1554mark">window.__v1554='1554';</script>
 <script id="v1555mark">window.__v1555='1555';</script>
+<style id="v1556pos">
+/* v1556: على مسار شاشة البيع — هيدر البرنامج والسايدبار يفضلوا ظاهرين (مش مخفيين) */
+body.pos-full #app{display:flex!important}
+body.pos-full #app>aside{display:flex!important;flex:none!important}
+body.pos-full #app>main>header{display:flex!important}
+body.pos-full #app>main{width:auto!important;flex:1 1 auto!important;min-width:0!important}
+</style>
+<script id="v1556mark">window.__v1556='1556';</script>
 <script id="v1547pos">
 /* v1554: مسار شاشة البيع = ملف سيف في إطار مستقل بياخد المساحة كلها، والسايدبار يفضل
    في تخطيط البرنامج (مش طافي فوق الشاشة) والشاشة بتبدأ والسايدبار مطوي على شريط 50px */
@@ -57939,7 +57947,6 @@ function dnPaint(){
   }
   function place(){
     var h=document.getElementById('posHost'); if(!h)return;
-    unFull();
     var a=asideEl(); var ar=a?a.getBoundingClientRect():null;
     var shown=!!(a&&getComputedStyle(a).display!=='none'&&ar&&ar.width>1);
     var W=shown?Math.round(ar.left):Math.round(window.innerWidth);
