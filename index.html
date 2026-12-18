@@ -58325,7 +58325,7 @@ function newCustomer(){
 
 /* ===== الدفع / الاسترجاع ===== */
 let PAY;
-let METHODS=[{name:'كاش',kind:'نقدى'}];
+let METHODS=[{name:'نقدي',kind:'نقدى'},{name:'بطاقة',kind:'بنك'},{name:'تحويل',kind:'بنك'}];
 function setMethods(list){ try{ if(Array.isArray(list)&&list.length){ METHODS=list.map(function(x){return {name:String(x.name),kind:String(x.kind||'')}}); } }catch(e){} }
 function isCredit(name){ var m=METHODS.find(function(x){return x.name===name}); return !!m&&m.kind==='آجل'; }
 function openPay(){
