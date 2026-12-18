@@ -59102,7 +59102,7 @@ async function pxStart(){
     if(w){w.style.display='block'; w.style.gridTemplateColumns='none'; w.style.width='100%'; w.style.maxWidth='none'; w.style.gap='0';}
     /* عرض كامل مضمون: الشل بيحط الحاويات على مقاس المحتوى */
     const rt=document.getElementById('px-root');
-    if(rt){ rt.style.width='100%'; rt.style.maxWidth='none'; }
+    if(rt){ rt.style.width='100%'; rt.style.maxWidth='none'; rt.style.display='block'; rt.style.gridTemplateColumns='none'; rt.style.gap='0'; rt.style.height=''; }
     const ap=document.querySelector('#px-root .app'); if(ap){ap.style.width='100%'; ap.style.maxWidth='none';}
     const mn=document.querySelector('#px-root main'); if(mn){mn.style.width='100%'; mn.style.maxWidth='none';}
     const ps=document.getElementById('px-pos'); if(ps){ps.style.width='100%'; ps.style.maxWidth='none';}
