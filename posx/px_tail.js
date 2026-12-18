@@ -106,7 +106,9 @@ function pxChrome(on){
   try{
     document.body.classList.toggle('px-full',!!on);
     const a=document.querySelector('#app>aside'), s=document.querySelector('#app>.shade');
-    [a,s].forEach(el=>{ if(!el)return; if(on)el.style.setProperty('display','none','important'); else el.style.removeProperty('display'); });
+    /* الشاشة الكاملة تخفي القائمة افتراضيًا، وزرار القائمة يقدر يرجّعها جوه الشاشة الكاملة */
+    if(on){ if(!window.__pxSideManual){ [a,s].forEach(function(el){ if(el)el.style.setProperty('display','none','important'); }); } }
+    else { window.__pxSideManual=false; [a,s].forEach(function(el){ if(el)el.style.removeProperty('display'); }); }
     const r=document.getElementById('px-root');
     if(r){ if(on){ r.style.removeProperty('height'); } else { const t=r.getBoundingClientRect().top; r.style.height=Math.max(320,Math.round(innerHeight-t-8))+'px'; } }
     const b=document.getElementById('px-fsBtn');
@@ -376,7 +378,10 @@ function pxEnsureSideBtn(){
   }catch(e){}
 }
 function pxToggleSide(){
+  window.__pxSideManual=true;
   try{
+    const a0=document.querySelector('#app>aside');
+    if(a0&&getComputedStyle(a0).display==='none'){ a0.style.removeProperty('display'); const s0=document.querySelector('#app>.shade'); if(s0)s0.style.removeProperty('display'); return true; }
     const t=document.getElementById('toggle');
     if(t){ t.click(); return true; }
     const a=document.querySelector('#app>aside');

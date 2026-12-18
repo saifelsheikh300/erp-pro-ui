@@ -58154,7 +58154,7 @@ function dnPaint(){
 <script id="v1529mark">window.__v1529='1529';</script>
 
 <!-- posx-layer: شاشة البيع الجديدة (تصميم سيف) مربوطة بالدوال الحقيقية -->
-<script id="v1532mark">window.__v1532='1532';</script>
+<script id="v1533mark">window.__v1533='1533';</script>
 <style id="posx-css">
 #px-root{--pri:#2f7bf0;--on:#e8f1ff;--side:#f1f5fc;--ink:#18202f;--mut:#6b7385;--line:#e9edf3;--red:#dc2626;--amber:#d97706;--green:#16a34a;--r:12px;--ease:cubic-bezier(.22,1,.36,1)}
 #px-root{box-sizing:border-box;margin:0;padding:0}
@@ -59075,7 +59075,9 @@ function pxChrome(on){
   try{
     document.body.classList.toggle('px-full',!!on);
     const a=document.querySelector('#app>aside'), s=document.querySelector('#app>.shade');
-    [a,s].forEach(el=>{ if(!el)return; if(on)el.style.setProperty('display','none','important'); else el.style.removeProperty('display'); });
+    /* الشاشة الكاملة تخفي القائمة افتراضيًا، وزرار القائمة يقدر يرجّعها جوه الشاشة الكاملة */
+    if(on){ if(!window.__pxSideManual){ [a,s].forEach(function(el){ if(el)el.style.setProperty('display','none','important'); }); } }
+    else { window.__pxSideManual=false; [a,s].forEach(function(el){ if(el)el.style.removeProperty('display'); }); }
     const r=document.getElementById('px-root');
     if(r){ if(on){ r.style.removeProperty('height'); } else { const t=r.getBoundingClientRect().top; r.style.height=Math.max(320,Math.round(innerHeight-t-8))+'px'; } }
     const b=document.getElementById('px-fsBtn');
@@ -59345,7 +59347,10 @@ function pxEnsureSideBtn(){
   }catch(e){}
 }
 function pxToggleSide(){
+  window.__pxSideManual=true;
   try{
+    const a0=document.querySelector('#app>aside');
+    if(a0&&getComputedStyle(a0).display==='none'){ a0.style.removeProperty('display'); const s0=document.querySelector('#app>.shade'); if(s0)s0.style.removeProperty('display'); return true; }
     const t=document.getElementById('toggle');
     if(t){ t.click(); return true; }
     const a=document.querySelector('#app>aside');
