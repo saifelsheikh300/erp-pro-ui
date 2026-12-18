@@ -460,7 +460,7 @@ function W_chips(){
  var sels=document.querySelectorAll('#rows select[data-method]');
  for(var i=0;i<sels.length;i++){
   var s=sels[i],idx=s.getAttribute('data-method');
-  var cur=(window.PAY&&PAY.rows&&PAY.rows[+idx])?PAY.rows[+idx].m:'';
+  var cur=''; try{ if(PAY&&PAY.rows&&PAY.rows[+idx])cur=PAY.rows[+idx].m; }catch(e){}
   var box=document.createElement('div');
   box.setAttribute('role','group');
   box.setAttribute('aria-label','طريقة الدفع');
@@ -481,8 +481,7 @@ document.addEventListener('click',function(ev){
   var box=b.closest('[data-wrow]'); if(!box)return;
   ev.preventDefault(); ev.stopPropagation();
   var i=+box.getAttribute('data-wrow');
-  if(!window.PAY||!PAY.rows[i])return;
-  PAY.rows[i].m=b.getAttribute('data-wm');
+  try{ if(!PAY||!PAY.rows[i])return; PAY.rows[i].m=b.getAttribute('data-wm'); }catch(e){ return; }
   try{ drawRows(); drawPaid(); }catch(e){}
   return;
  }
