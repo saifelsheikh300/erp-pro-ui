@@ -57937,6 +57937,7 @@ body.pos-full #app>main>header #menuBtn{display:inline-flex!important;visibility
 </style>
 <script id="v1556mark">window.__v1556='1556';</script>
 <script id="v1557mark">window.__v1557='1557';</script>
+<script id="v1558mark">window.__v1558='1558';</script>
 <script id="v1547pos">
 /* v1554: مسار شاشة البيع = ملف سيف في إطار مستقل بياخد المساحة كلها، والسايدبار يفضل
    في تخطيط البرنامج (مش طافي فوق الشاشة) والشاشة بتبدأ والسايدبار مطوي على شريط 50px */
@@ -57971,8 +57972,8 @@ body.pos-full #app>main>header #menuBtn{display:inline-flex!important;visibility
     var b=document.getElementById('posSideBtn');
     if(b){
       var mb=document.getElementById('menuBtn');
-      var vis=!!(mb&&mb.offsetWidth>0&&getComputedStyle(mb).display!=='none');
-      b.style.display=vis?'none':'block';     /* زرار البرنامج نفسه ظاهر؟ يبقى مش محتاجين زرارنا */
+      var vis=!!(mb&&mb.offsetWidth>0&&getComputedStyle(mb).display!=='none'&&mb.__posW);
+      b.style.display=vis?'none':'block';     /* زرار البرنامج نفسه ظاهر ومربوط؟ يبقى مش محتاجين زرارنا */
       b.style.left='8px'; b.style.right='auto'; b.style.top=(top+8)+'px'; b.style.zIndex='9';
     }
   }
@@ -57987,6 +57988,19 @@ body.pos-full #app>main>header #menuBtn{display:inline-flex!important;visibility
   }
   function restoreAside(){
     try{ if(window.__posCollapsedByMe){ window.__posCollapsedByMe=0; var t=document.getElementById('toggle'); if(t)t.click(); setTimeout(function(){try{window.dispatchEvent(new Event('resize'))}catch(e){}},120); } }catch(e){}
+  }
+  function wireMenuBtn(){
+    try{
+      var mb=document.getElementById('menuBtn');
+      if(!mb||mb.__posW)return;
+      mb.__posW=1;
+      mb.addEventListener('click',function(ev){
+        ev.preventDefault(); ev.stopPropagation();
+        var t=document.getElementById('toggle');
+        if(t)t.click();
+        setTimeout(place,120); setTimeout(place,500); setTimeout(place,900);
+      },true);
+    }catch(e){}
   }
   function sideBtn(){
     if(document.getElementById('posSideBtn'))return;
@@ -58008,7 +58022,7 @@ body.pos-full #app>main>header #menuBtn{display:inline-flex!important;visibility
       h.innerHTML='<iframe id="posFrame" src="pos-preview.html" title="شاشة البيع" style="width:100%;height:100%;border:0;display:block;background:#fff"></iframe>';
       document.body.appendChild(h);   /* بره أي أب متحوّل، عشان position:fixed يبقى بالنسبة للشاشة */
     }
-    sideBtn(); collapseForPos(); place(); settle();
+    sideBtn(); wireMenuBtn(); collapseForPos(); place(); settle();
   }
   function wrap(){
     if(typeof window.openRoute!=='function'||window.openRoute.__pos)return;
