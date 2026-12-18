@@ -1,5 +1,4 @@
 <!doctype html><html lang="ar" dir="rtl" class="locked"><head>
-<script id="v1630boot">window.__bootHash=String(location.hash||'');window.__bootSearch=String(location.search||'');</script>
 <script id="v1482prelude">
 /* v1482: أسماء بتتنادى من بلوكات مالهاش تعريف محلى — بنعرّفها عالمى مرة واحدة.
    esc بقى موجود عالمى (42 نداء فى 15 بلوك كانوا بيرموا ReferenceError)، ومعاه بقية الأسماء اللى
@@ -58242,7 +58241,7 @@ function drawProducts(anim){
  $('#cats').innerHTML='<h5>التصنيفات</h5>'+['الكل',...new Set(products.map(p=>p.cat))].map(c=>`<button class="${c===CAT?'on':''}" data-cat="${c}">${c}</button>`).join('');
  const list=products.filter(p=>(CAT==='الكل'||p.cat===CAT)&&(!q||(p.name+' '+p.id).toLowerCase().includes(q)));
  $('#grid').innerHTML=list.map((p,i)=>{const left=p.stock==null?null:p.stock-(RET?0:inCart(p.id)),out=left!=null&&left<=0;
-  return `<button style="--i:${Math.min(i,14)}" class="pc ${!RET&&inCart(p.id)?'on':''} ${out?'out':''}" data-add="${p.id}" ${RET?'disabled':''} ${out?'aria-disabled="true"':''}>${left==null?'':`<span class="sk ${out?'out':left<=CONFIG.lowStock?'low':''}">${out?'نفد':left}</span>`}<span class="pic">${icon('package',19)}</span><span class="nm">${esc(p.name)}</span><b>${money(p.price)}</b></button>`}).join('')||'<div class="empty">لا توجد أصناف مطابقة</div>';
+  return `<button style="--i:${Math.min(i,14)}" class="pc ${!RET&&inCart(p.id)?'on':''}" data-add="${p.id}" ${out||RET?'disabled':''}>${left==null?'':`<span class="sk ${out?'out':left<=CONFIG.lowStock?'low':''}">${out?'نفد':left}</span>`}<span class="pic">${icon('package',19)}</span><span class="nm">${esc(p.name)}</span><b>${money(p.price)}</b></button>`}).join('')||'<div class="empty">لا توجد أصناف مطابقة</div>';
 }
 function drawCart(opts){
  const o=opts||{};
@@ -58298,7 +58297,7 @@ const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 const bump=(el,s)=>{if(el&&!calm())el.animate([{transform:'scale(1)'},{transform:`scale(${s})`},{transform:'scale(1)'}],{duration:280,easing:'ease-out'})};
 function add(id){
  if(RET)return;const p=products.find(x=>x.id===id),l=CART.find(x=>x.id===id);
- if(p.stock!=null&&inCart(id)>=p.stock)return toast(p.stock<=0?'الصنف ده نفد من المخزون — مش هينفع يتباع':'الكمية أكبر من المتاح بالمخزون',1);
+ if(p.stock!=null&&inCart(id)>=p.stock)return toast('الصنف غير متاح بالمخزون',1);
  if(l){ l.qty++; }
  else { CART.push({id:p.id,name:p.name,price:p.price,qty:1,disc:0,dtype:'pct'});NEW=p.id; }
  drawCart({keepGrid:true});   /* v1617: السلة تتحدث فوراً في نفس الفريم، شبكة الأصناف ما بتتعادش على كل لمسة */
@@ -58326,9 +58325,6 @@ function newCustomer(){
 
 /* ===== الدفع / الاسترجاع ===== */
 let PAY;
-let METHODS=[{name:'نقدي',kind:'نقدى'},{name:'بطاقة',kind:'بنك'},{name:'تحويل',kind:'بنك'}];
-function setMethods(list){ try{ if(Array.isArray(list)&&list.length){ METHODS=list.map(function(x){return {name:String(x.name),kind:String(x.kind||'')}}); } }catch(e){} }
-function isCredit(name){ var m=METHODS.find(function(x){return x.name===name}); return !!m&&m.kind==='آجل'; }
 function openPay(){
  const base=totals().total;
  PAY={disc:0,type:'pct',rows:[{m:'نقدي',v:String(base)}],active:0,fresh:true};
@@ -58344,7 +58340,7 @@ function openPay(){
 function due(){const t=totals().total,d=PAY.type==='pct'?t*Math.min(100,PAY.disc)/100:Math.min(t,PAY.disc);return r2(t-d)}
 const paidSum=()=>r2(PAY.rows.reduce((s,r)=>s+(Number(r.v)||0),0));
 function drawRows(){
- $('#rows').innerHTML=PAY.rows.map((r,i)=>`<div class="pr"><select data-method="${i}" aria-label="طريقة الدفع">${METHODS.map(m=>`<option ${m.name===r.m?'selected':''}>${esc(m.name)}</option>`).join('')}</select><input class="ctl ${i===PAY.active?'act':''}" data-amt="${i}" value="${r.v}" inputmode="decimal" aria-label="المبلغ"><button class="link" data-full="${i}">المبلغ كاملاً</button>${PAY.rows.length>1?`<button class="x" data-delrow="${i}" aria-label="حذف">${icon('x',12)}</button>`:'<span></span>'}</div>`).join('');
+ $('#rows').innerHTML=PAY.rows.map((r,i)=>`<div class="pr"><select data-method="${i}" aria-label="طريقة الدفع">${['نقدي','بطاقة','تحويل'].map(m=>`<option ${m===r.m?'selected':''}>${m}</option>`).join('')}</select><input class="ctl ${i===PAY.active?'act':''}" data-amt="${i}" value="${r.v}" inputmode="decimal" aria-label="المبلغ"><button class="link" data-full="${i}">المبلغ كاملاً</button>${PAY.rows.length>1?`<button class="x" data-delrow="${i}" aria-label="حذف">${icon('x',12)}</button>`:'<span></span>'}</div>`).join('');
  drawPaid();
 }
 function drawPaid(){
@@ -58362,7 +58358,7 @@ async function confirmPay(){
  busy=true;const btn=$('#confirm');btn.disabled=true;btn.textContent='جاري الحفظ...';
  try{
   const t=totals(),items=CART.filter(l=>l.qty>0).map(l=>({...l}));   // الأصناف بكمية صفر لا تُرسل
-  const _m=(PAY.rows[0]&&PAY.rows[0].m)||'كاش';if(!RET&&isCredit(_m)&&!CUST){ busy=false;btn.disabled=false;btn.textContent='إتمام الدفع';toast('البيع الآجل لازم عميل مسجل',1);return } const data={customer:RET?RET.customer:(CUST?.name||'عميل نقدي'),phone:$('#phone')?.value||'',items,sub:t.sub,discount:r2(t.sub+t.tax-d),tax:t.tax,total:d,paid,change,session:true,paymentMethod:_m,customerId:(CUST&&CUST.id)||null};
+  const data={customer:RET?RET.customer:(CUST?.name||'عميل نقدي'),phone:$('#phone')?.value||'',items,sub:t.sub,discount:r2(t.sub+t.tax-d),tax:t.tax,total:d,paid,change,session:true};
   const inv=RET?await API.createReturn({...data,against:RET.no}):await API.createInvoice(data);
   busy=false;reset();receipt(inv);
  }catch(e){busy=false;btn.disabled=false;btn.textContent='إعادة المحاولة';toast('تعذر الحفظ، حاول مرة أخرى',1)}
@@ -58518,7 +58514,7 @@ function printReceipt(){
 
 }
 
-window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCredit};
+window.POSX={CONFIG,DB,API,mount:posxMount};
 /* v1599: التسجيل في PAGES بتاع البرنامج بيحصل من سكربت المضيف */
 })();
 
@@ -58603,8 +58599,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
         if(num(l.discount)>0)o.discount=num(l.discount);
         return o;
       });
-      var params={p_items:items,p_payment_method:String(d.paymentMethod||'كاش'),p_discount:num(d.discount)};
-      if(d.customerId)params.p_customer_id=d.customerId;
+      var params={p_items:items,p_payment_method:'كاش',p_discount:num(d.discount)};
       if(d.customer&&d.customer.id)params.p_customer_id=d.customer.id;
       if(d.customer&&d.customer.name)params.p_customer_name=d.customer.name;
       if(d.customer&&d.customer.phone)params.p_customer_phone=d.customer.phone;
@@ -58638,14 +58633,6 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
       }catch(e){ return false; }
     };
 
-    A.getPaymentMethods=async function(){
-      var o=await rpc('rpc_payment_methods_list',{p_search:null,p_page:1,p_size:100});
-      var list=rows(o).filter(function(x){return x&&x.name&&x.active!==false});
-      var st=one(await rpc('rpc_pos_settings',{}).catch(function(){return null}));
-      var allow=(st&&(st.allowCreditSales===true||st.allow_credit_sales===true||String(st.allowCreditSales)==='true'));
-      return list.filter(function(x){ return String(x.kind||'')!=='آجل' || allow; })
-                 .map(function(x){ return {name:String(x.name),kind:String(x.kind||'')}; });
-    };
     A.getShiftSummary=async function(){
       var o=await rpc('rpc_shift_current',{}); var s=one(o);
       var opening=num(s.openingBalance!=null?s.openingBalance:s.opening_balance);
@@ -58692,15 +58679,13 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
     var jobs=[
       (window.POSX&&window.POSX.API?window.POSX.API.getProducts():Promise.resolve([])).catch(function(){return []}),
       (window.POSX&&window.POSX.API?window.POSX.API.getCustomers():Promise.resolve([])).catch(function(){return []}),
-      loadConfig(),
-      (window.POSX&&window.POSX.API&&window.POSX.API.getPaymentMethods?window.POSX.API.getPaymentMethods():Promise.resolve([])).catch(function(){return []})
+      loadConfig()
     ];
     window.__posxPrefetchP=Promise.all(jobs).then(function(res){
       try{
         if(window.POSX&&window.POSX.DB){
           window.POSX.DB.products=(res[0]&&res[0].length)?res[0]:[];
           window.POSX.DB.customers=(res[1]&&res[1].length)?res[1]:[];
-          if(res[3]&&res[3].length&&window.POSX.setMethods)window.POSX.setMethods(res[3]);
         }
         window.__posxTiming={products:res[0]?res[0].length:0,customers:res[1]?res[1].length:0,ms:Math.round(((window.performance&&performance.now)?performance.now():Date.now())-t0)};
       }catch(e){}
@@ -58917,48 +58902,17 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
   }catch(e){}
   }
   if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',injectScrim)}else{injectScrim()}
-  /* v1630: الـscrim بيتحرك بالـWeb Animations API — مفيش CSS transition بيكسب */
-  function animShade(open){
-    try{
-      var s=document.getElementById('shade'); if(!s||!s.animate)return;
-      try{ s.getAnimations().forEach(function(a){a.cancel()}) }catch(e){}
-      s.animate([{opacity:open?'0':'1'},{opacity:open?'1':'0'}],{duration:400,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'});
-    }catch(e){}
-  }
-  var _wasDrawer=null;
-  function watchDrawer(){
-    try{
-      var isDrawer=function(){ return document.body.classList.contains('drawer')||document.documentElement.classList.contains('drawer'); };
-      if(_wasDrawer===null)_wasDrawer=isDrawer();
-      var now=isDrawer();
-      if(now!==_wasDrawer){ _wasDrawer=now; animShade(now); }
-    }catch(e){}
-  }
-  setInterval(watchDrawer,60);
-  try{ window.__animShade=animShade; }catch(e){}
   /* الراوت العميق: راقب الهاش والمسار باستمرار بدل عدّاد محدود */
-  /* v1630: قرار الراوت من الهاش اللي اتقرأ أول لحظة، مش من location.hash بعد ما حد يغيّره */
-  function bootWantsPos(){
-    var bh=String(window.__bootHash||'').replace('#','').replace('/','');
-    var bs=String(window.__bootSearch||'');
-    return bh==='pos-screen'||bh==='pos'||/(^|&)pos(=|&|$)/.test(bs.slice(1));
-  }
   function wantPos(){
     var hs=String(location.hash||'').replace('#','').replace('/','');
     if(hs==='pos-screen'||hs==='pos')return true;
     if(/(^|&)pos(=|&|$)/.test(String(location.search||'').slice(1)))return true;
     try{ if(typeof ROUTE!=='undefined'&&String(ROUTE)==='pos-screen')return true; }catch(e){}
-    return bootWantsPos();
+    return false;
   }
-  var _forced=false;
   setInterval(function(){
     try{
       if(!wantPos())return;
-      if(!_forced&&bootWantsPos()){
-        _forced=true;
-        try{ if(String(location.hash||'')!=='#pos-screen'){ location.hash='#pos-screen'; } }catch(e){}
-        try{ if(typeof window.openRoute==='function')window.openRoute('pos-screen'); }catch(e){}
-      }
       if(document.getElementById('posx-host'))return;
       var ev=new Event('hashchange'); window.dispatchEvent(ev);
       if(window.__posxMountNow)window.__posxMountNow();
@@ -58973,9 +58927,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 <script id="v1623mark">window.__v1623='1623';</script>
 <script id="v1626mark">window.__v1626='1626';</script>
 <script id="v1627mark">window.__v1627='1627';</script>
-<script id="v1628mark">window.__v1628='1628';</script>
-<script id="v1629mark">window.__v1629='1629';</script>
-<script id="v1630mark">window.__v1630='1630';</script>
+<script id="v1631mark">window.__v1631='1631';</script>
 <script id="v1577nav">
 /* v1577: تظليل القائمة يتبع المسار الفعلي — مفيش «لوحة التحكم» متظللة واحنا على شاشة البيع */
 (function(){
