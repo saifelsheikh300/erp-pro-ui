@@ -455,9 +455,26 @@ function W_config(){
 }
 function W_methods(){
  if(window.__wpm)return Promise.resolve(window.__wpm);
- return W_t(W_rpc('rpc_payment_methods_list'),null,6000).then(function(o){
-   var r=W_rows(o); window.__wpm=r; return r;
- });
+ return W_rpc('rpc_payment_methods_list').then(function(o){
+   var r=W_rows(o); if(!r.length){ window.__wpmFail=1; return r; }
+   window.__wpmFail=0; window.__wpm=r; return r;
+ }).catch(function(e){ window.__wpmFail=1; throw e; });
+}
+function W_payGate(){
+  /* طرق الدفع مش محمّلة؟ مفيش دفع — بدل ما البيع يتسجل بطريقة غلط */
+  if(window.__wpmFail){
+    try{ toast('طرق الدفع مش محمّلة — اضغط تحديث البيانات وحاول تاني',1); }catch(e){}
+    return false;
+  }
+  return true;
+}
+function W_wrapPay(){
+  try{
+    if(typeof openPay!=='function'||openPay.__w)return;
+    var o=openPay;
+    window.openPay=function(){ if(!W_payGate())return; return o.apply(this,arguments); };
+    window.openPay.__w=1;
+  }catch(e){}
 }
 function W_pm(name){
  var n=String(name||'').trim();
@@ -543,6 +560,7 @@ document.addEventListener('click',function(ev){
   try{ toast('جاهز لبيع جديد'); }catch(e){}
  }
 },true);
+try{ W_wrapPay(); }catch(e){}
 try{ W_wrapRows(); }catch(e){}
 try{ setInterval(function(){ try{ if(document.querySelector('#rows select[data-method]'))W_chips(); }catch(e){} },400); }catch(e){}
 
