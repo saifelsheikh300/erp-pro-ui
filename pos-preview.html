@@ -206,7 +206,7 @@ const API={
      if(Number(l.disc||0)>0)o.discount=W_r2(Number(l.disc));
      return o;});
    if(!items.length)throw new Error('السلة فاضية');
-   const params={p_items:items,p_payment_method:(d.paid&&d.paid[0]&&d.paid[0][0])||'كاش',
+   const params={p_items:items,p_payment_method:W_pm((d.paid&&d.paid[0]&&d.paid[0][0])||'كاش'),
      p_discount:W_r2(d.discount||0),p_warehouse_id:W_wh(),p_idempotency_key:W_uid()};
    if(d.customer&&d.customer.id)params.p_customer_id=d.customer.id;
    else params.p_customer_name=(d.customer&&d.customer.name)||'عميل نقدي';
@@ -276,6 +276,12 @@ function W_rpc(name,args){
    .then(function(r){ if(!r.ok)return r.text().then(function(t){throw new Error(t.slice(0,180))}); return r.json(); });
 }
 function W_wh(){ return window.__wwh||null; }
+function W_pm(name){
+  var n=String(name||'').trim();
+  var map={'نقدي':'كاش','نقدى':'كاش','نقداً':'كاش','نقدا':'كاش','كاش':'كاش',
+           'بطاقة':'فيزا / ماستر','فيزا':'فيزا / ماستر','تحويل':'تحويل بنكي'};
+  return map[n]||n||'كاش';
+}
 function W_shift(){
   if(window.__wshift)return Promise.resolve(window.__wshift);
   return W_rpc('rpc_shift_current').then(function(o){ var s=Array.isArray(o)?o[0]:(o||{}); if(!s||!s.id||s.open===false)return null; window.__wshift=s; return s; });
