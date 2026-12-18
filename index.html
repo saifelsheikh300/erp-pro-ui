@@ -57978,18 +57978,50 @@ body.pos-fs #posHost{top:0!important;height:100vh!important}
 <script id="v1558mark">window.__v1558='1558';</script>
 <script id="v1559mark">window.__v1559='1559';</script>
 <script id="v1560mark">window.__v1560='1560';</script>
+<script id="v1561mark">window.__v1561='1561';</script>
 <script id="v1547pos">
-/* v1554: مسار شاشة البيع = ملف سيف في إطار مستقل بياخد المساحة كلها، والسايدبار يفضل
-   في تخطيط البرنامج (مش طافي فوق الشاشة) والشاشة بتبدأ والسايدبار مطوي على شريط 50px */
+/* v1561: مسار شاشة البيع = ملف سيف في إطار بياخد مساحة المحتوى، السايدبار والهيدر في التخطيط،
+   وزرار «ملء الشاشة» في شريط أدواته (Fullscreen API) + زرار رجوع جواه. */
 (function(){
   function asideEl(){ return document.querySelector('#app>aside'); }
-  function unFull(){
+  function fsLabel(){
     try{
-      if(document.body.classList.contains('pos-full')){ window.__posHadFull=1; document.body.classList.remove('pos-full'); }
+      var f=document.getElementById('posFrame'); var d=f&&f.contentDocument; if(!d)return;
+      var b=d.getElementById('posFsBtn');
+      if(b){ b.textContent=(document.fullscreenElement?'رجوع':'ملء الشاشة'); }
+    }catch(e){}
+  }
+  function fsBtn(){
+    try{
+      var f=document.getElementById('posFrame'); var d=f&&f.contentDocument; if(!d)return;
+      var bar=d.querySelector('.bar'); if(!bar)return;
+      var b=d.getElementById('posFsBtn');
+      if(!b){
+        b=d.createElement('button'); b.id='posFsBtn'; b.type='button'; b.className='b';
+        b.appendChild(d.createTextNode('ملء الشاشة'));
+        b.addEventListener('click',function(ev){
+          ev.preventDefault(); ev.stopPropagation();
+          try{
+            if(document.fullscreenElement){ if(document.exitFullscreen)document.exitFullscreen(); }
+            else if(document.documentElement.requestFullscreen){ document.documentElement.requestFullscreen(); }
+            else { document.body.classList.toggle('pos-fs'); setTimeout(place,120); }
+          }catch(e){ document.body.classList.toggle('pos-fs'); setTimeout(place,120); }
+        });
+        bar.appendChild(b);
+      }
+      fsLabel();
+    }catch(e){}
+  }
+  function onFsChange(){
+    try{
+      document.body.classList.toggle('pos-fs',!!document.fullscreenElement);
+      setTimeout(place,100); setTimeout(place,400); setTimeout(place,900);
+      setTimeout(fsLabel,150); setTimeout(fsLabel,600);
     }catch(e){}
   }
   function place(){
     var h=document.getElementById('posHost'); if(!h)return;
+    fsBtn();
     var a=asideEl(); var ar=a?a.getBoundingClientRect():null;
     var shown=!!(a&&getComputedStyle(a).display!=='none'&&ar&&ar.width>1);
     var W=shown?Math.round(ar.left):Math.round(window.innerWidth);
@@ -58007,12 +58039,10 @@ body.pos-fs #posHost{top:0!important;height:100vh!important}
     h.style.setProperty('margin','0','important');
     h.style.setProperty('padding','0','important');
     h.style.setProperty('z-index','5','important');
-    fsBtn();
     var f=document.getElementById('posFrame');
     if(f){ f.style.setProperty('width',W+'px','important'); f.style.setProperty('height',H+'px','important'); f.style.setProperty('border','0','important'); f.style.setProperty('display','block','important'); }
-
   }
-  function settle(){ var n=0; var iv=setInterval(function(){ place(); if(!window.__posCollapsedByMe)collapseForPos(); if(++n>12)clearInterval(iv); },400); }
+  function settle(){ var n=0; var iv=setInterval(function(){ place(); if(++n>12)clearInterval(iv); },400); }
   function collapseForPos(){
     try{
       var a=asideEl(); if(!a)return;
@@ -58043,7 +58073,7 @@ body.pos-fs #posHost{top:0!important;height:100vh!important}
       sc.innerHTML='';
       var h=document.createElement('div'); h.id='posHost';
       h.innerHTML='<iframe id="posFrame" src="pos-preview.html" title="شاشة البيع" style="width:100%;height:100%;border:0;display:block;background:#fff"></iframe>';
-      document.body.appendChild(h);   /* بره أي أب متحوّل، عشان position:fixed يبقى بالنسبة للشاشة */
+      document.body.appendChild(h);
     }
     wireMenuBtn(); collapseForPos(); place(); settle();
   }
@@ -58054,7 +58084,7 @@ body.pos-fs #posHost{top:0!important;height:100vh!important}
       var res=_o.apply(this,arguments);
       if(String(r)==='pos-screen'){ setTimeout(mount,80); setTimeout(mount,700); }
       else { var b=document.getElementById('posSideBtn'); if(b)b.remove(); var hh=document.getElementById('posHost'); if(hh)hh.remove(); restoreAside();
-             try{ if(window.__posHadFull){ document.body.classList.add('pos-full'); window.__posHadFull=0; } }catch(e){} }
+             try{ document.body.classList.remove('pos-fs'); }catch(e){} }
       return res;
     };
     window.openRoute.__pos=1;
@@ -58063,6 +58093,7 @@ body.pos-fs #posHost{top:0!important;height:100vh!important}
   wrap(); setTimeout(wrap,1500); setTimeout(wrap,4000);
   window.addEventListener('resize',function(){ setTimeout(place,150); });
   if(String(typeof ROUTE!=='undefined'?ROUTE:'')==='pos-screen')setTimeout(mount,1200);
+  setTimeout(function(){ if(String(typeof ROUTE!=='undefined'?ROUTE:'')==='pos-screen'&&!document.getElementById('posFrame'))mount(); },3000);
 })();
 </script>
 
