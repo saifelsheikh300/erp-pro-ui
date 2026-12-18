@@ -58281,9 +58281,21 @@ main{flex:1;min-width:0;display:flex;flex-direction:column;min-height:0}
       var scr=mn.querySelector('#scroll'); if(scr){ scr.style.setProperty('display','none','important'); scr.__posxHidden=1; }
       mn.appendChild(host);
     }
-    var go=function(){ try{ window.POSX.mount(host); }catch(e){ try{console.warn('posx mount',e)}catch(_){} }
-      if(host.shadowRoot){ injectStyle(host.shadowRoot); fsBtn(host.shadowRoot); label(host.shadowRoot); } };
-    if(window.__posxCfgReady){ window.__posxCfgReady.then(go); } else { go(); }
+    var go=function(){
+      var ph=document.getElementById('posxLoad'); if(ph)ph.remove();
+      try{ window.POSX.mount(host); }catch(e){ try{console.warn('posx mount',e)}catch(_){} }
+      if(host.shadowRoot){ injectStyle(host.shadowRoot); fsBtn(host.shadowRoot); label(host.shadowRoot); }
+      try{ window.__posxMountedAt=performance.now(); }catch(e){}
+    };
+    /* v1609: حالة تحميل مقصودة، وبعدها رسم واحد بكل البيانات — مفيش عناصر بتظهر متأخرة */
+    if(!document.getElementById('posxLoad')){
+      var l=document.createElement('div'); l.id='posxLoad';
+      l.style.cssText='display:flex;align-items:center;justify-content:center;height:100%;min-height:240px;color:var(--mut,#6b7280);font-size:13px';
+      l.textContent='جارٍ تحميل شاشة البيع…';
+      host.appendChild(l);
+    }
+    var pref=(window.__posxPrefetch?window.__posxPrefetch():Promise.resolve());
+    Promise.race([pref,new Promise(function(r){setTimeout(r,4000)})]).then(go);
     return;
     if(host.shadowRoot){ injectStyle(host.shadowRoot); fsBtn(host.shadowRoot); label(host.shadowRoot); }
   }
@@ -58318,6 +58330,7 @@ main{flex:1;min-width:0;display:flex;flex-direction:column;min-height:0}
 <script id="v1606mark">window.__v1606='1606';</script>
 <script id="v1607mark">window.__v1607='1607';</script>
 <script id="v1608mark">window.__v1608='1608';</script>
+<script id="v1609mark">window.__v1609='1609';</script>
 <script id="v1577nav">
 /* v1577: تظليل القائمة يتبع المسار الفعلي — مفيش «لوحة التحكم» متظللة واحنا على شاشة البيع */
 (function(){

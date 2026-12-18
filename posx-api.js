@@ -41,14 +41,19 @@
     if(A.__wired)return true;
     A.__wired=1;
 
+    var _cache={};
     A.getProducts=async function(){
+      if(_cache.products)return _cache.products;
       var o=await rpc('rpc_items_list',{p_search:null,p_category_code:null,p_warehouse_id:null,p_status:null,p_low_stock:null,p_sort:null,p_dir:null,p_page:1,p_size:500,p_supplier_id:null,p_code:null,p_after_code:null});
-      return rows(o).map(mapItem).filter(function(x){return x.id});
+      _cache.products=rows(o).map(mapItem).filter(function(x){return x.id});
+      return _cache.products;
     };
 
     A.getCustomers=async function(){
+      if(_cache.customers)return _cache.customers;
       var o=await rpc('rpc_customers_list',{p_search:null,p_page:1,p_size:200});
-      return rows(o).map(mapCustomer);
+      _cache.customers=rows(o).map(mapCustomer);
+      return _cache.customers;
     };
 
     A.addCustomer=async function(c){
@@ -134,6 +139,27 @@
       if(tr>0&&tr<1)C.taxRate=tr;
     }).catch(function(){});
   }
+  /* v1609: تحميل متوازي قبل الرسم — كل النداءات بتخرج مع بعض، والشاشة بتترسم بعد ما توصل */
+  window.__posxPrefetch=function(){
+    if(window.__posxPrefetchP)return window.__posxPrefetchP;
+    var t0=(window.performance&&performance.now)?performance.now():Date.now();
+    var jobs=[
+      (window.POSX&&window.POSX.API?window.POSX.API.getProducts():Promise.resolve([])).catch(function(){return []}),
+      (window.POSX&&window.POSX.API?window.POSX.API.getCustomers():Promise.resolve([])).catch(function(){return []}),
+      loadConfig()
+    ];
+    window.__posxPrefetchP=Promise.all(jobs).then(function(res){
+      try{
+        if(window.POSX&&window.POSX.DB){
+          if(res[0]&&res[0].length)window.POSX.DB.products=res[0];
+          if(res[1]&&res[1].length)window.POSX.DB.customers=res[1];
+        }
+        window.__posxTiming={products:res[0]?res[0].length:0,customers:res[1]?res[1].length:0,ms:Math.round(((window.performance&&performance.now)?performance.now():Date.now())-t0)};
+      }catch(e){}
+      return res;
+    });
+    return window.__posxPrefetchP;
+  };
   window.__posxCfgReady=null;
   var n=0,iv=setInterval(function(){
     if(install()){ clearInterval(iv); window.__posxCfgReady=loadConfig(); }
