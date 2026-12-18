@@ -58027,6 +58027,7 @@ body.pos-fs #posHost{top:0!important;height:100vh!important}
 <script id="v1584mark">window.__v1584='1584';</script>
 <script id="v1588mark">window.__v1588='1588';</script>
 <script id="v1589mark">window.__v1589='1589';</script>
+<script id="v1590mark">window.__v1590='1590';</script>
 <script id="v1577nav">
 /* v1577: تظليل القائمة يتبع المسار الفعلي — مفيش «لوحة التحكم» متظللة واحنا على شاشة البيع */
 (function(){
@@ -58109,9 +58110,12 @@ body.pos-fs #posHost{top:0!important;height:100vh!important}
       return false;
     }catch(e){ return false; }
   }
-  /* v1589: الريلود الذاتي اتقفل — بنكتشف النسخة الجديدة وبنسجّلها بس، والمستخدم يعمل ريلود بنفسه */
   function go(ver){
-    try{ window.__updAvailable=ver; }catch(e){}
+    try{
+      var u=location.pathname+'?v='+ver+(location.hash||'');
+      window.__updGoing=ver;
+      location.replace(u);
+    }catch(e){}
   }
   function check(){
     if(window.__updGoing)return;
