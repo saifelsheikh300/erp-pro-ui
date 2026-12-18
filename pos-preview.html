@@ -59109,6 +59109,9 @@ async function pxStart(){
     try{ __pxBoot(); }catch(e){ console.warn('[posx] boot',e); }
     pxStart();
   }};
+  /* لو البرنامج فتح على شاشة البيع قبل ما الطبقة تتحمّل، بنعيد الرسم مرة */
+  const pxReboot=function(){ try{ if(String(typeof ROUTE!=='undefined'?ROUTE:'')==='pos-screen' && !document.getElementById('px-root')) openRoute('pos-screen'); }catch(e){} };
+  setTimeout(pxReboot,120); setTimeout(pxReboot,800); setTimeout(pxReboot,2000);
 })();
 
 })();
