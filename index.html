@@ -57925,28 +57925,19 @@ function dnPaint(){
 <script id="v1551mark">window.__v1551='1551';</script>
 <script id="v1552mark">window.__v1552='1552';</script>
 <script id="v1553mark">window.__v1553='1553';</script>
+<script id="v1554mark">window.__v1554='1554';</script>
 <script id="v1547pos">
-/* v1547: مسار شاشة البيع = ملف سيف في إطار مستقل، ملزوق على الشمال لحد حد السايدبار،
-   وزرار طى القائمة جوه الشاشة (بيستخدم زرار البرنامج نفسه) */
+/* v1554: مسار شاشة البيع = ملف سيف في إطار مستقل بياخد المساحة كلها، والسايدبار يفضل
+   في تخطيط البرنامج (مش طافي فوق الشاشة) والشاشة بتبدأ والسايدبار مطوي على شريط 50px */
 (function(){
   function asideEl(){ return document.querySelector('#app>aside'); }
   function place(){
     var h=document.getElementById('posHost'); if(!h)return;
     var a=asideEl(); var ar=a?a.getBoundingClientRect():null;
     var shown=!!(a&&getComputedStyle(a).display!=='none'&&ar&&ar.width>1);
-    var W=Math.round(window.innerWidth);            /* v1552: الشاشة تاخد العرض كله */
+    var W=shown?Math.round(ar.left):Math.round(window.innerWidth);
     var top=Math.round((document.querySelector('#app>main')||document.body).getBoundingClientRect().top);
     var H=Math.max(320,Math.round(window.innerHeight-top));
-    if(a){ /* v1552: السايدبار يطفو فوق الشاشة بدل ما ياخد من عرضها */
-      a.style.setProperty('position','fixed','important');
-      a.style.setProperty('right','0px','important');
-      a.style.setProperty('left','auto','important');
-      a.style.setProperty('top',top+'px','important');
-      a.style.setProperty('bottom','auto','important');
-      a.style.setProperty('height',H+'px','important');
-      a.style.setProperty('margin','0','important');
-      a.style.setProperty('z-index','8','important');
-    }
     h.style.setProperty('position','fixed','important');
     h.style.setProperty('top',top+'px','important');
     h.style.setProperty('left','0px','important');
@@ -57961,7 +57952,18 @@ function dnPaint(){
     var b=document.getElementById('posSideBtn');
     if(b){ b.style.left='8px'; b.style.right='auto'; b.style.top=(top+8)+'px'; b.style.zIndex='9'; }
   }
-  function settle(){ var n=0; var iv=setInterval(function(){ place(); if(++n>12)clearInterval(iv); },400); }
+  function settle(){ var n=0; var iv=setInterval(function(){ place(); if(!window.__posCollapsedByMe)collapseForPos(); if(++n>12)clearInterval(iv); },400); }
+  function collapseForPos(){
+    try{
+      var a=asideEl(); if(!a)return;
+      if(a.getBoundingClientRect().width<=60)return;
+      var t=document.getElementById('toggle');
+      if(t){ t.click(); window.__posCollapsedByMe=1; setTimeout(place,150); setTimeout(place,600); }
+    }catch(e){}
+  }
+  function restoreAside(){
+    try{ if(window.__posCollapsedByMe){ window.__posCollapsedByMe=0; var t=document.getElementById('toggle'); if(t)t.click(); setTimeout(function(){try{window.dispatchEvent(new Event('resize'))}catch(e){}},120); } }catch(e){}
+  }
   function sideBtn(){
     if(document.getElementById('posSideBtn'))return;
     var b=document.createElement('button'); b.id='posSideBtn'; b.type='button';
@@ -57970,7 +57972,7 @@ function dnPaint(){
     b.onclick=function(ev){ ev.preventDefault();
       var t=document.getElementById('toggle');
       if(t){ t.click(); } else { var a=asideEl(); if(a)a.style.display=(getComputedStyle(a).display==='none')?'flex':'none'; }
-      setTimeout(place,120); setTimeout(place,500);
+      setTimeout(place,120); setTimeout(place,500); setTimeout(place,900);
     };
     document.body.appendChild(b);
   }
@@ -57982,7 +57984,7 @@ function dnPaint(){
       h.innerHTML='<iframe id="posFrame" src="pos-preview.html" title="شاشة البيع" style="width:100%;height:100%;border:0;display:block;background:#fff"></iframe>';
       document.body.appendChild(h);   /* بره أي أب متحوّل، عشان position:fixed يبقى بالنسبة للشاشة */
     }
-    sideBtn(); place(); settle();
+    sideBtn(); collapseForPos(); place(); settle();
   }
   function wrap(){
     if(typeof window.openRoute!=='function'||window.openRoute.__pos)return;
@@ -57990,7 +57992,7 @@ function dnPaint(){
     window.openRoute=function(r){
       var res=_o.apply(this,arguments);
       if(String(r)==='pos-screen'){ setTimeout(mount,80); setTimeout(mount,700); }
-      else { var b=document.getElementById('posSideBtn'); if(b)b.remove(); var hh=document.getElementById('posHost'); if(hh)hh.remove(); }
+      else { var b=document.getElementById('posSideBtn'); if(b)b.remove(); var hh=document.getElementById('posHost'); if(hh)hh.remove(); restoreAside(); }
       return res;
     };
     window.openRoute.__pos=1;
