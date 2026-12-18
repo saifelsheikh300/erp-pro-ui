@@ -59045,8 +59045,26 @@ document.addEventListener('click',async e=>{
   catch(err){ toast('مش قادر ألغي الطلب: '+pxErr(err),1); }
 },true);
 
+
+/* ---- الشل بيختفي على شاشة البيع ويرجع مع الخروج ---- */
+function pxChrome(on){
+  try{
+    const a=document.querySelector('#app>aside'), s=document.querySelector('#app>.shade');
+    [a,s].forEach(el=>{ if(!el)return; if(on)el.style.setProperty('display','none','important'); else el.style.removeProperty('display'); });
+  }catch(e){}
+}
+(function(){
+  const _o=window.openRoute;
+  if(typeof _o==='function'&&!_o.__pxChrome){
+    window.openRoute=function(){ const r=_o.apply(this,arguments); setTimeout(()=>pxChrome(String(typeof ROUTE!=='undefined'?ROUTE:'')==='pos-screen'),60); setTimeout(()=>pxChrome(String(typeof ROUTE!=='undefined'?ROUTE:'')==='pos-screen'),400); return r; };
+    try{_o.__pxChrome=1}catch(e){}
+  }
+  document.addEventListener('click',function(){ setTimeout(()=>pxChrome(String(typeof ROUTE!=='undefined'?ROUTE:'')==='pos-screen'),80); },true);
+})();
+
 /* ======================= تشغيل الشاشة ======================= */
 async function pxStart(){
+  pxChrome(true);
   try{const w=document.querySelector('#screen > [data-form]'); if(w){w.style.display='block'; w.style.gridTemplateColumns='none'; w.style.width='100%'; w.style.maxWidth='none'; w.style.gap='0';}}catch(e){}
   if(!window.__pxSaid)try{DB.invoices.length=0;DB.held.length=0;window.__pxSaid=1}catch(e){}
   try{ await pxLoadCore(); }catch(e){}
