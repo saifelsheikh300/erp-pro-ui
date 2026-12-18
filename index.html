@@ -58355,19 +58355,21 @@ function dnPaint(){
 #px-root .rc,#px-root .rc *{visibility:visible}
 #px-root .rc{position:fixed;top:0;inset-inline:0}}
 @media(prefers-reduced-motion:reduce){#px-root{animation:none!important;transition:none!important}}
-/* ---- شاشة البيع بتاخد الشاشة كلها: السايدبار والهيدر بيختفوا وبرجعوا مع الخروج ---- */
-body.pos-full #app>aside{display:none!important}
-body.pos-full #app>.shade{display:none!important}
-body.pos-full #app>main{width:100vw!important;max-width:none!important;padding:0!important}
-body.pos-full #scroll{padding:0!important;margin:0!important;overflow:hidden!important;height:100dvh!important;max-height:100dvh!important}
-body.pos-full .page{padding:0!important;margin:0!important;max-width:none!important;width:100%!important}
-body.pos-full #screen{padding:0!important;margin:0!important;display:block!important;height:100dvh!important;max-height:100dvh!important;overflow:hidden!important;background:#fff!important}
+/* ---- وضع الشاشة الكاملة لشاشة البيع (body.px-full) — بيتحكم فيه زرار الشاشة، مش المسار ---- */
+body.px-full #app>aside{display:none!important}
+body.px-full #app>.shade{display:none!important}
+body.px-full #app>main{width:100vw!important;max-width:none!important;padding:0!important}
+body.px-full #scroll{padding:0!important;margin:0!important;overflow:hidden!important;height:100dvh!important;max-height:100dvh!important}
+body.px-full .page{padding:0!important;margin:0!important;max-width:none!important;width:100%!important}
+body.px-full #screen{padding:0!important;margin:0!important;display:block!important;height:100dvh!important;max-height:100dvh!important;overflow:hidden!important;background:#fff!important}
 #px-root{--pri:#2f7bf0;--on:#e8f1ff;--side:#f1f5fc;--ink:#18202f;--mut:#6b7385;--line:#e9edf3;--red:#dc2626;--amber:#d97706;--green:#16a34a;--r:12px;--ease:cubic-bezier(.22,1,.36,1);
  font-family:"IBM Plex Sans Arabic","Plex",Tahoma,system-ui,sans-serif;color:var(--ink);background:#fff;font-size:12px;
- height:100dvh;display:flex;flex-direction:column;overflow:hidden;margin:0}
+ height:calc(100dvh - 12px);display:flex;flex-direction:column;overflow:hidden;margin:0;width:100%!important;max-width:none!important}
+body.px-full #px-root{height:100dvh}
 #px-root *{box-sizing:border-box}
-#px-root .app{display:flex;height:100%;min-height:0;flex:1}
-#px-root main{flex:1;min-width:0;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+#px-root .app{display:flex;height:100%;min-height:0;flex:1;width:100%!important;max-width:none!important}
+#px-root main{flex:1;min-width:0;width:100%!important;max-width:none!important;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+#px-root .pos{grid-template-columns:minmax(0,1fr) 8px clamp(320px,var(--cartw,380px),46%)!important}
 #px-root .pxshift{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:8px 19px;border-bottom:1px solid var(--line);font-size:12px;background:#fbfcfe}
 #px-root .pxshift.on span{color:var(--mut)}
 #px-root .pxshift.on b{color:var(--ink)}
@@ -59046,25 +59048,45 @@ document.addEventListener('click',async e=>{
 },true);
 
 
-/* ---- الشل بيختفي على شاشة البيع ويرجع مع الخروج ---- */
+/* ---- زرار الشاشة الكاملة: بيخفي السايدبار والهيدر، والحالة بتتحفظ على الجهاز ---- */
+const PX_FS_KEY='pos.fullscreen';
+function pxFsOn(){ try{ var v=localStorage.getItem(PX_FS_KEY); return v===null?true:v==='1'; }catch(e){ return true; } }
 function pxChrome(on){
   try{
+    document.body.classList.toggle('px-full',!!on);
     const a=document.querySelector('#app>aside'), s=document.querySelector('#app>.shade');
     [a,s].forEach(el=>{ if(!el)return; if(on)el.style.setProperty('display','none','important'); else el.style.removeProperty('display'); });
+    const b=document.getElementById('px-fsBtn');
+    if(b){ b.setAttribute('aria-pressed',on?'true':'false'); b.title=on?'إظهار القائمة':'شاشة كاملة';
+      b.innerHTML=icon(on?'panel-right-close':'layout-dashboard',15)+'<span>'+(on?'إظهار القائمة':'شاشة كاملة')+'</span>'; }
   }catch(e){}
+}
+function pxToggleFs(){
+  const on=!pxFsOn();
+  try{ localStorage.setItem(PX_FS_KEY,on?'1':'0') }catch(e){}
+  pxChrome(on);
+  toast(on?'شاشة كاملة':'القائمة ظاهرة');
+}
+function pxEnsureFsBtn(){
+  const bar=document.getElementById('px-bar'); if(!bar||document.getElementById('px-fsBtn'))return;
+  const b=document.createElement('button'); b.className='b'; b.id='px-fsBtn'; b.type='button';
+  b.onclick=pxToggleFs;
+  const clock=document.getElementById('px-clock');
+  if(clock&&clock.parentNode)clock.parentNode.insertBefore(b,clock); else bar.appendChild(b);
+  pxChrome(pxFsOn());
 }
 (function(){
   const _o=window.openRoute;
   if(typeof _o==='function'&&!_o.__pxChrome){
-    window.openRoute=function(){ const r=_o.apply(this,arguments); setTimeout(()=>pxChrome(String(typeof ROUTE!=='undefined'?ROUTE:'')==='pos-screen'),60); setTimeout(()=>pxChrome(String(typeof ROUTE!=='undefined'?ROUTE:'')==='pos-screen'),400); return r; };
+    window.openRoute=function(){ const r=_o.apply(this,arguments);
+      setTimeout(()=>{ const on=String(typeof ROUTE!=='undefined'?ROUTE:'')==='pos-screen'; if(!on){document.body.classList.remove('px-full'); const a=document.querySelector('#app>aside'); if(a)a.style.removeProperty('display'); const s=document.querySelector('#app>.shade'); if(s)s.style.removeProperty('display');} },60);
+      return r; };
     try{_o.__pxChrome=1}catch(e){}
   }
-  document.addEventListener('click',function(){ setTimeout(()=>pxChrome(String(typeof ROUTE!=='undefined'?ROUTE:'')==='pos-screen'),80); },true);
 })();
-
 /* ======================= تشغيل الشاشة ======================= */
 async function pxStart(){
-  pxChrome(true);
+  pxEnsureFsBtn(); pxChrome(pxFsOn());
   try{const w=document.querySelector('#screen > [data-form]'); if(w){w.style.display='block'; w.style.gridTemplateColumns='none'; w.style.width='100%'; w.style.maxWidth='none'; w.style.gap='0';}}catch(e){}
   if(!window.__pxSaid)try{DB.invoices.length=0;DB.held.length=0;window.__pxSaid=1}catch(e){}
   try{ await pxLoadCore(); }catch(e){}
