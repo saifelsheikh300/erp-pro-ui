@@ -25,8 +25,8 @@
     return {
       id:String(r.variant_code||r.variantCode||r.variant_id||r.variantId||r.code||r.id||''),
       name:String(r.product_name||r.productName||r.name||r.item_name||r.ar_name||''),
-      price:num(r.sale_price!=null?r.sale_price:(r.salePrice!=null?r.salePrice:r.price)),
-      stock:(r.stock!=null?num(r.stock):(r.qty_on_hand!=null?num(r.qty_on_hand):(r.available!=null?num(r.available):null))),
+      price:num(r.price!=null?r.price:(r.item_price!=null?r.item_price:(r.sale_price!=null?r.sale_price:r.salePrice))),
+      stock:(r.quantity!=null?num(r.quantity):(r.stock!=null?num(r.stock):(r.qty_on_hand!=null?num(r.qty_on_hand):null))),
       unit:String(r.uom||r.unit||''),
       group:String(r.group_name||r.category_name||'')
     };
