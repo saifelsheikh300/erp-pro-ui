@@ -1,4 +1,77 @@
 <!doctype html><html lang="ar" dir="rtl" class="locked"><head>
+<script id="v1642dedupe">
+/* v1642: طبقة منع تكرار على مستوى fetch — نفس الطلب المتطابق بيتنفذ مرة واحدة،
+   والطلبات اللي بتدخل وهو شغال تستنى على نفس الوعد. وكاش قصير لنداءات الإعدادات والهوية بس.
+   أي كتابة ناجحة (غير GET على /rest/v1/) بتفضّي الكاش. */
+(function(){
+ if(window.__v1642)return; window.__v1642=1;
+ if(typeof window.fetch!=='function')return;
+ var orig=window.fetch;
+ var STAT={calls:0,deduped:0,cached:0,writes:0};
+ window.__net1642=STAT;
+ var inflight=Object.create(null), cache=Object.create(null);
+ /* النداءات الثابتة اللي ليها كاش — الإعدادات والهوية بس، زي ما اتفق */
+ var CACHEABLE=/(rpc_company_get|rpc_pos_settings|rpc_me|rpc_enums|rpc_lookup_values|rpc_currencies_list|rpc_payment_methods_list)$/i;
+ var TTL=15000;
+ function keyOf(url,opt){
+  var m=String((opt&&opt.method)||'GET').toUpperCase();
+  if(m!=='POST')return null;                 /* القراءات هنا كلها POST على /rest/v1/rpc/ */
+  if(!/\/rest\/v1\/rpc\//.test(url))return null;
+  return url+'|'+String((opt&&opt.body)||'');
+ }
+ function nameOf(url){ var m=/\/rest\/v1\/rpc\/([^\/\?]+)/.exec(url); return m?m[1]:'' }
+ function isWrite(url,opt){
+  var m=String((opt&&opt.method)||'GET').toUpperCase();
+  if(m==='GET'||m==='HEAD')return false;
+  if(!/\/rest\/v1\//.test(url))return false;
+  /* أي نداء كتابة حقيقي بيفضّي الكاش — القراءات المتكررة بتتنده POST على /rpc/ برضه،
+     فبنعتمد على اسم الدالة: اللي مش من قايمة القراءات المعروفة بنعتبره كتابة */
+  if(/\/rest\/v1\/rpc\//.test(url)){
+   var nm=nameOf(url).toLowerCase();
+   if(/^(rpc_[a-z0-9_]+_(list|get|search|report|summary|counts|tree|options)|rpc_me|rpc_enums|rpc_lookup_values|rpc_company_get|rpc_pos_settings|rpc_shift_current|rpc_dashboard[a-z0-9_]*|rpc_aging_report|rpc_inventory_valuation|rpc_cash_accounts|rpc_trial_balance|rpc_pos_invoices_list|rpc_pos_holds_list|rpc_pos_held_list|rpc_get_invoice_details|rpc_sale_returnable|rpc_shift_cash_breakdown)$/.test(nm))return false;
+   return true;
+  }
+  return true;
+ }
+ window.fetch=function(u,opt){
+  var url=String((u&&u.url)||u||'');
+  try{
+   if(isWrite(url,opt)){
+    STAT.writes++;
+    inflight=Object.create(null);
+    cache=Object.create(null);
+   }
+   var k=keyOf(url,opt);
+   if(k){
+    var now=Date.now();
+    if(CACHEABLE.test(url)&&cache[k]&&(now-cache[k].t)<TTL){
+     STAT.cached++;
+     return cache[k].p.then(function(r){ return r&&r.clone?r.clone():r });
+    }
+    if(inflight[k]){
+     STAT.deduped++;
+     return inflight[k].then(function(r){ return r&&r.clone?r.clone():r });
+    }
+   }
+   STAT.calls++;
+   var p=orig.apply(this,arguments);
+   if(!k)return p;
+   var q=p.then(function(r){ return (r&&r.clone)?r.clone():r }, function(e){ throw e });
+   inflight[k]=q;
+   var done=function(){ if(inflight[k]===q) delete inflight[k] };
+   q.then(done,done);
+   if(CACHEABLE.test(url)) cache[k]={p:q,t:Date.now()};
+   return q.then(function(r){ return r&&r.clone?r.clone():r });
+  }catch(e){
+   return orig.apply(this,arguments);
+  }
+ };
+ /* تقرير مختصر في الكونسول عشان القياس */
+ setTimeout(function(){
+  try{ console.info('[v1642] نداءات الشبكة: إجمالي '+STAT.calls+' · اتكرر ومنع '+STAT.deduped+' · من الكاش '+STAT.cached+' · كتابات '+STAT.writes) }catch(e){}
+ },8000);
+})();
+</script>
 <script id="v1482prelude">
 /* v1482: أسماء بتتنادى من بلوكات مالهاش تعريف محلى — بنعرّفها عالمى مرة واحدة.
    esc بقى موجود عالمى (42 نداء فى 15 بلوك كانوا بيرموا ReferenceError)، ومعاه بقية الأسماء اللى
@@ -59351,6 +59424,13 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
   return window.SB.rpc(fn,args||{});
  }
  function pad(x){ return String(x).padStart(2,'0') }
+ function fmtAr(v){
+  try{
+   var s=String(v||'').trim(); if(!s)return '';
+   var d=new Date(s); if(isNaN(d.getTime()))return s;
+   return pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear()+' — '+pad(d.getHours())+':'+pad(d.getMinutes());
+  }catch(e){ return String(v||'') }
+ }
  function dtLocal(d){ return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes()) }
 
  /* ===== P0: حالة تحميل بدل «لا توجد أصناف» الكذابة ===== */
@@ -59384,7 +59464,9 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
     +'.inv b{color:#0f172a !important}'
     +'.over,.modal,[role="dialog"]{max-height:86vh !important;overflow-y:auto !important}'
     +'#invs{max-height:58vh !important;overflow-y:auto !important;padding-inline-end:4px}'
-    +'#held:not([hidden]){opacity:1 !important}';
+    +'#held:not([hidden]){opacity:1 !important}'
+    +'.over header h4,.over header b,.over header button,[role="dialog"] header h4,[role="dialog"] header button,.modal header h4,.modal header button{color:#0f172a !important;opacity:1 !important;font-weight:700 !important}'
+    +'.over header button,[role="dialog"] header button,.modal header button{background:#eef2f7 !important;border-radius:8px !important}';
    sr.appendChild(st);
    return true;
   }catch(e){ return false }
@@ -59400,8 +59482,17 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
  function setInputs(card,from,to){
   var ins=document.querySelectorAll('input[type="datetime-local"]');
   if(ins.length>=2){
-   if(!ins[0].value) ins[0].value=from;
-   if(!ins[1].value||/^$/.test(ins[1].value)) ins[1].value=to;
+   for(var ii=0;ii<2;ii++){
+    var el=ins[ii];
+    if(el.type!=='datetime-local')continue;
+    var raw=(ii===0?from:to);
+    var nice=fmtAr(raw);
+    el.type='text';
+    el.setAttribute('dir','ltr');
+    el.style.minWidth='150px';
+    el.value=nice;
+    el.readOnly=true;
+   }
   }
  }
  function paint(){
@@ -59444,10 +59535,12 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
      +'<td dir="ltr">'+money(r.net)+'</td><td dir="ltr">—</td><td dir="ltr">—</td></tr>';
   }).join('');
   if(!rows.length) html='<tr><td colspan="5" class="mut" style="text-align:center">مفيش حركات على خزنة الوردية دي</td></tr>';
-  html+='<tr style="font-weight:700;background:#f8fafc"><td>الإجمالي</td><td dir="ltr">افتتاحي '+money(opening)+'</td>'
-   +'<td dir="ltr">'+money(exp)+'</td><td dir="ltr">'+(cn==null?'—':money(cn))+'</td>'
-   +'<td dir="ltr" style="color:'+(diff==null?'inherit':(Math.abs(diff)<0.005?'#15803d':'#b91c1c'))+'">'+(diff==null?'—':money(diff))+'</td></tr>';
+  html+='<tr style="font-weight:700;background:#f8fafc"><td style="white-space:nowrap">الإجمالي</td>'
+   +'<td dir="ltr" style="white-space:nowrap"><div style="font-size:11px;color:#64748b;font-weight:400">افتتاحي</div>'+money(opening)+'</td>'
+   +'<td dir="ltr" style="white-space:nowrap">'+money(exp)+'</td><td dir="ltr" style="white-space:nowrap">'+(cn==null?'—':money(cn))+'</td>'
+   +'<td dir="ltr" style="white-space:nowrap;color:'+(diff==null?'inherit':(Math.abs(diff)<0.005?'#15803d':'#b91c1c'))+'">'+(diff==null?'—':money(diff))+'</td></tr>';
   if(tb.getAttribute('data-v1640')!==html){ tb.innerHTML=html; tb.setAttribute('data-v1640',html) }
+  try{ var dups=card.querySelectorAll('.v1639note,.v1640note'); for(var dq=dups.length-1;dq>0;dq--){ dups[dq].remove() } }catch(e){}
   if(!card.querySelector('.v1640note')){
    var d=document.createElement('div'); d.className='mut v1640note';
    d.style.cssText='margin-top:8px;font-size:12px';
@@ -59480,80 +59573,8 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 })();
 </script>
 <script id="v1640mark">window.__v1640m='1640';</script>
-<script id="v1641dedupe">
-/* v1641: طبقة منع تكرار على مستوى fetch — نفس الطلب المتطابق بيتنفذ مرة واحدة،
-   والطلبات اللي بتدخل وهو شغال تستنى على نفس الوعد. وكاش قصير لنداءات الإعدادات والهوية بس.
-   أي كتابة ناجحة (غير GET على /rest/v1/) بتفضّي الكاش. */
-(function(){
- if(window.__v1641)return; window.__v1641=1;
- if(typeof window.fetch!=='function')return;
- var orig=window.fetch;
- var STAT={calls:0,deduped:0,cached:0,writes:0};
- window.__net1641=STAT;
- var inflight=Object.create(null), cache=Object.create(null);
- /* النداءات الثابتة اللي ليها كاش — الإعدادات والهوية بس، زي ما اتفق */
- var CACHEABLE=/(rpc_company_get|rpc_pos_settings|rpc_me|rpc_enums|rpc_lookup_values|rpc_currencies_list|rpc_payment_methods_list)$/i;
- var TTL=15000;
- function keyOf(url,opt){
-  var m=String((opt&&opt.method)||'GET').toUpperCase();
-  if(m!=='POST')return null;                 /* القراءات هنا كلها POST على /rest/v1/rpc/ */
-  if(!/\/rest\/v1\/rpc\//.test(url))return null;
-  return url+'|'+String((opt&&opt.body)||'');
- }
- function nameOf(url){ var m=/\/rest\/v1\/rpc\/([^\/\?]+)/.exec(url); return m?m[1]:'' }
- function isWrite(url,opt){
-  var m=String((opt&&opt.method)||'GET').toUpperCase();
-  if(m==='GET'||m==='HEAD')return false;
-  if(!/\/rest\/v1\//.test(url))return false;
-  /* أي نداء كتابة حقيقي بيفضّي الكاش — القراءات المتكررة بتتنده POST على /rpc/ برضه،
-     فبنعتمد على اسم الدالة: اللي مش من قايمة القراءات المعروفة بنعتبره كتابة */
-  if(/\/rest\/v1\/rpc\//.test(url)){
-   var nm=nameOf(url).toLowerCase();
-   if(/^(rpc_[a-z0-9_]+_(list|get|search|report|summary|counts|tree|options)|rpc_me|rpc_enums|rpc_lookup_values|rpc_company_get|rpc_pos_settings|rpc_shift_current|rpc_dashboard[a-z0-9_]*|rpc_aging_report|rpc_inventory_valuation|rpc_cash_accounts|rpc_trial_balance|rpc_pos_invoices_list|rpc_pos_holds_list|rpc_pos_held_list|rpc_get_invoice_details|rpc_sale_returnable|rpc_shift_cash_breakdown)$/.test(nm))return false;
-   return true;
-  }
-  return true;
- }
- window.fetch=function(u,opt){
-  var url=String((u&&u.url)||u||'');
-  try{
-   if(isWrite(url,opt)){
-    STAT.writes++;
-    inflight=Object.create(null);
-    cache=Object.create(null);
-   }
-   var k=keyOf(url,opt);
-   if(k){
-    var now=Date.now();
-    if(CACHEABLE.test(url)&&cache[k]&&(now-cache[k].t)<TTL){
-     STAT.cached++;
-     return cache[k].p.then(function(r){ return r&&r.clone?r.clone():r });
-    }
-    if(inflight[k]){
-     STAT.deduped++;
-     return inflight[k].then(function(r){ return r&&r.clone?r.clone():r });
-    }
-   }
-   STAT.calls++;
-   var p=orig.apply(this,arguments);
-   if(!k)return p;
-   var q=p.then(function(r){ return (r&&r.clone)?r.clone():r }, function(e){ throw e });
-   inflight[k]=q;
-   var done=function(){ if(inflight[k]===q) delete inflight[k] };
-   q.then(done,done);
-   if(CACHEABLE.test(url)) cache[k]={p:q,t:Date.now()};
-   return q.then(function(r){ return r&&r.clone?r.clone():r });
-  }catch(e){
-   return orig.apply(this,arguments);
-  }
- };
- /* تقرير مختصر في الكونسول عشان القياس */
- setTimeout(function(){
-  try{ console.info('[v1641] نداءات الشبكة: إجمالي '+STAT.calls+' · اتكرر ومنع '+STAT.deduped+' · من الكاش '+STAT.cached+' · كتابات '+STAT.writes) }catch(e){}
- },8000);
-})();
-</script>
-<script id="v1641mark">window.__v1641m='1641';</script>
+
+<script id="v1642mark">window.__v1642m='1642';</script>
 
 
 
