@@ -170,6 +170,10 @@ body.dark .link,body.dark .ro a{color:var(--pri)}
 body.dark .empty{color:var(--mut)}
 body.dark .rc td,body.dark .rc th{border-color:var(--line)}
 body.dark .bars rect{fill:#dbe4f3}
+body.dark{--wchipbg:#141b28;--wchipfg:#e7ecf6;--wchipline:#28313f;--wchipon:#0b1220}
+body.dark .held{background:#7a5410;color:#ffe6a8}
+body.dark .b:disabled{opacity:.55;color:#8d99ad}
+body.dark .b.p:disabled{color:#0b1220;opacity:.55}
 body.dark .fab{background:var(--pri);color:#0b1220}
 </style>
 </head>
@@ -534,7 +538,7 @@ function W_chips(){
   box.setAttribute('style','display:flex;gap:3px;width:100px;direction:rtl');
   box.innerHTML=['نقدي','بطاقة','تحويل'].map(function(m){
    return '<button type="button" data-wm="'+m+'" aria-pressed="'+(m===cur)+'" style="flex:1;min-width:0;height:36px;padding:0 1px;border:1px solid '+
-    (m===cur?'var(--pri)':'var(--line)')+';background:'+(m===cur?'var(--pri)':'#fff')+';color:'+(m===cur?'#fff':'var(--ink)')+
+    (m===cur?'var(--pri)':'var(--wchipline,var(--line))')+';background:'+(m===cur?'var(--pri)':'var(--wchipbg,#fff)')+';color:'+(m===cur?'var(--wchipon,#0b1220)':'var(--wchipfg,var(--ink))')+
     ';border-radius:8px;font-size:9px;font-weight:700;white-space:nowrap">'+m+'</button>';
   }).join('');
   s.parentNode.replaceChild(box,s);
