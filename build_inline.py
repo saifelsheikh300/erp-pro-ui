@@ -87,11 +87,12 @@ var __ROOT=null;
 function __BYID(id){ return __ROOT?__ROOT.querySelector('#'+id):null; }
 window.__posInline={mount:function(host){
   if(!__ROOT){
+    var ex=document.getElementById('posInlineBox'); if(ex&&ex.__posRoot){ __ROOT=ex.__posRoot; return; }
     var st=document.createElement('style'); st.id='posInlineCss'; st.textContent=__CSS; document.head.appendChild(st);
     var box=document.createElement('div'); box.id='posInlineBox';
     box.style.cssText='display:flex;flex-direction:column;flex:1 1 auto;min-height:0;width:100%%;position:relative';
     box.innerHTML=__MARKUP; host.appendChild(box);
-    __ROOT=box.querySelector('#posRoot')||box;
+    __ROOT=box.querySelector('#posRoot')||box; box.__posRoot=__ROOT;
     try{ __RUN(); }catch(e){ try{console.error('POS inline',e)}catch(_){} }
     try{ __ROOT.classList.toggle('dark',document.documentElement.classList.contains('dark')); }catch(e){}
   }
