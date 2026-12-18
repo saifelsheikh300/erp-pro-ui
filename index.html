@@ -58030,6 +58030,7 @@ body.pos-fs #posHost{top:0!important;height:100vh!important}
 <script id="v1590mark">window.__v1590='1590';</script>
 <script id="v1591mark">window.__v1591='1591';</script>
 <script id="v1592mark">window.__v1592='1592';</script>
+<script id="v1593mark">window.__v1593='1593';</script>
 <script id="v1577nav">
 /* v1577: تظليل القائمة يتبع المسار الفعلي — مفيش «لوحة التحكم» متظللة واحنا على شاشة البيع */
 (function(){
@@ -58201,30 +58202,8 @@ body.pos-fs #posHost{top:0!important;height:100vh!important}
     }catch(e){}
   }
   function place(){
-    /* v1592: الإطار بقى في الـflow جوه main — مفيش تثبيت ولا resize بعد الحركة */
-    fsBtn(); return;
-    var h=document.getElementById('posHost'); if(!h)return;
-    var a=asideEl(); var ar=a?a.getBoundingClientRect():null;
-    var shown=!!(a&&getComputedStyle(a).display!=='none'&&ar&&ar.width>1);
-    var W=shown?Math.round(ar.left):Math.round(window.innerWidth);
-    var mn=document.querySelector('#app>main')||document.body;
-    var hd=document.querySelector('#app>main>header');
-    var hh=(hd&&getComputedStyle(hd).display!=='none')?Math.round(hd.getBoundingClientRect().height):0;
-    var top=Math.round(mn.getBoundingClientRect().top)+hh;
-    var H=Math.max(320,Math.round(window.innerHeight-top));
-    if(window.__posLast===W+'|'+top+'|'+H){ return; }   /* v1563: مش بنعيد نفس القياس كل شوية */
-    window.__posLast=W+'|'+top+'|'+H;
-    h.style.setProperty('position','fixed','important');
-    h.style.setProperty('top',top+'px','important');
-    h.style.setProperty('left','0px','important');
-    h.style.setProperty('right','auto','important');
-    h.style.setProperty('width',W+'px','important');
-    h.style.setProperty('height',H+'px','important');
-    h.style.setProperty('margin','0','important');
-    h.style.setProperty('padding','0','important');
-    h.style.setProperty('z-index','5','important');
-    var f=document.getElementById('posFrame');
-    if(f){ f.style.setProperty('width',W+'px','important'); f.style.setProperty('height',H+'px','important'); f.style.setProperty('border','0','important'); f.style.setProperty('display','block','important'); }
+    /* v1592: الإطار في الـflow — v1593: شيلنا بلوك التثبيت القديم بالكامل */
+    fsBtn();
   }
   function settle(){ var n=0; var iv=setInterval(function(){ place(); if(++n>5)clearInterval(iv); },150); }
   function collapseForPos(){
@@ -58258,6 +58237,8 @@ body.pos-fs #posHost{top:0!important;height:100vh!important}
       var h=document.createElement('div'); h.id='posHost';
       h.style.cssText='position:relative;flex:1 1 auto;min-height:0;width:100%;display:flex;flex-direction:column';
       h.innerHTML='<iframe id="posFrame" src="pos-preview.html" title="شاشة البيع" style="width:100%;height:100%;border:0;display:block;background:#fff;flex:1 1 auto;min-height:0"></iframe>';
+      /* v1593: تنظيف محتوى الشاشة القديمة — كانت بتسيب إنترفالاتها بترجع تملأ عناصر مخفية وتضرب السيرفر */
+      try{ var sc0=document.getElementById('screen'); if(sc0) sc0.innerHTML=''; }catch(e){}
       var mn=document.querySelector('#app>main')||document.body;
       var scr=mn.querySelector('#scroll'); if(scr){ scr.style.setProperty('display','none','important'); scr.__posHidden=1; }
       mn.appendChild(h);
