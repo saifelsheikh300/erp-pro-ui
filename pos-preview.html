@@ -59112,7 +59112,7 @@ function pxReady(){
 /* ======================= تشغيل الشاشة ======================= */
 async function pxStart(){
   if(!pxReady())return;
-  pxEnsureFsBtn(); pxChrome(pxFsOn());
+  pxEnsureFsBtn(); pxChrome(pxFsOn()); try{pxPolish()}catch(e){}
   try{
     const w=document.querySelector('#screen > [data-form]');
     if(w){w.style.display='block'; w.style.gridTemplateColumns='none'; w.style.width='100%'; w.style.maxWidth='none'; w.style.gap='0';}
@@ -59162,6 +59162,69 @@ receipt=function(v){
   };
   setTimeout(pxReboot,2500); setTimeout(pxReboot,6000);
 })();
+
+/* ======================= نسخة جديدة: مقارنة صامتة بدون شريط وبدون ريلود ======================= */
+(function(){
+  try{
+    var st=document.createElement('style'); st.id='pxNoUpdBar';
+    st.textContent='#v1441bar,#v1301bar,#v1295upd,#v1495bar,.updbar{display:none!important;visibility:hidden!important}';
+    (document.head||document.documentElement).appendChild(st);
+  }catch(e){}
+  try{
+    var kill=function(){ ['v1441bar','v1301bar','v1295upd','v1495bar'].forEach(function(id){ var el=document.getElementById(id); if(el&&el.parentNode)el.parentNode.removeChild(el); }); };
+    kill(); document.addEventListener('DOMContentLoaded',kill);
+    new MutationObserver(kill).observe(document.documentElement,{childList:true});
+  }catch(e){}
+  try{
+    var of=window.fetch;
+    if(of&&!of.__pxUpd){
+      window.fetch=function(u,o){
+        var url=String(u&&u.url?u.url:u);
+        if(url.indexOf('build.json')<0)return of.apply(this,arguments);
+        return of.apply(this,arguments).then(function(r){
+          try{
+            return r.clone().json().then(function(j){
+              var mine='';
+              try{ for(var k in window){ if(/^__v1\d{3}$/.test(k)){ var v=String(window[k]||''); if(v>mine)mine=v; } } }catch(e){}
+              if(!mine)mine=String(window.__BUILD__||'');
+              if(j&&j.version&&mine&&String(j.version)!==mine){
+                try{ console.info('[build] السيرفر '+j.version+' · الشغّال '+mine+' — التحديث بيحصل لما الصفحة تتفتح من جديد') }catch(e){}
+              }
+              return new Response(JSON.stringify(Object.assign({},j,{version:mine||String(j.version)})),{status:200,headers:{'Content-Type':'application/json'}});
+            });
+          }catch(e){ return r; }
+        });
+      };
+      window.fetch.__pxUpd=1;
+    }
+  }catch(e){}
+})();
+
+/* ---- أيقونات وعناوين واضحة لكل زرار ---- */
+try{
+  ICONS['zoom-in']='<circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/><path d="M11 8.5v5"/><path d="M8.5 11h5"/>';
+  ICONS['zoom-out']='<circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/><path d="M8.5 11h5"/>';
+}catch(e){}
+function pxPolish(){
+  const set=function(id,ic,label){
+    const b=document.getElementById(id); if(!b)return;
+    b.innerHTML=icon(ic,16); b.setAttribute('title',label); b.setAttribute('aria-label',label);
+  };
+  set('px-zOut','zoom-out','تصغير كروت الأصناف');
+  set('px-zIn','zoom-in','تكبير كروت الأصناف');
+  set('px-catBtn','layout-list','إظهار أو إخفاء التصنيفات');
+  set('px-newCust','plus','عميل جديد');
+  set('px-mclose','x','إغلاق السلة');
+  set('px-lockBtn','shield','قفل الشاشة بكلمة سر حسابك');
+  set('px-closeBtn','file-text','إغلاق الوردية');
+  set('px-retBtn','rotate-ccw','مرتجع من فاتورة سابقة');
+  const z=document.getElementById('px-zIn');
+  if(z&&z.parentNode&&z.parentNode.parentNode&&!document.getElementById('px-zLbl')){
+    const s=document.createElement('span'); s.id='px-zLbl'; s.className='mut';
+    s.style.cssText='font-size:10px;margin-inline-start:6px;white-space:nowrap';
+    s.textContent='حجم الكروت'; z.parentNode.parentNode.insertBefore(s,z.parentNode.nextSibling);
+  }
+}
 
 /* ======================= نسخة جديدة: مقارنة صامتة بدون شريط وبدون ريلود ======================= */
 (function(){
