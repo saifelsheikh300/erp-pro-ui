@@ -1,4 +1,5 @@
 <!doctype html><html lang="ar" dir="rtl" class="locked"><head>
+<!-- v1743: فلاج تشخيص ?rpc=1 لتسجيل نداءات RPC ومصدرها (مش بيشتغل من غير الفلاج) -->
 <!-- v1742: حذف موديول المستودعات القديم (v482) — كود ميت كان بيلخبط whStats/whBody -->
 <!-- v1741: قياس الإقلاع من جوه التطبيق — window.__bootMs + آخر 5 قيم في localStorage.lastBootMs -->
 <!-- v1740: فصل عناصر الشاشة القديمة للمستودعات (legacyWhStats/legacyWhBody) عن شاشة المستودعات الحالية -->
@@ -61319,6 +61320,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 <script id="v1740mark">window.__v1740m='1740';</script>
 <script id="v1741mark">window.__v1741m='1741';</script>
 <script id="v1742mark">window.__v1742m='1742';</script>
+<script id="v1743mark">window.__v1743m='1743';</script>
 
 
 
@@ -62140,6 +62142,36 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
   };
   window.openRoute.__v1735=1;
  }
+})();
+
+</script>
+
+<script id="v1743rpctrace">
+/* v1743: فلاج تشخيص اختيارى (?rpc=1) — بيسجل كل نداء RPC ومين ناداه.
+   لو الفلاج مش موجود مفيش أى كود بيشتغل: صفر تأثير على الشكل أو المنطق. */
+(function(){
+ if(!/[?&]rpc=1/.test(location.search))return;
+ var tries=0;
+ function wrap(){
+  try{
+   if(!window.SB||typeof SB.rpc!=='function')return false;
+   if(SB.rpc.__v1743)return true;
+   var o=SB.rpc.bind(SB);
+   SB.rpc=function(n,a){
+    try{
+     var st=String((new Error()).stack||'').split('\n').slice(1,4).join(' | ');
+     var tr=[];try{tr=JSON.parse(localStorage.getItem('__rpcTrace')||'[]')||[]}catch(e){tr=[]}
+     tr.push({n:String(n),t:Math.round(performance.now()),s:st});
+     if(tr.length>120)tr=tr.slice(-120);
+     localStorage.setItem('__rpcTrace',JSON.stringify(tr));
+    }catch(e){}
+    return o(n,a);
+   };
+   SB.rpc.__v1743=1;
+   return true;
+  }catch(e){return true}
+ }
+ if(!wrap()){var iv=setInterval(function(){ tries++; if(wrap()||tries>60)clearInterval(iv) },100)}
 })();
 
 </script>
