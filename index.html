@@ -6135,6 +6135,21 @@ d.innerHTML = '<h4 style="margin-bottom:10px">تقارير محاسبية</h4>'
 + '<div><div class="mut" style="font-size:11.5px;margin-bottom:6px">دفاتر الأستاذ</div><div class="acts">'
 + GRP2.map(function(g){return '<button class="b g" data-rep-go="'+g[0]+'">'+g[1]+'</button>'}).join('')
 + '</div></div>';
+/* v1667: مركز التقارير كان بيعرض 4 تقارير بس — الباقى موجود في الكود ومش متاح. بنضيف كل مفتاح يبدأ بـreport- */
+try{
+ var EXTRA=[];
+ Object.keys(PAGES).forEach(function(k){
+  if(k.indexOf('report-')!==0)return;
+  if(['report-trial-balance','report-balance-sheet','report-income'].indexOf(k)>=0)return;
+  var pp=PAGES[k]; if(!pp||!pp.t)return;
+  EXTRA.push([k,pp.t]);
+ });
+ if(EXTRA.length){
+  d.innerHTML += '<div style="margin-top:10px"><div class="mut" style="font-size:11.5px;margin-bottom:6px">تقارير تانية</div><div class="acts">'
+   + EXTRA.map(function(g){return '<button class="b g" data-rep-go="'+g[0]+'">'+g[1]+'</button>'}).join('')
+   + '</div></div>';
+ }
+}catch(e){}
 const host = s2.querySelector('.phead');
 if (host && host.parentNode === s2) s2.insertBefore(d, host.nextSibling); else s2.insertBefore(d, s2.firstChild);
 d.querySelectorAll('[data-rep-go]').forEach(function(b){b.onclick=function(){try{window.openRoute(b.getAttribute('data-rep-go'))}catch(e){try{window.__swallow&&window.__swallow('L4551',e)}catch(_){}}}});
@@ -60122,6 +60137,37 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 })();
 </script>
 <script id="v1666mark">window.__v1666m='1666';</script>
+<script id="v1667repguard">
+/* v1667: أي شاشة تقرير جسمها فضل فاضي بعد التحميل → تحذير واضح + إعادة المحاولة، مش بطاقة فاضية */
+(function(){
+ if(window.__v1667)return; window.__v1667=1;
+ function check(){
+  try{
+   var r=''; try{ r=String(typeof ROUTE!=='undefined'?(ROUTE||''):'') }catch(e){}
+   if(r.indexOf('report-')!==0)return;
+   var body=document.getElementById('repBody');
+   if(!body)return;
+   if(body.getAttribute('data-v1667')==='ok')return;
+   var txt=String(body.textContent||'').trim();
+   if(txt&&txt.length>2&&!/بيتم التحميل/.test(txt)){ body.setAttribute('data-v1667','ok'); return }
+   if(!body.__v1667t){ body.__v1667t=Date.now() }
+   if(Date.now()-body.__v1667t<4000)return;
+   if(body.querySelector('[data-v1667fail]'))return;
+   var d=document.createElement('div');
+   d.setAttribute('data-v1667fail','1');
+   d.style.cssText='color:#b91c1c;background:#fef2f2;border:1px solid #fca5a5;border-radius:8px;padding:10px 12px;margin:8px 0;font-size:12.5px;display:flex;gap:10px;align-items:center;flex-wrap:wrap';
+   var sp=document.createElement('span'); sp.textContent='التقرير ماجابش أرقام — الرد مش وصل، مش إن مفيش بيانات.';
+   var bt=document.createElement('button'); bt.type='button'; bt.className='b p'; bt.textContent='إعادة المحاولة';
+   bt.onclick=function(){ try{ var b=document.getElementById('repRun'); if(b)b.click(); else { body.innerHTML=''; body.removeAttribute('data-v1667'); body.__v1667t=Date.now() } }catch(e){} };
+   d.appendChild(sp); d.appendChild(bt);
+   body.insertBefore(d, body.firstChild);
+  }catch(e){}
+ }
+ setInterval(check,1500);
+})();
+</script>
+<script id="v1667mark">window.__v1667m='1667';</script>
+
 
 
 
