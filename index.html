@@ -892,7 +892,7 @@ html.dark .setnav .setgrp{color:#94a1b8}
    إعادة تحميل واحدة برقم النسخة (وحماية من اللف في حلقة). */
 (function(){
  try{
-  var V='1699';
+  var V='1700';
   fetch('build.json?x='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(b){
    var live=b&&String(b.version||'');
    if(!live||live===V)return;
@@ -5565,8 +5565,12 @@ const humanErr = (j, status, path) => {
   const code = String((j && j.code) || '');
   const hasAr = /[\u0600-\u06FF]/.test(raw);
   const clean = (t) => String(t || '').replace(/(?:public\.)?rpc_[a-z0-9_]+\s*(?:\([^)]*\))?/gi, 'الدالة').replace(/public\.\s*\([^)]*\)/gi, 'الدالة').replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, '').replace(/\(?\b(?:2[0-9]{2}[0-9A-Z]{2}|P0[0-9]{3}|42[0-9A-Z]{3}|PGRST[0-9]+|XX000)\b\)?/g, '').replace(/\s+/g, ' ').trim();
-  if (status >= 500) return 'السيرفر فيه عطل مؤقت — جرّب تاني بعد شوية.';
   if (status === 429) return 'الطلبات كتير — استنى ثواني وجرّب تاني.';
+  /* v1700 (عيب ١٠٠): PostgREST بيرجّع 500 مع رفض عمل عربى من القاعدة (زي «الوردية مقفولة»)،
+     والشرط 5xx كان بيحوّله لـ«السيرفر فيه عطل مؤقت» — فالكاشير يفضل يدوس ويستنى.
+     الرسالة العربية بقت تتعرض الأول، والعطل الحقيقى بس هو اللى بياخد الرسالة العامة. */
+  if (hasAr) return clean(raw) || raw;
+  if (status >= 500) return 'السيرفر فيه عطل مؤقت — جرّب تاني بعد شوية.';
   /* دوال/أعمدة مش موجودة وفك التعارض: الرسالة الأصلية بتفضل لأن الشاشات بتتعرف عليها */
   if (/could not find the function|does not exist|schema cache/i.test(raw) || /^(42883|42P01|42703|PGRST2\d\d)$/.test(code)) return clean(raw) || ('خطأ من السيرفر (' + status + ').');
   /* رفض عمل بنص عربى من القاعدة: بيتعرض زى ما هو */
@@ -61007,6 +61011,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 <script id="v1697mark">window.__v1697m='1697';</script>
 <script id="v1698mark">window.__v1698m='1698';</script>
 <script id="v1699mark">window.__v1699m='1699';</script>
+<script id="v1700mark">window.__v1700m='1700';</script>
 
 
 
