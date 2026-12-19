@@ -6160,6 +6160,11 @@ if (el && !el.disabled && el.offsetParent !== null) return el;
 return null;
 }
 function focusSearch() {
+/* v1657: البحث في الشريط العلوي بقى بحث عام في البرنامج (لوحة الأوامر) —
+   مش بيفلتر الجدول اللي قدامك. البحث داخل الشاشة ليه مربعه جوه الشاشة نفسها. */
+try{
+ if(typeof window.__spalOpen==='function'){ window.__spalOpen(); return }
+}catch(e){}
 const el = searchInput();
 if (!el) { if (typeof toast === 'function') toast('البحث مش متاح في الشاشة دي، افتح شاشة فيها جدول'); return; }
 el.focus();
@@ -6598,6 +6603,7 @@ style();OPEN=true;
 var w=el('div');w.id='spalWrap';
 var box=el('div');box.id='spal';
 var inp=document.createElement('input');inp.id='spalIn';inp.placeholder='ابحث في الشاشات والأصناف والعملاء والفواتير…';inp.setAttribute('aria-label','بحث');
+try{ window.__spalOpen=open }catch(e){}
 var list=el('div');list.id='spalList';
 box.appendChild(inp);box.appendChild(list);w.appendChild(box);document.body.appendChild(w);
 render(screens(''));
@@ -59947,7 +59953,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
  },true);
 })();
 </script>
-<script id="v1656mark">window.__v1656m='1656';</script>
+<script id="v1657mark">window.__v1657m='1657';</script>
 
 
 
