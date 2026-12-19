@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مستند مشترك</title>
+<style>
+  :root{--ink:#0f172a;--mut:#64748b;--line:#e2e8f0;--bg:#f1f5f9;--card:#ffffff;--brand:#1d4ed8;--ok:#15803d;--red:#b91c1c}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Segoe UI",Tahoma,Arial,sans-serif;padding:18px}
+  .wrap{max-width:900px;margin:0 auto}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:14px}
+  .co{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+  .co h1{font-size:19px;margin:0 0 2px}
+  .co .en{font-size:12px;color:var(--mut);direction:ltr}
+  h2{font-size:16px;margin:0 0 4px}
+  .mut{color:var(--mut);font-size:12.5px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px}
+  .box{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+  .box .k{font-size:11.5px;color:var(--mut)}
+  .box .v{font-size:15px;font-weight:600;direction:ltr;text-align:right}
+  table{width:100%;border-collapse:collapse;margin-top:10px;font-size:13.5px}
+  th,td{padding:8px 9px;border-bottom:1px solid var(--line);text-align:right}
+  th{background:#f8fafc;font-size:12px;color:#334155;font-weight:600}
+  td.num,th.num{direction:ltr;text-align:left;font-variant-numeric:tabular-nums}
+  tfoot td{font-weight:700;background:#f8fafc}
+  .void{color:var(--red);font-size:11.5px;border:1px solid var(--red);border-radius:6px;padding:1px 6px}
+  .tot{display:flex;justify-content:space-between;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin-top:12px;background:#f8fafc}
+  .tot b{direction:ltr}
+  .msg{max-width:560px;margin:12vh auto;text-align:center}
+  .msg h2{font-size:17px}
+  .bad{color:var(--red);font-weight:600}
+  .spin{width:22px;height:22px;border:3px solid var(--line);border-top-color:var(--brand);border-radius:50%;animation:sp 1s linear infinite;margin:0 auto 10px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .scroll{overflow:auto}
+  @media print{body{background:#fff;padding:0}.card{border:0;padding:0}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <div class="card"><div class="spin"></div><div class="mut" style="text-align:center">بيتم تحميل المستند…</div></div>
+</div>
+<script>
+(function(){
+  var SB_URL='https://tmeeujfsjslcbddbhgsd.supabase.co';
+  var SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRtZWV1amZzanNsY2JkZGJoZ3NkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzNDAzMDUsImV4cCI6MjExMTkxNjMwNX0.yfILu2vz_P9mkFI7cgZLbq4RR2sP3WEy-zTkwNiPZsE';
+  var app=document.getElementById('app');
+
+  function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+  function money(v){
+    var n=Number(v);
+    if(!isFinite(n))n=0;
+    try{ return n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}) }catch(e){ return n.toFixed(2) }
+  }
+  function day(v){
+    var s=String(v==null?'':v);
+    if(!s)return '';
+    var m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return m?(m[3]+'/'+m[2]+'/'+m[1]):s;
+  }
+  function qs(k){
+    try{ var p=new URLSearchParams(location.search); return String(p.get(k)||'').trim() }catch(e){ return '' }
+  }
+  function fail(title,detail){
+    app.innerHTML='<div class="card msg"><h2 class="bad">'+esc(title||'مش قادر أعرض المستند')+'</h2>'
+      +(detail?'<div class="mut" style="margin-top:6px">'+esc(detail)+'</div>':'')
+      +'<div class="mut" style="margin-top:14px">لو اللينك قديم أو اتلغى، اطلب لينك جديد من الشركة.</div></div>';
+  }
+  function rpc(fn,args){
+    return fetch(SB_URL+'/rest/v1/rpc/'+fn,{
+      method:'POST',
+      headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json'},
+      body:JSON.stringify(args||{})
+    }).then(function(r){
+      return r.text().then(function(t){
+        var j=null; try{ j=JSON.parse(t) }catch(e){}
+        if(!r.ok){
+          var m=(j&&(j.message||j.hint||j.details))||('HTTP '+r.status);
+          throw new Error(String(m));
+        }
+        return j;
+      });
+    });
+  }
+
+  function companyBlock(co){
+    co=co||{};
+    var nm=co.name||co.nameAr||'';
+    var en=co.nameEn||'';
+    var extra=[];
+    if(co.phone)extra.push('ت: '+co.phone);
+    if(co.address)extra.push(co.address);
+    if(co.taxRegistrationNumber)extra.push('الرقم الضريبي: '+co.taxRegistrationNumber);
+    return '<div class="card"><div class="co"><div><h1>'+esc(nm||'—')+'</h1>'+(en?'<div class="en">'+esc(en)+'</div>':'')+
+      (extra.length?'<div class="mut" style="margin-top:6px">'+esc(extra.join(' · '))+'</div>':'')+'</div>'+
+      '<div class="mut" style="text-align:left;direction:ltr">'+esc(day(new Date().toISOString().slice(0,10)))+'</div></div></div>';
+  }
+
+  function renderStatement(s){
+    s=s||{};
+    var cur=String(s.currency||'EGP');
+    var lines=Array.isArray(s.lines)?s.lines:[];
+    var docs=Array.isArray(s.documents)?s.documents:[];
+    var voidSet={};
+    docs.forEach(function(d){ if(d&&(d.is_voided||d.isVoided)) voidSet[String(d.number||d.doc||'')]=1 });
+    var rows=lines.map(function(l){
+      var ref=String(l.reference||l.doc||l.document||'');
+      var isVoid=voidSet[ref]?1:0;
+      return '<tr><td>'+esc(day(l.date||l.entry_date||l.entryDate))+'</td>'+
+        '<td dir="ltr" style="text-align:right">'+esc(ref)+(isVoid?' <span class="void">ملغاة</span>':'')+'</td>'+
+        '<td>'+esc(l.description||'')+'</td>'+
+        '<td class="num">'+(Number(l.debit)?money(l.debit):'')+'</td>'+
+        '<td class="num">'+(Number(l.credit)?money(l.credit):'')+'</td>'+
+        '<td class="num">'+money(l.balance)+'</td></tr>';
+    }).join('');
+    if(!rows)rows='<tr><td colspan="6" style="text-align:center;padding:18px" class="mut">مفيش حركات في الفترة دي</td></tr>';
+    app.innerHTML=companyBlock(s.company)+
+      '<div class="card"><div class="co"><div><h2>كشف حساب</h2><div class="mut">'+esc(s.customer_name||'')+(s.phone?(' · '+esc(s.phone)):'')+'</div></div>'+
+      '<div class="mut" style="text-align:left">الفترة: '+esc(day(s.from_date))+' → '+esc(day(s.to_date))+'</div></div>'+
+      '<div class="grid">'+
+        '<div class="box"><div class="k">رصيد افتتاحي</div><div class="v">'+money(s.opening_balance)+'</div></div>'+
+        '<div class="box"><div class="k">مدين (عليه)</div><div class="v">'+money(s.total_debit)+'</div></div>'+
+        '<div class="box"><div class="k">دائن (له)</div><div class="v">'+money(s.total_credit)+'</div></div>'+
+        '<div class="box"><div class="k">الرصيد المستحق</div><div class="v">'+money(s.closing_balance)+'</div></div>'+
+      '</div>'+
+      '<div class="scroll"><table><thead><tr><th>التاريخ</th><th>المستند</th><th>البيان</th><th class="num">مدين</th><th class="num">دائن</th><th class="num">الرصيد</th></tr></thead>'+
+      '<tbody>'+rows+'</tbody>'+
+      '<tfoot><tr><td colspan="3">الإجمالي</td><td class="num">'+money(s.total_debit)+'</td><td class="num">'+money(s.total_credit)+'</td><td class="num">'+money(s.closing_balance)+'</td></tr></tfoot></table></div>'+
+      '<div class="tot"><span>الرصيد المستحق على العميل</span><b>'+money(s.closing_balance)+' '+esc(cur)+'</b></div>'+
+      (s.expires_at?'<div class="mut" style="margin-top:10px">اللينك ده صالح لحد '+esc(day(s.expires_at))+' · '+esc(String(s.expires_at).slice(11,16))+'</div>':'')+
+      '</div>';
+  }
+
+  function linesTable(lines,cur){
+    var rows=(Array.isArray(lines)?lines:[]).map(function(l){
+      return '<tr><td>'+esc(l.description||l.name||'')+'</td><td class="num">'+esc(l.qty==null?'':String(l.qty))+'</td>'+
+        '<td class="num">'+money(l.unitPrice)+'</td><td class="num">'+money(l.total)+'</td></tr>';
+    }).join('');
+    if(!rows)rows='<tr><td colspan="4" class="mut" style="text-align:center;padding:16px">مفيش سطور</td></tr>';
+    return '<div class="scroll"><table><thead><tr><th>البيان</th><th class="num">الكمية</th><th class="num">السعر</th><th class="num">الإجمالي</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+  }
+
+  function renderInvoice(co,inv){
+    var cur=String(inv.currency||'EGP');
+    var voided=!!inv.voided;
+    app.innerHTML=companyBlock(co)+
+      '<div class="card"><div class="co"><div><h2>فاتورة'+(voided?' <span class="void">ملغاة</span>':'')+'</h2>'+
+      '<div class="mut" dir="ltr" style="text-align:right">'+esc(inv.number||'')+'</div>'+
+      '<div class="mut">'+esc(inv.customerName||'')+(inv.customerPhone?(' · '+esc(inv.customerPhone)):'')+'</div></div>'+
+      '<div class="mut" style="text-align:left">التاريخ: '+esc(day(inv.date))+(inv.dueDate?('<br>الاستحقاق: '+esc(day(inv.dueDate))):'')+'</div></div>'+
+      linesTable(inv.lines,cur)+
+      '<div class="grid">'+
+        '<div class="box"><div class="k">الصافي</div><div class="v">'+money(inv.totalNet)+'</div></div>'+
+        '<div class="box"><div class="k">الضريبة</div><div class="v">'+money(inv.totalTax)+'</div></div>'+
+        '<div class="box"><div class="k">الإجمالي</div><div class="v">'+money(inv.total)+'</div></div>'+
+        '<div class="box"><div class="k">المتبقي</div><div class="v">'+money(inv.remaining)+'</div></div>'+
+      '</div>'+
+      '<div class="tot"><span>المطلوب سداده</span><b>'+money(inv.remaining)+' '+esc(cur)+'</b></div>'+
+      (voided?('<div class="mut" style="margin-top:10px;color:var(--red)">الفاتورة دي اتلغت'+(inv.voidReason?(' — السبب: '+esc(inv.voidReason)):'')+'.</div>'):'')+
+      (inv.notes?'<div class="mut" style="margin-top:10px">ملاحظات: '+esc(inv.notes)+'</div>':'')+
+      '</div>';
+  }
+
+  function renderPO(co,o){
+    var cur=String(o.currency||'EGP');
+    app.innerHTML=companyBlock(co)+
+      '<div class="card"><div class="co"><div><h2>أمر شراء</h2>'+
+      '<div class="mut" dir="ltr" style="text-align:right">'+esc(o.number||'')+'</div>'+
+      '<div class="mut">'+esc(o.supplierName||'')+'</div></div>'+
+      '<div class="mut" style="text-align:left">التاريخ: '+esc(day(o.date))+'</div></div>'+
+      linesTable(o.lines,cur)+
+      '<div class="grid">'+
+        '<div class="box"><div class="k">الإجمالي</div><div class="v">'+money(o.total)+'</div></div>'+
+        '<div class="box"><div class="k">المدفوع</div><div class="v">'+money(o.paid)+'</div></div>'+
+        '<div class="box"><div class="k">المتبقي</div><div class="v">'+money(o.remaining)+'</div></div>'+
+      '</div>'+
+      '<div class="tot"><span>المتبقي</span><b>'+money(o.remaining)+' '+esc(cur)+'</b></div>'+
+      (o.notes?'<div class="mut" style="margin-top:10px">ملاحظات: '+esc(o.notes)+'</div>':'')+
+      '</div>';
+  }
+
+  var tok=qs('t')||qs('token')||qs('statement');
+  var kind=(qs('s')==='1'||qs('statement'))?'statement':'';
+  if(!tok){ fail('اللينك ناقص','مفيش توكن في اللينك.'); return }
+
+  function tryStatement(){
+    return rpc('rpc_public_statement',{p_token:tok}).then(function(j){
+      if(j&&j.ok===false) throw new Error(String(j.error||j.message||'اللينك غير صالح أو منتهى'));
+      if(!j||typeof j!=='object'||j.ok===false) throw new Error('اللينك غير صالح أو منتهى');
+      renderStatement(j);
+    });
+  }
+  function tryShare(){
+    return rpc('rpc_share_view',{p_token:tok}).then(function(j){
+      if(!j||j.ok===false) throw new Error('اللينك غير صالح أو منتهى');
+      if(j.statement) return renderStatement(Object.assign({},j.statement,{company:j.company}));
+      if(j.invoice) return renderInvoice(j.company,j.invoice);
+      if(j.purchaseOrder) return renderPO(j.company,j.purchaseOrder);
+      throw new Error('نوع المستند مش معروف');
+    });
+  }
+
+  var p = kind==='statement' ? tryStatement() : tryShare().catch(function(e){
+    if(/غير صالح|منتهى/.test(String(e&&e.message))) return tryStatement();
+    throw e;
+  });
+  p.catch(function(e){
+    var m=String((e&&e.message)||e||'');
+    fail('مش قادر أعرض المستند', m);
+  });
+})();
+</script>
+</body>
+</html>

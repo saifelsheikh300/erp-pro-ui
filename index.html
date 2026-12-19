@@ -11083,7 +11083,19 @@ function fullLink(path) {
 const origin = (window.location && window.location.origin) ? window.location.origin : '';
 const p = String(path || '');
 if (!p) return '';
-return p.indexOf('http') === 0 ? p : origin + (p.charAt(0) === '/' ? p : '/' + p);
+if (p.indexOf('http') === 0) return p;
+/* v1674: لينك كشف العميل كان بيطلع 404 — كان بيتبني على أصل الموقع (origin + /statement)
+   والصفحة دي مش موجودة. بقى يوجه على share.html اللي في نفس مجلد التطبيق. */
+let dir = '/';
+try { dir = String(window.location.pathname || '/').replace(/[^/]*$/, ''); } catch (e) { dir = '/'; }
+if (!dir || dir.charAt(0) !== '/') dir = '/' + dir;
+const m = p.match(/^\/?statement(?:\?(.*))?$/i);
+if (m) {
+  const q = m[1] || '';
+  const tk = (q.match(/(?:^|&)(?:t|token)=([^&]+)/) || [])[1] || '';
+  return origin + dir + 'share.html?s=1' + (tk ? '&t=' + tk : '');
+}
+return origin + dir + p.replace(/^\/+/, '');
 }
 function renderLinks() {
 const tb = document.getElementById('stRows');
@@ -60449,10 +60461,13 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
    btn.textContent='تصنيف جديد';
    var box=document.createElement('div'); box.setAttribute('data-v1670new','1');
    box.style.cssText='display:none;margin-top:8px;padding:8px;border:1px dashed #cbd5e1;border-radius:8px';
-   box.innerHTML='<div class="field2" style="margin-bottom:6px"><label style="font-size:11.5px">اسم التصنيف *</label><input class="ctl" data-v1670name></div>'
+   /* v1674: الدالة rpc_asset_category_save بترفض p_code فاضي («كود التصنيف مطلوب»)
+      وبترفض طريقة الإهلاك بالإنجليزي — القيم لازم تكون عربي زي fn_asset_method_valid بالظبط. */
+   box.innerHTML='<div class="field2" style="margin-bottom:6px"><label style="font-size:11.5px">كود التصنيف *</label><input class="ctl" data-v1670code dir="ltr" placeholder="AST-07"></div>'
+    +'<div class="field2" style="margin-bottom:6px"><label style="font-size:11.5px">اسم التصنيف *</label><input class="ctl" data-v1670name></div>'
     +'<div class="field2" style="margin-bottom:6px"><label style="font-size:11.5px">العمر الإنتاجي (بالشهور) *</label><input class="ctl" data-v1670life inputmode="numeric" placeholder="60"></div>'
     +'<div class="field2" style="margin-bottom:6px"><label style="font-size:11.5px">طريقة الإهلاك *</label><select class="ctl" data-v1670method>'
-    +'<option value="straight_line">قسط ثابت</option><option value="declining">متناقص</option><option value="units">وحدات إنتاج</option></select></div>'
+    +'<option value="القسط الثابت">القسط الثابت</option><option value="المتناقص المضاعف">المتناقص المضاعف</option><option value="القيمة الدفترية المتناقصة">القيمة الدفترية المتناقصة</option><option value="يدوي">يدوي</option></select></div>'
     +'<div style="display:flex;gap:8px"><button type="button" class="b p" data-v1670save style="font-size:12px">حفظ التصنيف</button>'
     +'<button type="button" class="b g" data-v1670cancel style="font-size:12px">إلغاء</button></div>'
     +'<div data-v1670err style="color:#b91c1c;font-size:12px;margin-top:6px;min-height:14px"></div>';
@@ -60464,18 +60479,37 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
     else { note.textContent=''; }
    }
    check();
-   btn.addEventListener('click',function(ev){ ev.preventDefault(); box.style.display='block'; var i=box.querySelector('[data-v1670name]'); if(i)i.focus() },true);
+   /* v1674: كود مقترح تلقائي من أعلى رقم موجود في القايمة (المستخدم يقدر يغيّره) */
+   function nextCode(){
+    var maxN=0, pref='AST-';
+    try{
+     Array.prototype.forEach.call(f.sel.options||[],function(o){
+      var t=String(o.textContent||'');
+      var m=t.match(/^([A-Za-z\u0600-\u06FF]+-?)(\d+)/);
+      if(!m)return;
+      if(!maxN)pref=m[1];
+      var v=Number(m[2]); if(isFinite(v)&&v>maxN)maxN=v;
+     });
+    }catch(e){}
+    var nx=maxN+1;
+    return pref+(nx<10?('0'+nx):String(nx));
+   }
+   btn.addEventListener('click',function(ev){ ev.preventDefault(); box.style.display='block';
+    var ci=box.querySelector('[data-v1670code]'); if(ci&&!String(ci.value||'').trim())ci.value=nextCode();
+    var i=box.querySelector('[data-v1670name]'); if(i)i.focus() },true);
    box.querySelector('[data-v1670cancel]').addEventListener('click',function(ev){ ev.preventDefault(); box.style.display='none'; say2('') },true);
    box.querySelector('[data-v1670save]').addEventListener('click',function(ev){
     ev.preventDefault();
+    var cd=String((box.querySelector('[data-v1670code]')||{}).value||'').trim();
     var nm=String((box.querySelector('[data-v1670name]')||{}).value||'').trim();
     var life=String((box.querySelector('[data-v1670life]')||{}).value||'').trim();
     var meth=String((box.querySelector('[data-v1670method]')||{}).value||'').trim();
+    if(!cd){ say2('كود التصنيف مطلوب (مثال: AST-07)'); return }
     if(!nm){ say2('اسم التصنيف مطلوب'); return }
     if(!life||!isFinite(Number(life))||Number(life)<=0){ say2('العمر الإنتاجي بالشهور مطلوب (رقم أكبر من صفر)'); return }
     var b=this; b.disabled=true; b.textContent='بيتحفظ…'; say2('');
-    rpc('rpc_asset_category_save',{p_id:null,p_code:null,p_name:nm,
-      p_useful_life_months:Number(life),p_depreciation_method:(meth||'straight_line'),p_notes:null,
+    rpc('rpc_asset_category_save',{p_id:null,p_code:cd,p_name:nm,
+      p_useful_life_months:Number(life),p_depreciation_method:(meth||'القسط الثابت'),p_notes:null,
       p_asset_account:null,p_accumulated_account:null,p_depreciation_expense_account:null})
     .then(function(r){
      var o=(Array.isArray(r)?r[0]:r)||{};
@@ -60494,7 +60528,16 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
      });
     }).catch(function(e){
      b.disabled=false; b.textContent='حفظ التصنيف';
-     say2('مقدرناش نحفظ التصنيف: '+String((e&&(e.message||e.details))||e).slice(0,160));
+     /* v1674: نص رفض القاعدة بيظهر للمستخدم زي ما هو — مفيش رسالة عامة بتخفي السبب */
+     var m='';
+     try{
+      var cands=[e&&e.message,e&&e.details,e&&e.hint,e&&e.error_description];
+      try{ if(e&&e.context&&e.context.body){ var bb=e.context.body; if(typeof bb==='string'){ try{var jj=JSON.parse(bb); cands.push(jj.message,jj.details,jj.hint)}catch(_){cands.push(bb)} } else if(bb&&typeof bb==='object'){ cands.push(bb.message,bb.details,bb.hint) } } }catch(_){}
+      for(var i=0;i<cands.length;i++){ var t=String(cands[i]==null?'':cands[i]).trim(); if(t){ m=t; break } }
+     }catch(_){}
+     if(!m)m=String(e||'');
+     if(/Failed to fetch|NetworkError|Load failed/i.test(m)) m='الاتصال اتقطع — جرّب تاني';
+     say2('مقدرناش نحفظ التصنيف: '+m);
     });
    },true);
   }catch(e){ console.warn('[v1670] asset',e) }
@@ -60529,6 +60572,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 })();
 </script>
 <script id="v1673mark">window.__v1673m='1673';</script>
+<script id="v1674mark">window.__v1674m='1674';</script>
 
 
 
