@@ -892,7 +892,7 @@ html.dark .setnav .setgrp{color:#94a1b8}
    إعادة تحميل واحدة برقم النسخة (وحماية من اللف في حلقة). */
 (function(){
  try{
-  var V='1702';
+  var V='1703';
   fetch('build.json?x='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(b){
    var live=b&&String(b.version||'');
    if(!live||live===V)return;
@@ -30144,6 +30144,10 @@ window.fillProjectCode=fillProjectCode; /* v1483: النسخة الحقيقية 
  if(typeof _o==='function'&&!_o.__v668){
   window.openRoute=function(r){
    var rr=String(r||'');
+   /* v1703 (أداء): الاعتراض لازم يكون راكب قبل أول نداء للوحة التحكم. كان بيتركّب مرة
+      واحدة وقت تحميل السكربت، وأي موديول بيلفّ fetch بعده كان بيطلّع أول دفعة من غير تجميع.
+      التثبيت هنا قبل كل تنقّل = أول دفعة بتتجمّع زي الباقي. */
+   try{ install() }catch(e){}
    var ret=_o.apply(this,arguments);
    if(rr==='dashboard'||rr==='home'||rr==='overview')startNav(rr);
    return ret;
@@ -30161,6 +30165,8 @@ window.fillProjectCode=fillProjectCode; /* v1483: النسخة الحقيقية 
  }
  /* إعادة التثبيت لو حد لفّ fetch بعده */
  document.addEventListener('click',function(){ try{install()}catch(e){console.warn('[v668] rearm',e)} },true);
+ setTimeout(function(){try{install()}catch(e){}},600);
+ setTimeout(function(){try{install()}catch(e){}},1800);
  try{ /* v1483: dashVisible مش موجودة — النداء اتشال، محتاج ميزة */ }catch(e){console.warn('[v668] boot nav',e)}
 })();
 
@@ -61023,6 +61029,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 <script id="v1700mark">window.__v1700m='1700';</script>
 <script id="v1701mark">window.__v1701m='1701';</script>
 <script id="v1702mark">window.__v1702m='1702';</script>
+<script id="v1703mark">window.__v1703m='1703';</script>
 
 
 
