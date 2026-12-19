@@ -892,7 +892,7 @@ html.dark .setnav .setgrp{color:#94a1b8}
    إعادة تحميل واحدة برقم النسخة (وحماية من اللف في حلقة). */
 (function(){
  try{
-  var V='1694';
+  var V='1695';
   fetch('build.json?x='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(b){
    var live=b&&String(b.version||'');
    if(!live||live===V)return;
@@ -59088,10 +59088,12 @@ R.addEventListener('click',async e=>{
  else if(c('#mclose'))$('#pos').classList.remove('open');
  else if(c('#backBtn'))window.openRoute('pos-opening');
 });
-async function hold(){if(!CART.length||RET)return;
+var _holdBusy=false;  /* v1695 (عيب ٩١): دبل كليك كان بيعمل طلبين معلقين — قفل إعادة الدخول */
+async function hold(){if(_holdBusy)return; if(!CART.length||RET)return; _holdBusy=true;
  /* v1691: فشل التعليق كان بيتبلع (unhandled rejection) — دلوقتي بيظهر بالنص */
  try{ await API.holdOrder({cart:CART,cust:CUST,total:totals().total}); reset(); toast('تم تعليق الطلب بنجاح') }
- catch(e){ toast('مقدرناش نعلّق الطلب: '+String((e&&(e.message||e.details))||e),1) }}
+ catch(e){ toast('مقدرناش نعلّق الطلب: '+String((e&&(e.message||e.details))||e),1) }
+ finally{ _holdBusy=false }}
 R.addEventListener('change',e=>{const d=e.target.dataset;
  if(d.qty!=null)setQty(+d.qty,e.target.value);
  if(d.disc!=null){const l=CART[+d.disc];l.disc=Math.min(l.dtype==='amt'?lineGross(l):100,Math.max(0,+e.target.value||0));drawCart()}
@@ -60891,6 +60893,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 <script id="v1692mark">window.__v1692m='1692';</script>
 <script id="v1693mark">window.__v1693m='1693';</script>
 <script id="v1694mark">window.__v1694m='1694';</script>
+<script id="v1695mark">window.__v1695m='1695';</script>
 
 
 
