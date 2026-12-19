@@ -1,4 +1,5 @@
 <!doctype html><html lang="ar" dir="rtl" class="locked"><head>
+<!-- v1735: عيب 35 — مسار «فاتورة مشتريات مباشرة» من غير أمر شراء عبر rpc_purchase_invoice_create_direct -->
 <!-- v1734: عيب 31 — اسم المستودع من warehouse/warehouseName + عمود الخصم من items[].discount -->
 <!-- v1733: كارت «مجموعات» البلاسهولدر اتشال بأمر سيف (3 كروت بدل 4) + عيب 29-ب — شيب «مرتجع» وصندوق المرتجع بقوا يظهروا بس لما يكون فيه مرتجع فعلى (returns_total>0) -->
 <!-- v1732: عيب 40 — قايمة المستودعات بقت تطلب الصفحة كاملة (كانت بتاخد 7 من 10 صف) -->
@@ -61350,6 +61351,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 <script id="v1732mark">window.__v1732m='1732';</script>
 <script id="v1733mark">window.__v1733m='1733';</script>
 <script id="v1734mark">window.__v1734m='1734';</script>
+<script id="v1735mark">window.__v1735m='1735';</script>
 
 
 
@@ -61986,4 +61988,170 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
  },true);
  window.__v1628end=1;
 })();
+</script>
+
+<script id="v1735pidirect">
+/* v1735 (عيب 35): فاتورة مشتريات مباشرة من غير أمر شراء.
+   القاعدة بتوفر rpc_purchase_invoice_create_direct اللي بتنشئ PO + GRN + الفاتورة في transaction واحد.
+   الشاشة دي مسار مستقل — الفورم القديم اللي بيشتغل من أمر شراء ما اتلمسش. */
+(function(){
+ function E2(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+ function say(m){try{toast(m)}catch(e){try{console.warn('[pdir]',m)}catch(_){}}}
+ function num(v){var n=Number(String(v==null?'':v).replace(/,/g,''));return isFinite(n)?n:0}
+ function money(v){var n=Number(v);return isFinite(n)?n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):'0.00'}
+ function today(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+ function uuid(){try{if(window.crypto&&crypto.randomUUID)return crypto.randomUUID()}catch(e){} return 'pdir-'+Date.now()+'-'+Math.random().toString(16).slice(2)}
+ function rowsOf(r){if(Array.isArray(r))return r;if(r&&Array.isArray(r.rows))return r.rows;if(r&&Array.isArray(r.data))return r.data;return []}
+
+ var ST={sup:[],wh:[],items:[],lines:[],key:'',busy:0,saved:null};
+
+ function totalOf(){var t=0;ST.lines.forEach(function(l){t+=num(l.qty)*num(l.price)});return t}
+
+ function linesHtml(){
+  if(!ST.lines.length)return '<tr><td colspan="5" class="mut" style="text-align:center;padding:14px">مفيش بنود لسه — اختار صنف واكتب الكمية والسعر واضغط «إضافة بند»</td></tr>';
+  return ST.lines.map(function(l,i){
+   return '<tr><td>'+E2(l.code)+' — '+E2(l.name)+'</td><td>'+E2(l.qty)+'</td><td dir="ltr">'+money(l.price)+'</td><td dir="ltr">'+money(num(l.qty)*num(l.price))+'</td>'
+    +'<td><button type="button" class="b g" data-pdir-del="'+i+'" style="font-size:11px;padding:2px 8px">حذف</button></td></tr>';
+  }).join('');
+ }
+
+ function paintLines(){
+  var tb=document.getElementById('pdirLines');if(tb)tb.innerHTML=linesHtml();
+  var t=document.getElementById('pdirTotal');if(t)t.textContent=money(totalOf());
+ }
+
+ function pageHtml(){
+  return '<div data-form><div class="phead"><div class="ptitle">'
+   +'<button class="b sq g" data-act="back" aria-label="رجوع">'+icon('arrow-right',14)+'</button>'
+   +'<div><h2>فاتورة مشتريات مباشرة</h2><small>من غير أمر شراء — البرنامج بينشئ أمر الشراء وإذن الاستلام تلقائيًا</small></div>'
+   +'</div><div class="acts"><button class="b p" id="pdirSave" type="button">حفظ الفاتورة</button></div></div>'
+   +'<div class="note" style="margin-bottom:14px">الطريقة دي للمشتريات اللي بتوصل بفاتورة المورد على طول. لو عندك أمر شراء مسجّل، استخدم «فاتورة جديدة» العادية عشان تربطها بيه.</div>'
+   +'<div class="card sec" style="margin-bottom:14px"><div class="cols" style="--n:3">'
+   +'<div class="field2"><label>المورد *</label><select class="ctl" id="pdirSup"><option value="">جاري التحميل…</option></select></div>'
+   +'<div class="field2"><label>المستودع *</label><select class="ctl" id="pdirWh"><option value="">جاري التحميل…</option></select></div>'
+   +'<div class="field2"><label>تاريخ الفاتورة</label><input class="ctl" id="pdirDate" type="date" dir="ltr" value="'+today()+'"></div>'
+   +'<div class="field2"><label>رقم فاتورة المورد</label><input class="ctl" id="pdirSupInv" dir="ltr" placeholder="الرقم اللى على ورقة المورد (اختيارى)"></div>'
+   +'<div class="field2" style="grid-column:1/-1"><label>ملاحظات</label><input class="ctl" id="pdirNotes"></div>'
+   +'</div><div id="pdirErr" style="color:#dc2626;font-size:12.5px;margin-top:8px"></div></div>'
+   +'<div class="card sec"><div class="top"><h4>بنود الفاتورة</h4></div>'
+   +'<div class="cols" style="--n:4;align-items:end">'
+   +'<div class="field2" style="grid-column:span 2"><label>الصنف</label><select class="ctl" id="pdirItem"><option value="">جاري التحميل…</option></select></div>'
+   +'<div class="field2"><label>الكمية</label><input class="ctl" id="pdirQty" type="number" min="0" step="any" dir="ltr" value="1"></div>'
+   +'<div class="field2"><label>سعر الوحدة *</label><input class="ctl" id="pdirPrice" type="number" min="0" step="any" dir="ltr" value=""></div>'
+   +'</div><div style="margin-top:8px"><button class="b g" id="pdirAdd" type="button">إضافة بند</button></div>'
+   +'<div class="tw" style="margin-top:12px"><table style="width:100%;min-width:640px"><thead><tr><th>الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th><th></th></tr></thead><tbody id="pdirLines"></tbody></table></div>'
+   +'<div style="display:flex;gap:18px;margin-top:12px;font-size:13.5px"><span>الإجمالي التقديرى: <b id="pdirTotal">0.00</b></span><span class="mut">الضريبة والصافي بيتحسبوا في القاعدة وبيظهروا بعد الحفظ</span></div>'
+   +'<div id="pdirOut" style="margin-top:12px"></div>'
+   +'</div></div>';
+ }
+
+ function fillSelect(id,list,valKey,txtFn,placeholder){
+  var sel=document.getElementById(id);if(!sel)return;
+  var h='<option value="">'+E2(placeholder||'— اختر —')+'</option>';
+  list.forEach(function(x){h+='<option value="'+E2(x[valKey])+'">'+E2(txtFn(x))+'</option>'});
+  sel.innerHTML=h;
+ }
+
+ function load(){
+  ST.lines=[];ST.key=uuid();ST.saved=null;
+  SB.rpc('rpc_suppliers_list',{p_page:1,p_search:null,p_size:500}).then(function(r){
+   ST.sup=rowsOf(r);fillSelect('pdirSup',ST.sup,'id',function(x){return x.name||x.code||''},'— اختر المورد —');
+  }).catch(function(e){var s=document.getElementById('pdirSup');if(s)s.innerHTML='<option value="">تعذّر تحميل الموردين</option>'});
+  SB.rpc('rpc_warehouses_select_list',{}).then(function(r){
+   ST.wh=rowsOf(r);fillSelect('pdirWh',ST.wh,'id',function(x){return (x.code?x.code+' — ':'')+(x.name||'')},'— اختر المستودع —');
+  }).catch(function(e){var s=document.getElementById('pdirWh');if(s)s.innerHTML='<option value="">تعذّر تحميل المستودعات</option>'});
+  SB.rpc('rpc_items_list',{p_page:1,p_search:null,p_size:500}).then(function(r){
+   ST.items=rowsOf(r);fillSelect('pdirItem',ST.items,'variant_id',function(x){return (x.variant_code||'')+' — '+(x.product_name||'')},'— اختر الصنف —');
+  }).catch(function(e){var s=document.getElementById('pdirItem');if(s)s.innerHTML='<option value="">تعذّر تحميل الأصناف</option>'});
+  paintLines();
+ }
+
+ function addLine(){
+  var sel=document.getElementById('pdirItem');var id=sel?sel.value:'';
+  var item=null;for(var i=0;i<ST.items.length;i++){if(String(ST.items[i].variant_id)===String(id)){item=ST.items[i];break}}
+  if(!item){say('اختار الصنف الأول');return}
+  var q=num((document.getElementById('pdirQty')||{}).value);
+  var p=(document.getElementById('pdirPrice')||{}).value;
+  if(!(q>0)){say('الكمية لازم تكون أكبر من صفر');return}
+  if(String(p).trim()===''){say('سعر الوحدة مطلوب');return}
+  ST.lines.push({variant_id:item.variant_id,variant_code:item.variant_code,name:item.product_name||'',qty:q,price:num(p)});
+  var qEl=document.getElementById('pdirQty');if(qEl)qEl.value='1';
+  var pEl=document.getElementById('pdirPrice');if(pEl)pEl.value='';
+  paintLines();
+ }
+
+ function fail(m){var e=document.getElementById('pdirErr');if(e)e.textContent=m;else say(m)}
+
+ function save(){
+  if(ST.busy)return;
+  var errEl=document.getElementById('pdirErr');if(errEl)errEl.textContent='';
+  var sup=(document.getElementById('pdirSup')||{}).value||'';
+  var wh=(document.getElementById('pdirWh')||{}).value||'';
+  var date=(document.getElementById('pdirDate')||{}).value||today();
+  if(!sup){fail('اختار المورد');return}
+  if(!wh){fail('اختار المستودع');return}
+  if(!ST.lines.length){fail('الفاتورة محتاجة بند واحد على الأقل');return}
+  var args={p_supplier_id:sup,p_warehouse_id:wh,
+   p_lines:ST.lines.map(function(l){return {variant_code:l.variant_code,qty:num(l.qty),unit_price:num(l.price)}}),
+   p_invoice_date:date,
+   p_notes:((document.getElementById('pdirNotes')||{}).value||'')||null,
+   p_supplier_invoice_number:((document.getElementById('pdirSupInv')||{}).value||'')||null,
+   p_idempotency_key:ST.key};
+  ST.busy=1;var btn=document.getElementById('pdirSave');if(btn)btn.disabled=true;
+  SB.rpc('rpc_purchase_invoice_create_direct',args).then(function(res){
+   ST.busy=0;if(btn)btn.disabled=false;
+   var o=res;if(Array.isArray(o))o=o[0];if(o&&o.data)o=o.data;
+   if(o&&(o.ok===false||o.error)){fail(String(o.message||o.error||'القاعدة رفضت الفاتورة'));return}
+   var no=(o&&(o.invoice_number||o.invoiceNumber))||'';
+   var tb=(o&&(o.total_base||o.totalBase||o.total))||'';
+   ST.saved=no;
+   var out=document.getElementById('pdirOut');
+   if(out)out.innerHTML='<div class="card sec" style="border:1px solid #bbf7d0;background:#f0fdf4;color:#166534;font-size:13px;padding:12px 14px;border-radius:10px">'
+    +'<b>اتسجلت الفاتورة'+(no?' «'+E2(no)+'»':'')+'</b>'
+    +(tb!==''?'<div class="mut" style="margin-top:4px">إجمالي الفاتورة: <bdi dir="ltr">'+money(tb)+'</bdi></div>':'')
+    +'<div class="mut" style="margin-top:4px">أمر الشراء وإذن الاستلام اتعملوا تلقائيًا ومش محتاجين أي إجراء منك.</div>'
+    +'<div style="margin-top:10px"><button class="b p" type="button" data-go="purchase-invoices">افتح فواتير المشتريات</button></div></div>';
+   say('اتسجلت الفاتورة'+(no?' '+no:''));
+   try{if(window.__lstReset)window.__lstReset('purchase-invoices')}catch(e){}
+  }).catch(function(e){
+   ST.busy=0;if(btn)btn.disabled=false;
+   var m=String((e&&(e.message||e.details||e.hint))||e||'');
+   fail(m||'مقدرناش نحفظ الفاتورة');
+  });
+ }
+
+ PAGES['purchase-invoice-direct']={t:'فاتورة مشتريات مباشرة',sec:'المشتريات',up:'purchase-invoices',html:pageHtml};
+
+ document.addEventListener('click',function(ev){
+  var t=ev.target;if(!t||!t.closest)return;
+  if(t.closest('#pdirAdd')){ev.preventDefault();addLine();return}
+  if(t.closest('#pdirSave')){ev.preventDefault();save();return}
+  var del=t.closest('[data-pdir-del]');
+  if(del){ev.preventDefault();var i=Number(del.getAttribute('data-pdir-del'));if(isFinite(i)&&ST.lines[i]){ST.lines.splice(i,1);paintLines()}return}
+ },true);
+
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__v1735){
+  window.openRoute=function(){
+   var ret=_o.apply(this,arguments);
+   setTimeout(function(){
+    try{
+     var r=String(typeof ROUTE!=='undefined'?ROUTE:'');
+     if(r==='purchase-invoice-direct'){load();return}
+     if(r==='purchase-invoices'){
+      var host=document.querySelector('#screen .phead .acts');
+      if(host&&!document.getElementById('pdirNewBtn')){
+       var b=document.createElement('button');b.type='button';b.id='pdirNewBtn';b.className='b g';b.textContent='فاتورة مباشرة (من غير أمر شراء)';
+       b.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();try{window.openRoute('purchase-invoice-direct')}catch(_){}},true);
+       host.appendChild(b);
+      }
+     }
+    }catch(e){}
+   },150);
+   return ret;
+  };
+  window.openRoute.__v1735=1;
+ }
+})();
+
 </script>
