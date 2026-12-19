@@ -59973,6 +59973,58 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 })();
 </script>
 <script id="v1658mark">window.__v1658m='1658';</script>
+<script id="v1659logout">
+/* v1659: زرار خروج في شريط شاشة البيع (جوه الـshadow root) + سويتش لفرض انتهاء الجلسة للاختبار */
+(function(){
+ if(window.__v1659)return; window.__v1659=1;
+ /* ===== ١) فرض 401 للاختبار: ?forcesession=1 ===== */
+ try{
+  if(/[?&]forcesession=1/.test(String(location.search||''))){
+   try{
+    var raw=sessionStorage.getItem('erp_sess_v1');
+    if(raw){ var o=JSON.parse(raw)||{}; o.access_token='forced-invalid'; o.expires_at=Date.now()-1000; sessionStorage.setItem('erp_sess_v1',JSON.stringify(o)) }
+   }catch(e){}
+   try{
+    for(var k in localStorage){ if(/^sb-.*-auth-token$/.test(k)){ var j=null; try{ j=JSON.parse(localStorage.getItem(k)) }catch(e){ j=null } if(j){ j.access_token='forced-invalid'; j.expires_at=0; localStorage.setItem(k,JSON.stringify(j)) } } }
+   }catch(e){}
+   try{ console.warn('[v1659] forced session expiry — كل نداء هيرجع 401') }catch(e){}
+  }
+ }catch(e){}
+
+ /* ===== ٢) زرار الخروج في شريط شاشة البيع ===== */
+ function doLogout(){
+  var ok=true;
+  try{ ok=window.confirm('تسجيل الخروج من البرنامج؟ هتحتاج تسجّل الدخول تاني.') }catch(e){ ok=true }
+  if(!ok)return;
+  try{
+   if(window.SB&&typeof window.SB.logout==='function'){ window.SB.logout(); return }
+  }catch(e){}
+  try{ sessionStorage.removeItem('erp_sess_v1') }catch(e){}
+  try{ if(typeof window.showLogin==='function') window.showLogin('') }catch(e){}
+ }
+ function addBtn(){
+  try{
+   var host=document.getElementById('posx-host'); if(!host||!host.shadowRoot)return false;
+   var sr=host.shadowRoot;
+   var bar=sr.querySelector('#bar'); if(!bar)return false;
+   if(sr.querySelector('#v1659out'))return true;
+   var b=document.createElement('button');
+   b.type='button'; b.id='v1659out'; b.className='b'; b.setAttribute('aria-label','تسجيل الخروج');
+   b.title='تسجيل الخروج';
+   b.innerHTML='<svg class="i" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg><span>خروج</span>';
+   b.addEventListener('click',function(ev){ ev.preventDefault(); ev.stopPropagation(); doLogout() },true);
+   var clock=bar.querySelector('#clock');
+   if(clock&&clock.parentNode) clock.parentNode.insertBefore(b,clock); else bar.appendChild(b);
+   return true;
+  }catch(e){ return false }
+ }
+ var n=0;
+ (function tick(){ if(addBtn())return; if(++n>120)return; setTimeout(tick,500) })();
+ setInterval(addBtn,1500);
+})();
+</script>
+<script id="v1659mark">window.__v1659m='1659';</script>
+
 
 
 
