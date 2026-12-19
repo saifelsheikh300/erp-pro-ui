@@ -6595,7 +6595,7 @@ window.__dashStatePaint=function(st){
      var rb=document.createElement('button'); rb.type='button'; rb.className='b p';
      rb.style.cssText='margin-inline-start:10px;font-size:12px;padding:3px 10px';
      rb.textContent='إعادة المحاولة';
-     rb.onclick=function(){ try{ if(typeof window.__dashLoad==='function') window.__dashLoad() }catch(e){} };
+     rb.onclick=function(){ try{ window.__dashManual=1; if(typeof window.__dashLoad==='function') window.__dashLoad() }catch(e){} };
      d.appendChild(rb);
     }catch(e){}
     host.insertBefore(d,host.firstChild);
@@ -6620,6 +6620,8 @@ window.__dashLoad=async function(kind){
     return;
    }
   }catch(_){}
+  /* v1722: أى محاولة يدوية (الزرار / تغيير الفترة / force) بتبدأ دورة جديدة */
+  try{ if(window.__dashManual){ window.__dashManual=0; window.__dashCycleT0=0; window.__dashRetryN=0 } }catch(_){}
   /* تاب تانى لسه حدّث بنجاح من أقل من 20 ثانية — استخدم اللى على الشاشة بدل ما نضرب القاعدة تانى */
   try{
    if(window.__dashState==='ready'){
@@ -6636,6 +6638,10 @@ window.__dashLoad=async function(kind){
   try{ if(!window.__dashCycleT0)window.__dashCycleT0=Date.now(); }catch(_){}
   var _cyc=0; try{ _cyc=Date.now()-(window.__dashCycleT0||Date.now()) }catch(_){}
   if(_cyc>90000){
+    /* v1722: كان بيقفل للأبد — النجاح وحده كان بيصفّر العدّاد، والفرع ده بيرجع قبل أى محاولة.
+       يعنى أول مرة تعدّى 90 ثانية، كل __dashLoad بعدها (الزرار، تغيير الفترة، البووت، force) يفشل فورًا.
+       الحدود بتحمى من الحلقة، مش بتسدّ الباب: بنصفّر العدّاد قبل ما نرجع. */
+    try{ window.__dashCycleT0=0 }catch(_){}
     window.__dashBusy=false; window.__dashState='error';
     try{ window.__dashStatePaint('error') }catch(_){}
     return;
@@ -6657,7 +6663,7 @@ window.__dashLoad=async function(kind){
   /* v1718: سقف الانتظار 9 ثواني كان بيحوّل «بطيء» لـ«فشل». بقى 25 ثانية. */
   /* v1719: قِسنا القاعدة وهى بطيئة: rpc_dashboard_all = 41.5 ثانية و rpc_dashboard_summary = 30.0 ثانية.
      سقف 25 ثانية كان بيحوّل نداءً ناجحًا إلى «فشل». بقى 45 ثانية. */
-  var TW=function(pr,ms){ try{ pr.catch(function(e){try{window.__swallow&&window.__swallow('silent',e)}catch(_){}}) }catch(e){}; return Promise.race([Promise.resolve(pr).catch(function(e){ return {__fail:1,__err:e} }),new Promise(function(res){setTimeout(function(){res({__timeout:1})},ms||45000)})]) };
+  var TW=function(pr,ms){ try{ pr.catch(function(e){try{window.__swallow&&window.__swallow('silent',e)}catch(_){}}) }catch(e){}; return Promise.race([Promise.resolve(pr).catch(function(e){ return {__fail:1,__err:e} }),new Promise(function(res){setTimeout(function(){res({__timeout:1})},(ms==null?45000:ms))})]) };
   var qq=function(n,bb){ return TW(q(n,bb),45000).then(function(x){ if(x&&x.__fail){ x.rpc=String(n) } return x }) };
   /* v1485: allSettled — لو نداء واحد فشل، لوحة التحكم تترسم باللى وصل بدل ما تقع كلها */
   /* v1704 (أداء): السبعة بلوكات كانت بتتنادى منفصلة عند البووت قبل أي تنقّل، فاعتراض fetch
@@ -6668,7 +6674,7 @@ window.__dashLoad=async function(kind){
     if(_a&&!_a.__fail&&typeof _a==='object')_blk=_a;
   }catch(_e){}
   /* v1721: سقف المحاولة 45 ثانية مش 45 لكل نداء — البلوكات بتاخد المتبقى بس */
-  var _rem=Math.max(8000,45000-(Date.now()-_t0));
+  var _rem=Math.max(1000,45000-(Date.now()-_t0));
   var qq2=function(n,bb){ return TW(q(n,bb),_rem).then(function(x){ if(x&&x.__fail){ x.rpc=String(n) } return x }) };
   var _one=function(k,fn){ return (_blk[k]!==undefined&&_blk[k]!==null)?_blk[k]:fn() };
   var _settled=await Promise.all([
@@ -61297,6 +61303,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 <script id="v1719mark">window.__v1719m='1719';</script>
 <script id="v1720mark">window.__v1720m='1720';</script>
 <script id="v1721mark">window.__v1721m='1721';</script>
+<script id="v1722mark">window.__v1722m='1722';</script>
 
 
 
