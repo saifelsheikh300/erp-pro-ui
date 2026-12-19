@@ -60880,24 +60880,6 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
   });
   setTimeout(function(){ try{ inp.focus() }catch(e){} },30);
  }
- /* v1684: الربط على document-capture كان بيخسر قدام مستمع تاني بيعمل stopPropagation،
-    فبنربط على العنصر نفسه + إعادة ربط دورية (الـheader بيتعاد رسمه). */
- function bind(){
-  try{
-   var el=document.querySelector('header .field.search');
-   if(el&&!el.__cmd){
-    el.__cmd=1;
-    el.addEventListener('click',function(e){ e.preventDefault(); e.stopPropagation(); open() },true);
-    el.style.cursor='pointer';
-    el.setAttribute('role','button');
-    el.setAttribute('tabindex','0');
-    el.setAttribute('aria-label','بحث في كل الشاشات');
-    el.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); open() } });
-   }
-  }catch(e){}
- }
- bind();
- setInterval(bind,1500);
  document.addEventListener('click',function(e){
   var t=e.target&&e.target.closest?e.target.closest('header .field.search'):null;
   if(!t)return;
@@ -60911,7 +60893,6 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 })();
 </script>
 <script id="v1683mark">window.__v1683m='1683';</script>
-<script id="v1684mark">window.__v1684m='1684';</script>
 
 
 
