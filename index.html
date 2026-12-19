@@ -1,4 +1,5 @@
 <!doctype html><html lang="ar" dir="rtl" class="locked"><head>
+<!-- v1740: فصل عناصر الشاشة القديمة للمستودعات (legacyWhStats/legacyWhBody) عن شاشة المستودعات الحالية -->
 <!-- v1739: عيب 35 — تجديد مفتاح التكرار بعد كل حفظ (كان بيمنع فاتورة تانية في نفس الشاشة) -->
 <!-- v1738: عيب 31 — المستودع من مستوى الرد الأعلى (res.warehouseName) -->
 <!-- v1737: عيب 35 — فاتورة مشتريات مباشرة (كود الصنف في البند + تاريخ ISO) -->
@@ -22657,7 +22658,9 @@ function table(){
     +'<td>'+(r.isActive?'<span style="color:#16a34a">نشط</span>':'<span style="color:#dc2626">معطّل</span>')+'</td></tr>';
   }).join('')+'</tbody></table></div>';
 }
-function paint(){var a=document.getElementById('whStats');if(a)a.innerHTML=stats();var b=document.getElementById('whBody');if(b)b.innerHTML=table()}
+/* v1740 (عيب تعارض ids): الشاشة القديمة للمستودعات (v482) كانت بتكتب في whStats/whBody —
+   نفس عناصر الشاشة الحالية — فأي نداء ليها كان بيرسم مخازن مكان اللي على الشاشة. العناصر بقت legacyWh*. */
+function paint(){var a=document.getElementById('legacyWhStats');if(a)a.innerHTML=stats();var b=document.getElementById('legacyWhBody');if(b)b.innerHTML=table()}
 function load(){
  SB.rpc('rpc_warehouses_list',{}).then(function(r){
   var rows=Array.isArray(r)?r:((r&&r.rows)||[]);
@@ -61357,6 +61360,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 <script id="v1737mark">window.__v1737m='1737';</script>
 <script id="v1738mark">window.__v1738m='1738';</script>
 <script id="v1739mark">window.__v1739m='1739';</script>
+<script id="v1740mark">window.__v1740m='1740';</script>
 
 
 
