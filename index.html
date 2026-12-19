@@ -7151,38 +7151,35 @@ if(typeof _ol==='function'&&!_ol.__liv){var w3=function(r){var ret=_ol.apply(thi
     }
     function hide(){ if(panel){ panel.style.display='none'; panel.innerHTML='' } }
     function orig(){ return String(ctl.getAttribute('data-orig')||'') }
-    function loadVariants(){
-      if(vs) return Promise.resolve(vs);
-      return SB.rpc('rpc_valuation_settings_get',{}).then(function(r){
-        var d=(Array.isArray(r)?r[0]:r)||{};
-        vs=Array.isArray(d.variants)?d.variants:[];
-        return vs;
-      });
-    }
-    function preview(to){
-      var free=0,pinDiff=0,pinStock=0;
-      (vs||[]).forEach(function(v){
-        var ex=v.explicitMethod?String(v.explicitMethod):'';
-        if(!ex){ free++; return }
-        if(ex!==to){ pinDiff++; if(Number(v.qty||0)!==0)pinStock++ }
-      });
-      return {free:free,pinDiff:pinDiff,pinStock:pinStock};
-    }
     ctl.addEventListener('change',function(){
       var to=String(ctl.value||'');
       if(to===orig()){ hide(); return }
       hide();
-      loadVariants().then(function(){
-        var pv=preview(to);
-        paint('<b>تأكيد: تغيير طريقة التقييم إلى '+esc(to)+'؟</b>'
-          +'<div style="margin-top:6px">هيتغير مع الإعداد: <b>'+pv.free+'</b> صنف · مثبت على طريقة تانية ومش هيتأثر: <b>'+pv.pinDiff+'</b> (منهم <b>'+pv.pinStock+'</b> عليهم مخزون)</div>'
-          +'<div style="margin-top:6px">التغيير بيسري على الحركات الجديدة، وتغيير الأصناف المثبتة بيبقى بإعادة تقييم مسجّلة.</div>'
+      paint('بيتم حساب أثر التغيير…',false);
+      /* v1678: الأرقام من rpc_valuation_method_preview — قراءة فقط، نفس أرقام set_company من غير كتابة.
+         لو فشلت: مفيش تغيير خالص (مش بنغيّر حاجة من غير ما نعرف أثرها). */
+      SB.rpc('rpc_valuation_method_preview',{p_method:to}).then(function(r){
+        var d=(Array.isArray(r)?r[0]:r)||{};
+        if(d&&d.ok===false) throw new Error(String(d.message||d.error||'مرفوض'));
+        if(d&&d.changed===false){
+          paint('<b>'+esc(String(d.note||'الإعداد زي ما هو، مفيش تغيير'))+'</b>',false);
+          return;
+        }
+        var curM=String(d.currentMethod||orig()||''), tgt=String(d.targetMethod||to);
+        paint('<b>تأكيد: تغيير طريقة التقييم من '+esc(curM)+' إلى '+esc(tgt)+'؟</b>'
+          +(d.note?('<div style="margin-top:6px">'+esc(String(d.note))+'</div>'):'')
+          +'<div style="margin-top:6px">مثبت على طريقة تانية ومش هيتأثر: <b>'+String(d.pinnedDifferent==null?0:d.pinnedDifferent)+'</b>'
+          +' (منهم <b>'+String(d.pinnedDifferentWithStock==null?0:d.pinnedDifferentWithStock)+'</b> عليهم مخزون)'
+          +' · هيمشوا على الجديدة: <b>'+String(d.following==null?0:d.following)+'</b>'
+          +' · هيتثبتوا على طريقتهم دلوقتي: <b>'+String(d.frozen==null?0:d.frozen)+'</b></div>'
           +'<div style="display:flex;gap:8px;margin-top:9px"><button class="b p" type="button" data-vm-ok style="font-size:12px;padding:5px 12px">أيوه، غيّرها</button>'
           +'<button class="b g" type="button" data-vm-no style="font-size:12px;padding:5px 12px">إلغاء</button></div>',false);
       }).catch(function(e){
         var m=''; try{ m=String((e&&(e.message||e.details))||e||'') }catch(_){}
-        paint('<b>مقدرناش نقرا الأصناف قبل التغيير — مفيش تغيير حصل</b><div style="margin-top:6px">'+esc(m)+'</div>'
-          +'<div style="display:flex;gap:8px;margin-top:9px"><button class="b g" type="button" data-vm-no style="font-size:12px;padding:5px 12px">تمام، مش هغيّر</button></div>',true);
+        paint('<b>مقدرناش نحسب أثر التغيير — مفيش تغيير حصل</b><div style="margin-top:6px">'+esc(m)+'</div>'
+          +'<div style="margin-top:6px">الحقل رجع لقيمته القديمة ('+esc(orig())+').</div>'
+          +'<div style="display:flex;gap:8px;margin-top:9px"><button class="b g" type="button" data-vm-no style="font-size:12px;padding:5px 12px">تمام</button></div>',true);
+        ctl.value=orig();
       });
     },true);
     pbox().addEventListener('click',function(e){
@@ -60682,6 +60679,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 <script id="v1674mark">window.__v1674m='1674';</script>
 <script id="v1676mark">window.__v1676m='1676';</script>
 <script id="v1677mark">window.__v1677m='1677';</script>
+<script id="v1678mark">window.__v1678m='1678';</script>
 
 
 
