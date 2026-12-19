@@ -920,7 +920,7 @@ html.dark .setnav .setgrp{color:#94a1b8}
    إعادة تحميل واحدة برقم النسخة (وحماية من اللف في حلقة). */
 (function(){
  try{
-  var V='1711';
+  var V='1712';
   fetch('build.json?x='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(b){
    var live=b&&String(b.version||'');
    if(!live||live===V)return;
@@ -28294,6 +28294,32 @@ window.fillProjectCode=fillProjectCode; /* v1483: النسخة الحقيقية 
   try{
    if(route()!=='pos-opening-new')return;
    if(!window.SB)return;
+   /* v1712 (عيب ١٠٤): الشاشة كانت بتسمح بفتح وردية تانية والوردية مفتوحة.
+      بقى يظهر تحذير وبيتعطّل الحفظ، مع طريقين: شاشة البيع أو إقفال الوردية. */
+   if(!window.__v1712chk){
+    window.__v1712chk=1;
+    SB.rpc('rpc_shift_current',{}).then(function(r){
+     var q=Array.isArray(r)?r[0]:(r||{});
+     var sid=q&&(q.id||q.shiftId||q.shift_id);
+     if(!sid)return;
+     try{
+      var host=document.querySelector('#screen .card.sec')||document.querySelector('#screen');
+      var save=document.querySelector('#screen button[type=submit]');
+      if(save){ save.disabled=true; save.title='فيه وردية مفتوحة بالفعل — اقفلها الأول'; }
+      var box=document.createElement('div');
+      box.className='card sec';
+      box.setAttribute('data-v1712','1');
+      box.style.cssText='border:1px solid #fca5a5;background:#fef2f2;color:#7f1d1d;margin-bottom:12px;padding:12px';
+      box.innerHTML='<b>فيه وردية مفتوحة بالفعل — '+String(q.shiftNo||q.shift_no||'')+'</b>'
+       +'<div style="margin-top:6px;font-size:12.5px">مينفعش تفتح وردية تانية قبل ما تقفل دي.</div>'
+       +'<div style="margin-top:8px;display:flex;gap:8px"><button class="b p" type="button" data-go-pos>شاشة البيع</button>'
+       +'<button class="b" type="button" data-go-close>إقفال الوردية</button></div>';
+      if(host&&host.parentNode)host.parentNode.insertBefore(box,host);
+      box.querySelector('[data-go-pos]').onclick=function(){try{openRoute('pos-screen')}catch(e){}};
+      box.querySelector('[data-go-close]').onclick=function(){try{openRoute('pos-closing-new')}catch(e){}};
+     }catch(e){}
+    }).catch(function(){});
+   }
    var t=document.getElementById('posTrea');
    if(t&&t.getAttribute('data-v637')!=='1'){
     if(!TRE){ SB.rpc('rpc_treasury_accounts_list',{p_include_inactive:false}).then(function(r){TRE=rowsOf(r);posOpenFix()}).catch(function(){TRE=[]}); }
@@ -61087,6 +61113,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 <script id="v1709mark">window.__v1709m='1709';</script>
 <script id="v1710mark">window.__v1710m='1710';</script>
 <script id="v1711mark">window.__v1711m='1711';</script>
+<script id="v1712mark">window.__v1712m='1712';</script>
 
 
 
