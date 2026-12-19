@@ -59776,6 +59776,44 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 })();
 </script>
 <script id="v1646mark">window.__v1646m='1646';</script>
+<script id="v1647nav">
+/* v1647: الضغط على اسم الموديول في القائمة بيفتح أول شاشة فيه، والموديولات اللي مالهاش عناصر
+   (التقارير/الإعدادات/إدارة العملاء/الموارد البشرية) بتفتح مركزها بدل ما تفضل ميتة. */
+(function(){
+ if(window.__v1647)return; window.__v1647=1;
+ var HUB={'التقارير':'reports','الإعدادات':'settings','إدارة العملاء':'crm-dashboard',
+          'الموارد البشرية':'employees','المالية':'finance','المحاسبة':'chart-of-accounts'};
+ function routeOf(el){
+  if(!el||!el.getAttribute)return '';
+  return String(el.getAttribute('data-go')||el.getAttribute('data-route')||el.getAttribute('data-r')||'');
+ }
+ function go(r){
+  if(!r)return false;
+  try{ if(typeof window.openRoute==='function'){ window.openRoute(r); return true } }catch(e){}
+  return false;
+ }
+ document.addEventListener('click',function(e){
+  var t=e.target;
+  if(!t||!t.closest)return;
+  var it=t.closest('#nav button.item,#nav .item');
+  if(!it)return;
+  if(t.closest('.sub'))return;                    /* ضغطة على عنصر فرعى = سلوكه الأصلى */
+  var sub=it.nextElementSibling;
+  if(sub&&sub.classList&&sub.classList.contains('sub')){
+   var btn=sub.querySelector('button[data-go],button[data-route],button[data-r]');
+   if(btn){ var r=routeOf(btn); setTimeout(function(){ go(r) },60); return }
+   var any=sub.querySelector('button');
+   if(any){ setTimeout(function(){ try{ any.click() }catch(_){} },60) }
+   return;
+  }
+  var name=String(it.textContent||'').trim();
+  var hub=HUB[name];
+  if(hub){ e.preventDefault(); e.stopPropagation(); go(hub) }
+ },true);
+})();
+</script>
+<script id="v1647mark">window.__v1647m='1647';</script>
+
 
 
 
