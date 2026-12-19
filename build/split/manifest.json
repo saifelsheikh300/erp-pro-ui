@@ -1,0 +1,64 @@
+{
+ "src": "index.html",
+ "nchunk": 8,
+ "files": [
+  {
+   "file": "chunk-01-7308a32965.js",
+   "blocks": 36,
+   "bytes": 463613,
+   "first_block": 0,
+   "last_block": 37
+  },
+  {
+   "file": "chunk-02-7886cc7bcd.js",
+   "blocks": 57,
+   "bytes": 467603,
+   "first_block": 38,
+   "last_block": 94
+  },
+  {
+   "file": "chunk-03-1e8a8180bf.js",
+   "blocks": 66,
+   "bytes": 474335,
+   "first_block": 95,
+   "last_block": 160
+  },
+  {
+   "file": "chunk-04-1b70e22584.js",
+   "blocks": 70,
+   "bytes": 478837,
+   "first_block": 161,
+   "last_block": 230
+  },
+  {
+   "file": "chunk-05-c2bde15a9f.js",
+   "blocks": 54,
+   "bytes": 478303,
+   "first_block": 231,
+   "last_block": 286
+  },
+  {
+   "file": "chunk-06-dcc6492bc8.js",
+   "blocks": 57,
+   "bytes": 471483,
+   "first_block": 287,
+   "last_block": 343
+  },
+  {
+   "file": "chunk-07-492ddff8ed.js",
+   "blocks": 112,
+   "bytes": 463683,
+   "first_block": 344,
+   "last_block": 505
+  },
+  {
+   "file": "chunk-08-190a483025.js",
+   "blocks": 83,
+   "bytes": 409402,
+   "first_block": 506,
+   "last_block": 806
+  }
+ ],
+ "inline_kept": 2,
+ "total_blocks": 807
+}
