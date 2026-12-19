@@ -1,4 +1,5 @@
 <!doctype html><html lang="ar" dir="rtl" class="locked"><head>
+<!-- v1741: قياس الإقلاع من جوه التطبيق — window.__bootMs + آخر 5 قيم في localStorage.lastBootMs -->
 <!-- v1740: فصل عناصر الشاشة القديمة للمستودعات (legacyWhStats/legacyWhBody) عن شاشة المستودعات الحالية -->
 <!-- v1739: عيب 35 — تجديد مفتاح التكرار بعد كل حفظ (كان بيمنع فاتورة تانية في نفس الشاشة) -->
 <!-- v1738: عيب 31 — المستودع من مستوى الرد الأعلى (res.warehouseName) -->
@@ -7,6 +8,7 @@
 <!-- v1733: كارت «مجموعات» البلاسهولدر اتشال بأمر سيف (3 كروت بدل 4) + عيب 29-ب — شيب «مرتجع» وصندوق المرتجع بقوا يظهروا بس لما يكون فيه مرتجع فعلى (returns_total>0) -->
 <!-- v1732: عيب 40 — قايمة المستودعات بقت تطلب الصفحة كاملة (كانت بتاخد 7 من 10 صف) -->
 <!-- v1730: البووت بيعمل أول RPC لسوبابيز قبل أى حاجة — بدون preconnect كان بيدفع TLS handshake كامل بعد تحميل 4.3 ميجا -->
+<script id="v1741t0">/* v1741: بداية عدّاد الإقلاع — من أول لحظة في الصفحة */window.__t0=performance.now();</script>
 <link rel="preconnect" href="https://tmeeujfsjslcbddbhgsd.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://tmeeujfsjslcbddbhgsd.supabase.co">
 <style id="v1671dark">
@@ -6723,7 +6725,7 @@ window.__dashLoad=async function(kind){
   try{
     fill(res[0],res[1],res[2],res[3],res[4],res[5],res[6]);
     /* v1714 (D2/D3): إشارة الجاهزية الحقيقية — الأرقام رُسمت فعلًا. بوابة الإقلاع بتستناها. */
-    try{ window.__dashReady=true }catch(_){}
+    try{ window.__dashReady=true; window.__bootMs=Math.round(performance.now()-window.__t0); try{var _bk='lastBootMs',_ba=[];try{_ba=JSON.parse(localStorage.getItem(_bk)||'[]')||[]}catch(_e1){_ba=[]} _ba.push(window.__bootMs);if(_ba.length>5)_ba=_ba.slice(-5);localStorage.setItem(_bk,JSON.stringify(_ba))}catch(_e2){} }catch(_){}
   }catch(e){ try{console.warn('[v1262] fill',e)}catch(_){} }
   finally{ __dashBusy=false; window.__dashBusy=false; try{clearTimeout(_slowT)}catch(_){}; try{ window.__dashRunning=false }catch(_){} }
   try{
@@ -61361,6 +61363,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 <script id="v1738mark">window.__v1738m='1738';</script>
 <script id="v1739mark">window.__v1739m='1739';</script>
 <script id="v1740mark">window.__v1740m='1740';</script>
+<script id="v1741mark">window.__v1741m='1741';</script>
 
 
 
