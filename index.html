@@ -7008,9 +7008,12 @@ if(typeof _ol==='function'&&!_ol.__liv){var w3=function(r){var ret=_ol.apply(thi
     'fin-settings':FIN_FIELDS,
     'pos-config':POS_FIELDS,
     'inv-config':[
-      {label:'طريقة التقييم', key:'inventoryValuationMethod', kind:'ro',
+      /* v1676 (عيب 46): الحقل ده كان «للعرض فقط» ومكتوب تحته حرفيًا «مفيش مفتاح بيغيّرها»
+         وده كذب — القاعدة فيها rpc_valuation_method_set_company. بقى اختيار حقيقي،
+         والتغيير بيمشي على الدالة وبيعرض تحذيرها (note) وأرقامها. مفيش حفظ صامت. */
+      {label:'طريقة التقييم', key:'inventoryValuationMethod', kind:'vm',
        opts:[['FIFO','الوارد أولاً صادر أولاً (FIFO)'],['AVG','المتوسط المرجح']],
-       hint:'للعرض فقط، التقييم بيتم بطريقة الوارد أولاً صادر أولاً، ومفيش مفتاح بيغيّرها.'},
+       hint:'التغيير بيسري على الحركات الجديدة للأصناف اللي مش مثبتة. الأصناف اللي عليها حركة مخزون بتتثبت على طريقتها الحالية، وتغييرها بيبقى بإعادة تقييم مسجّلة.'},
       {label:'الحد الأدنى للتنبيه', key:'lowStockThresholdDefault', kind:'num',
        hint:'حد التنبيه الافتراضي اللي بيتطبق على الأصناف اللي ملهاش حد خاص.'}
     ]
@@ -7123,6 +7126,56 @@ if(typeof _ol==='function'&&!_ol.__liv){var w3=function(r){var ret=_ol.apply(thi
       return rows.map(function(x){return [x.id,(x.name||x.code||'')]});
     }catch(e){return []}
   }
+  /* v1676: طريقة التقييم — التغيير بنداء rpc_valuation_method_set_company وتحذيرها بنصها */
+  function vmWire(ctl){
+    if(ctl.__vmWired)return; ctl.__vmWired=1;
+    var warn=null;
+    function box(){
+      if(!warn){
+        warn=document.createElement('div');
+        warn.className='note'; warn.setAttribute('data-vm-warn','1');
+        warn.style.cssText='display:none;margin-top:8px;font-size:12.5px;line-height:1.6;padding:9px 12px;border-radius:8px;white-space:pre-line';
+      }
+      return warn;
+    }
+    function show(msg,isErr){
+      var b=box();
+      b.style.display='block';
+      b.style.background=isErr?'#fef2f2':'#fffbeb';
+      b.style.border='1px solid '+(isErr?'#fecaca':'#fcd34d');
+      b.style.color=isErr?'#b91c1c':'#92400e';
+      b.textContent=msg;
+      if(!b.parentNode && ctl.parentNode)ctl.parentNode.appendChild(b);
+    }
+    function hide(){ if(warn){ warn.style.display='none'; warn.textContent='' } }
+    ctl.addEventListener('change',function(){
+      var orig=String(ctl.getAttribute('data-orig')||'');
+      var val=String(ctl.value||'');
+      if(val===orig){ hide(); return }   /* رجّع لنفس القيمة = مفيش نداء زيادة */
+      ctl.disabled=true;
+      SB.rpc('rpc_valuation_method_set_company',{p_method:val}).then(function(r){
+        var d=(Array.isArray(r)?r[0]:r)||{};
+        if(d&&d.ok===false) throw new Error(String(d.message||d.error||'مرفوض'));
+        ctl.setAttribute('data-orig',val);
+        ctl.disabled=false;
+        cache=null;
+        var note=String(d.note||'');
+        var nums='مثبت على طريقة تانية: '+String(d.pinnedDifferent==null?0:d.pinnedDifferent)
+          +' (منهم '+String(d.pinnedDifferentWithStock==null?0:d.pinnedDifferentWithStock)+' عليهم مخزون)'
+          +'\nهيتغير مع الإعداد: '+String(d.following==null?0:d.following)
+          +' · اتثبتوا على طريقتهم دلوقتي: '+String(d.frozen==null?0:d.frozen);
+        show((note?(note+'\n'):'')+nums,false);
+        say('طريقة التقييم بقت '+val);
+      }).catch(function(e){
+        ctl.disabled=false;
+        ctl.value=orig;
+        var m='';
+        try{ var cc=[e&&e.message,e&&e.details,e&&e.hint]; for(var i=0;i<cc.length;i++){ var t=String(cc[i]==null?'':cc[i]).trim(); if(t){m=t;break} } }catch(_){}
+        if(!m)m=String(e||'');
+        show('مقدرناش نغيّر طريقة التقييم: '+m,true);
+      });
+    },true);
+  }
   async function wire(){
     /* v1300: esc محلى — الشاشة كانت بترمى خطأ إن esc مش معرّف، وده كان بيوقف تحميل القوائم */
     var esc=(window.__esc||function(x){return String(x==null?'':x)});
@@ -7144,6 +7197,22 @@ if(typeof _ol==='function'&&!_ol.__liv){var w3=function(r){var ret=_ol.apply(thi
         hs.style.cssText='display:block;font-size:11px;margin-top:5px;line-height:1.5';
         hs.textContent=sp.hint;
         ctl.parentNode.insertBefore(hs,ctl.nextSibling);
+      }
+      if(sp.kind==='vm'){
+        /* v1676: اختيار حقيقي — مش data-set-key عشان زرار الحفظ العام مايكتبهوش بصمت */
+        ctl.innerHTML=sp.opts.map(function(o){
+          return '<option value="'+esc(String(o[0]))+'">'+esc(String(o[1]))+'</option>';
+        }).join('');
+        var curM=(st[sp.key]==null)?'':String(st[sp.key]);
+        if(curM)ctl.value=curM;
+        ctl.removeAttribute('disabled');
+        ctl.removeAttribute('data-set-key');
+        ctl.removeAttribute('data-inv-key');
+        ctl.setAttribute('data-vm','1');
+        ctl.setAttribute('data-orig',String(ctl.value||''));
+        vmWire(ctl);
+        done++;
+        continue;
       }
       if(sp.kind==='ro'){
         ctl.setAttribute('disabled','disabled');
@@ -60573,6 +60642,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 </script>
 <script id="v1673mark">window.__v1673m='1673';</script>
 <script id="v1674mark">window.__v1674m='1674';</script>
+<script id="v1676mark">window.__v1676m='1676';</script>
 
 
 
