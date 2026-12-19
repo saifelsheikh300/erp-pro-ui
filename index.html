@@ -922,7 +922,7 @@ html.dark .setnav .setgrp{color:#94a1b8}
    إعادة تحميل واحدة برقم النسخة (وحماية من اللف في حلقة). */
 (function(){
  try{
-  var V='1716';
+  var V='1717';
   fetch('build.json?x='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(b){
    var live=b&&String(b.version||'');
    if(!live||live===V)return;
@@ -59386,12 +59386,23 @@ $('#zOut').onclick=()=>setZoom(zi-1,true);$('#zIn').onclick=()=>setZoom(zi+1,tru
     var q=Array.isArray(r)?r[0]:(r||{}); if(!q||!(q.id||q.shiftId||q.shift_id))return;
     var el=document.getElementById('posShiftBar'); if(!el)return;
     var no=String(q.shiftNo||q.shift_no||''); var cn=String(q.cashierName||q.cashier_name||CONFIG.cashier||'');
-    el.textContent=(no?('وردية '+no):'')+(cn?(' · '+cn):'');
+    window.__posShiftTxt=(no?('وردية '+no):'')+(cn?(' · '+cn):'');
+    el.textContent=window.__posShiftTxt;
     el.setAttribute('data-testid','pos-shift-bar');
    }).catch(function(){});
   }
  }catch(e){}
- let iv;const tick=()=>{if(!host.isConnected){clearInterval(iv);return}$('#clock').textContent=when(new Date())};tick();iv=setInterval(tick,15000);
+ let iv;const tick=()=>{if(!host.isConnected){clearInterval(iv);return}$('#clock').textContent=when(new Date());
+ try{
+  var _sb=document.getElementById('posShiftBar');
+  if(!_sb){
+   var _pr=$('#profile');
+   if(_pr&&_pr.parentNode){ _sb=document.createElement('span'); _sb.id='posShiftBar'; _sb.className='badge';
+    _sb.setAttribute('data-testid','pos-shift-bar'); _sb.style.cssText='margin-inline-start:8px';
+    _pr.parentNode.insertBefore(_sb,_pr.nextSibling); }
+  }
+  if(_sb&&window.__posShiftTxt&&_sb.textContent!==window.__posShiftTxt)_sb.textContent=window.__posShiftTxt;
+ }catch(e){}};tick();iv=setInterval(tick,15000);
  [products,customers]=[await API.getProducts(),await API.getCustomers()];
  drawCart();drawProducts(true);
 })();
@@ -59709,7 +59720,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
     if(!host){
       try{ var old=document.getElementById('posHost'); if(old)old.remove(); }catch(e){}
       host=document.createElement('div'); host.className='posx-host'; host.id='posx-host';
-      try{ host.setAttribute('data-testid','pos-root'); host.setAttribute('data-build',(window.__v1694m||'1694')); }catch(e){}
+      try{ host.setAttribute('data-testid','pos-root'); host.setAttribute('data-build',(function(){var b=0;try{for(var k in window){if(!/^__v\d{3,5}$/.test(k))continue;var v=Number(String(window[k]||'').replace(/[^0-9]/g,''));if(isFinite(v)&&v>b)b=v}}catch(e){}return String(b||'')})()); }catch(e){}
       var mn=main()||document.body;
       var scr=mn.querySelector('#scroll'); if(scr){ scr.style.setProperty('display','none','important'); scr.__posxHidden=1; }
       mn.appendChild(host);
@@ -61185,6 +61196,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 <script id="v1714mark">window.__v1714m='1714';</script>
 <script id="v1715mark">window.__v1715m='1715';</script>
 <script id="v1716mark">window.__v1716m='1716';</script>
+<script id="v1717mark">window.__v1717m='1717';</script>
 
 
 
