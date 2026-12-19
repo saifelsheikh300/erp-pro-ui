@@ -3792,7 +3792,7 @@ const sub=(t,o={})=>o;
 Object.assign(LISTS['pos-opening'],{addTo:'pos-opening-new',crumb:crumbs(POS,'فتح نقطة البيع')});
 const pf=[['Cash','نقدي']];
 P2('pos-opening-new','قيد فتح نقطة بيع جديد',()=>frm('قيد فتح نقطة بيع جديد',[
-['عام',3,[['الخزينة',sel('اختر...').replace('<select','<select id="posTrea" data-pos-trea="1"'),1],['أمين الصندوق',sel('اختر...').replace('<select','<select id="posCashier"'),1],['أمين الصندوق',sel('اختر...').replace('<select','<select id="posTerm"')+'<button class="b g" style="width:100%;margin-top:4px" data-go="pos-profile-new">'+icon('plus',12)+' إنشاء ملف نقطة بيع جديد</button>',1],['شركة',sel('اختر...',['*'+__CO()]),1],['بداية الفترة',input('',window.__now(),'type="datetime-local" disabled'),1]]],
+['عام',3,[['الخزينة',sel('اختر...').replace('<select','<select id="posTrea" data-pos-trea="1"'),1],['الكاشير',sel('اختر...').replace('<select','<select id="posCashier"'),1],['ملف نقطة البيع',sel('اختر...').replace('<select','<select id="posTerm"')+'<button class="b g" style="width:100%;margin-top:4px" data-go="pos-profile-new">'+icon('plus',12)+' إنشاء ملف نقطة بيع جديد</button>',1],['شركة',sel('اختر...',['*'+__CO()]),1],['بداية الفترة',input('',window.__now(),'type="datetime-local" disabled'),1]]],
 ['تفاصيل الرصيد الافتتاحي',1,[['',`<div class="note">الرصيد الافتتاحي بيتسجل نقدي على الخزينة المختارة فوق.</div>`]]]]),
 {up:'pos-opening',crumb:crumbs(POS,['فتح نقطة البيع','pos-opening'],'قيد فتح نقطة بيع جديد')});
 P2('pos-closing-new','قيد إقفال نقطة بيع جديد',()=>frm('قيد إقفال نقطة بيع جديد',[
@@ -59680,6 +59680,11 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
     +'#invs{max-height:58vh !important;overflow-y:auto !important;padding-inline-end:4px}'
     +'#held:not([hidden]){opacity:1 !important}'
     +'#grid{overflow-y:auto !important;overflow-x:hidden !important;padding:2px 6px 18px 6px !important;scroll-padding-bottom:18px}'
+    +'.cart{overflow:hidden !important;display:flex !important;flex-direction:column !important;min-height:0 !important}'
+    +'#lines{overflow-y:auto !important;min-height:0 !important;flex:1 1 auto !important}'
+    +'.tot,.tot *{white-space:nowrap !important}'
+    +'.tot{direction:rtl !important;padding-inline-end:4px !important}'
+    +'.tot span:last-child,.tot b{min-width:0 !important;overflow:visible !important;text-overflow:clip !important}'
     +'#grid>button{margin-bottom:2px}'
     +'.over header h4,.over header b,.over header button,[role="dialog"] header h4,[role="dialog"] header button,.modal header h4,.modal header button{color:#0f172a !important;opacity:1 !important;font-weight:700 !important}'
     +'.over header button,[role="dialog"] header button,.modal header button{background:#eef2f7 !important;border-radius:8px !important}';
@@ -60041,6 +60046,31 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 })();
 </script>
 <script id="v1661mark">window.__v1661m='1661';</script>
+<script id="v1662posleave">
+/* v1662: الشريط الجانبي كان بيفضل ثابت فوق الشاشات التانية بعد مغادرة شاشة البيع —
+   كلاسات pos-full/pos-fs على body بتتشال أول ما المسار يبقى مش شاشة البيع. */
+(function(){
+ if(window.__v1662)return; window.__v1662=1;
+ function strip(){
+  try{
+   var r=''; try{ r=String(typeof ROUTE!=='undefined'?(ROUTE||''):'') }catch(e){}
+   if(r==='pos-screen')return;
+   var b=document.body; if(!b)return;
+   ['pos-full','pos-fs','posx-fs'].forEach(function(c){ if(b.classList.contains(c)) b.classList.remove(c) });
+   if(b.style&&b.style.overflow==='hidden') b.style.overflow='';
+  }catch(e){}
+ }
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__v1662){
+  window.openRoute=function(){ var ret=_o.apply(this,arguments); setTimeout(strip,0); setTimeout(strip,220); setTimeout(strip,900); return ret };
+  try{_o.__v1662=1}catch(e){}
+ }
+ window.addEventListener('hashchange',function(){ setTimeout(strip,60) });
+ setInterval(strip,1200);
+})();
+</script>
+<script id="v1662mark">window.__v1662m='1662';</script>
+
 
 
 
