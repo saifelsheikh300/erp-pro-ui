@@ -6632,7 +6632,8 @@ window.__dashLoad=async function(kind){
   var r=rng(window.__dashKind);window.__lastRange=r;
   var key=(r.p_from||'')+'|'+(r.p_to||''),nowT=Date.now();
   if(__dashBusy)return;
-  if(key===__dashKey&&(nowT-__dashAt)<5000)return;
+  /* v1723: حاجز الـ5 ثوانى كان بيبلع دوسة «إعادة المحاولة» بعد فشل — مش بيحمى، بيقفل الباب */
+  if(key===__dashKey&&(nowT-__dashAt)<5000&&window.__dashState!=='error')return;
   __dashBusy=true;__dashKey=key;__dashAt=nowT;
   /* v1721: سقف عام للتحميل كله 90 ثانية. بعده مفيش ريتري ومفيش محاولة خامسة. */
   try{ if(!window.__dashCycleT0)window.__dashCycleT0=Date.now(); }catch(_){}
@@ -61304,6 +61305,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 <script id="v1720mark">window.__v1720m='1720';</script>
 <script id="v1721mark">window.__v1721m='1721';</script>
 <script id="v1722mark">window.__v1722m='1722';</script>
+<script id="v1723mark">window.__v1723m='1723';</script>
 
 
 
