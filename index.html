@@ -6549,6 +6549,9 @@ function dashVisible(){
   return !!h.offsetParent||h.getClientRects().length>0;
 }
 var __dashBusy=false,__dashKey='',__dashAt=0;
+/* v1718: كشافات الحالة لازم تبقى موجودة من أول تحميل — الفاحص قرأها undefined على 1717
+   لأنها مكانتش بتتحط غير بعد أول تحميل ناجح/فاشل. */
+try{ window.__dashState='idle'; window.__dashPartial=0; window.__dashReady=false; window.__dashRetried=0; }catch(_){}
 
 
 /* v1290: شاشة التحميل بنفس تصميم سيف الأصلى تظهر فى كل تنقّل/ريفريش جوه البرنامج (بحد أدنى ١.٨ ثانية) */
@@ -6575,6 +6578,13 @@ window.__dashStatePaint=function(st){
   var host=document.getElementById('home');
   if(host){
    var old=host.querySelector('[data-dashfail]'); if(old)old.remove();
+   var oldS=host.querySelector('[data-dashslow]'); if(oldS)oldS.remove();
+   if(st==='slow'){
+    var ds=document.createElement('div'); ds.setAttribute('data-dashslow','1');
+    ds.style.cssText='color:#92400e;background:#fffbeb;border:1px solid #fcd34d;border-radius:8px;padding:8px 12px;margin:8px 0;font-size:12.5px';
+    ds.textContent='القاعدة اتأخرت في الرد — البيانات وصلت زي ما هى، بس التحميل كان بطيء.';
+    host.insertBefore(ds,host.firstChild);
+   }
    if(st==='error'){
     var d=document.createElement('div'); d.setAttribute('data-dashfail','1');
     d.style.cssText='color:#b91c1c;background:#fef2f2;border:1px solid #fca5a5;border-radius:8px;padding:9px 12px;margin:8px 0;font-size:12.5px';
@@ -6599,11 +6609,23 @@ window.__dashLoad=async function(kind){
   if(__dashBusy)return;
   if(key===__dashKey&&(nowT-__dashAt)<5000)return;
   __dashBusy=true;__dashKey=key;__dashAt=nowT;
+  var _t0=Date.now();
+  try{ window.__dashRunning=true }catch(_){}
   try{ window.__dashStatePaint('loading') }catch(_){}
+  /* v1718: مؤشر تقدّم — لو الرد اتأخر أكتر من 4 ثواني بنقول للمستخدم إن القاعدة بطيئة، مش بنسيبه قدام «بيتم التحميل…» */
+  var _slowT=setTimeout(function(){ try{
+   if(!__dashBusy)return;
+   var h=document.getElementById('home'); if(!h||h.querySelector('[data-dashslow]'))return;
+   var d=document.createElement('div'); d.setAttribute('data-dashslow','1');
+   d.style.cssText='color:#92400e;background:#fffbeb;border:1px solid #fcd34d;border-radius:8px;padding:8px 12px;margin:8px 0;font-size:12.5px';
+   d.textContent='القاعدة بطيئة — لسه بنستنى الرد ('+Math.round((Date.now()-_t0)/1000)+' ثانية)…';
+   h.insertBefore(d,h.firstChild);
+  }catch(_){}},4000);
   segSync();
   /* v1262: كل نداء ليه timeout، والـbusy بيتفكّ فى finally دايماً — قبل كده أى نداء فاشل كان يقفل الشاشة للأبد */
-  var TW=function(pr,ms){ try{ pr.catch(function(e){try{window.__swallow&&window.__swallow('silent',e)}catch(_){}}) }catch(e){}; return Promise.race([Promise.resolve(pr).catch(function(e){ return {__fail:1,__err:e} }),new Promise(function(res){setTimeout(function(){res({__timeout:1})},ms||9000)})]) };
-  var qq=function(n,bb){ return TW(q(n,bb),9000).then(function(x){ if(x&&x.__fail){ x.rpc=String(n) } return x }) };
+  /* v1718: سقف الانتظار 9 ثواني كان بيحوّل «بطيء» لـ«فشل». بقى 25 ثانية. */
+  var TW=function(pr,ms){ try{ pr.catch(function(e){try{window.__swallow&&window.__swallow('silent',e)}catch(_){}}) }catch(e){}; return Promise.race([Promise.resolve(pr).catch(function(e){ return {__fail:1,__err:e} }),new Promise(function(res){setTimeout(function(){res({__timeout:1})},ms||25000)})]) };
+  var qq=function(n,bb){ return TW(q(n,bb),25000).then(function(x){ if(x&&x.__fail){ x.rpc=String(n) } return x }) };
   /* v1485: allSettled — لو نداء واحد فشل، لوحة التحكم تترسم باللى وصل بدل ما تقع كلها */
   /* v1704 (أداء): السبعة بلوكات كانت بتتنادى منفصلة عند البووت قبل أي تنقّل، فاعتراض fetch
      مكانش بيلحقها. هنا بنندى rpc_dashboard_all مرة واحدة، وأي بلوك ناقص بيرجع لندائه المفرد. */
@@ -6629,18 +6651,27 @@ window.__dashLoad=async function(kind){
    if(x&&x.status==='rejected')return {__fail:true};
    return x||{__fail:true};
   });
-  var _failed=res.filter(function(x){ return x&&x.__fail }).length;
+  var _failed=res.filter(function(x){ return x&&(x.__fail||x.__timeout) }).length;
+  try{ window.__dashPartial=_failed }catch(_){}
   if(_failed){ try{ console.warn('[v1485] dash partial',_failed+' of '+res.length); window.__dashPartial=_failed }catch(e){} }
   try{
     fill(res[0],res[1],res[2],res[3],res[4],res[5],res[6]);
     /* v1714 (D2/D3): إشارة الجاهزية الحقيقية — الأرقام رُسمت فعلًا. بوابة الإقلاع بتستناها. */
     try{ window.__dashReady=true }catch(_){}
   }catch(e){ try{console.warn('[v1262] fill',e)}catch(_){} }
-  finally{ __dashBusy=false }
+  finally{ __dashBusy=false; try{clearTimeout(_slowT)}catch(_){}; try{ window.__dashRunning=false }catch(_){} }
   try{
     var _sm=res[0];
-    window.__dashState=(!_sm||_sm.__timeout||(typeof _sm!=='object'))?'error':'ready';
+    var _bad=(!_sm||_sm.__fail||_sm.__timeout||(typeof _sm!=='object'));
+    var _slow=(Date.now()-_t0)>4000;
+    window.__dashState=_bad?'error':(_slow?'slow':'ready');
+    if(_bad){ try{ window.__dashReady=false }catch(_){} }
     window.__dashStatePaint(window.__dashState);
+    /* v1718: إعادة محاولة واحدة تلقائية عند الفشل، بفرق 1.5 ثانية — عشان ما نغرقش القاعدة وهى بطيئة */
+    if(_bad&&!window.__dashRetried){
+      window.__dashRetried=1;
+      setTimeout(function(){ try{ __dashKey=''; __dashAt=0; window.__dashLoad(window.__dashKind) }catch(_){} },1500);
+    }else if(!_bad){ window.__dashRetried=0; }
   }catch(_){}
   if(!dashVisible())return;
   /* v1620: لو الحالة خطأ، مش بنعيد رسم الشاشة من بيانات ناقصة (ده اللي كان بيسيب الصفحة فاضية) */
@@ -59182,7 +59213,8 @@ function drawPaid(){
 }
 const fillFull=i=>{PAY.rows[i].v=String(Math.max(0,r2(due()-paidSum()+(Number(PAY.rows[i].v)||0))));drawRows()};
 async function confirmPay(){
- if(busy)return;
+ /* v1718: قفل على مستوى window — لو الهاندلر اتركب مرتين، busy المحلى مش كفاية */
+ if(busy||window.__posSelling)return;
  /* v1687 (عيب أ): القائمة المختارة في النافذة هي الحكم — قبل كده PAY.rows كان بيفضل على النص الثابت
     حتى لو المستخدم اختار طريقة تانية، فالنداء كان بيبعت اسم مش موجود في القاعدة. */
  try{ PAY.rows.forEach(function(r,i){ var _s=R.querySelector('[data-method="'+i+'"]'); if(_s&&_s.value) r.m=String(_s.value) }) }catch(e){}
@@ -59190,18 +59222,18 @@ async function confirmPay(){
  if(change<0)return toast('المبلغ المدفوع أقل من المطلوب',1);
  if(change>cash||(RET&&change))return toast(RET?'المبلغ المسترد يجب أن يساوي قيمة المرتجع':'الزيادة مسموحة في النقدي فقط',1);
  let left=change;const paid=PAY.rows.map(r=>{let a=Number(r.v)||0;if(r.m==='نقدي'&&left){const c=Math.min(a,left);a=r2(a-c);left=r2(left-c)}return[r.m,a]}).filter(x=>x[1]);
- busy=true;const btn=$('#confirm');btn.disabled=true;btn.textContent='جاري الحفظ...';
+ busy=true;window.__posSelling=1;const btn=$('#confirm');btn.disabled=true;btn.textContent='جاري الحفظ...';
  try{
   const t=totals(),items=CART.filter(l=>l.qty>0).map(l=>({...l}));   // الأصناف بكمية صفر لا تُرسل
   const _m=(PAY.rows[0]&&PAY.rows[0].m)||'كاش';if(!RET&&isCredit(_m)&&!CUST){ busy=false;btn.disabled=false;btn.textContent='إتمام الدفع';toast('البيع الآجل لازم عميل مسجل',1);return } const data={customer:RET?RET.customer:(CUST?.name||'عميل نقدي'),phone:$('#phone')?.value||'',items,sub:t.sub,discount:r2(t.sub+t.tax-d),tax:t.tax,total:d,paid,change,session:true,paymentMethod:_m,customerId:(CUST&&CUST.id)||null};
   const inv=RET?await API.createReturn({...data,against:RET.no}):await API.createInvoice(data);
-  busy=false;
+  busy=false;window.__posSelling=0;
   /* v1688 (عيب ٧٨): createInvoice بيرجع {no,total,date,raw} بس — من غير items/paid.
      receipt() كانت بتقرا v.items.reduce فترمي TypeError بعد ما البيعة نجحت فعلًا،
      فيظهر «القاعدة رفضت البيعة» على بيعة محفوظة. الإيصال بيتبني من بيانات السلة المحلية. */
   const _view=RET?inv:{no:inv.no,date:inv.date||new Date(),customer:data.customer,items:data.items,sub:data.sub,discount:data.discount,tax:data.tax,total:data.total,paid:data.paid,change:data.change};
   reset();receipt(_view);
- }catch(e){busy=false;btn.disabled=false;btn.textContent='إعادة المحاولة';(function(){var _m=String((e&&(e.message||e.details||e.hint||e.error_description))||e||'').trim();if(_m.length>200)_m=_m.slice(0,200);
+ }catch(e){busy=false;window.__posSelling=0;btn.disabled=false;btn.textContent='إعادة المحاولة';(function(){var _m=String((e&&(e.message||e.details||e.hint||e.error_description))||e||'').trim();if(_m.length>200)_m=_m.slice(0,200);
   /* v1687 (عيب ب): نص الرفض لازم يبان في نافذة الدفع نفسها — التوست كان بيضيع والكاشير مبيشوفش حاجة */
   try{ var _pe=R.querySelector('#paid'); if(_pe){ var _d=document.createElement('div'); _d.setAttribute('data-payerr','1'); _d.style.cssText='margin-top:8px;padding:8px 10px;border:1px solid #fca5a5;background:#fef2f2;color:#b91c1c;border-radius:8px;font-size:12.5px'; _d.textContent=_m?('القاعدة رفضت البيعة: '+_m):'تعذر حفظ البيعة — مفيش رسالة من القاعدة'; _pe.appendChild(_d) } }catch(_e){}
   toast(_m?('مقدرناش نحفظ البيعة: '+_m):'تعذر الحفظ، حاول مرة أخرى',1)})()}
@@ -59373,34 +59405,33 @@ $('#zOut').onclick=()=>setZoom(zi-1,true);$('#zIn').onclick=()=>setZoom(zi+1,tru
  R.querySelectorAll('[data-ic]').forEach(el=>el.insertAdjacentHTML('afterbegin',icon(el.dataset.ic)));
  $('#profile').textContent=CONFIG.profile;
  /* v1716 (عيب ١٠٦): شريط الوردية كان من غير اسم الكاشير ورقم الوردية */
+ /* v1718 (عيب ١٠٦): الشريط كان بيتعمل جوه الـshadow بـ$ ويتقرا ويكتب عليه بـdocument.getElementById
+    — وdocument مش بيشوف جوه الـshadow، فالعنصر كان بيفضل فاضي للأبد. الربط كله بقى جوه الـshadow. */
+ function ensureShiftBar(){
+  var el=$('#posShiftBar');
+  if(!el){ var pr=$('#profile'); if(!pr||!pr.parentNode)return null;
+   el=document.createElement('span'); el.id='posShiftBar'; el.className='badge';
+   el.setAttribute('data-testid','pos-shift-bar');
+   /* v1718: كلاس .badge مش موجود جوه الـshadow، فالعنصر كان 18×4 بكسل ومش بيبان حتى لما يتملى */
+   el.style.cssText='margin-inline-start:8px;display:inline-flex;align-items:center;gap:6px;min-height:22px;padding:3px 9px;border-radius:999px;border:1px solid rgba(0,0,0,.12);background:rgba(0,0,0,.04);font-size:12px;line-height:1.6;white-space:nowrap;vertical-align:middle';
+   pr.parentNode.insertBefore(el,pr.nextSibling); }
+  return el;
+ }
+ function setShiftBar(txt,title){ try{ var el=ensureShiftBar(); if(!el)return; el.textContent=txt; el.title=title||''; window.__posShiftTxt=txt; }catch(e){} }
  try{
-  if(!document.getElementById('posShiftBar')){
-   var _sb=document.createElement('span');
-   _sb.id='posShiftBar'; _sb.className='badge';
-   _sb.style.cssText='margin-inline-start:8px';
-   var _pr=document.getElementById('profile');
-   if(_pr&&_pr.parentNode)_pr.parentNode.insertBefore(_sb,_pr.nextSibling);
-  }
   if(window.SB&&typeof SB.rpc==='function'){
    SB.rpc('rpc_shift_current',{}).then(function(r){
-    var q=Array.isArray(r)?r[0]:(r||{}); if(!q||!(q.id||q.shiftId||q.shift_id))return;
-    var el=document.getElementById('posShiftBar'); if(!el)return;
-    var no=String(q.shiftNo||q.shift_no||''); var cn=String(q.cashierName||q.cashier_name||CONFIG.cashier||'');
-    window.__posShiftTxt=(no?('وردية '+no):'')+(cn?(' · '+cn):'');
-    el.textContent=window.__posShiftTxt;
-    el.setAttribute('data-testid','pos-shift-bar');
-   }).catch(function(){});
-  }
+    var q=Array.isArray(r)?r[0]:(r||{});
+    if(!q||q.open!==true){ setShiftBar('مفيش وردية مفتوحة','افتح وردية قبل البيع'); return; }
+    var no=String(q.shiftNo||q.shift_no||'');
+    var cn=String(q.cashierName||q.cashier_name||CONFIG.cashier||'');
+    setShiftBar((no?('وردية '+no):'وردية')+(cn?(' · '+cn):''),(q.treasuryName?('الخزنة: '+q.treasuryName):''));
+   }).catch(function(e){ setShiftBar('تعذّر قراءة الوردية','rpc_shift_current فشل: '+String((e&&(e.message||e.details))||e)) });
+  }else{ setShiftBar('مفيش اتصال بالداتابيز',''); }
  }catch(e){}
  let iv;const tick=()=>{if(!host.isConnected){clearInterval(iv);return}$('#clock').textContent=when(new Date());
  try{
-  var _sb=document.getElementById('posShiftBar');
-  if(!_sb){
-   var _pr=$('#profile');
-   if(_pr&&_pr.parentNode){ _sb=document.createElement('span'); _sb.id='posShiftBar'; _sb.className='badge';
-    _sb.setAttribute('data-testid','pos-shift-bar'); _sb.style.cssText='margin-inline-start:8px';
-    _pr.parentNode.insertBefore(_sb,_pr.nextSibling); }
-  }
+  var _sb=ensureShiftBar();
   if(_sb&&window.__posShiftTxt&&_sb.textContent!==window.__posShiftTxt)_sb.textContent=window.__posShiftTxt;
  }catch(e){}};tick();iv=setInterval(tick,15000);
  [products,customers]=[await API.getProducts(),await API.getCustomers()];
@@ -59544,7 +59575,13 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
       try{ window.__posxOwnReceipt=1 }catch(e){}
       /* شبكة أمان: لو الهوك مارماش العلم (مثلاً الاعتراض مش راكب)، يتشال لوحده بعد 15 ثانية */
       try{ setTimeout(function(){ window.__posxOwnReceipt=0 },15000) }catch(e){}
-      var o=await rpc('rpc_pos_sale',params);
+      /* v1718: نداء البيع نفسه بقى one-shot — الدوسة المزدوجة كانت بتبعت rpc_pos_sale مرتين
+         والقاعدة كانت هى اللى بترفض التانية. القفل هنا على window عشان يغطى أى نسخة من الـclosure. */
+      if(window.__posInvBusy){ try{console.warn('[v1718] اتمنع نداء بيع تانى — الأول لسه شغال')}catch(_){}; throw new Error('البيعة الأولى لسه بتتحفظ — استنى نتيجتها'); }
+      window.__posInvBusy=1;
+      var o;
+      try{ o=await rpc('rpc_pos_sale',params); }
+      finally{ try{ window.__posInvBusy=0 }catch(_){} }
       try{ window.__posIdem=null }catch(e){}
       var r=one(o);
       return {no:String(r.saleNumber||r.sale_number||r.number||''),total:num(r.total),date:new Date(),raw:r};
@@ -61197,6 +61234,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 <script id="v1715mark">window.__v1715m='1715';</script>
 <script id="v1716mark">window.__v1716m='1716';</script>
 <script id="v1717mark">window.__v1717m='1717';</script>
+<script id="v1718mark">window.__v1718m='1718';</script>
 
 
 
