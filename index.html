@@ -59050,7 +59050,16 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
       if(d.customer&&d.customer.phone)params.p_customer_phone=d.customer.phone;
       var wh=window.__wwh||window.__posWhId;
       if(wh)params.p_warehouse_id=wh;
+      /* v1673: مفتاح منع تكرار — بيتولد مرة لكل سلة، ولو الحفظ فشل بيفضل نفسه للمحاولة التالية،
+         وبينمسح بعد نجاح البيعة. دبل كليك = سجل واحد. */
+      try{
+       if(!window.__posIdem){
+        window.__posIdem=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():('pos-'+Date.now()+'-'+Math.random().toString(36).slice(2));
+       }
+       params.p_idempotency_key=window.__posIdem;
+      }catch(e){}
       var o=await rpc('rpc_pos_sale',params);
+      try{ window.__posIdem=null }catch(e){}
       var r=one(o);
       return {no:String(r.saleNumber||r.sale_number||r.number||''),total:num(r.total),date:new Date(),raw:r};
     };
@@ -60344,7 +60353,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
     rpc('rpc_transfer_stock',{p_from_warehouse_id:from,p_to_warehouse_id:to,p_items:items,
       p_notes:String((document.getElementById('stNotes')||{}).value||''),
       p_entry_date:String((document.getElementById('stDate')||{}).value||'')||null,
-      p_idempotency_key:null})
+      p_idempotency_key:(window.__stIdem||(window.__stIdem=((window.crypto&&crypto.randomUUID)?crypto.randomUUID():('tr-'+Date.now()))))})
     .then(function(r){
      b.disabled=false; b.textContent='تنفيذ التحويل';
      var o=(Array.isArray(r)?r[0]:r)||{};
@@ -60355,6 +60364,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
      if(out) out.innerHTML='<div class="card sec" style="border:1px solid #bbf7d0"><b>تم التحويل'+(no?(' — '+esc(no)):'')+'</b>'
       +'<div class="mut" style="font-size:12px;margin-top:6px">'+items.length+' سطر · من '+esc((WH||[]).filter(function(x){return x.id===from}).map(function(x){return x.name||''})[0]||'')
       +' إلى '+esc((WH||[]).filter(function(x){return x.id===to}).map(function(x){return x.name||''})[0]||'')+'</div></div>';
+     try{ window.__stIdem=null }catch(e){}
      document.getElementById('stRows').innerHTML='';
     }).catch(function(e){
      b.disabled=false; b.textContent='تنفيذ التحويل';
@@ -60518,7 +60528,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
  setInterval(function(){ assetFix(); whWarn() },1600);
 })();
 </script>
-<script id="v1672mark">window.__v1672m='1672';</script>
+<script id="v1673mark">window.__v1673m='1673';</script>
 
 
 
