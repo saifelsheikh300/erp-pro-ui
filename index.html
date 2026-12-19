@@ -59686,6 +59686,97 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 <script id="v1640mark">window.__v1640m='1640';</script>
 
 <script id="v1645mark">window.__v1645m='1645';</script>
+<script id="v1646gates">
+/* v1646: بوابات صلاحية على الأزرار (المخزون/المستخدمون) + هيدر شاشة البيع ميتزاحمش على البحث */
+(function(){
+ if(window.__v1646)return; window.__v1646=1;
+ var LV={'عرض':1,'إضافة':2,'تعديل':3,'حذف':4,'ترحيل':5};
+ function me(){ try{ return window.__ME||null }catch(e){ return null } }
+ function level(mod){
+  var m=me(); if(!m) return null;                     /* لسه مش عارفين — منقفلش */
+  if(m.is_admin===true) return 5;
+  var p=m.permissions||{};
+  var v=p[mod]; if(v==null) return 0;
+  if(typeof v==='number') return v;
+  var s=String(v||'').trim();
+  return LV[s]!=null?LV[s]:0;
+ }
+ function why(mod,need){
+  var names={1:'عرض',2:'إضافة',3:'تعديل',4:'حذف',5:'ترحيل'};
+  return 'محتاج صلاحية «'+names[need]+'» على '+mod+' — حسابك مش عنده.';
+ }
+ function lock(el,mod,need){
+  if(!el||el.__v1646)return;
+  var lv=level(mod); if(lv==null)return;
+  el.__v1646=1;
+  if(lv<need){
+   el.disabled=true;
+   el.setAttribute('aria-disabled','true');
+   el.title=why(mod,need);
+   el.style.opacity='.5';
+   try{
+    var n=document.createElement('small'); n.className='mut'; n.style.cssText='font-size:11px;margin-inline-start:6px';
+    n.textContent=why(mod,need);
+    if(el.parentNode) el.parentNode.insertBefore(n,el.nextSibling);
+   }catch(e){}
+  }
+ }
+ function hide(el,mod,need){
+  if(!el||el.__v1646h)return;
+  var lv=level(mod); if(lv==null)return;
+  el.__v1646h=1;
+  if(lv<need){ el.style.display='none'; el.setAttribute('aria-hidden','true'); }
+ }
+ function gates(){
+  try{
+   /* إضافة صنف — Inventory:إضافة */
+   var ia=document.getElementById('iaSave'); if(ia) lock(ia,'Inventory',2);
+   /* مستخدم جديد — Users:إضافة */
+   var un=document.getElementById('v899usNew'); if(un) lock(un,'Users',2);
+   /* تنشيط/تعطيل مستخدم — Users:تعديل */
+   var box=document.getElementById('v899us');
+   if(box){
+    var bs=box.querySelectorAll('button');
+    for(var i=0;i<bs.length;i++){
+     var t=String(bs[i].textContent||'').trim();
+     if(/^(تنشيط|تعطيل|إيقاف|تشغيل)$/.test(t)||/تعطيل|تنشيط/.test(String(bs[i].title||''))) hide(bs[i],'Users',3);
+    }
+   }
+  }catch(e){}
+ }
+ /* ===== هيدر شاشة البيع: مفيش تراكب على مربع البحث ===== */
+ function layout(){
+  try{
+   var host=document.getElementById('posx-host'); if(!host)return;
+   var bar=document.getElementById('bar');
+   if(bar){
+    var rb=bar.getBoundingClientRect(), rh=host.getBoundingClientRect();
+    var overlap=Math.round(rb.bottom-rh.top);
+    if(overlap>1 && String(host.getAttribute('data-v1646pad'))!==String(overlap)){
+     host.setAttribute('data-v1646pad',String(overlap));
+     host.style.paddingTop=overlap+'px';
+    } else if(overlap<=1 && host.style.paddingTop){
+     host.style.paddingTop=''; host.removeAttribute('data-v1646pad');
+    }
+   }
+   /* الأزرار اللي كانت باهتة كأنها معطّلة */
+   ['closeBtn','retBtn','posxFsBtn'].forEach(function(id){
+    var b=document.getElementById(id);
+    if(!b)return;
+    if(b.disabled)return;
+    if(!b.__v1646c){ b.__v1646c=1; b.style.opacity='1'; }
+    b.style.color='#0f172a';
+    b.style.borderColor='#cbd5e1';
+    b.style.background='#fff';
+   });
+  }catch(e){}
+ }
+ setInterval(function(){ gates(); layout() },900);
+ document.addEventListener('click',function(){ setTimeout(gates,60) },true);
+})();
+</script>
+<script id="v1646mark">window.__v1646m='1646';</script>
+
 
 
 
