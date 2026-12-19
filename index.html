@@ -6606,9 +6606,13 @@ window.__dashStatePaint=function(st){
 window.__dashLoad=async function(kind){
   if(kind)window.__dashKind=kind;
   if(!(window.SB&&typeof SB.rpc==='function'))return;
+  /* v1724: المحاولة اليدوية (الزرار / تغيير الفترة / force) بتعدّى القفل والحواجز خالص.
+     الحاجز بيحمى من التكرار التلقائي، مش يمنع الإنسان. */
+  var _man=false; try{ _man=!!window.__dashManual; window.__dashManual=0 }catch(_){}
+  if(_man){ try{ window.__dashCycleT0=0; window.__dashRetryN=0 }catch(_){} }
   /* v1720: قفل مشترك بين التابات — 4 تابات كانت بتضرب القاعدة بـ4 أضعاف الحمل في نفس اللحظة */
   try{
-   if(navigator.locks&&typeof navigator.locks.request==='function'&&!window.__dashLockPass){
+   if(!_man&&navigator.locks&&typeof navigator.locks.request==='function'&&!window.__dashLockPass){
     window.__dashLockPass=1;
     var _rel=setTimeout(function(){ try{window.__dashLockPass=0}catch(_){}} ,60000);
     navigator.locks.request('erp-dash-load',{mode:'exclusive'},function(){
@@ -6620,8 +6624,6 @@ window.__dashLoad=async function(kind){
     return;
    }
   }catch(_){}
-  /* v1722: أى محاولة يدوية (الزرار / تغيير الفترة / force) بتبدأ دورة جديدة */
-  try{ if(window.__dashManual){ window.__dashManual=0; window.__dashCycleT0=0; window.__dashRetryN=0 } }catch(_){}
   /* تاب تانى لسه حدّث بنجاح من أقل من 20 ثانية — استخدم اللى على الشاشة بدل ما نضرب القاعدة تانى */
   try{
    if(window.__dashState==='ready'){
@@ -6633,7 +6635,7 @@ window.__dashLoad=async function(kind){
   var key=(r.p_from||'')+'|'+(r.p_to||''),nowT=Date.now();
   if(__dashBusy)return;
   /* v1723: حاجز الـ5 ثوانى كان بيبلع دوسة «إعادة المحاولة» بعد فشل — مش بيحمى، بيقفل الباب */
-  if(key===__dashKey&&(nowT-__dashAt)<5000&&window.__dashState!=='error')return;
+  if(!_man&&key===__dashKey&&(nowT-__dashAt)<5000&&window.__dashState!=='error')return;
   __dashBusy=true;__dashKey=key;__dashAt=nowT;
   /* v1721: سقف عام للتحميل كله 90 ثانية. بعده مفيش ريتري ومفيش محاولة خامسة. */
   try{ if(!window.__dashCycleT0)window.__dashCycleT0=Date.now(); }catch(_){}
@@ -6739,7 +6741,7 @@ document.addEventListener('click',function(e){
   if(/مخصص/.test(t)){window.__dashKind='custom';segSync();openRange(b);return}
   var kind=/شهر/.test(t)?'month':(/ربع/.test(t)?'quarter':(/عام|سنة/.test(t)?'year':'custom'));
   window.__dashKind=kind;segSync();
-  setTimeout(function(){window.__dashLoad(kind)},60);
+  window.__dashManual=1;setTimeout(function(){window.__dashLoad(kind)},60);
 },true);
 var _o=window.openRoute;
 if(typeof _o==='function'&&!_o.__dashv166){
@@ -57442,6 +57444,7 @@ function dnPaint(){
    if(wasHidden){ h.hidden=false; try{console.log('[v1503] dashboard home ظهر بالقوة',tag)}catch(_){} }
    if(s&&!s.hidden)s.hidden=true;
    if(wasHidden){ try{
+    window.__dashManual=1;
     /* v1720: ممنوع نعيد التحميل لو آخر محاولة فشلت خلال 30 ثانية */
     var _block=(window.__dashState==='error')&&(Date.now()-(window.__dashFailAt||0)<30000);
     if(_block){ try{ if(window.__dashStatePaint) window.__dashStatePaint('error') }catch(_){} }
@@ -61306,6 +61309,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 <script id="v1721mark">window.__v1721m='1721';</script>
 <script id="v1722mark">window.__v1722m='1722';</script>
 <script id="v1723mark">window.__v1723m='1723';</script>
+<script id="v1724mark">window.__v1724m='1724';</script>
 
 
 
