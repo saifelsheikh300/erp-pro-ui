@@ -60167,6 +60167,47 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 })();
 </script>
 <script id="v1667mark">window.__v1667m='1667';</script>
+<script id="v1668navdead">
+/* v1668: أي عنصر في القائمة بيوعد بشاشة مش موجودة بيتشال — بدل ما المستخدم يدوس ويشوف
+   «الشاشة دي لسه ما اتبنتش». مفيش حاجة موجودة بتتشال. */
+(function(){
+ if(window.__v1668)return; window.__v1668=1;
+ function known(r){
+  if(!r)return false;
+  try{ if(typeof PAGES!=='undefined'&&PAGES&&PAGES[r])return true }catch(e){}
+  try{ if(typeof LISTS!=='undefined'&&LISTS&&LISTS[r])return true }catch(e){}
+  try{ if(window.GHOSTROUTE&&window.GHOSTROUTE[r])return true }catch(e){}
+  if(r==='overview'||r==='dashboard'||r==='home'||r==='reports')return true;
+  return false;
+ }
+ var hidden=0;
+ function sweep(){
+  try{
+   var btns=document.querySelectorAll('#nav .sub button[data-r]');
+   for(var i=0;i<btns.length;i++){
+    var b=btns[i], r=b.getAttribute('data-r');
+    if(!r)continue;
+    if(!known(r)&&b.getAttribute('data-v1668')!=='1'){
+     b.setAttribute('data-v1668','1');
+     b.style.display='none';
+     b.setAttribute('aria-hidden','true');
+     hidden++;
+    }
+   }
+   try{ window.__v1668hidden=hidden }catch(e){}
+  }catch(e){}
+ }
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__v1668){
+  window.openRoute=function(){ var ret=_o.apply(this,arguments); setTimeout(sweep,80); setTimeout(sweep,500); return ret };
+  try{_o.__v1668=1}catch(e){}
+ }
+ document.addEventListener('click',function(){ setTimeout(sweep,120) },true);
+ setInterval(sweep,1500);
+})();
+</script>
+<script id="v1668mark">window.__v1668m='1668';</script>
+
 
 
 
