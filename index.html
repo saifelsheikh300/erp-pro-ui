@@ -21,7 +21,7 @@ html.dark #screen table td bdi,html.dark #screen table td b{color:inherit!import
  window.__net1649clear=function(){ cache=Object.create(null); inflight=Object.create(null) };
  var inflight=Object.create(null), cache=Object.create(null);
  /* النداءات الثابتة اللي ليها كاش — الإعدادات والهوية بس، زي ما اتفق */
- var CACHEABLE=/(rpc_company_get|rpc_pos_settings|rpc_me|rpc_enums|rpc_lookup_values|rpc_currencies_list|rpc_payment_methods_list|rpc_accounts_tree|rpc_warehouses_list|rpc_treasury_accounts_list)$/i;
+ var CACHEABLE=/(rpc_company_get|rpc_pos_settings|rpc_me|rpc_enums|rpc_lookup_values|rpc_currencies_list|rpc_payment_methods_list|rpc_accounts_tree|rpc_warehouses_list|rpc_treasury_accounts_list|rpc_users_list|rpc_roles_list|rpc_settings_get|rpc_company_list)$/i;
  /* v1648: ممنوع كاش لأصناف/عملاء/طلبات معلقة — دي اللي بتتغير ولازم تتقرا كل مرة */
  var NOCACHE=/(rpc_items_list|rpc_pos_products_list|rpc_customers_list|rpc_pos_holds_list|rpc_pos_held_list|rpc_pos_invoices_list|rpc_shift_current|rpc_dashboard[a-z0-9_]*)/i;
  var WRITEISH=/(_save|_create|_add|_update|_delete|_void|_post|_record|_close|_open|_apply|_set|_cancel|_discard|_resume|_hold|_merge|_purge|_reverse|_import|_restore|_login|_logout|_refresh|_assign|_approve|_reject|_send|_print|_revoke|_generate|_reconcile|_receive|_pay|_distribute|_dispose|_settle|_start|_finish|_complete|_submit|_confirm)$/i;
@@ -892,7 +892,7 @@ html.dark .setnav .setgrp{color:#94a1b8}
    إعادة تحميل واحدة برقم النسخة (وحماية من اللف في حلقة). */
 (function(){
  try{
-  var V='1701';
+  var V='1702';
   fetch('build.json?x='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(b){
    var live=b&&String(b.version||'');
    if(!live||live===V)return;
@@ -30088,7 +30088,9 @@ window.fillProjectCode=fillProjectCode; /* v1483: النسخة الحقيقية 
    return null;
   });
  }
- function dashOn(){ var h=document.getElementById('home'); return !!(h&&!h.hidden) }
+ /* v1702: وقت البووت #home لسه مخفي، فالشرط القديم كان بيمنع تجميع نداءات لوحة التحكم
+    فيفضلوا 7 نداءات منفصلة + rpc_dashboard_all. المسار نفسه بقى دليل كافٍ. */
+ function dashOn(){ try{ var r=String(window.__lastRoute||(typeof ROUTE!=='undefined'?ROUTE:'')); if(r===''||r==='overview'||r==='dashboard'||r==='home')return true }catch(e){} var h=document.getElementById('home'); return !!(h&&!h.hidden) }
  function dashServe(name,body,of,self,args,url){
   if(!dashOn())return of.apply(self,args);
   var key=(body&&body.p_from)?(String(body.p_from)+'|'+String(body.p_to||'')):(ALL.key||'');
@@ -49978,17 +49980,24 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
       ['rpc_suppliers_list',{p_search:null,p_page:1,p_size:50}],
       ['rpc_invoices_list',{p_search:null,p_page:1,p_size:50}]
     ];
-    jobs.forEach(function(j){
+    /* v1702 (أداء): كان بيرمي 6 نداءات مرة واحدة على نفس اللحظة اللي فيها 20+ نداء بووت،
+       فالقاعدة تتزاحم وكل نداء ياخد 1.8 ثانية. دلوقتي واحد ورا التاني بفاصل 350 مللي. */
+    var _wi=0;
+    function _wn(){
+      if(_wi>=jobs.length)return;
+      var j=jobs[_wi++];
+      var nxt=function(){ setTimeout(_wn,350) };
       try{
-        var done=function(){ try{window.__v1261warm=(window.__v1261warm||0)+1}catch(e){} };
+        var done=function(){ try{window.__v1261warm=(window.__v1261warm||0)+1}catch(e){} nxt() };
         if(window.SB&&typeof window.SB.rpc==='function'){
-          window.SB.rpc(j[0],j[1]).then(done,function(){});
+          window.SB.rpc(j[0],j[1]).then(done,function(){ nxt() });
         } else if(window.__v1262base){
           window.fetch(window.__v1262base+'/rest/v1/rpc/'+j[0],{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(j[1])})
-            .then(function(r){ return r.json() },function(){}).then(done);
-        }
-      }catch(e){}
-    });
+            .then(function(r){ return r.json() },function(){}).then(done,function(){ nxt() });
+        } else nxt();
+      }catch(e){ nxt() }
+    }
+    setTimeout(_wn,600);
   }
   setInterval(warm,900);
 })();
@@ -61013,6 +61022,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 <script id="v1699mark">window.__v1699m='1699';</script>
 <script id="v1700mark">window.__v1700m='1700';</script>
 <script id="v1701mark">window.__v1701m='1701';</script>
+<script id="v1702mark">window.__v1702m='1702';</script>
 
 
 
