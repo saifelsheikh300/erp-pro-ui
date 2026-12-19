@@ -1,4 +1,13 @@
 <!doctype html><html lang="ar" dir="rtl" class="locked"><head>
+<style id="v1671dark">
+/* v1671: الجداول كانت أسود على أسود في الوضع الغامق — الخلايا بتحمل color:#111827;background:#fff إنلاين */
+html.dark #screen table td[style*="#111827"],html.dark #screen table th[style*="#111827"],
+html.dark .tw table td[style*="#111827"],html.dark .tw table th[style*="#111827"]{color:#e7e9ee!important}
+html.dark #screen table td[style*="background:#fff"],html.dark #screen table th[style*="background:#fff"],
+html.dark #screen table tr[style*="background:#fff"],
+html.dark .tw table td[style*="background:#fff"],html.dark .tw table tr[style*="background:#fff"]{background-color:transparent!important}
+html.dark #screen table td bdi,html.dark #screen table td b{color:inherit!important}
+</style>
 <script id="v1642dedupe">
 /* v1642: طبقة منع تكرار على مستوى fetch — نفس الطلب المتطابق بيتنفذ مرة واحدة،
    والطلبات اللي بتدخل وهو شغال تستنى على نفس الوعد. وكاش قصير لنداءات الإعدادات والهوية بس.
@@ -9192,7 +9201,7 @@ try{
     var list=rowsOf2(fr)||[];
     w.__busy=0;
     if(!list.length){say(rec?'اتحفظ تعديل الأصل — القايمة لسه فاضية':'اتحفظ الأصل — القايمة لسه فاضية لأن مفيش سجلات');w.remove();try{openRoute('assets')}catch(e){}return}
-    var hit=list.some(function(x){return (args.p_code&&String(x.code||'')===String(args.p_code))||(rec&&String(x.id||'')===String(pick(rec,['id'])))});
+    var _rid=(rec&&(pick(rec,['id'])||pick(rec,['asset_id'])))||'';var hit=(_rid&&list.some(function(x){return String(x.id||'')===String(_rid)}))||(_rid&&!list.length)||list.some(function(x){return String(x.name||'')===String(args.p_name||'')})||(args.p_code&&list.some(function(x){return String(x.code||'')===String(args.p_code)}));
     if(!hit){err.innerHTML='<b>الحفظ ما وصلش للقاعدة.</b> النداء رجع من غير خطأ بس الأصل مش موجود في القايمة بعد الحفظ.';return}
     say(rec?'اتحفظ تعديل الأصل':'اتضاف الأصل — متأكد من القاعدة');w.remove();try{openRoute('assets')}catch(e){}
    });
@@ -17485,9 +17494,42 @@ var SAVERS={
    try{ console.log('[v1479] hired_at-read',JSON.stringify({found:!!_hb,iso:_hIso})) }catch(e){}
    if(!_hIso){ say('تاريخ الالتحاق مطلوب — اكتب التاريخ الأول'); try{console.warn('[v1479] save-blocked','hired_at-empty')}catch(e){} return }
    var _jt=selText('التسمية'); if(_jt&&/^(مفيش|اختر|بدون|جميع)/.test(String(_jt)))_jt=null;
+   function _selByLabel(txt){
+    var ls=[].slice.call(document.querySelectorAll('#screen label'));
+    for(var i=0;i<ls.length;i++){
+     if(String(ls[i].textContent||'').trim().replace(/\s*\*$/,'')===txt){
+      var bx=ls[i].closest?ls[i].closest('.field2'):null;
+      var s=(bx||ls[i].parentElement).querySelector('select');
+      return s?String(s.value||'').trim():'';
+     }
+    }
+    return '';
+   }
+   function _dateByLabel(txt){
+    var ls=[].slice.call(document.querySelectorAll('#screen label'));
+    for(var i=0;i<ls.length;i++){
+     if(String(ls[i].textContent||'').trim().replace(/\s*\*$/,'')===txt){
+      var bx=ls[i].closest?ls[i].closest('.field2'):null;
+      var el=(bx||ls[i].parentElement).querySelector('input');
+      if(!el)return null;
+      var iso=el.getAttribute('data-iso')||'';
+      if(/^\d{4}-\d{2}-\d{2}$/.test(iso))return iso;
+      var v=String(el.value||'').trim();
+      if(/^\d{4}-\d{2}-\d{2}$/.test(v))return v;
+      var m=v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+      if(m)return m[3]+'-'+('0'+m[2]).slice(-2)+'-'+('0'+m[1]).slice(-2);
+      return null;
+     }
+    }
+    return null;
+   }
+   var _g=_selByLabel('الجنس'), _et=_selByLabel('نوع التوظيف'), _bd=_dateByLabel('تاريخ الميلاد');
    var args={p_id:null,p_name:name,p_job_title:_jt,p_base_salary:salary,p_phone:phone,
              p_department_id:dept||null,p_grade_id:grade||null,p_leave_type_id:leave||null,
              p_hired_at:_hIso,p_status:'نشط'};
+   if(_g)args.p_gender=_g;
+   if(_et)args.p_employment_type=_et;
+   if(_bd)args.p_birth_date=_bd;
    try{ console.log('[v1479] emp-args',JSON.stringify(args)) }catch(e){}
    btn.disabled=true;
    SB.rpc('rpc_employee_save',args).then(function(res){if(window.__v1504ok&&!window.__v1504ok(res)){try{window.__v1504rej(res,'rpc_employee_save')}catch(_){}return}
@@ -60388,7 +60430,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
    f.box.setAttribute('data-v1670','1');
    /* التصنيف مش إجبارى — الحفظ لازم ينفع */
    try{ f.sel.removeAttribute('required'); f.sel.removeAttribute('data-req'); if(f.box.hasAttribute('data-req'))f.box.removeAttribute('data-req') }catch(e){}
-   try{ if(f.label) f.label.textContent='التصنيف (اختياري)' }catch(e){}
+   try{ if(f.label) f.label.textContent='التصنيف *' }catch(e){}
    var note=document.createElement('small'); note.className='mut'; note.setAttribute('data-v1670note','1');
    note.style.cssText='display:block;margin-top:4px;font-size:11.5px';
    var btn=document.createElement('button'); btn.type='button'; btn.className='b g';
@@ -60405,7 +60447,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
    function say2(m){ var e=box.querySelector('[data-v1670err]'); if(e)e.textContent=String(m||'') }
    function check(){
     var n=f.sel.querySelectorAll('option').length;
-    if(n<=1){ note.textContent='مفيش تصنيفات مسجلة — تقدر تحفظ من غير تصنيف، أو أنشئ تصنيف من هنا. الأصل من غير تصنيف مش هيظهر في تقرير التصنيفات.'; note.style.color='#92400e' }
+    if(n<=1){ note.textContent='مفيش تصنيفات مسجلة — التصنيف إجباري لأنه بيحدد مدة العمر وحسابات الإهلاك. اعمل تصنيف من هنا الأول.'; note.style.color='#92400e' }
     else { note.textContent=''; }
    }
    check();
@@ -60471,7 +60513,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
  setInterval(function(){ assetFix(); whWarn() },1600);
 })();
 </script>
-<script id="v1670mark">window.__v1670m='1670';</script>
+<script id="v1671mark">window.__v1671m='1671';</script>
 
 
 
