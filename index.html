@@ -60898,6 +60898,15 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
  }
  bind();
  setInterval(bind,1500);
+ /* v1685: فيه مستمع capture على أب بيعمل preventDefault+stopPropagation لأي كليك جوه مربع البحث،
+    فالربط على العنصر أو على document بيخسر. window-capture بيشتغل قبل أي حد تاني. */
+ function hit(e){ return e&&e.target&&e.target.closest?e.target.closest('.field.search'):null }
+ window.addEventListener('pointerdown',function(e){
+  var t=hit(e); if(!t)return; e.preventDefault(); e.stopPropagation(); open();
+ },true);
+ window.addEventListener('click',function(e){
+  var t=hit(e); if(!t)return; e.preventDefault(); e.stopPropagation(); open();
+ },true);
  document.addEventListener('click',function(e){
   var t=e.target&&e.target.closest?e.target.closest('header .field.search'):null;
   if(!t)return;
@@ -60912,6 +60921,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 </script>
 <script id="v1683mark">window.__v1683m='1683';</script>
 <script id="v1684mark">window.__v1684m='1684';</script>
+<script id="v1685mark">window.__v1685m='1685';</script>
 
 
 
