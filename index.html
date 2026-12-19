@@ -1,5 +1,5 @@
 <!doctype html><html lang="ar" dir="rtl" class="locked"><head>
-<!-- v1735: عيب 35 — مسار «فاتورة مشتريات مباشرة» من غير أمر شراء عبر rpc_purchase_invoice_create_direct -->
+<!-- v1736: عيب 35 — فاتورة مشتريات مباشرة (rpc_purchase_invoice_create_direct) + زرار الشاشة بيتحقن بعد كل render -->
 <!-- v1734: عيب 31 — اسم المستودع من warehouse/warehouseName + عمود الخصم من items[].discount -->
 <!-- v1733: كارت «مجموعات» البلاسهولدر اتشال بأمر سيف (3 كروت بدل 4) + عيب 29-ب — شيب «مرتجع» وصندوق المرتجع بقوا يظهروا بس لما يكون فيه مرتجع فعلى (returns_total>0) -->
 <!-- v1732: عيب 40 — قايمة المستودعات بقت تطلب الصفحة كاملة (كانت بتاخد 7 من 10 صف) -->
@@ -61351,7 +61351,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 <script id="v1732mark">window.__v1732m='1732';</script>
 <script id="v1733mark">window.__v1733m='1733';</script>
 <script id="v1734mark">window.__v1734m='1734';</script>
-<script id="v1735mark">window.__v1735m='1735';</script>
+<script id="v1736mark">window.__v1736m='1736';</script>
 
 
 
@@ -61990,7 +61990,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 })();
 </script>
 
-<script id="v1735pidirect">
+<script id="v1736pidirect">
 /* v1735 (عيب 35): فاتورة مشتريات مباشرة من غير أمر شراء.
    القاعدة بتوفر rpc_purchase_invoice_create_direct اللي بتنشئ PO + GRN + الفاتورة في transaction واحد.
    الشاشة دي مسار مستقل — الفورم القديم اللي بيشتغل من أمر شراء ما اتلمسش. */
@@ -62130,6 +62130,21 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
   if(del){ev.preventDefault();var i=Number(del.getAttribute('data-pdir-del'));if(isFinite(i)&&ST.lines[i]){ST.lines.splice(i,1);paintLines()}return}
  },true);
 
+ function injectListBtn(){
+  try{
+   if(String(typeof ROUTE!=='undefined'?ROUTE:'')!=='purchase-invoices')return;
+   var host=document.querySelector('#screen .phead .acts');
+   if(!host||document.getElementById('pdirNewBtn'))return;
+   var b=document.createElement('button');b.type='button';b.id='pdirNewBtn';b.className='b g';b.textContent='فاتورة مباشرة (من غير أمر شراء)';
+   b.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();try{window.openRoute('purchase-invoice-direct')}catch(_){}},true);
+   host.appendChild(b);
+  }catch(e){}
+ }
+ setTimeout(injectListBtn,900);
+ setTimeout(injectListBtn,2500);
+ window.addEventListener('hashchange',function(){setTimeout(injectListBtn,300)});
+ try{ var _sw=window.__screenWatch; window.__screenWatch=function(){ try{ _sw&&_sw() }catch(e){}; injectListBtn() } }catch(e){}
+
  var _o=window.openRoute;
  if(typeof _o==='function'&&!_o.__v1735){
   window.openRoute=function(){
@@ -62138,14 +62153,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
     try{
      var r=String(typeof ROUTE!=='undefined'?ROUTE:'');
      if(r==='purchase-invoice-direct'){load();return}
-     if(r==='purchase-invoices'){
-      var host=document.querySelector('#screen .phead .acts');
-      if(host&&!document.getElementById('pdirNewBtn')){
-       var b=document.createElement('button');b.type='button';b.id='pdirNewBtn';b.className='b g';b.textContent='فاتورة مباشرة (من غير أمر شراء)';
-       b.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();try{window.openRoute('purchase-invoice-direct')}catch(_){}},true);
-       host.appendChild(b);
-      }
-     }
+     if(r==='purchase-invoices'){injectListBtn()}
     }catch(e){}
    },150);
    return ret;
