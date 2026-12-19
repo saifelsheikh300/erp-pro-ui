@@ -225,7 +225,8 @@ html.dark #screen table td bdi,html.dark #screen table td b{color:inherit!import
  try{ console.log('[v1482] globals-ready',JSON.stringify({esc:typeof w.esc,say:typeof w.say,banner:typeof w.banner})) }catch(e){}
 })();
 </script>
-<script id="v1386boot">try{ if(sessionStorage.getItem("erp.companyLoaded")==="1"){ document.documentElement.className+=" v1386skip" } }catch(e){}</script><style id="v1386css">html.v1386skip #v1295loader,html.v1386skip .loader,html.v1386skip .splash,html.v1386skip .boot,html.v1386skip [data-boot]{display:none!important}</style>
+<script id="v1386boot">/* v1714 (D1): كان بيضيف v1386skip بعد أول تحميل فيخفي شاشة «جاري تحميل بيانات الشركة»
+   في كل تحميل بعده. اتشال — الشاشة بتظهر كل مرة وبتختفي لما البيانات تجهز. */</script><style id="v1386css">html.v1386skip #v1295loader,html.v1386skip .loader,html.v1386skip .splash,html.v1386skip .boot,html.v1386skip [data-boot]{display:none!important}</style>
 <script id="v1331sess">
 /* v1331 — الجلسة كانت فى sessionStorage بس، فقفل التاب = خروج كل مرة.
    1) استرجاع فورى من localStorage قبل أى حارس جلسة (من غير لمعة شاشة دخول).
@@ -921,7 +922,7 @@ html.dark .setnav .setgrp{color:#94a1b8}
    إعادة تحميل واحدة برقم النسخة (وحماية من اللف في حلقة). */
 (function(){
  try{
-  var V='1713';
+  var V='1714';
   fetch('build.json?x='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(b){
    var live=b&&String(b.version||'');
    if(!live||live===V)return;
@@ -972,7 +973,10 @@ window.__todayLocal=function(){var d=new Date(),p=function(x){return ('0'+x).sli
   var now=Date.now();
   if(!signed){if(document.getElementById('lgw')||now-start>6000)close();return}
   /* جاهز = مفيش طلبات شغالة من ٧٠٠ms. السقف ١٠ ثوانى عشان مفيش تعليق أبداً. */
-  if((now-start>900&&busy<=0&&now-quiet>700)||now-start>10000)close();
+  /* v1714 (D2/D3): كان بيقفل على سكون الشبكة (700ms) قبل ما الداشبورد يتولد ببياناته.
+     دلوقتي لو الراوت داشبورد، لازم __dashReady (اتحط بعد ما الأرقام ترسم). */
+  var _dash=(function(){try{return String(window.__lastRoute||'')==='overview'||String(window.__lastRoute||'')===''||String(window.__lastRoute||'')==='dashboard'}catch(e){return false}})();
+  if((now-start>900&&busy<=0&&now-quiet>700&&(!_dash||window.__dashReady))||now-start>10000)close();
  },40);
 })();
 </script>
@@ -6623,6 +6627,8 @@ window.__dashLoad=async function(kind){
   if(_failed){ try{ console.warn('[v1485] dash partial',_failed+' of '+res.length); window.__dashPartial=_failed }catch(e){} }
   try{
     fill(res[0],res[1],res[2],res[3],res[4],res[5],res[6]);
+    /* v1714 (D2/D3): إشارة الجاهزية الحقيقية — الأرقام رُسمت فعلًا. بوابة الإقلاع بتستناها. */
+    try{ window.__dashReady=true }catch(_){}
   }catch(e){ try{console.warn('[v1262] fill',e)}catch(_){} }
   finally{ __dashBusy=false }
   try{
@@ -60494,7 +60500,9 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
  try{
   var P0=null; try{ if(typeof PAGES!=='undefined'&&PAGES)P0=PAGES }catch(e){}
   if(!P0) try{ P0=window.PAGES||null }catch(e){}
-  if(P0&&!P0['settings']&&P0['settings-sales']){ P0['settings']=P0['settings-sales'] }
+  /* v1714 (D4): كان بيحوّل «الإعدادات» لشاشة إعدادات المبيعات، وبعدها handler تاني يصحّحها
+     لإعدادات البرنامج — فالمستخدم يشوف الشاشتين ورا بعض. بقى يفتح إعدادات البرنامج مباشرة. */
+  if(P0&&!P0['settings']){ P0['settings']=P0['settings-company']||P0['settings-sales'] }
  }catch(e){}
  return;
  if(window.__v1650)return; window.__v1650=1;
@@ -61143,6 +61151,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 <script id="v1711mark">window.__v1711m='1711';</script>
 <script id="v1712mark">window.__v1712m='1712';</script>
 <script id="v1713mark">window.__v1713m='1713';</script>
+<script id="v1714mark">window.__v1714m='1714';</script>
 
 
 
