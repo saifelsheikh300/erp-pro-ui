@@ -13507,7 +13507,8 @@ return '<div class="phead"><div class="ptitle"><h2>شجرة الحسابات</h2
 '<button class="b" data-act="coaexp">فتح الكل</button>'+
 '<button class="b" data-act="coacol">قفل الكل</button>'+
 '<button class="b g" id="coaReload">تحديث</button></div></div>'+
-'<div class="bar2" style="margin:14px 0"><div class="sbox" style="flex:1"><input id="coaq" placeholder="ابحث في الحسابات بالاسم أو الرقم..." aria-label="بحث"></div><label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;white-space:nowrap"><input type="checkbox" id="coaHideZero"> إخفاء الحسابات الصفرية</label></div>'+
+'<div class="bar2" style="margin:14px 0"><div class="sbox" style="flex:1"><input id="coaq" placeholder="ابحث في الحسابات بالاسم أو الرقم..." aria-label="بحث"></div><label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;white-space:nowrap"><input type="checkbox" id="coaHideZero"> إخفاء الحسابات الصفرية</label>'+
+'<label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;white-space:nowrap;margin-inline-start:12px"><input type="checkbox" id="coaShowInactive" checked> إظهار المعطّلين</label></div>'+
 
 '<div class="tw"><table class="coa" style="min-width:720px"><thead><tr><th>الحساب</th><th style="width:170px">الرصيد</th></tr></thead><tbody></tbody></table></div>';
 }
@@ -13551,15 +13552,22 @@ return '';
 KIDS={};GROUPN=0;
 var hideZero=true;
 try{var hz=document.getElementById('coaHideZero');hideZero=!(hz&&hz.checked===false)}catch(e){try{window.__swallow&&window.__swallow('L11057',e)}catch(_){}}
+/* v1680 (تحضير — غير منشور): 32 حساب معطّل كانوا بيتعرضوا عاديين زي أي حساب.
+   بقى عليهم بادج «معطّل» + الاسم المكرر يتقال صريح، والفلتر يخفي/يظهر (ظاهر افتراضيًا). */
+var showInactive=true;
+try{var si=document.getElementById('coaShowInactive');showInactive=!(si&&si.checked===false)}catch(e){}
 function isGrp(r){return !!r.isGroup||Number(r.childrenCount)>0||!!(KIDS[String(r.code)]&&KIDS[String(r.code)].length)}
 var roots=[];
 all.forEach(function(r){var pc=pcode(r);if(pc&&byCode[pc]){(KIDS[pc]=KIDS[pc]||[]).push(r)}else roots.push(r)});
+var DUPN={};
+try{all.forEach(function(r){var _n=String(r.name||'').trim();if(_n)DUPN[_n]=(DUPN[_n]||0)+1})}catch(e){}
 for(var kk0 in KIDS)GROUPN++;
 function zero(r){var d=dOf(r),c=cOf(r),b=bOf(r);return (!d)&&(!c)&&(!b)}
 var vis={};
 all.forEach(function(r){
 var code=String(r.code);
 if(!hideZero||isGrp(r)||!pcode(r)||!zero(r))vis[code]=1;
+if(!showInactive&&r.active===false&&!(KIDS[code]||[]).length)delete vis[code];
 });
 if(!INIT){INIT=true;if(roots.length)OPEN[String(roots[0].code)]=true}
 var matchSet=null;
@@ -13597,11 +13605,14 @@ var lv=Number(r.level)||0;
 var dep=lv>0?(lv-1):depth;
 var hasKids=(Number(r.childrenCount)>0)||(KIDS[code]||[]).length>0;
 var chev=hasKids?('<span class="coa-tw" data-coa-tw="'+esc2(code)+'" style="display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;cursor:pointer;flex:none;font-size:11px;line-height:1">'+(open?'\u25BE':'\u25B8')+'</span>'):'<span style="display:inline-block;width:14px;flex:none"></span>';
-html.push('<tr class="coa-node" data-coa-code="'+esc2(code)+'" data-coa-id="'+esc2(r.id==null?'':r.id)+'" data-coa-name="'+esc2(r.name||'')+'" data-coa-group="'+(hasKids?'1':'0')+'" style="cursor:pointer">'+
+var _off=(r.active===false);
+var _dupTxt=(_off&&DUPN[String(r.name||'').trim()]>1)?'<span style="font-size:10.5px;font-weight:400;color:#92400e;background:#fffbeb;border:1px solid #fcd34d;border-radius:6px;padding:0 5px;margin-inline-start:5px;white-space:nowrap">مكرر — اتولد تلقائيًا</span>':'';
+var _offTxt=_off?'<span style="font-size:10.5px;font-weight:600;color:#b91c1c;background:#fef2f2;border:1px solid #fecaca;border-radius:6px;padding:0 5px;margin-inline-start:5px;white-space:nowrap" title="حساب معطّل — مش بيتستخدم في القيود الجديدة">معطّل</span>':'';
+html.push('<tr class="coa-node" data-coa-code="'+esc2(code)+'" data-coa-id="'+esc2(r.id==null?'':r.id)+'" data-coa-name="'+esc2(r.name||'')+'" data-coa-group="'+(hasKids?'1':'0')+'"'+(_off?' data-coa-inactive="1"':'')+' style="cursor:pointer'+(_off?';opacity:.55':'')+'">'+
 '<td class="coa-name" style="padding-inline-start:2px">'+guides(dep)+'<span class="coa-line">'+chev+
 '<span class="coa-ic" aria-hidden="true">'+icon(hasKids?'folder-kanban':'file-text',13)+'</span>'+
 (hasKids?'<b>':'')+esc2(r.name||'')+(hasKids?'</b>':'')+
-'<span class="coa-code"><bdi dir="ltr">'+esc2(code)+'</bdi></span>'+
+'<span class="coa-code"><bdi dir="ltr">'+esc2(code)+'</bdi></span>'+_offTxt+_dupTxt+
 '</span></td>'+
 '<td class="coa-bal">'+balHtml(r,hasKids)+'</td></tr>');
 if(ch.length&&open)ch.forEach(function(c){row(c,dep+1)});
@@ -13612,7 +13623,8 @@ tb.innerHTML=html.join('');
 try{var _c=document.getElementById('coaCount');
 if(_c){var _sh=document.querySelectorAll('#screen table.coa tbody tr[data-coa-code]').length;
 var _tot=(typeof ROWS!=='undefined'&&ROWS&&ROWS.length)?ROWS.length:_sh;
-_c.textContent='ظاهر '+_sh+' من '+_tot+' حساب'+(typeof totals!=='undefined'&&totals&&totals.leafCount!=null?(' · '+totals.leafCount+' قابل للترحيل'):'');}}catch(e){try{window.__swallow&&window.__swallow('L11119',e)}catch(_){}}
+var _off2=0;try{(ROWS||[]).forEach(function(x){if(x&&x.active===false)_off2++})}catch(e){}
+_c.textContent='ظاهر '+_sh+' من '+_tot+' حساب'+(typeof totals!=='undefined'&&totals&&totals.leafCount!=null?(' · '+totals.leafCount+' قابل للترحيل'):'')+(_off2?(' · منهم '+_off2+' معطّل'):'');}}catch(e){try{window.__swallow&&window.__swallow('L11119',e)}catch(_){}}
 var ex=document.querySelector('[data-act="coaexp"]');
 if(ex){var allOpen=GROUPN>0;for(var kk1 in KIDS){if(OPEN[kk1]!==true){allOpen=false;break}}ex.textContent=allOpen?'قفل الكل':'فتح الكل'}
 }
@@ -13671,6 +13683,11 @@ var hz=document.getElementById('coaHideZero');
 if(hz&&hz.getAttribute('data-coa')!=='1'){
 hz.setAttribute('data-coa','1');
 hz.addEventListener('change',function(){render(null)});
+}
+var si2=document.getElementById('coaShowInactive');
+if(si2&&si2.getAttribute('data-coa')!=='1'){
+si2.setAttribute('data-coa','1');
+si2.addEventListener('change',function(){render(null)});
 }
 var rl=document.getElementById('coaReload');
 if(rl&&rl.getAttribute('data-coa')!=='1'){
