@@ -1318,7 +1318,13 @@ try{
  if(open){
   var _sub=b.nextElementSibling;
   var _first=_sub&&_sub.querySelector?_sub.querySelector('button'):null;
-  if(_first) setTimeout(function(){ try{ _first.click() }catch(e){} },0);
+  /* v1655: select() بتحل المسار من ROUTES2 وتنادي openRoute مباشرة —
+     مش محتاجة الزرار يكون ظاهر ولا الحدث يعدّى على مستمعين. click() كانت بتفشل
+     لما القسم لسه مقفول. */
+  if(_first){
+   try{ select(_first) }catch(e){ try{ _first.click() }catch(e2){} }
+   try{ b.setAttribute('aria-expanded','true') }catch(e){}
+  }
  }
 }catch(e){try{window.__swallow&&window.__swallow('L1654',e)}catch(_){}}
 return;
@@ -59932,7 +59938,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
  },true);
 })();
 </script>
-<script id="v1654mark">window.__v1654m='1654';</script>
+<script id="v1655mark">window.__v1655m='1655';</script>
 
 
 
