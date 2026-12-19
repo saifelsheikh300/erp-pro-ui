@@ -1,4 +1,5 @@
 <!doctype html><html lang="ar" dir="rtl" class="locked"><head>
+<!-- v1738: عيب 31 — المستودع من مستوى الرد الأعلى (res.warehouseName) -->
 <!-- v1737: عيب 35 — فاتورة مشتريات مباشرة (كود الصنف في البند + تاريخ ISO) -->
 <!-- v1734: عيب 31 — اسم المستودع من warehouse/warehouseName + عمود الخصم من items[].discount -->
 <!-- v1733: كارت «مجموعات» البلاسهولدر اتشال بأمر سيف (3 كروت بدل 4) + عيب 29-ب — شيب «مرتجع» وصندوق المرتجع بقوا يظهروا بس لما يكون فيه مرتجع فعلى (returns_total>0) -->
@@ -7651,10 +7652,11 @@ fillIvField('العميل',ivF(inv,['customer_name','customerName','party_name',
 fillIvField('تاريخ القيد',fmtDate(ivF(inv,['invoice_date','invoiceDate','entry_date','entryDate','doc_date','docDate','date'])));
 fillIvField('تاريخ الاستحقاق',fmtDate(ivF(inv,['due_date','dueDate','payment_due_date','paymentDueDate'])));
 fillIvField('العملة',ivF(inv,['currency_code','currencyCode','currency']));
-/* v1734 (عيب 31): الرد بيرجّع المستودع ككائن warehouse{name,code} أو مفاتيح مسطّحة — الكود كان
-   بيدوّر على warehouse_name بس فيطبع «لم يُسجَّل». ولو الفاتورة على أكتر من مستودع نكتب «متعدد». */
-var _wh=inv&&inv.warehouse;var _whTxt=(_wh&&(_wh.name||_wh.code))||ivF(inv,['warehouseName','warehouse_name','warehouseCode','warehouse_code','store_name','storeName']);
-if(!_whTxt){var _wa=inv&&inv.warehouses;if(Array.isArray(_wa)){_whTxt=_wa.length>1?'متعدد':((_wa[0]&&(_wa[0].name||_wa[0].code))||null)}}
+/* v1738 (عيب 31): مفاتيح المستودع على مستوى الرد الأعلى (res.warehouseName/warehouse/warehouses)
+   مش جوه res.invoice — والكود كان بيدوّر جوه الفاتورة فيطبع «لم يُسجَّل». «متعدد» لو أكتر من مستودع. */
+var _whTxt=(res&&res.warehouseName)||(res&&res.warehouse&&res.warehouse.name)||(inv&&inv.warehouseName)||(inv&&inv.warehouse&&inv.warehouse.name)||ivF(inv,['warehouse_name','warehouse_code','store_name','storeName']);
+if(!_whTxt&&res&&Array.isArray(res.warehouses)){_whTxt=res.warehouses.length>1?'متعدد':((res.warehouses[0]&&(res.warehouses[0].name||res.warehouses[0].code))||null)}
+if(!_whTxt&&inv&&Array.isArray(inv.warehouses)){_whTxt=inv.warehouses.length>1?'متعدد':((inv.warehouses[0]&&(inv.warehouses[0].name||inv.warehouses[0].code))||null)}
 fillIvField('المستودع',_whTxt);
 var t=document.getElementById('ivTitle');try{var _h=t&&t.parentElement;if(_h){var _pb=_h.querySelector('.badge2.pos');if(_pb)_pb.style.display='none';var _tg=_h.querySelector('.tgo');var _stv=pick(inv,['status']);if(_tg)_tg.textContent=(_stv==null?'لم يُسجَّل':String(_stv))}}catch(e){try{window.__swallow&&window.__swallow('L5522',e)}catch(_){}}
 var no=pick(inv,['invoice_number']);
@@ -61352,6 +61354,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 <script id="v1733mark">window.__v1733m='1733';</script>
 <script id="v1734mark">window.__v1734m='1734';</script>
 <script id="v1737mark">window.__v1737m='1737';</script>
+<script id="v1738mark">window.__v1738m='1738';</script>
 
 
 
