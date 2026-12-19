@@ -6606,6 +6606,27 @@ window.__dashStatePaint=function(st){
 window.__dashLoad=async function(kind){
   if(kind)window.__dashKind=kind;
   if(!(window.SB&&typeof SB.rpc==='function'))return;
+  /* v1720: قفل مشترك بين التابات — 4 تابات كانت بتضرب القاعدة بـ4 أضعاف الحمل في نفس اللحظة */
+  try{
+   if(navigator.locks&&typeof navigator.locks.request==='function'&&!window.__dashLockPass){
+    window.__dashLockPass=1;
+    var _rel=setTimeout(function(){ try{window.__dashLockPass=0}catch(_){}} ,60000);
+    navigator.locks.request('erp-dash-load',{mode:'exclusive'},function(){
+     var _k=kind;
+     return Promise.resolve().then(function(){ return window.__dashLoad(_k) }).then(
+      function(){ clearTimeout(_rel); window.__dashLockPass=0 },
+      function(){ clearTimeout(_rel); window.__dashLockPass=0 });
+    });
+    return;
+   }
+  }catch(_){}
+  /* تاب تانى لسه حدّث بنجاح من أقل من 20 ثانية — استخدم اللى على الشاشة بدل ما نضرب القاعدة تانى */
+  try{
+   if(window.__dashState==='ready'){
+    var _ok=Number(localStorage.getItem('erp.dash.lastOk')||0);
+    if(_ok&&(Date.now()-_ok)<20000)return;
+   }
+  }catch(_){}
   var r=rng(window.__dashKind);window.__lastRange=r;
   var key=(r.p_from||'')+'|'+(r.p_to||''),nowT=Date.now();
   if(__dashBusy)return;
@@ -6671,11 +6692,19 @@ window.__dashLoad=async function(kind){
     window.__dashState=_bad?'error':(_slow?'slow':'ready');
     if(_bad){ try{ window.__dashReady=false }catch(_){} }
     window.__dashStatePaint(window.__dashState);
-    /* v1718: إعادة محاولة واحدة تلقائية عند الفشل، بفرق 1.5 ثانية — عشان ما نغرقش القاعدة وهى بطيئة */
-    if(_bad&&!window.__dashRetried){
-      window.__dashRetried=1;
-      setTimeout(function(){ try{ __dashKey=''; __dashAt=0; window.__dashLoad(window.__dashKind) }catch(_){} },1500);
-    }else if(!_bad){ window.__dashRetried=0; }
+    /* v1720: بدل محاولة واحدة بعد 1.5 ثانية — backoff 2 ← 5 ← 10 ثوانى بسقف 3 محاولات */
+    if(_bad){
+      window.__dashFailAt=Date.now();
+      var _n=Number(window.__dashRetryN||0);
+      if(_n<3){
+        window.__dashRetryN=_n+1;
+        var _delay=[2000,5000,10000][_n];
+        setTimeout(function(){ try{ __dashKey=''; __dashAt=0; window.__dashLoad(window.__dashKind) }catch(_){} },_delay);
+      }
+    }else{
+      window.__dashRetryN=0;
+      try{ localStorage.setItem('erp.dash.lastOk',String(Date.now())) }catch(_){}
+    }
   }catch(_){}
   if(!dashVisible())return;
   /* v1620: لو الحالة خطأ، مش بنعيد رسم الشاشة من بيانات ناقصة (ده اللي كان بيسيب الصفحة فاضية) */
@@ -49980,7 +50009,8 @@ body.pos-full .pos-cart #posTotals{flex:0 0 auto}
     }catch(e){ inflight=false; cb&&cb(null) }
   }
   window.__v1255loadMe=function(){ return load() };
-  setInterval(function(){ if(window.__ME)return; load() },1200);
+  /* v1720: كان كل 1.2 ثانية بـtimeout 4 ثوانى — بقى backoff من 1.2 لـ10 ثوانى */
+  (function(){ var _d=1200; (function tick(){ setTimeout(function(){ if(window.__ME)return; try{ load() }catch(e){}; _d=Math.min(Math.round(_d*1.6),10000); tick(); },_d) })(); })();
   document.addEventListener('click',function(){ if(!window.__ME)setTimeout(function(){load()},350) },true);
   window.addEventListener('storage',function(){ load() });
   document.addEventListener('visibilitychange',function(){ if(!document.hidden&&!window.__ME)load() });
@@ -57391,7 +57421,12 @@ function dnPaint(){
    var wasHidden=!!h.hidden;
    if(wasHidden){ h.hidden=false; try{console.log('[v1503] dashboard home ظهر بالقوة',tag)}catch(_){} }
    if(s&&!s.hidden)s.hidden=true;
-   if(wasHidden){ try{ if(typeof window.__dashLoad==='function') window.__dashLoad() }catch(_){} }
+   if(wasHidden){ try{
+    /* v1720: ممنوع نعيد التحميل لو آخر محاولة فشلت خلال 30 ثانية */
+    var _block=(window.__dashState==='error')&&(Date.now()-(window.__dashFailAt||0)<30000);
+    if(_block){ try{ if(window.__dashStatePaint) window.__dashStatePaint('error') }catch(_){} }
+    else if(typeof window.__dashLoad==='function') window.__dashLoad();
+   }catch(_){} }
   }catch(e){ try{console.warn('[v1503] force',e)}catch(_){} }
  }
  var _o=window.openRoute;
@@ -61247,6 +61282,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 <script id="v1717mark">window.__v1717m='1717';</script>
 <script id="v1718mark">window.__v1718m='1718';</script>
 <script id="v1719mark">window.__v1719m='1719';</script>
+<script id="v1720mark">window.__v1720m='1720';</script>
 
 
 
