@@ -892,7 +892,7 @@ html.dark .setnav .setgrp{color:#94a1b8}
    إعادة تحميل واحدة برقم النسخة (وحماية من اللف في حلقة). */
 (function(){
  try{
-  var V='1697';
+  var V='1698';
   fetch('build.json?x='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(b){
    var live=b&&String(b.version||'');
    if(!live||live===V)return;
@@ -1586,7 +1586,7 @@ map:function(r){var _a=[r.name||'لم يُسجَّل',r.mobile_no?'<bdi dir="ltr
 stats:function(t){return {'إجمالي الموردين':NUM(t.count)}}},
 items:{rpc:'rpc_items_list',args:function(q,pg){return {p_search:q||null,p_category_code:null,p_warehouse_id:null,p_status:'active',p_low_stock:false,p_sort:'code',p_dir:'asc',p_page:pg||1,p_size:20}},
 cols:[['الكود',120],['اسم الصنف',220],['المجموعة',140],['الوحدة',90],['الرصيد',100],['سعر البيع',110],['التكلفة',110],['قيمة المخزون',130]],
-map:function(r){var _g=(r.category_name&&r.sub_category_name&&r.category_name!==r.sub_category_name)?(r.category_name+' › '+r.sub_category_name):(r.category_name||r.sub_category_name||'لم يُسجَّل');var _c=(r.variant_code&&r.variant_code!==r.product_code)?((r.product_code||'')+' · '+r.variant_code):(r.product_code||r.variant_code||'لم يُسجَّل');var _u=String(r.uom||'لم يُسجَّل');var _au=r.alt_uom||r.alt_unit||'';var _af=(r.alt_factor!=null?r.alt_factor:null);if(_au){_u+=' <small style="opacity:.7">· '+String(_au)+((_af!=null&&_af!=='')?(' = '+_af):'')+'</small>'};return [_c+((r.product_code||r.code)?'<span data-k="'+String(r.product_code||r.code).replace(/"/g,'')+'" style="display:none"></span>':''),r.product_name||'لم يُسجَّل',_g,_u,NUM(r.quantity),MNY(r.price),MNY(r.cost),MNY(r.stock_value)];var _ed='<button class="b g" style="margin-inline-start:6px" data-edit-go="items/edit?code='+encodeURIComponent(String(r.product_code /* عقد مختلط — الاحتياطى مقصود */ ||r.productCode||r.code||''))+'">تعديل</button>';_a[_a.length-1]=String(_a[_a.length-1])+_ed;return _a},
+map:function(r){var _g=(r.category_name&&r.sub_category_name&&r.category_name!==r.sub_category_name)?(r.category_name+' › '+r.sub_category_name):(r.category_name||r.sub_category_name||'لم يُسجَّل');var _c=(r.variant_code&&r.variant_code!==r.product_code)?((r.product_code||'')+' · '+r.variant_code):(r.product_code||r.variant_code||'لم يُسجَّل');var _u=String(r.uom||'لم يُسجَّل');var _au=r.alt_uom||r.alt_unit||'';var _af=(r.alt_factor!=null?r.alt_factor:null);if(_au){_u+=' <small style="opacity:.7">· '+String(_au)+((_af!=null&&_af!=='')?(' = '+_af):'')+'</small>'};var _a=[_c+((r.product_code||r.code)?'<span data-k="'+String(r.product_code||r.code).replace(/"/g,'')+'" style="display:none"></span>':''),r.product_name||'لم يُسجَّل',_g,_u,NUM(r.quantity),MNY(r.price),MNY(r.cost),MNY(r.stock_value)];var _ed='<button class="b g" style="margin-inline-start:6px" data-edit-go="items/edit?code='+encodeURIComponent(String(r.product_code /* عقد مختلط — الاحتياطى مقصود */ ||r.productCode||r.code||''))+'">تعديل</button>';_a[_a.length-1]=String(_a[_a.length-1])+_ed;return _a},
 stats:null},
 invoices:{rpc:'rpc_invoices_list',args:function(q,pg){return {p_search:q||null,p_page:pg||1,p_size:20}},
 cols:[['رقم الفاتورة',170],['العميل',160],['الحالة',110],['القناة',100],['التاريخ',120],['الاستحقاق',120],['المبلغ',120],['المتبقي',120]],
@@ -14690,7 +14690,7 @@ h+='<div class="card" style="padding:10px;margin-bottom:10px;border:1px dashed #
 }
 if(!list.length){
 h+='<div class="mut" style="text-align:center;padding:24px">'+(SEARCH?('مفيش نتائج لـ«'+esc2(SEARCH)+'». جرّب كلمة تانية أو اضغط «الكل».'):'مفيش صفوف هنا لسه. اضغط «إضافة» وأول صف هيظهر فى الجدول.')+'</div>';
-h+=(window.__v1102sections?window.__v1102sections(o,tot):'');
+h+=(window.__v1102sections?window.__v1102sections(ROWS,TOT):'');
   host.innerHTML=h;bind();return;
 }
 h+='<div class="tw"><table style="width:100%"><thead><tr><th>الكود</th><th>الاسم</th><th style="width:90px">الترتيب</th>'+(cfg.extra?'<th style="width:170px">النوع</th>':'')+'<th style="width:110px">الحالة</th><th style="width:190px"></th></tr></thead><tbody>';
@@ -20416,7 +20416,7 @@ window.__dbMsg=function(s){
   SB.rpc('rpc_expenses_list',{p_page:1,p_size:20}).then(function(r){
    CE_LIST=rowsOf(r); ceListPaint();
   }).catch(function(e){
-   var m=errText(e);
+   var m=(window.__errText?window.__errText(e):((e&&(e.message||e.details||e.hint))||'خطأ'));
    b.innerHTML='<span style="color:#b91c1c">تعذّر تحميل المصروفات — مش «مفيش مصروفات». '+esc(m)+'</span>';
    console.warn('[v1510] expenses_list',m);
   });
@@ -26566,6 +26566,7 @@ window.__svSAVE['bom-new'].pre=function(L,a){
 /* v627: تعليم أزرار الحفظ اللي أنا موصّلها بعلامة data-wired=1 (عشان مسح الأزرار الميتة مايغلطش) */
 (function(){
  if(window.__v627)return; window.__v627=1;
+ function isMe(u){ try{var _s=JSON.parse(localStorage.getItem('erp_sess_v1')||'null');var _me=(_s&&_s.user&&(_s.user.name||_s.user.full_name||_s.user.email))||'';return !!_me&&String(u).trim()===String(_me).trim()}catch(e){return false} }
  function isMeUser(u){ return isMe(u) }
  function mark(){
   try{
@@ -38365,7 +38366,7 @@ try{window.__v677pickInvoice=pickInvoice;window.__v677openReturn=openReturn;}cat
    var err=w.querySelector('#v707err'),b=w.querySelector('[data-v707ok]');
    if(!nm){err.textContent='مش قادر أحدد الموظف — التنفيذ متوقف';return}
    b.disabled=true;
-   var p;try{p=SB.rpc(sp.apply.rpc,{p_id:ridA})}catch(e2){b.disabled=false;err.textContent='نداء التنفيذ فشل: '+errText(e2);return}
+   var p;try{p=SB.rpc(sp.apply.rpc,{p_id:rid})}catch(e2){b.disabled=false;err.textContent='نداء التنفيذ فشل: '+errText(e2);return}
    Promise.resolve(p).then(function(res){
     b.disabled=false;
     var o=Array.isArray(res)?res[0]:(res||{});
@@ -58147,7 +58148,7 @@ function dnPaint(){
     var uname='';
     for(var c=0;c<tr.cells.length;c++){ var t=String((tr.cells[c]||{}).textContent||'').trim(); if(t&&MAPUSER(t)){ uname=t; break } }
     if(!uname)continue;
-    var isMe=isMeUser(uname);
+    var isMe=(function(u){try{var _s=JSON.parse(localStorage.getItem('erp_sess_v1')||'null');var _me=(_s&&_s.user&&(_s.user.name||_s.user.full_name||_s.user.email))||'';return !!_me&&String(u).trim()===String(_me).trim()}catch(_e){return false}})(uname);
     if(isMe&&!tr.getAttribute('data-v1519me')){
      tr.setAttribute('data-v1519me','1');
      try{
@@ -61001,6 +61002,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 <script id="v1695mark">window.__v1695m='1695';</script>
 <script id="v1696mark">window.__v1696m='1696';</script>
 <script id="v1697mark">window.__v1697m='1697';</script>
+<script id="v1698mark">window.__v1698m='1698';</script>
 
 
 
