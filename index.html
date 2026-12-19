@@ -60352,6 +60352,127 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 })();
 </script>
 <script id="v1669mark">window.__v1669m='1669';</script>
+<script id="v1670assetcat">
+/* v1670: شاشة «أصل جديد» — التصنيف:
+   (أ) لو مفيش تصنيفات، بنقولها صريحة + زرار «تصنيف جديد» بيحفظ تصنيف فعلًا (rpc_asset_category_save)
+       وبيعيّنه في القائمة فورًا، (ب) التصنيف مابيقفلش الحفظ لما القايمة فاضية، مع تحذير واضح.
+   وكمان تحذير في شاشة المستودعات لو أكتر من مستودع مسجل «افتراضي أونلاين» (عيب 37 من ناحية الواجهة). */
+(function(){
+ if(window.__v1670)return; window.__v1670=1;
+ function E(v){ return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;') }
+ function rpc(fn,args){
+  if(!window.SB||typeof window.SB.rpc!=='function') return Promise.reject(new Error('الاتصال مش جاهز — حدّث الصفحة'));
+  return window.SB.rpc(fn,args||{});
+ }
+ function rowsOf(v){ return Array.isArray(v)?v:((v&&(v.rows||v.data||v.items))||[]) }
+ function route(){ try{ return String(typeof ROUTE!=='undefined'?(ROUTE||''):'') }catch(e){ return '' } }
+
+ /* ===== أصل جديد ===== */
+ function catField(){
+  var ls=document.querySelectorAll('#screen label');
+  for(var i=0;i<ls.length;i++){
+   var t=String(ls[i].textContent||'').replace(/\*/g,'').trim();
+   if(t==='القسم'||t==='التصنيف'||t==='تصنيف الأصل'){
+    var box=ls[i].closest?ls[i].closest('.field2'):null;
+    var sel=(box||ls[i].parentNode).querySelector('select');
+    if(sel) return {label:ls[i],box:box||ls[i].parentNode,sel:sel};
+   }
+  }
+  return null;
+ }
+ function assetFix(){
+  try{
+   if(route()!=='asset-new')return;
+   var f=catField(); if(!f)return;
+   if(f.box.getAttribute('data-v1670')==='1')return;
+   f.box.setAttribute('data-v1670','1');
+   /* التصنيف مش إجبارى — الحفظ لازم ينفع */
+   try{ f.sel.removeAttribute('required'); f.sel.removeAttribute('data-req'); if(f.box.hasAttribute('data-req'))f.box.removeAttribute('data-req') }catch(e){}
+   try{ if(f.label) f.label.textContent='التصنيف (اختياري)' }catch(e){}
+   var note=document.createElement('small'); note.className='mut'; note.setAttribute('data-v1670note','1');
+   note.style.cssText='display:block;margin-top:4px;font-size:11.5px';
+   var btn=document.createElement('button'); btn.type='button'; btn.className='b g';
+   btn.style.cssText='margin-top:6px;font-size:12px;padding:4px 10px';
+   btn.textContent='تصنيف جديد';
+   var box=document.createElement('div'); box.setAttribute('data-v1670new','1');
+   box.style.cssText='display:none;margin-top:8px;padding:8px;border:1px dashed #cbd5e1;border-radius:8px';
+   box.innerHTML='<div class="field2" style="margin-bottom:6px"><label style="font-size:11.5px">اسم التصنيف *</label><input class="ctl" data-v1670name></div>'
+    +'<div class="field2" style="margin-bottom:6px"><label style="font-size:11.5px">العمر الإنتاجي (بالشهور)</label><input class="ctl" data-v1670life inputmode="numeric" placeholder="60"></div>'
+    +'<div style="display:flex;gap:8px"><button type="button" class="b p" data-v1670save style="font-size:12px">حفظ التصنيف</button>'
+    +'<button type="button" class="b g" data-v1670cancel style="font-size:12px">إلغاء</button></div>'
+    +'<div data-v1670err style="color:#b91c1c;font-size:12px;margin-top:6px;min-height:14px"></div>';
+   f.box.appendChild(note); f.box.appendChild(btn); f.box.appendChild(box);
+   function say2(m){ var e=box.querySelector('[data-v1670err]'); if(e)e.textContent=String(m||'') }
+   function check(){
+    var n=f.sel.querySelectorAll('option').length;
+    if(n<=1){ note.textContent='مفيش تصنيفات مسجلة — تقدر تحفظ من غير تصنيف، أو أنشئ تصنيف من هنا. الأصل من غير تصنيف مش هيظهر في تقرير التصنيفات.'; note.style.color='#92400e' }
+    else { note.textContent=''; }
+   }
+   check();
+   btn.addEventListener('click',function(ev){ ev.preventDefault(); box.style.display='block'; var i=box.querySelector('[data-v1670name]'); if(i)i.focus() },true);
+   box.querySelector('[data-v1670cancel]').addEventListener('click',function(ev){ ev.preventDefault(); box.style.display='none'; say2('') },true);
+   box.querySelector('[data-v1670save]').addEventListener('click',function(ev){
+    ev.preventDefault();
+    var nm=String((box.querySelector('[data-v1670name]')||{}).value||'').trim();
+    var life=String((box.querySelector('[data-v1670life]')||{}).value||'').trim();
+    if(!nm){ say2('اسم التصنيف مطلوب'); return }
+    var b=this; b.disabled=true; b.textContent='بيتحفظ…'; say2('');
+    rpc('rpc_asset_category_save',{p_id:null,p_code:null,p_name:nm,
+      p_useful_life_months:(life?Number(life):null),p_depreciation_method:null,p_notes:null,
+      p_asset_account:null,p_accumulated_account:null,p_depreciation_expense_account:null})
+    .then(function(r){
+     var o=(Array.isArray(r)?r[0]:r)||{};
+     if(o&&o.ok===false){ throw new Error(String(o.message||o.error||'مرفوض')) }
+     var newId=String(o.id||o.categoryId||o.category_id||'');
+     return rpc('rpc_asset_categories_list',{p_search:null,p_page:1,p_size:200}).then(function(rr){
+      var rows=rowsOf(rr);
+      f.sel.innerHTML='<option value="">— اختر تصنيف —</option>'+rows.map(function(x){
+       return '<option value="'+E(x.id)+'">'+E((x.code?x.code+' · ':'')+(x.name||''))+'</option>';
+      }).join('');
+      var pick=newId||String((rows.filter(function(x){return String(x.name||'')===nm})[0]||{}).id||'');
+      if(pick)f.sel.value=pick;
+      check();
+      b.disabled=false; b.textContent='حفظ التصنيف'; box.style.display='none';
+      try{ if(typeof window.toast==='function') window.toast('اتضاف التصنيف: '+nm) }catch(e){}
+     });
+    }).catch(function(e){
+     b.disabled=false; b.textContent='حفظ التصنيف';
+     say2('مقدرناش نحفظ التصنيف: '+String((e&&(e.message||e.details))||e).slice(0,160));
+    });
+   },true);
+  }catch(e){ console.warn('[v1670] asset',e) }
+ }
+
+ /* ===== المستودعات: أكتر من افتراضي أونلاين ===== */
+ function whWarn(){
+  try{
+   if(route()!=='warehouses')return;
+   var sc=document.getElementById('screen'); if(!sc)return;
+   if(sc.querySelector('[data-v1670wh]'))return;
+   rpc('rpc_warehouses_list',{p_search:null,p_page:1,p_size:200}).then(function(r){
+    var rows=rowsOf(r)||[];
+    var defs=rows.filter(function(x){ return x&&(x.isDefaultOnline===true||x.is_default_online===true) });
+    if(defs.length<2)return;
+    var sc2=document.getElementById('screen'); if(!sc2||sc2.querySelector('[data-v1670wh]'))return;
+    var d=document.createElement('div'); d.setAttribute('data-v1670wh','1');
+    d.style.cssText='color:#92400e;background:#fffbeb;border:1px solid #fcd34d;border-radius:8px;padding:9px 12px;margin:8px 0;font-size:12.5px';
+    d.textContent='تحذير: أكتر من مستودع مسجل «افتراضي للمتاجر الإلكترونية» ('+defs.map(function(x){return String(x.name||x.code||'')}).join(' · ')+') — المتجر هيختار واحد منهم، والأفضل يسيب واحد بس.';
+    var head=sc2.querySelector('.phead');
+    if(head&&head.parentNode===sc2) sc2.insertBefore(d,head.nextSibling); else sc2.insertBefore(d,sc2.firstChild);
+   }).catch(function(){});
+  }catch(e){}
+ }
+
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__v1670){
+  window.openRoute=function(){ var ret=_o.apply(this,arguments); setTimeout(function(){assetFix();whWarn()},150); setTimeout(function(){assetFix();whWarn()},800); return ret };
+  try{_o.__v1670=1}catch(e){}
+ }
+ setInterval(function(){ assetFix(); whWarn() },1600);
+})();
+</script>
+<script id="v1670mark">window.__v1670m='1670';</script>
+
 
 
 
