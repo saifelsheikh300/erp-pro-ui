@@ -17378,6 +17378,7 @@ var MAP={"العملاء": "customers", "عروض الأسعار": "quotations",
 try{ window.__rOne && window.__rOne(MAP) }catch(e){try{window.__swallow&&window.__swallow('L1487map2',e)}catch(_){}}
 var GROUPNAMES=['المبيعات','المشتريات','المخزون','إدارة الأسطول','نقاط البيع','المالية','المحاسبة','إدارة العملاء','الموارد البشرية','التصنيع','المشاريع','الأصول','الجودة','الربط مع المتاجر','التقارير','بيانات رئيسية'];
 var EXTRA={
+ 'الإعدادات المتقدمة':[['بيانات الشركة','company-settings']],
  'التقارير':[['مركز التقارير','reports'],['سجل المبيعات','report-sales'],['سجل الحضور الشهري','report-attendance'],['رصيد إجازات الموظفين','report-leave-balance']],
  'الجودة':[['الجودة','quality']],
  'الربط مع المتاجر':[]
@@ -60716,6 +60717,95 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 <script id="v1678mark">window.__v1678m='1678';</script>
 <script id="v1679mark">window.__v1679m='1679';</script>
 <script id="v1680mark">window.__v1680m='1680';</script>
+<script id="v1681companysettings">
+/* v1681 (عيب 3 + عيب 53): «بيانات الشركة» كانت مش مبنية، فإعدادات الشركة مالهاش طريق من الشاشة.
+   قراءة من rpc_company_get، حفظ بـrpc_company_save، والنجاح بيتأكد بقراءة تانية — مفيش رسالة نجاح غير متحققة. */
+(function(){
+ if(window.__v1681)return; window.__v1681=1;
+ function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+ function say(m){try{ if(typeof window.toast==='function')window.toast(m) }catch(e){}}
+ function errText(e){
+  var c=[e&&e.message,e&&e.details,e&&e.hint];
+  for(var i=0;i<c.length;i++){var t=String(c[i]==null?'':c[i]).trim(); if(t)return t}
+  return String(e||'خطأ غير معروف');
+ }
+ var D=null, LOADED=false;
+ function fld(id,label,val,opts){
+  opts=opts||{};
+  return '<div class="field2"><label>'+esc(label)+(opts.req?' *':'')+'</label>'+
+   '<input class="ctl" id="'+id+'" value="'+esc(val==null?'':val)+'"'+(opts.ltr?' dir="ltr"':'')+(opts.ph?' placeholder="'+esc(opts.ph)+'"':'')+'></div>';
+ }
+ PAGES['company-settings']={
+  t:'بيانات الشركة', sec:'الإعدادات المتقدمة',
+  html:function(){
+   var d=D||{};
+   return '<div data-form><div class="phead"><div class="ptitle"><div><h2>بيانات الشركة</h2><small>البيانات دي بتظهر على الفواتير وكشوف الحساب</small></div></div><div class="acts"></div></div>'+
+    '<div class="card sec" style="margin-bottom:12px"><div class="cols" style="--n:3">'+
+     fld('csName','اسم الشركة',d.name,{req:1})+
+     fld('csNameEn','الاسم بالإنجليزية',d.nameEn,{ltr:1})+
+     fld('csPhone','التليفون',d.phone,{ltr:1,ph:'01xxxxxxxxx'})+
+     fld('csTax','الرقم الضريبي',d.taxRegistrationNumber,{ltr:1})+
+     fld('csCr','السجل التجاري',d.commercialRegister,{ltr:1})+
+     fld('csAddr','العنوان',d.address)+
+    '</div>'+
+    '<div class="mut" style="margin-top:8px;font-size:12px">ضريبة القيمة المضافة ('+esc(d.vatRate==null?'—':d.vatRate)+'%) وحالتها بتتظبط من «إعدادات المالية».</div>'+
+    '<div id="csErr" style="color:var(--red);min-height:18px;margin-top:8px;font-size:12.5px"></div>'+
+    '<div style="margin-top:6px"><button class="b p" id="csSave" type="button">حفظ بيانات الشركة</button></div></div>'+
+    '<div id="csOut"></div></div>';
+  },
+  after:function(){
+   var btn=document.getElementById('csSave');
+   if(btn&&!btn.__w){btn.__w=1;btn.addEventListener('click',save)}
+  }
+ };
+ function g(id){var e=document.getElementById(id);return e?String(e.value||'').trim():''}
+ function save(){
+  var er=document.getElementById('csErr'); if(er)er.textContent='';
+  var out=document.getElementById('csOut'); if(out)out.innerHTML='';
+  var name=g('csName');
+  if(!name){ if(er)er.textContent='اسم الشركة مطلوب'; return }
+  var btn=document.getElementById('csSave'); if(btn){btn.disabled=true;btn.textContent='بيتحفظ…'}
+  var sent={name:name,nameEn:g('csNameEn'),phone:g('csPhone'),tax:g('csTax'),cr:g('csCr'),addr:g('csAddr')};
+  SB.rpc('rpc_company_save',{p_name:name,p_name_en:sent.nameEn||null,p_address:sent.addr||null,p_phone:sent.phone||null,
+    p_tax_registration_number:sent.tax||null,p_commercial_register:sent.cr||null,
+    p_logo_url:(D&&D.logoUrl)||null,p_activity_code:null})
+  .then(function(r){
+   var o=(Array.isArray(r)?r[0]:r)||{};
+   if(o&&o.ok===false) throw new Error(String(o.message||o.error||'مرفوض'));
+   return SB.rpc('rpc_company_get',{}).then(function(rr){
+    var d=(Array.isArray(rr)?rr[0]:rr)||{}; D=d; LOADED=true;
+    var diff=[];
+    if(String(d.name||'')!==sent.name)diff.push('اسم الشركة');
+    if(String(d.nameEn||'')!==sent.nameEn)diff.push('الاسم بالإنجليزية');
+    if(String(d.phone||'')!==sent.phone)diff.push('التليفون');
+    if(String(d.taxRegistrationNumber||'')!==sent.tax)diff.push('الرقم الضريبي');
+    if(String(d.commercialRegister||'')!==sent.cr)diff.push('السجل التجاري');
+    if(String(d.address||'')!==sent.addr)diff.push('العنوان');
+    if(diff.length){ if(er)er.textContent='القاعدة قبلت الحفظ بس القيم رجعت مختلفة في: '+diff.join('، ')+' — مش بنقول اتحفظ.'; return }
+    if(out)out.innerHTML='<div class="card sec" style="border:1px solid #bbf7d0"><b>اتحفظ واتأكد بالقراءة</b><div class="mut" style="margin-top:6px;font-size:12px">'+esc(sent.name)+'</div></div>';
+    say('اتحفظت بيانات الشركة');
+   });
+  }).catch(function(e){ if(er)er.textContent='مقدرناش نحفظ: '+errText(e) })
+  .then(function(){ if(btn){btn.disabled=false;btn.textContent='حفظ بيانات الشركة'} });
+ }
+ function load(){
+  if(LOADED)return;
+  if(!window.SB||typeof SB.rpc!=='function')return;
+  SB.rpc('rpc_company_get',{}).then(function(r){
+   D=(Array.isArray(r)?r[0]:r)||{}; LOADED=true;
+   try{ if(typeof ROUTE!=='undefined'&&ROUTE==='company-settings'){ window.openRoute('company-settings') } }catch(e){}
+  }).catch(function(e){ try{ var er=document.getElementById('csErr'); if(er)er.textContent='مقدرناش نقرا بيانات الشركة: '+errText(e) }catch(_){} });
+ }
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__v1681){
+  window.openRoute=function(){ var ret=_o.apply(this,arguments); try{ load() }catch(e){} return ret };
+  _o.__v1681=1;
+ }
+ setTimeout(load,1200);
+})();
+</script>
+<script id="v1681mark">window.__v1681m='1681';</script>
+
 
 
 
