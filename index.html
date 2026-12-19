@@ -11,7 +11,9 @@
  window.__net1643=STAT;
  var inflight=Object.create(null), cache=Object.create(null);
  /* النداءات الثابتة اللي ليها كاش — الإعدادات والهوية بس، زي ما اتفق */
- var CACHEABLE=/(rpc_company_get|rpc_pos_settings|rpc_me|rpc_enums|rpc_lookup_values|rpc_currencies_list|rpc_payment_methods_list|_list|_get|_search|_report|_summary|_counts|_tree|_options|_history|_breakdown|_current|_settings|_stats|_totals|_dashboard[a-z0-9_]*)$/i;
+ var CACHEABLE=/(rpc_company_get|rpc_pos_settings|rpc_me|rpc_enums|rpc_lookup_values|rpc_currencies_list|rpc_payment_methods_list|rpc_accounts_tree|rpc_warehouses_list|rpc_treasury_accounts_list)$/i;
+ /* v1648: ممنوع كاش لأصناف/عملاء/طلبات معلقة — دي اللي بتتغير ولازم تتقرا كل مرة */
+ var NOCACHE=/(rpc_items_list|rpc_pos_products_list|rpc_customers_list|rpc_pos_holds_list|rpc_pos_held_list|rpc_pos_invoices_list|rpc_shift_current|rpc_dashboard[a-z0-9_]*)/i;
  var WRITEISH=/(_save|_create|_add|_update|_delete|_void|_post|_record|_close|_open|_apply|_set|_cancel|_discard|_resume|_hold|_merge|_purge|_reverse|_import|_restore|_login|_logout|_refresh|_assign|_approve|_reject|_send|_print|_revoke|_generate|_reconcile|_receive|_pay|_distribute|_dispose|_settle|_start|_finish|_complete|_submit|_confirm)$/i;
  var TTL=5000;
  function keyOf(url,opt){
@@ -46,7 +48,7 @@
    if(k){
     var now=Date.now();
     var nm2=nameOf(url);
-   var cacheable=(CACHEABLE.test(nm2)&&!WRITEISH.test(nm2));
+   var cacheable=(CACHEABLE.test(nm2)&&!WRITEISH.test(nm2)&&!NOCACHE.test(nm2));
    if(cacheable&&cache[k]&&(now-cache[k].t)<TTL){
      STAT.cached++;
      return cache[k].p.then(function(r){ return r&&r.clone?r.clone():r });
@@ -63,7 +65,26 @@
    inflight[k]=q;
    var done=function(){ if(inflight[k]===q) delete inflight[k] };
    q.then(done,done);
-   if(cacheable) cache[k]={p:q,t:Date.now()};
+   if(cacheable){
+    try{
+     q.then(function(r){
+      try{
+       r.clone().text().then(function(txt){
+        try{
+         var j=JSON.parse(txt), empty=false;
+         if(j==null) empty=true;
+         else if(Array.isArray(j)) empty=(j.length===0);
+         else if(typeof j==='object'){
+          if(Array.isArray(j.rows)) empty=(j.rows.length===0);
+          else if(Object.keys(j).length===0) empty=true;
+         }
+         if(!empty) cache[k]={p:q,t:Date.now()};
+        }catch(e){}
+       },function(){});
+      }catch(e){}
+     },function(){});
+    }catch(e){}
+   }
    return q.then(function(r){ return r&&r.clone?r.clone():r });
   }catch(e){
    return orig.apply(this,arguments);
@@ -104,7 +125,8 @@
 (function(){
  if(window.__v1645)return; window.__v1645=1;
  if(typeof window.fetch!=='function')return;
- var orig=window.fetch, timer=null, shown=false;
+ var orig=window.fetch, timer=null, shown=false, BADTOK=null;
+ function tokOf(opt){ try{ var hh=(opt&&opt.headers)||{}; return String(hh.Authorization||hh.authorization||'') }catch(e){ return '' } }
  function banner(on){
   try{
    var b=document.getElementById('v1645bar');
@@ -150,14 +172,15 @@
   var mo=new MutationObserver(function(){ if(shown&&!document.getElementById('lgw')){ /* المستخدم دخل — الشاشة تكمل من v1644 */ } });
   if(document.body) mo.observe(document.body,{childList:true});
  }catch(e){}
- window.fetch=function(){
-  var p;
+ window.fetch=function(u,opt){
+  var p, MYOPT=opt;
   try{ p=orig.apply(this,arguments) }catch(e){ throw e }
   try{
    return p.then(function(r){
     try{
      var st=r&&r.status;
-     if(st===401){ schedule() } else if(r&&r.ok){ cancel(); if(shown&&document.getElementById('lgw')){ /* لسه مستني دخول */ } }
+     if(st===401){ try{ BADTOK=tokOf(MYOPT) }catch(e){}; schedule() }
+     else if(r&&r.ok){ if(!shown||tokOf(MYOPT)===BADTOK) cancel(); }
     }catch(e){}
     return r;
    },function(e){ return Promise.reject(e) });
@@ -59730,7 +59753,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
  function gates(){
   try{
    /* إضافة صنف — Inventory:إضافة */
-   var ia=document.getElementById('iaSave'); if(ia) lock(ia,'Inventory',2);
+   var ia=document.getElementById('v650save')||document.getElementById('iaSave'); if(ia) lock(ia,'Inventory',2);
    /* مستخدم جديد — Users:إضافة */
    var un=document.getElementById('v899usNew'); if(un) lock(un,'Users',2);
    /* تنشيط/تعطيل مستخدم — Users:تعديل */
@@ -59748,7 +59771,9 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
  function layout(){
   try{
    var host=document.getElementById('posx-host'); if(!host)return;
-   var bar=document.getElementById('bar');
+   var sr=host.shadowRoot||null;
+   var bar=(sr&&(sr.getElementById?sr.getElementById('bar'):null))||document.getElementById('bar');
+   if(!bar&&sr) bar=sr.querySelector('#bar');
    if(bar){
     var rb=bar.getBoundingClientRect(), rh=host.getBoundingClientRect();
     var overlap=Math.round(rb.bottom-rh.top);
@@ -59761,7 +59786,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
    }
    /* الأزرار اللي كانت باهتة كأنها معطّلة */
    ['closeBtn','retBtn','posxFsBtn'].forEach(function(id){
-    var b=document.getElementById(id);
+    var b=(sr&&sr.getElementById?sr.getElementById(id):null)||document.getElementById(id);
     if(!b)return;
     if(b.disabled)return;
     if(!b.__v1646c){ b.__v1646c=1; b.style.opacity='1'; }
@@ -59812,7 +59837,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
  },true);
 })();
 </script>
-<script id="v1647mark">window.__v1647m='1647';</script>
+<script id="v1648mark">window.__v1648m='1648';</script>
 
 
 
