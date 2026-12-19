@@ -59038,9 +59038,15 @@ R.addEventListener('click',async e=>{
  else if(c('#addRow')){if(PAY.rows.length<3){const rest=Math.max(0,r2(due()-paidSum()));PAY.rows.push({m:['نقدي','بطاقة','تحويل'].find(m=>!PAY.rows.some(r=>r.m===m)),v:String(rest)});PAY.active=PAY.rows.length-1;PAY.fresh=true;drawRows()}}
  else if(x=c('[data-delrow]')){PAY.rows.splice(+x.dataset.delrow,1);PAY.active=0;drawRows()}
  else if(c('#confirm'))await confirmPay();
- else if(c('#retBtn')){if(CART.length)return toast('علّق السلة الحالية أو أنهها أولاً',1);await openReturn()}
+ /* v1689 (عيب ٨٥): زرار المرتجع كان بينادي openReturn() اللي بيعتمد على API.getReturnable
+    اللي بترمي «لسه مش موصولة» — فالكاشير كان بيدوس ومالوش حاجة بتحصل. الشاشة الحقيقية
+    pos-return موجودة ومربوطة بـrpc_record_return، فالزرار بقى يودي عليها. */
+ else if(c('#retBtn')){if(CART.length)return toast('علّق السلة الحالية أو أنهها أولاً',1);window.openRoute('pos-return')}
  else if(c('#lockBtn'))lock();
- else if(c('#closeBtn'))await closeShift();
+ /* v1689 (عيوب ٨٢/٨٣/٨٤): لوحة الإقفال اللي جوه شاشة البيع كانت بتعرض قيد افتتاح ثابت
+    (POS-OPE-2026-00002) وعدد فواتير 0 وطريقة اسمها «نقدي» بدل «كاش». الشاشة الحقيقية
+    pos-closing-new بتقرا rpc_shift_current وبتقفل بـrpc_shift_close — الزرار بقى يودي عليها. */
+ else if(c('#closeBtn'))window.openRoute('pos-closing-new');
  else if(c('#fab'))$('#pos').classList.add('open');
  else if(c('#mclose'))$('#pos').classList.remove('open');
  else if(c('#backBtn'))window.openRoute('pos-opening');
@@ -60836,6 +60842,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 <script id="v1682mark">window.__v1682m='1682';</script>
 <script id="v1687mark">window.__v1687m='1687';</script>
 <script id="v1688mark">window.__v1688m='1688';</script>
+<script id="v1689mark">window.__v1689m='1689';</script>
 
 
 
