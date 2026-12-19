@@ -9,6 +9,7 @@
  var orig=window.fetch;
  var STAT={calls:0,deduped:0,cached:0,writes:0};
  window.__net1643=STAT;
+ window.__net1649clear=function(){ cache=Object.create(null); inflight=Object.create(null) };
  var inflight=Object.create(null), cache=Object.create(null);
  /* النداءات الثابتة اللي ليها كاش — الإعدادات والهوية بس، زي ما اتفق */
  var CACHEABLE=/(rpc_company_get|rpc_pos_settings|rpc_me|rpc_enums|rpc_lookup_values|rpc_currencies_list|rpc_payment_methods_list|rpc_accounts_tree|rpc_warehouses_list|rpc_treasury_accounts_list)$/i;
@@ -60,6 +61,15 @@
    }
    STAT.calls++;
    var p=orig.apply(this,arguments);
+   try{
+    p.then(function(r){
+     try{
+      if(r&&r.status===401){ cache=Object.create(null); inflight=Object.create(null) }
+      else if(r&&r.ok&&/\/auth\/v1\/token/.test(url)){ cache=Object.create(null); inflight=Object.create(null) }
+     }catch(e){}
+     return r;
+    },function(){});
+   }catch(e){}
    if(!k)return p;
    var q=p.then(function(r){ return (r&&r.clone)?r.clone():r }, function(e){ throw e });
    inflight[k]=q;
@@ -59596,6 +59606,8 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
     +'.over,.modal,[role="dialog"]{max-height:86vh !important;overflow-y:auto !important}'
     +'#invs{max-height:58vh !important;overflow-y:auto !important;padding-inline-end:4px}'
     +'#held:not([hidden]){opacity:1 !important}'
+    +'#grid{overflow-y:auto !important;overflow-x:hidden !important;padding:2px 6px 18px 6px !important;scroll-padding-bottom:18px}'
+    +'#grid>button{margin-bottom:2px}'
     +'.over header h4,.over header b,.over header button,[role="dialog"] header h4,[role="dialog"] header button,.modal header h4,.modal header button{color:#0f172a !important;opacity:1 !important;font-weight:700 !important}'
     +'.over header button,[role="dialog"] header button,.modal header button{background:#eef2f7 !important;border-radius:8px !important}';
    sr.appendChild(st);
@@ -59823,6 +59835,8 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
   var it=t.closest('#nav button.item,#nav .item');
   if(!it)return;
   if(t.closest('.sub'))return;                    /* ضغطة على عنصر فرعى = سلوكه الأصلى */
+  var name0=String(it.textContent||'').trim();
+  if(HUB[name0]&&/المحاسبة/.test(name0)){ e.preventDefault(); e.stopPropagation(); go(HUB[name0]); return }
   var sub=it.nextElementSibling;
   if(sub&&sub.classList&&sub.classList.contains('sub')){
    var btn=sub.querySelector('button[data-go],button[data-route],button[data-r]');
@@ -59837,7 +59851,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
  },true);
 })();
 </script>
-<script id="v1648mark">window.__v1648m='1648';</script>
+<script id="v1649mark">window.__v1649m='1649';</script>
 
 
 
