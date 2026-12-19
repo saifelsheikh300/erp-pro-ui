@@ -892,7 +892,7 @@ html.dark .setnav .setgrp{color:#94a1b8}
    إعادة تحميل واحدة برقم النسخة (وحماية من اللف في حلقة). */
 (function(){
  try{
-  var V='1692';
+  var V='1693';
   fetch('build.json?x='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(b){
    var live=b&&String(b.version||'');
    if(!live||live===V)return;
@@ -9897,6 +9897,17 @@ function _done(code){
  }
  setTimeout(function(){
   try{openRoute(window.__lastRoute||'customers');}catch(e){try{window.__swallow&&window.__swallow('L7424',e)}catch(_){}} /* v1385: الريفريش يفضل على نفس الصفحة */
+  /* v1693 (عيب ٩٠): لينك مباشر أو refresh على #pos-screen كان بيسيب لوحة التحكم معروضة
+     والراوت في العنوان صح — فالكاشير يعمل refresh في نص الشغل ويلاقي نفسه بره الشاشة.
+     هنا بنعيد فتح الراوت اللي في العنوان لو الشاشة لسه مخفية (لوحة التحكم ظاهرة). */
+  setTimeout(function(){
+   try{
+    var _h=String(location.hash||'').replace(/^#\/?/,'');
+    if(!_h||_h==='overview'||_h==='dashboard'||_h==='home')return;
+    var _sc=document.getElementById('screen');
+    if(_sc&&_sc.hidden){ try{ openRoute(_h) }catch(e){} }
+   }catch(e){}
+  },1200);
   _refetch('nav');
   setTimeout(function(){ _refetch('retry1') },250);
   setTimeout(function(){ _refetch('retry2') },600);
@@ -60877,6 +60888,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 <script id="v1690mark">window.__v1690m='1690';</script>
 <script id="v1691mark">window.__v1691m='1691';</script>
 <script id="v1692mark">window.__v1692m='1692';</script>
+<script id="v1693mark">window.__v1693m='1693';</script>
 
 
 
