@@ -59868,7 +59868,10 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
             'acc-settings','backup-settings','secret-settings','ai-settings','fx-settings',
             'fleet-config','prj-settings','report-tax','company-settings'];
  function reg(){
-  var P=window.PAGES; if(!P) return false;
+  var P=null;
+  try{ if(typeof PAGES!=='undefined'&&PAGES) P=PAGES }catch(e){ P=null }
+  if(!P){ try{ P=window.PAGES||null }catch(e){} }
+  if(!P) return false;
   if(P['settings']&&P['settings'].__v1650) return true;
   var OLD=P['settings'];
   if(OLD&&!OLD.__v1650&&!P['settings-sales']){ try{ P['settings-sales']=OLD }catch(e){} }
@@ -59905,7 +59908,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
  },true);
 })();
 </script>
-<script id="v1651mark">window.__v1651m='1651';</script>
+<script id="v1652mark">window.__v1652m='1652';</script>
 
 
 
