@@ -6581,10 +6581,28 @@ d.addEventListener('mouseenter',function(){[].slice.call(L.children).forEach(fun
 L.appendChild(d)});
 }
 function screens(q){
-var out=[];
-try{Object.keys(PAGES).forEach(function(k){var p=PAGES[k];if(!p||!p.t)return;if(k.indexOf('imp-')===0)return;
-var hay=(String(p.t||'')+' '+String(k||''));var okw=!q||String(q).split(/\s+/).filter(Boolean).every(function(w){return hay.indexOf(w)>=0});if(okw)out.push({title:p.t,sub:k,kind:'شاشة',go:function(){nav(k)}})})}catch(e){try{window.__swallow&&window.__swallow('L4930',e)}catch(_){}}
-return out}
+ /* v1661: مطابقة عربية متسامحة — توحيد الألف/الهمزة والتاء المربوطة والياء، وشيل التشكيل والتطويل،
+    ومطابقة كل الكلمات (ولو مفيش، أى كلمة) عشان «ميزان المراجعة» تلاقى «ميزان المراجعة». */
+ function na(t){ return String(t==null?'':t)
+   .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g,'')
+   .replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي')
+   .replace(/\s+/g,' ').trim().toLowerCase() }
+ var out=[];
+ try{
+  var qq=na(q), words=qq?qq.split(' ').filter(Boolean):[];
+  var all=[],any=[];
+  Object.keys(PAGES).forEach(function(k){
+   var p=PAGES[k]; if(!p||!p.t)return; if(k.indexOf('imp-')===0)return;
+   var hay=na(String(p.t||'')+' '+String(k||''));
+   var hitAll=!words.length||words.every(function(w){return hay.indexOf(w)>=0});
+   var hitAny=!words.length||words.some(function(w){return hay.indexOf(w)>=0});
+   var item={title:p.t,sub:k,kind:'شاشة',go:function(){nav(k)}};
+   if(hitAll)all.push(item); else if(hitAny)any.push(item);
+  });
+  out=all.concat(any);
+ }catch(e){try{window.__swallow&&window.__swallow('L4930',e)}catch(_){}}
+ return out
+}
 function keys(ev){
 var L=document.getElementById('spalList');
 if(ev.key==='Escape'){ev.preventDefault();close();return}
@@ -60022,7 +60040,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
  setInterval(addBtn,1500);
 })();
 </script>
-<script id="v1660mark">window.__v1660m='1660';</script>
+<script id="v1661mark">window.__v1661m='1661';</script>
 
 
 
