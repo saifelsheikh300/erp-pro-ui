@@ -58905,9 +58905,19 @@ function newCustomer(){
 
 /* ===== الدفع / الاسترجاع ===== */
 let PAY;
+/* v1687 (عيب أ): الطريقة الافتراضية كانت نص ثابت «نقدي» مش موجود في payment_methods،
+   فالبيع كان بيترفض. بقت أول طريقة نقدية نشطة من القاعدة، والمستخدم يقدر يغيّرها. */
+function defMethod(){
+ try{
+  var ms=(typeof METHODS!=='undefined'&&METHODS)?METHODS:[];
+  if(!ms.length)return 'كاش';
+  var cash=ms.filter(function(m){ return /كاش|نقد/.test(String(m.name||''))||String(m.kind||'')==='نقدي' })[0];
+  return String((cash||ms[0]).name||'');
+ }catch(e){ return 'كاش' }
+}
 function openPay(){
  const base=totals().total;
- PAY={disc:0,type:'pct',rows:[{m:'نقدي',v:String(base)}],active:0,fresh:true};
+ PAY={disc:0,type:'pct',rows:[{m:defMethod(),v:String(base)}],active:0,fresh:true};
  modal(RET?'استرجاع':'الدفع',`
  ${RET?'':`<label class="kv"><span>رقم الموبايل (اختياري)</span></label><input class="ctl" id="phone" inputmode="tel" placeholder="10xxxxxxxx +20" value="${esc(CUST?.phone||'')}">`}
  <div class="sum ${RET?'w':''}"><span>${RET?'المبلغ المسترجع':'المجموع الإجمالي'}</span><b>${money(base)}</b></div>
@@ -58930,6 +58940,9 @@ function drawPaid(){
 const fillFull=i=>{PAY.rows[i].v=String(Math.max(0,r2(due()-paidSum()+(Number(PAY.rows[i].v)||0))));drawRows()};
 async function confirmPay(){
  if(busy)return;
+ /* v1687 (عيب أ): القائمة المختارة في النافذة هي الحكم — قبل كده PAY.rows كان بيفضل على النص الثابت
+    حتى لو المستخدم اختار طريقة تانية، فالنداء كان بيبعت اسم مش موجود في القاعدة. */
+ try{ PAY.rows.forEach(function(r,i){ var _s=R.querySelector('[data-method="'+i+'"]'); if(_s&&_s.value) r.m=String(_s.value) }) }catch(e){}
  const d=due(),sum=paidSum(),change=r2(sum-d),cash=r2(PAY.rows.filter(r=>r.m==='نقدي').reduce((s,r)=>s+(Number(r.v)||0),0));
  if(change<0)return toast('المبلغ المدفوع أقل من المطلوب',1);
  if(change>cash||(RET&&change))return toast(RET?'المبلغ المسترد يجب أن يساوي قيمة المرتجع':'الزيادة مسموحة في النقدي فقط',1);
@@ -58940,7 +58953,10 @@ async function confirmPay(){
   const _m=(PAY.rows[0]&&PAY.rows[0].m)||'كاش';if(!RET&&isCredit(_m)&&!CUST){ busy=false;btn.disabled=false;btn.textContent='إتمام الدفع';toast('البيع الآجل لازم عميل مسجل',1);return } const data={customer:RET?RET.customer:(CUST?.name||'عميل نقدي'),phone:$('#phone')?.value||'',items,sub:t.sub,discount:r2(t.sub+t.tax-d),tax:t.tax,total:d,paid,change,session:true,paymentMethod:_m,customerId:(CUST&&CUST.id)||null};
   const inv=RET?await API.createReturn({...data,against:RET.no}):await API.createInvoice(data);
   busy=false;reset();receipt(inv);
- }catch(e){busy=false;btn.disabled=false;btn.textContent='إعادة المحاولة';(function(){var _m=String((e&&(e.message||e.details||e.hint||e.error_description))||e||'').trim();if(_m.length>200)_m=_m.slice(0,200);toast(_m?('مقدرناش نحفظ البيعة: '+_m):'تعذر الحفظ، حاول مرة أخرى',1)})()}
+ }catch(e){busy=false;btn.disabled=false;btn.textContent='إعادة المحاولة';(function(){var _m=String((e&&(e.message||e.details||e.hint||e.error_description))||e||'').trim();if(_m.length>200)_m=_m.slice(0,200);
+  /* v1687 (عيب ب): نص الرفض لازم يبان في نافذة الدفع نفسها — التوست كان بيضيع والكاشير مبيشوفش حاجة */
+  try{ var _pe=R.querySelector('#paid'); if(_pe){ var _d=document.createElement('div'); _d.setAttribute('data-payerr','1'); _d.style.cssText='margin-top:8px;padding:8px 10px;border:1px solid #fca5a5;background:#fef2f2;color:#b91c1c;border-radius:8px;font-size:12.5px'; _d.textContent=_m?('القاعدة رفضت البيعة: '+_m):'تعذر حفظ البيعة — مفيش رسالة من القاعدة'; _pe.appendChild(_d) } }catch(_e){}
+  toast(_m?('مقدرناش نحفظ البيعة: '+_m):'تعذر الحفظ، حاول مرة أخرى',1)})()}
 }
 function barcode(s){let x=0,h='';for(const c of s+s){const n=c.charCodeAt(0);for(const w of[1+n%3,1+(n>>2)%2]){h+=`<rect x="${x}" width="${w}" height="40"/>`;x+=w+1+n%2}}return `<svg class="bars" viewBox="0 0 ${x} 40" preserveAspectRatio="none" width="86%">${h}</svg>`}
 function receipt(v){
@@ -59168,9 +59184,12 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
                  .map(function(x){ return {name:String(x.name),kind:String(x.kind||'')}; });
     };
     A.getProducts=async function(){
-      if(_cache.products)return _cache.products;
+      /* v1687 (عيب ج): الكاش كان بيفضل للأبد — أي رصيد يتسجل بعد فتح الشاشة يفضل «نفد» لحد reload.
+         بقى صلاحية 10 ثواني، وكمان __posxDropCache بيبطّله فورًا بعد أي عملية بتغيّر المخزون. */
+      if(_cache.products && _cache.pAt && (Date.now()-_cache.pAt)<10000) return _cache.products;
       var o=await rpc('rpc_items_list',{p_search:null,p_category_code:null,p_warehouse_id:null,p_status:null,p_low_stock:null,p_sort:null,p_dir:null,p_page:1,p_size:500,p_supplier_id:null,p_code:null,p_after_code:null});
       _cache.products=rows(o).map(mapItem).filter(function(x){return x.id&&x.name});
+      _cache.pAt=Date.now();
       return _cache.products;
     };
 
@@ -60806,6 +60825,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 </script>
 <script id="v1681mark">window.__v1681m='1681';</script>
 <script id="v1682mark">window.__v1682m='1682';</script>
+<script id="v1687mark">window.__v1687m='1687';</script>
 
 
 
