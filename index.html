@@ -1,5 +1,5 @@
 <!doctype html><html lang="ar" dir="rtl" class="locked"><head>
-<!-- v1736: عيب 35 — فاتورة مشتريات مباشرة (rpc_purchase_invoice_create_direct) + زرار الشاشة بيتحقن بعد كل render -->
+<!-- v1737: عيب 35 — فاتورة مشتريات مباشرة (كود الصنف في البند + تاريخ ISO) -->
 <!-- v1734: عيب 31 — اسم المستودع من warehouse/warehouseName + عمود الخصم من items[].discount -->
 <!-- v1733: كارت «مجموعات» البلاسهولدر اتشال بأمر سيف (3 كروت بدل 4) + عيب 29-ب — شيب «مرتجع» وصندوق المرتجع بقوا يظهروا بس لما يكون فيه مرتجع فعلى (returns_total>0) -->
 <!-- v1732: عيب 40 — قايمة المستودعات بقت تطلب الصفحة كاملة (كانت بتاخد 7 من 10 صف) -->
@@ -61351,7 +61351,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 <script id="v1732mark">window.__v1732m='1732';</script>
 <script id="v1733mark">window.__v1733m='1733';</script>
 <script id="v1734mark">window.__v1734m='1734';</script>
-<script id="v1736mark">window.__v1736m='1736';</script>
+<script id="v1737mark">window.__v1737m='1737';</script>
 
 
 
@@ -61990,7 +61990,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 })();
 </script>
 
-<script id="v1736pidirect">
+<script id="v1737pidirect">
 /* v1735 (عيب 35): فاتورة مشتريات مباشرة من غير أمر شراء.
    القاعدة بتوفر rpc_purchase_invoice_create_direct اللي بتنشئ PO + GRN + الفاتورة في transaction واحد.
    الشاشة دي مسار مستقل — الفورم القديم اللي بيشتغل من أمر شراء ما اتلمسش. */
@@ -62010,7 +62010,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
  function linesHtml(){
   if(!ST.lines.length)return '<tr><td colspan="5" class="mut" style="text-align:center;padding:14px">مفيش بنود لسه — اختار صنف واكتب الكمية والسعر واضغط «إضافة بند»</td></tr>';
   return ST.lines.map(function(l,i){
-   return '<tr><td>'+E2(l.code)+' — '+E2(l.name)+'</td><td>'+E2(l.qty)+'</td><td dir="ltr">'+money(l.price)+'</td><td dir="ltr">'+money(num(l.qty)*num(l.price))+'</td>'
+   return '<tr><td>'+E2(l.variant_code||l.code||'')+' — '+E2(l.name)+'</td><td>'+E2(l.qty)+'</td><td dir="ltr">'+money(l.price)+'</td><td dir="ltr">'+money(num(l.qty)*num(l.price))+'</td>'
     +'<td><button type="button" class="b g" data-pdir-del="'+i+'" style="font-size:11px;padding:2px 8px">حذف</button></td></tr>';
   }).join('');
  }
@@ -62087,7 +62087,9 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
   var errEl=document.getElementById('pdirErr');if(errEl)errEl.textContent='';
   var sup=(document.getElementById('pdirSup')||{}).value||'';
   var wh=(document.getElementById('pdirWh')||{}).value||'';
-  var date=(document.getElementById('pdirDate')||{}).value||today();
+  var _dEl=document.getElementById('pdirDate');
+  var date=(window.__DT&&window.__DT.iso)?window.__DT.iso(_dEl):String((_dEl&&_dEl.value)||'').trim();
+  if(!date){fail('تاريخ الفاتورة غير صالح');return}
   if(!sup){fail('اختار المورد');return}
   if(!wh){fail('اختار المستودع');return}
   if(!ST.lines.length){fail('الفاتورة محتاجة بند واحد على الأقل');return}
