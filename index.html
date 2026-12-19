@@ -1,4 +1,5 @@
 <!doctype html><html lang="ar" dir="rtl" class="locked"><head>
+<!-- v1732: عيب 40 — قايمة المستودعات بقت تطلب الصفحة كاملة (كانت بتاخد 7 من 10 صف) -->
 <!-- v1730: البووت بيعمل أول RPC لسوبابيز قبل أى حاجة — بدون preconnect كان بيدفع TLS handshake كامل بعد تحميل 4.3 ميجا -->
 <link rel="preconnect" href="https://tmeeujfsjslcbddbhgsd.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://tmeeujfsjslcbddbhgsd.supabase.co">
@@ -22744,7 +22745,9 @@ function whStatsHtml(){
   +card('مستودعات نشطة',String(act),'#16a34a')+card('معطلة',String(rows.length-act),(rows.length-act)?'#dc2626':'')+card('مجموعات','لم يُسجَّل')+'</div>';
 }
 function whPaint(){var a=document.getElementById('whStats');if(a)a.innerHTML=whStatsHtml();var b=document.getElementById('whBody');if(b)b.innerHTML=whBody()}
-function whLoad(){SB.rpc('rpc_warehouses_list',{}).then(function(r){var rows=Array.isArray(r)?r:((r&&r.rows)||[]);WH.rows=rows;WH.total=(r&&r.total!=null)?r.total:rows.length;WH.err='';whPaint()}).catch(function(e){WH.rows=[];WH.err=String((e&&(e.message||e.details))||e).slice(0,140);whPaint()})}
+/* v1732 (عيب 40): القايمة كانت بتنادي rpc_warehouses_list من غير p_page/p_size، فالرد بيرجع صفحة
+   ناقصة (7 من 10) — فالمخزن الجديد ما بيظهرش خالص والعدّاد بيقول 7. بنطلب الصفحة كاملة. */
+function whLoad(){SB.rpc('rpc_warehouses_list',{p_page:1,p_search:null,p_size:200}).then(function(r){var rows=Array.isArray(r)?r:((r&&r.rows)||[]);WH.rows=rows;WH.total=(r&&r.total!=null)?r.total:rows.length;WH.err='';whPaint()}).catch(function(e){WH.rows=[];WH.err=String((e&&(e.message||e.details))||e).slice(0,140);whPaint()})}
 P2('warehouses','المستودعات',function(){
  WH={rows:null,total:null,err:''}; setTimeout(whLoad,60);
  return page({title:'المستودعات',sub:'المخازن والفروع وقيمة المخزون فى كل واحد.',actions:'<button class="b g" type="button" id="whReload">تحديث</button><button class="b p" type="button" data-go="warehouse-new">مستودع جديد</button>',statsId:'whStats',bodyId:'whBody',stats:'',body:'<div class="mut">بيتم التحميل…</div>'});
@@ -61336,6 +61339,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 <script id="v1729mark">window.__v1729m='1729';</script>
 <script id="v1730mark">window.__v1730m='1730';</script>
 <script id="v1731mark">window.__v1731m='1731';</script>
+<script id="v1732mark">window.__v1732m='1732';</script>
 
 
 
