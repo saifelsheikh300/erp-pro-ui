@@ -1,4 +1,5 @@
 <!doctype html><html lang="ar" dir="rtl" class="locked"><head>
+<!-- v1742: حذف موديول المستودعات القديم (v482) — كود ميت كان بيلخبط whStats/whBody -->
 <!-- v1741: قياس الإقلاع من جوه التطبيق — window.__bootMs + آخر 5 قيم في localStorage.lastBootMs -->
 <!-- v1740: فصل عناصر الشاشة القديمة للمستودعات (legacyWhStats/legacyWhBody) عن شاشة المستودعات الحالية -->
 <!-- v1739: عيب 35 — تجديد مفتاح التكرار بعد كل حفظ (كان بيمنع فاتورة تانية في نفس الشاشة) -->
@@ -22627,55 +22628,8 @@ P2('stores','تكامل المتاجر الإلكترونية',function(){
 })();
 </script>
 
-<script>
-/* v482: شاشة المستودعات على rpc_warehouses_list بدل صفوف مكتوبة بالإيد */
-(function(){
-var B=window.__b2||{}; var P2=B.P2, crumbs=B.crumbs;
-if(typeof P2!=='function')return;
-var W={rows:null,err:'',total:null};
-function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
-function money(v){if(v==null||v===''||!isFinite(Number(v)))return 'لم يُسجَّل';return Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+' ج.م'}
-function card(t,v,color){return '<div class="card kpi"><span>'+esc(t)+'</span><b'+(color?' style="color:'+color+'"':'')+'>'+esc(v)+'</b></div>'}
-function stats(){
- var rows=W.rows||[];
- if(W.rows===null)return '';
- var act=rows.filter(function(r){return r.isActive===true}).length;
- var off=rows.length-act;
- return '<div class="grid g4">'+card('إجمالي المستودعات',String(W.total!=null?W.total:rows.length))+
-  card('مستودعات نشطة',String(act),'#16a34a')+card('معطلة',String(off),off?'#dc2626':'')+
-  card('مجموعات','لم يُسجَّل')+'</div>';
-}
-function table(){
- if(W.err)return '<div style="color:#dc2626;font-size:12.5px">تعذّر تحميل المستودعات: '+esc(W.err)+'</div>';
- if(W.rows===null)return '<div class="mut">بيتم التحميل…</div>';
- if(!W.rows.length)return '<div class="empty2" style="padding:30px 20px"><b style="font-size:13px">لا توجد سجلات</b><p style="max-width:380px;margin:4px auto 0">مفيش مستودعات مسجلة. ابدأ بمستودع جديد.</p></div>';
- return '<div class="tw"><table style="min-width:760px"><thead><tr><th>الكود</th><th>الاسم</th><th>النوع</th><th>الفرع</th><th>قيمة المخزون</th><th>أصناف</th><th>الحالة</th></tr></thead><tbody>'
-  +W.rows.map(function(r){
-    return '<tr><td dir="ltr">'+esc(r.code||'لم يُسجَّل')+'</td>'
-    +'<td>'+esc(r.name||'لم يُسجَّل')+(r.isDefaultOnline?' <span class="chip green" style="font-size:10px">افتراضى أونلاين</span>':'')+'</td>'
-    +'<td>'+esc(r.branchType||r.description||'لم يُسجَّل')+'</td>'
-    +'<td>'+esc(r.branchName||'لم يُسجَّل')+'</td>'
-    +'<td dir="ltr" style="text-align:end">'+money(r.stockValue)+'</td>'
-    +'<td dir="ltr" style="text-align:end">'+esc(r.variantsCount!=null?String(r.variantsCount):'لم يُسجَّل')+'</td>'
-    +'<td>'+(r.isActive?'<span style="color:#16a34a">نشط</span>':'<span style="color:#dc2626">معطّل</span>')+'</td></tr>';
-  }).join('')+'</tbody></table></div>';
-}
-/* v1740 (عيب تعارض ids): الشاشة القديمة للمستودعات (v482) كانت بتكتب في whStats/whBody —
-   نفس عناصر الشاشة الحالية — فأي نداء ليها كان بيرسم مخازن مكان اللي على الشاشة. العناصر بقت legacyWh*. */
-function paint(){var a=document.getElementById('legacyWhStats');if(a)a.innerHTML=stats();var b=document.getElementById('legacyWhBody');if(b)b.innerHTML=table()}
-function load(){
- SB.rpc('rpc_warehouses_list',{}).then(function(r){
-  var rows=Array.isArray(r)?r:((r&&r.rows)||[]);
-  W.rows=rows; W.total=(r&&r.total!=null)?r.total:rows.length; W.err=''; paint();
- }).catch(function(e){W.rows=[];W.err=String((e&&(e.message||e.details))||e).slice(0,140);paint()});
-}
-/* v1130: كود ميت اتشال */
-document.addEventListener('click',function(ev){
- var t=ev.target;if(!t||!t.closest)return;
- if(t.closest('#whReload')){ev.preventDefault();load();}
-},true);
-})();
-</script>
+<!-- v1742: اتشال موديول المستودعات القديم (v482) — كان بيقرا rpc_warehouses_list من غير paging وبيكتب في whStats/whBody بتوع الشاشة الحالية -->
+
 
 <script>
 /* v482b: قيود اليومية على rpc_journals_list بدل الصفوف المكتوبة بالإيد */
@@ -61364,6 +61318,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 <script id="v1739mark">window.__v1739m='1739';</script>
 <script id="v1740mark">window.__v1740m='1740';</script>
 <script id="v1741mark">window.__v1741m='1741';</script>
+<script id="v1742mark">window.__v1742m='1742';</script>
 
 
 
