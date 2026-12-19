@@ -6604,8 +6604,10 @@ window.__dashStatePaint=function(st){
  }catch(e){}
 };
 window.__dashLoad=async function(kind){
+  /* v1726: أثر تشخيصى — كل مخرج من __dashLoad بيسجّل نفسه، عشان نعرف النداء بيقف فين بالظبط */
+  var _tr=function(x){ try{ (window.__dashTrace=window.__dashTrace||[]).push(String(x)+'|b'+String(window.__dashBusy?1:0)+'L'+String(window.__dashLockPass?1:0)+'t'+String(Math.round((Date.now()-(window.__dashCycleT0||Date.now()))/1000))); if(window.__dashTrace.length>30)window.__dashTrace.shift() }catch(_){} };
   if(kind)window.__dashKind=kind;
-  if(!(window.SB&&typeof SB.rpc==='function'))return;
+  if(!(window.SB&&typeof SB.rpc==='function')){ _tr('no-sb'); return; }
   /* v1724: المحاولة اليدوية (الزرار / تغيير الفترة / force) بتعدّى القفل والحواجز خالص.
      الحاجز بيحمى من التكرار التلقائي، مش يمنع الإنسان. */
   var _man=false; try{ _man=!!window.__dashManual; window.__dashManual=0 }catch(_){}
@@ -6615,6 +6617,7 @@ window.__dashLoad=async function(kind){
    if(!_man&&navigator.locks&&typeof navigator.locks.request==='function'&&!window.__dashLockPass){
     window.__dashLockPass=1;
     var _rel=setTimeout(function(){ try{window.__dashLockPass=0}catch(_){}} ,60000);
+    _tr('lock-defer');
     navigator.locks.request('erp-dash-load',{mode:'exclusive'},function(){
      var _k=kind;
      return Promise.resolve().then(function(){ return window.__dashLoad(_k) }).then(
@@ -6628,15 +6631,15 @@ window.__dashLoad=async function(kind){
   try{
    if(window.__dashState==='ready'){
     var _ok=Number(localStorage.getItem('erp.dash.lastOk')||0);
-    if(_ok&&(Date.now()-_ok)<20000)return;
+    if(_ok&&(Date.now()-_ok)<20000){ _tr('skip-lastok'); return; }
    }
   }catch(_){}
   var r=rng(window.__dashKind);window.__lastRange=r;
   var key=(r.p_from||'')+'|'+(r.p_to||''),nowT=Date.now();
-  if(__dashBusy)return;
+  if(__dashBusy){ _tr('skip-busy'); return; }
   /* v1723: حاجز الـ5 ثوانى كان بيبلع دوسة «إعادة المحاولة» بعد فشل — مش بيحمى، بيقفل الباب */
-  if(!_man&&key===__dashKey&&(nowT-__dashAt)<5000&&window.__dashState!=='error')return;
-  __dashBusy=true;__dashKey=key;__dashAt=nowT;
+  if(!_man&&key===__dashKey&&(nowT-__dashAt)<5000&&window.__dashState!=='error'){ _tr('skip-key'); return; }
+  __dashBusy=true;__dashKey=key;__dashAt=nowT; _tr('start man='+(window.__dashManDbg?'1':'0'));
   /* v1721: سقف عام للتحميل كله 90 ثانية. بعده مفيش ريتري ومفيش محاولة خامسة. */
   try{ if(!window.__dashCycleT0)window.__dashCycleT0=Date.now(); }catch(_){}
   var _cyc=0; try{ _cyc=Date.now()-(window.__dashCycleT0||Date.now()) }catch(_){}
@@ -6645,6 +6648,7 @@ window.__dashLoad=async function(kind){
        يعنى أول مرة تعدّى 90 ثانية، كل __dashLoad بعدها (الزرار، تغيير الفترة، البووت، force) يفشل فورًا.
        الحدود بتحمى من الحلقة، مش بتسدّ الباب: بنصفّر العدّاد قبل ما نرجع. */
     try{ window.__dashCycleT0=0 }catch(_){}
+    _tr('cap-90s');
     window.__dashBusy=false; window.__dashState='error';
     try{ window.__dashStatePaint('error') }catch(_){}
     return;
@@ -6696,7 +6700,7 @@ window.__dashLoad=async function(kind){
    if(x&&x.status==='rejected')return {__fail:true};
    return x||{__fail:true};
   });
-  var _failed=res.filter(function(x){ return x&&(x.__fail||x.__timeout) }).length;
+  var _failed=res.filter(function(x){ return x&&(x.__fail||x.__timeout) }).length; _tr('settled failed='+_failed);
   try{ window.__dashPartial=_failed }catch(_){}
   if(_failed){ try{ console.warn('[v1485] dash partial',_failed+' of '+res.length); window.__dashPartial=_failed }catch(e){} }
   try{
@@ -61311,6 +61315,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 <script id="v1723mark">window.__v1723m='1723';</script>
 <script id="v1724mark">window.__v1724m='1724';</script>
 <script id="v1725mark">window.__v1725m='1725';</script>
+<script id="v1726mark">window.__v1726m='1726';</script>
 
 
 
