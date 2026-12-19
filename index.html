@@ -98,6 +98,74 @@
  },8000);
 })();
 </script>
+<script id="v1645session">
+/* v1645: أي 401 من أي نداء = الجلسة انتهت. بانر أحمر ثابت + شاشة دخول، حتى لو الشاشة اترسمت خلاص،
+   وممنوع تفضل أرقام على الشاشة كأنها صح. أي رد ناجح خلال 1.6 ثانية بيلغي التحذير (مسار التجديد الطبيعي). */
+(function(){
+ if(window.__v1645)return; window.__v1645=1;
+ if(typeof window.fetch!=='function')return;
+ var orig=window.fetch, timer=null, shown=false;
+ function banner(on){
+  try{
+   var b=document.getElementById('v1645bar');
+   if(!on){ if(b&&b.parentNode)b.parentNode.removeChild(b); return }
+   if(b)return;
+   b=document.createElement('div'); b.id='v1645bar'; b.setAttribute('dir','rtl');
+   b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99999;background:#7f1d1d;color:#fff;'
+    +'padding:9px 14px;font-size:13px;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;'
+    +'box-shadow:0 4px 14px rgba(0,0,0,.25)';
+   b.textContent='انتهت الجلسة — الأرقام اللي على الشاشة مش موثوقة. سجّل الدخول من جديد.';
+   document.body.appendChild(b);
+  }catch(e){}
+ }
+ function homeNote(on){
+  try{
+   var host=document.getElementById('home'); if(!host)return;
+   var old=host.querySelector('[data-dashfail]');
+   if(!on){ if(old&&old.__v1645)old.remove(); return }
+   if(old&&!old.__v1645)old.remove();
+   if(host.querySelector('[data-dashfail]'))return;
+   var d=document.createElement('div'); d.setAttribute('data-dashfail','1'); d.__v1645=1;
+   d.style.cssText='color:#b91c1c;background:#fef2f2;border:1px solid #fca5a5;border-radius:8px;padding:9px 12px;margin:8px 0;font-size:12.5px;display:flex;gap:10px;align-items:center;flex-wrap:wrap';
+   var sp=document.createElement('span'); sp.textContent='انتهت الجلسة — الأرقام المعروضة مش وصلت من القاعدة، مش «مفيش بيانات».';
+   var bt=document.createElement('button'); bt.type='button'; bt.className='b p'; bt.textContent='إعادة المحاولة';
+   bt.onclick=function(){ try{ if(typeof window.__dashLoad==='function') window.__dashLoad(); else location.reload() }catch(e){ location.reload() } };
+   d.appendChild(sp); d.appendChild(bt);
+   host.insertBefore(d,host.firstChild);
+  }catch(e){}
+ }
+ function fire(){
+  shown=true; window.__sessExpired=true;
+  banner(true); homeNote(true);
+  var n=0;
+  (function tryLogin(){
+   try{ if(typeof window.showLogin==='function'){ window.showLogin('انتهت الجلسة — سجّل الدخول من جديد'); return } }catch(e){}
+   if(++n<40) setTimeout(tryLogin,250);
+  })();
+ }
+ function schedule(){ if(shown||timer)return; timer=setTimeout(function(){ timer=null; fire() },1600) }
+ function cancel(){ if(timer){ clearTimeout(timer); timer=null } }
+ window.__v1645recover=function(){ shown=false; window.__sessExpired=false; banner(false); homeNote(false) };
+ try{
+  var mo=new MutationObserver(function(){ if(shown&&!document.getElementById('lgw')){ /* المستخدم دخل — الشاشة تكمل من v1644 */ } });
+  if(document.body) mo.observe(document.body,{childList:true});
+ }catch(e){}
+ window.fetch=function(){
+  var p;
+  try{ p=orig.apply(this,arguments) }catch(e){ throw e }
+  try{
+   return p.then(function(r){
+    try{
+     var st=r&&r.status;
+     if(st===401){ schedule() } else if(r&&r.ok){ cancel(); if(shown&&document.getElementById('lgw')){ /* لسه مستني دخول */ } }
+    }catch(e){}
+    return r;
+   },function(e){ return Promise.reject(e) });
+  }catch(e){ return p }
+ };
+})();
+</script>
+
 <script id="v1482prelude">
 /* v1482: أسماء بتتنادى من بلوكات مالهاش تعريف محلى — بنعرّفها عالمى مرة واحدة.
    esc بقى موجود عالمى (42 نداء فى 15 بلوك كانوا بيرموا ReferenceError)، ومعاه بقية الأسماء اللى
@@ -6342,7 +6410,14 @@ window.__dashStatePaint=function(st){
    if(st==='error'){
     var d=document.createElement('div'); d.setAttribute('data-dashfail','1');
     d.style.cssText='color:#b91c1c;background:#fef2f2;border:1px solid #fca5a5;border-radius:8px;padding:9px 12px;margin:8px 0;font-size:12.5px';
-    d.textContent='تعذّر تحميل بيانات لوحة التحكم من القاعدة — الأرقام مش «مفيش بيانات»، هى مش وصلت. جرّب «تحديث» أو أعد تحميل الصفحة.';
+     d.textContent='تعذّر تحميل بيانات لوحة التحكم من القاعدة — الأرقام مش «مفيش بيانات»، هى مش وصلت.';
+    try{
+     var rb=document.createElement('button'); rb.type='button'; rb.className='b p';
+     rb.style.cssText='margin-inline-start:10px;font-size:12px;padding:3px 10px';
+     rb.textContent='إعادة المحاولة';
+     rb.onclick=function(){ try{ if(typeof window.__dashLoad==='function') window.__dashLoad() }catch(e){} };
+     d.appendChild(rb);
+    }catch(e){}
     host.insertBefore(d,host.firstChild);
    }
   }
@@ -49650,7 +49725,14 @@ window.__v1301err=function(ev){
   if(document.getElementById('v1301bar')) return;
   var b=document.createElement('div'); b.id='v1301bar';
   b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99998;background:#fef2f2;color:#b91c1c;border-bottom:1px solid #fca5a5;padding:6px 12px;font-size:12px;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap';
-  var sp=document.createElement('span'); sp.textContent='تعذّر تحميل الشاشة';
+   var sp=document.createElement('span'); sp.textContent='تعذّر تحميل الشاشة';
+  try{
+   var rb2=document.createElement('button'); rb2.type='button'; rb2.className='b';
+   rb2.style.cssText='font-size:11.5px;padding:2px 10px';
+   rb2.textContent='إعادة المحاولة';
+   rb2.onclick=function(){ try{ var rr=String(typeof ROUTE!=='undefined'?(ROUTE||''):''); if(rr&&typeof window.openRoute==='function'){ window.openRoute(rr) } else { location.reload() } }catch(e){ location.reload() } };
+   b.appendChild(rb2);
+  }catch(e){}
   /* v1367: الشريط كان بيقول «تعذّر تحميل الشاشة» من غير ما يقول إيه اللى فشل، وبيفضل بعد ما الشاشة تحمّل.
      بقى بيحط نص الخطأ، وبيتشال مع أى تنقّل جديد. */
   /* v1583: مفيش أسماء RPC ولا تكرار — سطر واحد عربي بسيط بيقول إيه اللي مش شغال */
@@ -59603,7 +59685,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 </script>
 <script id="v1640mark">window.__v1640m='1640';</script>
 
-<script id="v1644mark">window.__v1644m='1644';</script>
+<script id="v1645mark">window.__v1645m='1645';</script>
 
 
 
