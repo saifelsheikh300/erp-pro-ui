@@ -1322,8 +1322,17 @@ try{
      مش محتاجة الزرار يكون ظاهر ولا الحدث يعدّى على مستمعين. click() كانت بتفشل
      لما القسم لسه مقفول. */
   if(_first){
-   try{ select(_first) }catch(e){ try{ _first.click() }catch(e2){} }
-   try{ b.setAttribute('aria-expanded','true') }catch(e){}
+   /* v1656: select فورًا جوه التوسيع كانت بتضيع — بنأجلها فريم عشان الرسم يكتمل،
+      وبنسجّل كل خطوة عشان لو فشلت نعرف السبب من الكونسول. */
+   try{ console.log('[nav] open=',open,'first=',String(_first.textContent||'').trim(),'route=',(typeof ROUTE!=='undefined'?ROUTE:'?')) }catch(e){}
+   setTimeout(function(){
+    try{
+     console.log('[nav] firing select, before route=',(typeof ROUTE!=='undefined'?ROUTE:'?'));
+     select(_first);
+     console.log('[nav] after select, route=',(typeof ROUTE!=='undefined'?ROUTE:'?'));
+    }catch(e){ try{ console.log('[nav] THREW',(e&&e.message)||e) }catch(_){} }
+    try{ b.setAttribute('aria-expanded','true') }catch(e){}
+   },0);
   }
  }
 }catch(e){try{window.__swallow&&window.__swallow('L1654',e)}catch(_){}}
@@ -59938,7 +59947,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
  },true);
 })();
 </script>
-<script id="v1655mark">window.__v1655m='1655';</script>
+<script id="v1656mark">window.__v1656m='1656';</script>
 
 
 
