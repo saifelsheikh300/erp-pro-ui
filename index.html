@@ -915,7 +915,7 @@ html.dark .setnav .setgrp{color:#94a1b8}
    إعادة تحميل واحدة برقم النسخة (وحماية من اللف في حلقة). */
 (function(){
  try{
-  var V='1706';
+  var V='1707';
   fetch('build.json?x='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(b){
    var live=b&&String(b.version||'');
    if(!live||live===V)return;
@@ -30123,6 +30123,9 @@ window.fillProjectCode=fillProjectCode; /* v1483: النسخة الحقيقية 
     فيفضلوا 7 نداءات منفصلة + rpc_dashboard_all. المسار نفسه بقى دليل كافٍ. */
  function dashOn(){ try{ var r=String(window.__lastRoute||(typeof ROUTE!=='undefined'?ROUTE:'')); if(r===''||r==='overview'||r==='dashboard'||r==='home')return true }catch(e){} var h=document.getElementById('home'); return !!(h&&!h.hidden) }
  function dashServe(name,body,of,self,args,url){
+  /* v1707: __dashLoad بينادي rpc_dashboard_all مباشرة، فالاعتراض بقى بيعمل نداء تاني مكرر
+     لما أي شاشة تنادي واحد من السبعة (زي rpc_cash_accounts من نقطة البيع). بقى pass-through. */
+  if(!window.__dashIntercept)return of.apply(self,args);
   if(!dashOn())return of.apply(self,args);
   var key=(body&&body.p_from)?(String(body.p_from)+'|'+String(body.p_to||'')):(ALL.key||'');
   var isSummary=(name==='rpc_dashboard_summary');
@@ -61064,6 +61067,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 <script id="v1704mark">window.__v1704m='1704';</script>
 <script id="v1705mark">window.__v1705m='1705';</script>
 <script id="v1706mark">window.__v1706m='1706';</script>
+<script id="v1707mark">window.__v1707m='1707';</script>
 
 
 
