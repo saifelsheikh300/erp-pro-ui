@@ -58911,8 +58911,12 @@ function defMethod(){
  try{
   var ms=(typeof METHODS!=='undefined'&&METHODS)?METHODS:[];
   if(!ms.length)return 'كاش';
-  var cash=ms.filter(function(m){ return /كاش|نقد/.test(String(m.name||''))||String(m.kind||'')==='نقدي' })[0];
-  return String((cash||ms[0]).name||'');
+  /* v1688 (عيب ٧٧): «فودافون كاش» كانت بتتاخد قبل «كاش» لأن أول تطابق بيدور على أي كلمة فيها «كاش».
+     الترتيب الصح: اسم نقدي بالظبط، وبعده النوع النقدي، وبعده أي تطابق جزئي. */
+  var exact=ms.filter(function(m){ return String(m.name||'').trim()==='كاش' })[0];
+  var kind=ms.filter(function(m){ return String(m.kind||'')==='نقدي' })[0];
+  var part=ms.filter(function(m){ return /كاش|نقد/.test(String(m.name||'')) })[0];
+  return String((exact||kind||part||ms[0]).name||'');
  }catch(e){ return 'كاش' }
 }
 function openPay(){
@@ -58952,7 +58956,12 @@ async function confirmPay(){
   const t=totals(),items=CART.filter(l=>l.qty>0).map(l=>({...l}));   // الأصناف بكمية صفر لا تُرسل
   const _m=(PAY.rows[0]&&PAY.rows[0].m)||'كاش';if(!RET&&isCredit(_m)&&!CUST){ busy=false;btn.disabled=false;btn.textContent='إتمام الدفع';toast('البيع الآجل لازم عميل مسجل',1);return } const data={customer:RET?RET.customer:(CUST?.name||'عميل نقدي'),phone:$('#phone')?.value||'',items,sub:t.sub,discount:r2(t.sub+t.tax-d),tax:t.tax,total:d,paid,change,session:true,paymentMethod:_m,customerId:(CUST&&CUST.id)||null};
   const inv=RET?await API.createReturn({...data,against:RET.no}):await API.createInvoice(data);
-  busy=false;reset();receipt(inv);
+  busy=false;
+  /* v1688 (عيب ٧٨): createInvoice بيرجع {no,total,date,raw} بس — من غير items/paid.
+     receipt() كانت بتقرا v.items.reduce فترمي TypeError بعد ما البيعة نجحت فعلًا،
+     فيظهر «القاعدة رفضت البيعة» على بيعة محفوظة. الإيصال بيتبني من بيانات السلة المحلية. */
+  const _view=RET?inv:{no:inv.no,date:inv.date||new Date(),customer:data.customer,items:data.items,sub:data.sub,discount:data.discount,tax:data.tax,total:data.total,paid:data.paid,change:data.change};
+  reset();receipt(_view);
  }catch(e){busy=false;btn.disabled=false;btn.textContent='إعادة المحاولة';(function(){var _m=String((e&&(e.message||e.details||e.hint||e.error_description))||e||'').trim();if(_m.length>200)_m=_m.slice(0,200);
   /* v1687 (عيب ب): نص الرفض لازم يبان في نافذة الدفع نفسها — التوست كان بيضيع والكاشير مبيشوفش حاجة */
   try{ var _pe=R.querySelector('#paid'); if(_pe){ var _d=document.createElement('div'); _d.setAttribute('data-payerr','1'); _d.style.cssText='margin-top:8px;padding:8px 10px;border:1px solid #fca5a5;background:#fef2f2;color:#b91c1c;border-radius:8px;font-size:12.5px'; _d.textContent=_m?('القاعدة رفضت البيعة: '+_m):'تعذر حفظ البيعة — مفيش رسالة من القاعدة'; _pe.appendChild(_d) } }catch(_e){}
@@ -60826,6 +60835,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 <script id="v1681mark">window.__v1681m='1681';</script>
 <script id="v1682mark">window.__v1682m='1682';</script>
 <script id="v1687mark">window.__v1687m='1687';</script>
+<script id="v1688mark">window.__v1688m='1688';</script>
 
 
 
