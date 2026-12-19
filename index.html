@@ -892,7 +892,7 @@ html.dark .setnav .setgrp{color:#94a1b8}
    إعادة تحميل واحدة برقم النسخة (وحماية من اللف في حلقة). */
 (function(){
  try{
-  var V='1700';
+  var V='1701';
   fetch('build.json?x='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(b){
    var live=b&&String(b.version||'');
    if(!live||live===V)return;
@@ -1594,7 +1594,7 @@ map:function(r){return [r.invoice_number||'لم يُسجَّل',r.customer_name|
 stats:function(t){return {'إجمالي الإيرادات':MNY(t.total),'المحصل':MNY(t.paid),'المرتجع':MNY(t.credits_total),'المتبقي':MNY(t.remaining),'مسودة':NUM(t.draftCount),'مفتوحة':NUM(t.openCount)}}},
 'prod-orders':{rpc:'rpc_work_orders_list',args:function(q,pg){return {p_status:null,p_from:null,p_to:null,p_page:pg||1,p_size:20}},
 cols:[['أمر التشغيل',170],['قائمة المواد',150],['الحالة',130],['بداية مخططة',130],['نهاية مخططة',130],['أنشئ في',130]],
-map:function(r){return [r.orderNo /* عقد مختلط — الاحتياطى مقصود */ ||r.order_no||'لم يُسجَّل',r.bomCode /* عقد مختلط — الاحتياطى مقصود */ ||r.bom_code||'لم يُسجَّل',(window.__arSt?window.__arStatus(r.status):(r.status||'لم يُسجَّل')),DT(r.plannedStart /* عقد مختلط — الاحتياطى مقصود */ ||r.planned_start),DT(r.plannedEnd /* عقد مختلط — الاحتياطى مقصود */ ||r.planned_end),DT(r.createdAt /* عقد مختلط — الاحتياطى مقصود */ ||r.created_at)]},
+map:function(r){return [r.orderNo /* عقد مختلط — الاحتياطى مقصود */ ||r.order_no||'لم يُسجَّل',r.bomCode /* عقد مختلط — الاحتياطى مقصود */ ||r.bom_code||'لم يُسجَّل',(window.__arStatus?window.__arStatus(r.status):(r.status||'لم يُسجَّل')),DT(r.plannedStart /* عقد مختلط — الاحتياطى مقصود */ ||r.planned_start),DT(r.plannedEnd /* عقد مختلط — الاحتياطى مقصود */ ||r.planned_end),DT(r.createdAt /* عقد مختلط — الاحتياطى مقصود */ ||r.created_at)]},
 stats:null}}
 function NUM(v){return (v==null||v==='')?'لم يُسجَّل':(typeof v==='number'?v.toLocaleString('en-US'):String(v))}
 function MNY(v){return (v==null)?'لم يُسجَّل':(typeof egp==='function'?egp(Number(v)):NUM(v))}
@@ -61012,6 +61012,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 <script id="v1698mark">window.__v1698m='1698';</script>
 <script id="v1699mark">window.__v1699m='1699';</script>
 <script id="v1700mark">window.__v1700m='1700';</script>
+<script id="v1701mark">window.__v1701m='1701';</script>
 
 
 
