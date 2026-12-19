@@ -60077,6 +60077,52 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 })();
 </script>
 <script id="v1664mark">window.__v1664m='1664';</script>
+<script id="v1665reset">
+/* v1665: شاشة «ضبط المصنع» (company-reset) كانت متسجلة في بلوك بيشتغل قبل تعريف PAGES
+   (فبيفشل في TDZ ويسيب المفتاح غير مسجل). بنسجّلها هنا بعد ما PAGES اتعرفت،
+   ولو الراوتر لسه ميعرفهاش، بنرسم الشاشة بنفسها في #screen. */
+(function(){
+ if(window.__v1665)return; window.__v1665=1;
+ function page(){ return {t:'ضبط المصنع',sec:'الإعدادات المتقدمة',up:'advanced-settings',
+   html:function(){ return '<div id="v985rprev"></div>' }} }
+ function reg(){
+  try{
+   var P=null; try{ if(typeof PAGES!=='undefined'&&PAGES)P=PAGES }catch(e){}
+   if(!P) try{ P=window.PAGES||null }catch(e){}
+   if(!P) return false;
+   if(!P['company-reset']) P['company-reset']=page();
+   return true;
+  }catch(e){ return false }
+ }
+ var n=0;
+ (function boot(){ if(reg())return; if(++n>60)return; setTimeout(boot,400) })();
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__v1665){
+  window.openRoute=function(r){
+   var ret=_o.apply(this,arguments);
+   if(String(r||'')==='company-reset'){
+    [60,300,900].forEach(function(t){
+     setTimeout(function(){
+      try{
+       var sc=document.getElementById('screen');
+       if(!sc)return;
+       if(sc.querySelector('#v985rprev')){ try{ window.__v985paint&&window.__v985paint() }catch(e){} return }
+       if(/ما اتبنتش/.test(String(sc.textContent||''))){
+        sc.innerHTML='<div id="v985rprev"></div>';
+        try{ window.__v985paint&&window.__v985paint() }catch(e){}
+       }
+      }catch(e){}
+     },t);
+    });
+   }
+   return ret;
+  };
+  try{_o.__v1665=1}catch(e){}
+ }
+})();
+</script>
+<script id="v1665mark">window.__v1665m='1665';</script>
+
 
 
 
