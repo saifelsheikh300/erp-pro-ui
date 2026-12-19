@@ -58730,7 +58730,7 @@ async function confirmPay(){
   const _m=(PAY.rows[0]&&PAY.rows[0].m)||'كاش';if(!RET&&isCredit(_m)&&!CUST){ busy=false;btn.disabled=false;btn.textContent='إتمام الدفع';toast('البيع الآجل لازم عميل مسجل',1);return } const data={customer:RET?RET.customer:(CUST?.name||'عميل نقدي'),phone:$('#phone')?.value||'',items,sub:t.sub,discount:r2(t.sub+t.tax-d),tax:t.tax,total:d,paid,change,session:true,paymentMethod:_m,customerId:(CUST&&CUST.id)||null};
   const inv=RET?await API.createReturn({...data,against:RET.no}):await API.createInvoice(data);
   busy=false;reset();receipt(inv);
- }catch(e){busy=false;btn.disabled=false;btn.textContent='إعادة المحاولة';toast('تعذر الحفظ، حاول مرة أخرى',1)}
+ }catch(e){busy=false;btn.disabled=false;btn.textContent='إعادة المحاولة';(function(){var _m=String((e&&(e.message||e.details||e.hint||e.error_description))||e||'').trim();if(_m.length>200)_m=_m.slice(0,200);toast(_m?('مقدرناش نحفظ البيعة: '+_m):'تعذر الحفظ، حاول مرة أخرى',1)})()}
 }
 function barcode(s){let x=0,h='';for(const c of s+s){const n=c.charCodeAt(0);for(const w of[1+n%3,1+(n>>2)%2]){h+=`<rect x="${x}" width="${w}" height="40"/>`;x+=w+1+n%2}}return `<svg class="bars" viewBox="0 0 ${x} 40" preserveAspectRatio="none" width="86%">${h}</svg>`}
 function receipt(v){
@@ -60121,7 +60121,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
  }
 })();
 </script>
-<script id="v1665mark">window.__v1665m='1665';</script>
+<script id="v1666mark">window.__v1666m='1666';</script>
 
 
 
