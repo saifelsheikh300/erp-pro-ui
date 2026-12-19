@@ -22255,10 +22255,11 @@ var WH={rows:null,total:null,err:''};
 function whBody(){
  if(WH.err)return '<div style="color:#dc2626;font-size:12.5px">تعذّر تحميل المستودعات: '+esc(WH.err)+'</div>';
  if(WH.rows===null)return '<div class="mut">بيتم التحميل…</div>';
- return tbl(['الكود','الاسم','النوع','الفرع','قيمة المخزون','أصناف','الحالة','إجراء'],WH.rows.map(function(r){
+ /* v1669: شيلنا عمودى «النوع» و«الفرع» — rpc_add_warehouse مابتقبلهمش (٤ معاملات بس)،
+    فكان الفورم بيعرض/الجدول بيورى حاجة مش بتتحفظ. الكود بيتولّد في القاعدة، فمعروض للقراءة بس. */
+ return tbl(['الكود (تلقائي)','الاسم','قيمة المخزون','أصناف','الحالة','إجراء'],WH.rows.map(function(r){
   return ['<bdi dir="ltr">'+esc(r.code||'لم يُسجَّل')+'</bdi>',
    esc(r.name||'لم يُسجَّل')+(r.isDefaultOnline?' <span class="chip green" style="font-size:10px">افتراضى أونلاين</span>':''),
-   esc(r.branchType||r.description||'لم يُسجَّل'),esc(r.branchName||'لم يُسجَّل'),
    '<bdi dir="ltr">'+num(r.stockValue)+'</bdi>',
    '<bdi dir="ltr">'+esc(r.variantsCount!=null?String(r.variantsCount):'لم يُسجَّل')+'</bdi>',
    r.isActive?'<span style="color:#16a34a">نشط</span>':'<span style="color:#dc2626">معطّل</span>',
@@ -60194,7 +60195,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
      hidden++;
     }
    }
-   try{ window.__v1668hidden=hidden }catch(e){}
+
   }catch(e){}
  }
  var _o=window.openRoute;
@@ -60207,6 +60208,151 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 })();
 </script>
 <script id="v1668mark">window.__v1668m='1668';</script>
+<script id="v1669transfer">
+/* v1669: شاشة تحويل مخزون — rpc_transfer_stock موجودة ومفيش شاشة بتناديها (عيب 39) */
+(function(){
+ if(window.__v1669)return; window.__v1669=1;
+ function esc(v){ return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;') }
+ function rpc(fn,args){
+  if(!window.SB||typeof window.SB.rpc!=='function') return Promise.reject(new Error('الاتصال مش جاهز — حدّث الصفحة'));
+  return window.SB.rpc(fn,args||{});
+ }
+ function rowsOf(v){ return Array.isArray(v)?v:((v&&(v.rows||v.data))||[]) }
+ function today(){ var d=new Date(),p=function(x){return String(x).padStart(2,'0')}; return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()) }
+ var WH=null, ITEMS=[];
+ function page(){
+  return {t:'تحويل مخزون',sec:'المخزون',up:'warehouses',
+   html:function(){
+    return '<div class="phead"><div class="ptitle"><div><h2>تحويل مخزون</h2>'
+     +'<small>نقل كمية من مخزن لمخزن — بيتسجل بمستند تحويل وبيتحرك بالمخزون والتكلفة</small></div></div>'
+     +'<div class="acts"><button class="b g" type="button" data-go="warehouses">رجوع للمستودعات</button></div></div>'
+     +'<div class="card sec"><div class="cols" style="--n:3">'
+     +'<div class="field2"><label>من مخزن *</label><select class="ctl" id="stFrom"><option value="">اختر…</option></select></div>'
+     +'<div class="field2"><label>إلى مخزن *</label><select class="ctl" id="stTo"><option value="">اختر…</option></select></div>'
+     +'<div class="field2"><label>تاريخ التحويل</label><input class="ctl" type="date" id="stDate" value="'+today()+'"></div>'
+     +'</div>'
+     +'<div class="field2" style="margin-top:10px"><label>ملاحظات</label><input class="ctl" id="stNotes" placeholder="سبب التحويل (اختياري)"></div>'
+     +'<div style="margin-top:14px"><div class="mut" style="font-size:12px;margin-bottom:6px">الأصناف</div>'
+     +'<div class="tw"><table style="width:100%"><thead><tr><th>الصنف</th><th style="width:120px">الكمية</th><th style="width:60px"></th></tr></thead><tbody id="stRows"></tbody></table></div>'
+     +'<button class="b g" type="button" id="stAdd" style="margin-top:8px">+ سطر</button></div>'
+     +'<div id="stErr" style="color:#b91c1c;font-size:12.5px;margin-top:10px;min-height:16px"></div>'
+     +'<div style="margin-top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">'
+     +'<button class="b p" type="button" id="stGo">تنفيذ التحويل</button>'
+     +'<small class="mut" style="font-size:11.5px">التحويل بينفّذ فعليًا: صرف من المصدر ودخول في الهدف بنفس التكلفة.</small></div>'
+     +'<div id="stOut" style="margin-top:12px"></div></div></div>';
+   },
+   after:function(){ boot() }};
+ }
+ function say(el,m){ var e=document.getElementById('stErr'); if(e)e.textContent=String(m||'') }
+ function opts(list,label){
+  return '<option value="">اختر…</option>'+list.map(function(x){ return '<option value="'+esc(x.id)+'">'+esc(label(x))+'</option>' }).join('');
+ }
+ function addRow(){
+  var tb=document.getElementById('stRows'); if(!tb)return;
+  var tr=document.createElement('tr');
+  var list=ITEMS.map(function(x){ return '<option value="'+esc(x.variant_code||x.variantCode||'')+'">'+esc(String(x.product_name||x.productName||x.name||''))+' — '+esc(String(x.variant_code||''))+(x.quantity!=null?(' ('+x.quantity+')'):'')+'</option>' }).join('');
+  tr.innerHTML='<td><select class="ctl" data-st-item><option value="">اختر الصنف…</option>'+list+'</select></td>'
+   +'<td><input class="ctl" data-st-qty inputmode="decimal" value="1"></td>'
+   +'<td><button class="b sq g" type="button" data-st-del aria-label="حذف">×</button></td>';
+  tb.appendChild(tr);
+ }
+ function boot(){
+  try{
+   var f=document.getElementById('stFrom'), t=document.getElementById('stTo');
+   if(!f||f.getAttribute('data-wired')==='1')return;
+   f.setAttribute('data-wired','1');
+   rpc('rpc_warehouses_list',{p_search:null,p_page:1,p_size:200}).then(function(r){
+    WH=rowsOf(r).filter(function(x){return x&&x.id});
+    f.innerHTML=opts(WH,function(x){return String(x.name||x.code||'')});
+    t.innerHTML=opts(WH,function(x){return String(x.name||x.code||'')});
+    addRow();
+   }).catch(function(e){ say('مقدرناش نحمّل المخازن: '+((e&&e.message)||e)) });
+   f.addEventListener('change',function(){
+    var id=f.value; ITEMS=[]; 
+    document.getElementById('stRows').innerHTML='';
+    if(!id)return;
+    rpc('rpc_items_list',{p_search:null,p_page:1,p_size:200,p_warehouse_id:id}).then(function(r){
+     ITEMS=rowsOf(r); addRow();
+     if(!ITEMS.length) say('المخزن ده مفيهوش أصناف');
+    }).catch(function(e){ say('مقدرناش نحمّل أصناف المخزن: '+((e&&e.message)||e)) });
+   });
+   document.getElementById('stAdd').onclick=function(){ addRow() };
+   document.getElementById('stRows').addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('[data-st-del]');
+    if(b&&b.closest('tr')) b.closest('tr').remove();
+   });
+   document.getElementById('stGo').onclick=function(){
+    var b=this;
+    var from=f.value, to=t.value;
+    if(!from){ say('اختار المخزن المصدر'); return }
+    if(!to){ say('اختار المخزن الهدف'); return }
+    if(from===to){ say('اختار مخزنين مختلفين'); return }
+    var items=[], bad='';
+    document.querySelectorAll('#stRows tr').forEach(function(tr){
+     var code=String((tr.querySelector('[data-st-item]')||{}).value||'');
+     var q=Number(String((tr.querySelector('[data-st-qty]')||{}).value||'').replace(/,/g,''));
+     if(!code)return;
+     if(!isFinite(q)||q<=0){ bad='فيه كمية غير صحيحة'; return }
+     items.push({variant_code:code,qty:q});
+    });
+    if(bad){ say(bad); return }
+    if(!items.length){ say('لازم صنف واحد على الأقل'); return }
+    b.disabled=true; b.textContent='بيتنفّذ…'; say('');
+    rpc('rpc_transfer_stock',{p_from_warehouse_id:from,p_to_warehouse_id:to,p_items:items,
+      p_notes:String((document.getElementById('stNotes')||{}).value||''),
+      p_entry_date:String((document.getElementById('stDate')||{}).value||'')||null,
+      p_idempotency_key:null})
+    .then(function(r){
+     b.disabled=false; b.textContent='تنفيذ التحويل';
+     var o=(Array.isArray(r)?r[0]:r)||{};
+     if(o&&o.ok===false){ say('القاعدة رفضت: '+String(o.message||o.error||'مرفوض')); return }
+     var no=String(o.transferNumber||o.transfer_number||o.number||'');
+     try{ if(typeof window.toast==='function') window.toast('اتعمل التحويل'+(no?(' · '+no):'')) }catch(e){}
+     var out=document.getElementById('stOut');
+     if(out) out.innerHTML='<div class="card sec" style="border:1px solid #bbf7d0"><b>تم التحويل'+(no?(' — '+esc(no)):'')+'</b>'
+      +'<div class="mut" style="font-size:12px;margin-top:6px">'+items.length+' سطر · من '+esc((WH||[]).filter(function(x){return x.id===from}).map(function(x){return x.name||''})[0]||'')
+      +' إلى '+esc((WH||[]).filter(function(x){return x.id===to}).map(function(x){return x.name||''})[0]||'')+'</div></div>';
+     document.getElementById('stRows').innerHTML='';
+    }).catch(function(e){
+     b.disabled=false; b.textContent='تنفيذ التحويل';
+     var m=String((e&&(e.message||e.details||e.hint))||e||'').slice(0,220);
+     say(m?('مقدرناش نعمل التحويل: '+m):'مقدرناش نعمل التحويل');
+    });
+   };
+  }catch(e){ console.warn('[v1669] boot',e) }
+ }
+ var n=0;
+ (function reg(){
+  try{
+   var P=null; try{ if(typeof PAGES!=='undefined'&&PAGES)P=PAGES }catch(e){}
+   if(!P) try{ P=window.PAGES||null }catch(e){}
+   if(!P){ if(++n<60)setTimeout(reg,400); return }
+   if(!P['stock-transfer']) P['stock-transfer']=page();
+  }catch(e){}
+ })();
+ /* زرار في شاشة المستودعات */
+ function btn(){
+  try{
+   var r=''; try{ r=String(typeof ROUTE!=='undefined'?(ROUTE||''):'') }catch(e){}
+   if(r!=='warehouses')return;
+   var acts=document.querySelector('#screen .phead .acts'); if(!acts)return;
+   if(acts.querySelector('[data-v1669]'))return;
+   var b=document.createElement('button'); b.type='button'; b.className='b g'; b.setAttribute('data-v1669','1');
+   b.textContent='تحويل مخزون';
+   b.addEventListener('click',function(e){ e.preventDefault(); try{ window.openRoute('stock-transfer') }catch(x){} },true);
+   acts.insertBefore(b,acts.firstChild);
+  }catch(e){}
+ }
+ var _o=window.openRoute;
+ if(typeof _o==='function'&&!_o.__v1669){
+  window.openRoute=function(){ var ret=_o.apply(this,arguments); setTimeout(btn,120); setTimeout(btn,700); return ret };
+  try{_o.__v1669=1}catch(e){}
+ }
+ setInterval(btn,1500);
+})();
+</script>
+<script id="v1669mark">window.__v1669m='1669';</script>
+
 
 
 
