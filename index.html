@@ -6581,25 +6581,35 @@ d.addEventListener('mouseenter',function(){[].slice.call(L.children).forEach(fun
 L.appendChild(d)});
 }
 function screens(q){
- /* v1661: مطابقة عربية متسامحة — توحيد الألف/الهمزة والتاء المربوطة والياء، وشيل التشكيل والتطويل،
-    ومطابقة كل الكلمات (ولو مفيش، أى كلمة) عشان «ميزان المراجعة» تلاقى «ميزان المراجعة». */
- function na(t){ return String(t==null?'':t)
-   .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g,'')
-   .replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي')
-   .replace(/\s+/g,' ').trim().toLowerCase() }
- var out=[];
- try{
-  var qq=na(q), words=qq?qq.split(' ').filter(Boolean):[];
-  var all=[],any=[];
+ /* v1664: رجوع لمنطق المطابقة الأصلي (اللي كان شغال) + دعم أكتر من كلمة:
+    كل كلمة لازم تظهر كجزء من نص الشاشة أو مفتاحها. لو مفيش نتيجة، بنجرب نسخة مطبَّعة (همزات/تاء/تشكيل). */
+ function norm(t){ return String(t==null?'':t).replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').toLowerCase() }
+ function build(list,useNorm){
+  var out=[];
+  var words=String(q||'').trim().split(/\s+/).filter(Boolean).map(function(w){ return useNorm?norm(w):w });
   Object.keys(PAGES).forEach(function(k){
    var p=PAGES[k]; if(!p||!p.t)return; if(k.indexOf('imp-')===0)return;
-   var hay=na(String(p.t||'')+' '+String(k||''));
-   var hitAll=!words.length||words.every(function(w){return hay.indexOf(w)>=0});
-   var hitAny=!words.length||words.some(function(w){return hay.indexOf(w)>=0});
-   var item={title:p.t,sub:k,kind:'شاشة',go:function(){nav(k)}};
-   if(hitAll)all.push(item); else if(hitAny)any.push(item);
+   var hay=String(p.t||'')+' '+String(k||'');
+   if(useNorm) hay=norm(hay);
+   var ok=words.length===0;
+   if(words.length){ ok=true; for(var i=0;i<words.length;i++){ if(hay.indexOf(words[i])<0){ ok=false; break } } }
+   if(ok) out.push({title:p.t,sub:k,kind:'شاشة',go:function(){nav(k)}});
   });
-  out=all.concat(any);
+  return out;
+ }
+ var out=[];
+ try{
+  out=build(false);
+  if(!out.length&&String(q||'').trim()) out=build(true);
+  if(!out.length&&String(q||'').trim()){
+   /* fallback: أى كلمة */
+   var ws=String(q||'').trim().split(/\s+/).filter(Boolean);
+   Object.keys(PAGES).forEach(function(k){
+    var p=PAGES[k]; if(!p||!p.t)return; if(k.indexOf('imp-')===0)return;
+    var hay=norm(String(p.t||'')+' '+String(k||''));
+    for(var i=0;i<ws.length;i++){ if(hay.indexOf(norm(ws[i]))>=0){ out.push({title:p.t,sub:k,kind:'شاشة',go:function(){nav(k)}}); break } }
+   });
+  }
  }catch(e){try{window.__swallow&&window.__swallow('L4930',e)}catch(_){}}
  return out
 }
@@ -60008,19 +60018,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 /* v1659: زرار خروج في شريط شاشة البيع (جوه الـshadow root) + سويتش لفرض انتهاء الجلسة للاختبار */
 (function(){
  if(window.__v1659)return; window.__v1659=1;
- /* ===== ١) فرض 401 للاختبار: ?forcesession=1 ===== */
- try{
-  if(/[?&]forcesession=1/.test(String(location.search||''))){
-   try{
-    var raw=sessionStorage.getItem('erp_sess_v1');
-    if(raw){ var o=JSON.parse(raw)||{}; o.access_token='forced-invalid'; o.expires_at=Date.now()-1000; sessionStorage.setItem('erp_sess_v1',JSON.stringify(o)) }
-   }catch(e){}
-   try{
-    for(var k in localStorage){ if(/^sb-.*-auth-token$/.test(k)){ var j=null; try{ j=JSON.parse(localStorage.getItem(k)) }catch(e){ j=null } if(j){ j.access_token='forced-invalid'; j.expires_at=0; localStorage.setItem(k,JSON.stringify(j)) } } }
-   }catch(e){}
-   try{ console.warn('[v1659] forced session expiry — كل نداء هيرجع 401') }catch(e){}
-  }
- }catch(e){}
+ /* v1664: سويتش فرض الجلسة اتشال من النسخة المنشورة — الاختبار خلص. معالجة 401 وإعادة الدخول زي ما هي. */
 
  /* ===== ٢) زرار الخروج في شريط شاشة البيع ===== */
  function doLogout(){
@@ -60078,7 +60076,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
  setInterval(strip,1200);
 })();
 </script>
-<script id="v1663mark">window.__v1663m='1663';</script>
+<script id="v1664mark">window.__v1664m='1664';</script>
 
 
 
