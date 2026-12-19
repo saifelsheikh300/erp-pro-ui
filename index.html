@@ -9517,6 +9517,15 @@ window.addEventListener('keydown',function(e){
    if(s.querySelectorAll('table tbody tr').length>0)return;
    var em=s.querySelector('.empty2')||s.querySelector('.empty');
    if(!em)return;
+   /* v1663: الزرار كان بيظهر مرتين — واحد في الهيدر وواحد في الحالة الفاضية.
+      لما الحالة الفاضية بتعرض الزرار، بنخفي زرار الهيدر. */
+   try{
+    var hdr=s.querySelectorAll('.phead [data-act="add"],.phead button.p,.phead [data-goto],.phead .acts button');
+    for(var hi=0;hi<hdr.length;hi++){
+     var ht=String(hdr[hi].textContent||'').trim();
+     if(ht&&(ht.indexOf(lbl)>=0||lbl.indexOf(ht)>=0)){ hdr[hi].style.display='none'; hdr[hi].setAttribute('data-v1663hid','1') }
+    }
+   }catch(e){}
    var b=document.createElement('button');
    b.className='b p'; b.setAttribute('data-emptycta','1'); b.textContent=lbl;
    b.style.cssText='margin-top:12px';
@@ -60069,7 +60078,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
  setInterval(strip,1200);
 })();
 </script>
-<script id="v1662mark">window.__v1662m='1662';</script>
+<script id="v1663mark">window.__v1663m='1663';</script>
 
 
 
@@ -60596,6 +60605,20 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
    }
    if(nm==='rpc_add_product'||nm==='rpc_add_product_with_variants'){
     refreshMaster('items');
+   }
+   /* v1663: القوايم مكانتش بتتحدّث بعد الحفظ — المخازن والمصروفات والخزائن */
+   if(nm==='rpc_add_warehouse'){
+    try{ refreshMaster('warehouses') }catch(e){}
+    setTimeout(function(){ try{ if(String(ROUTE||'')==='warehouse-new')openRoute('warehouses') }catch(e){} },1200);
+    toastIt('اتضاف المخزن');
+   }
+   if(nm==='rpc_add_expense'||nm==='rpc_add_treasury_account'){
+    try{ refreshMaster('treasury') }catch(e){}
+    try{ window.__lstReset&&window.__lstReset(nm==='rpc_add_expense'?'expenses':'treasury-accounts') }catch(e){}
+    toastIt(nm==='rpc_add_expense'?'اتسجل المصروف':'اتضافت الخزنة/البنك');
+    setTimeout(function(){
+     try{ var r=String(ROUTE||''); if(/treasury|bank|expense/.test(r)) openRoute(r.replace(/-new$/,'').replace('treasury-new','treasury-accounts')) }catch(e){}
+    },1200);
    }
    if(nm==='rpc_add_customer'){
     var cn=(a&&a.p_name)||'';
