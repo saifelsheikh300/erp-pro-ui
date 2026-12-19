@@ -22019,7 +22019,12 @@ window.addEventListener('hashchange',function(){try{resetPage()}catch(e){try{win
   var inv=null;
   try{ inv=await invCtx(); }catch(e){ say('مش قادر أجيب الفاتورة: '+String((e&&(e.message||e.details))||e)); return; }
   if(!inv){ say('مش قادر أحدد الفاتورة'); return; }
+  /* v1731 (عيب 33): الإجمالى المعروض كان total_net (الصافى) بدل total_base (الصافى + الضريبة).
+     PI-20261219-001: net 500 · tax 70 · base 570 — والنافذة كانت بتقول 500. */
+  var _tot=(inv.total_base!=null?Number(inv.total_base):(Number(inv.total_net||0)+Number(inv.total_tax||0)));
+  var _paid=Number(inv.paid_amount||0);
   var rem=(inv.remaining_amount!=null?Number(inv.remaining_amount):null);
+  if(rem==null&&_tot>0){ rem=Math.round((_tot-_paid)*100)/100; }
   if(rem!=null&&!(rem>0)){ say('الفاتورة '+String(inv.invoice_number||'')+' مسددة بالكامل — مفيش متبقي.'); return; }
   var tres=[];
   try{ var t=await SB.rpc('rpc_treasury_accounts_list',{}); tres=Array.isArray(t)?t:((t&&t.rows)||[]); }catch(e){ tres=[]; }
@@ -22028,8 +22033,8 @@ window.addEventListener('hashchange',function(){try{resetPage()}catch(e){try{win
   var ov=document.createElement('div'); ov.className='over'; ov.id='piPayOver';
   ov.innerHTML='<div class="modal"><header><h4>دفع المورد — '+esc(inv.invoice_number||'')+'</h4><button data-x aria-label="إغلاق">×</button></header>'+
    '<div class="mb">'+
-   '<div class="mut" style="font-size:12px;margin-bottom:10px;line-height:1.7">المورد: '+esc(inv.supplier_name||'لم يُسجَّل')+'<br>إجمالي الفاتورة: '+mny(inv.total_net)+' · المدفوع: '+mny(inv.paid_amount)+' · <b>المتبقي: '+mny(rem==null?inv.total_net:rem)+'</b>'+(inv.order_number?('<br>أمر الشراء: '+esc(inv.order_number)):'')+'</div>'+
-   '<div class="field2" style="margin-bottom:10px"><label>المبلغ</label><input class="ctl" id="ppAmt" inputmode="decimal" value="'+esc(String(rem==null?Number(inv.total_net||0):rem))+'"></div>'+
+   '<div class="mut" style="font-size:12px;margin-bottom:10px;line-height:1.7">المورد: '+esc(inv.supplier_name||'لم يُسجَّل')+'<br>إجمالي الفاتورة: '+mny(_tot)+' · المدفوع: '+mny(_paid)+' · <b>المتبقي: '+mny(rem==null?_tot:rem)+'</b>'+(inv.order_number?('<br>أمر الشراء: '+esc(inv.order_number)):'')+'</div>'+
+   '<div class="field2" style="margin-bottom:10px"><label>المبلغ</label><input class="ctl" id="ppAmt" inputmode="decimal" value="'+esc(String(rem==null?_tot:rem))+'"></div>'+
    '<div class="field2" style="margin-bottom:10px"><label>الخزنة</label><select class="ctl" id="ppTre">'+tres.map(function(x){return '<option value="'+esc(x.id)+'">'+esc(x.name||x.accountNumber||'')+'</option>'}).join('')+'</select></div>'+
    '<div class="field2" style="margin-bottom:10px"><label>طريقة الدفع</label><select class="ctl" id="ppPm"><option value="نقدي">نقدي</option><option value="تحويل بنكي">تحويل بنكي</option><option value="شيك">شيك</option></select></div>'+
    '<div class="field2" style="margin-bottom:10px"><label>تاريخ القيد</label><input class="ctl" type="date" id="ppDate" value="'+today()+'"></div>'+
@@ -61330,6 +61335,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 <script id="v1728mark">window.__v1728m='1728';</script>
 <script id="v1729mark">window.__v1729m='1729';</script>
 <script id="v1730mark">window.__v1730m='1730';</script>
+<script id="v1731mark">window.__v1731m='1731';</script>
 
 
 
