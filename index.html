@@ -1,4 +1,5 @@
 <!doctype html><html lang="ar" dir="rtl" class="locked"><head>
+<!-- v1739: عيب 35 — تجديد مفتاح التكرار بعد كل حفظ (كان بيمنع فاتورة تانية في نفس الشاشة) -->
 <!-- v1738: عيب 31 — المستودع من مستوى الرد الأعلى (res.warehouseName) -->
 <!-- v1737: عيب 35 — فاتورة مشتريات مباشرة (كود الصنف في البند + تاريخ ISO) -->
 <!-- v1734: عيب 31 — اسم المستودع من warehouse/warehouseName + عمود الخصم من items[].discount -->
@@ -61355,6 +61356,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 <script id="v1734mark">window.__v1734m='1734';</script>
 <script id="v1737mark">window.__v1737m='1737';</script>
 <script id="v1738mark">window.__v1738m='1738';</script>
+<script id="v1739mark">window.__v1739m='1739';</script>
 
 
 
@@ -62088,6 +62090,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
  function save(){
   if(ST.busy)return;
   var errEl=document.getElementById('pdirErr');if(errEl)errEl.textContent='';
+  var _po=document.getElementById('pdirOut');if(_po)_po.innerHTML='';
   var sup=(document.getElementById('pdirSup')||{}).value||'';
   var wh=(document.getElementById('pdirWh')||{}).value||'';
   var _dEl=document.getElementById('pdirDate');
@@ -62110,6 +62113,16 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
    var no=(o&&(o.invoice_number||o.invoiceNumber))||'';
    var tb=(o&&(o.total_base||o.totalBase||o.total))||'';
    ST.saved=no;
+   /* v1739: مفتاح التكرار كان بيتولد مرة واحدة لكل فتح شاشة — حفظ تاني من غير reload
+      كان بيرجّع نفس الفاتورة الأولى ويقول «اتسجلت» برقمها القديم (فاتورة ضايعة في صمت). */
+   ST.key=uuid();ST.lines=[];
+   paintLines();
+   try{
+    var _q=document.getElementById('pdirQty');if(_q)_q.value='1';
+    var _p=document.getElementById('pdirPrice');if(_p)_p.value='';
+    var _si=document.getElementById('pdirSupInv');if(_si)_si.value='';
+    var _nt=document.getElementById('pdirNotes');if(_nt)_nt.value='';
+   }catch(e){}
    var out=document.getElementById('pdirOut');
    if(out)out.innerHTML='<div class="card sec" style="border:1px solid #bbf7d0;background:#f0fdf4;color:#166534;font-size:13px;padding:12px 14px;border-radius:10px">'
     +'<b>اتسجلت الفاتورة'+(no?' «'+E2(no)+'»':'')+'</b>'
