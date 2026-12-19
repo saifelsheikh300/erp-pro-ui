@@ -59863,6 +59863,14 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 /* v1650: مفتاح `settings` بقى مركز إعدادات بيعرض الشاشات الموجودة فعلًا بأسمائها الصح.
    شاشة إعدادات المبيعات القديمة اتنقلت لمفتاح `settings-sales` (ومالهاش أى تغيير). */
 (function(){
+ /* v1653: المركز اتقفل مؤقتًا — التسجيل من سكربت برّه الراوتر مابيوصلش لجدول الراوتس،
+    وده كان بيخلي openRoute('settings') يرمي. رجّعنا الشاشة القديمة زي ما كانت. */
+ try{
+  var P0=null; try{ if(typeof PAGES!=='undefined'&&PAGES)P0=PAGES }catch(e){}
+  if(!P0) try{ P0=window.PAGES||null }catch(e){}
+  if(P0&&!P0['settings']&&P0['settings-sales']){ P0['settings']=P0['settings-sales'] }
+ }catch(e){}
+ return;
  if(window.__v1650)return; window.__v1650=1;
  var CANDS=['settings-sales','users','roles','branches','sales-channels','buy-config','pos-config',
             'acc-settings','backup-settings','secret-settings','ai-settings','fx-settings',
@@ -59908,7 +59916,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
  },true);
 })();
 </script>
-<script id="v1652mark">window.__v1652m='1652';</script>
+<script id="v1653mark">window.__v1653m='1653';</script>
 
 
 
