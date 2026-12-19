@@ -976,7 +976,9 @@ window.__todayLocal=function(){var d=new Date(),p=function(x){return ('0'+x).sli
   /* v1714 (D2/D3): كان بيقفل على سكون الشبكة (700ms) قبل ما الداشبورد يتولد ببياناته.
      دلوقتي لو الراوت داشبورد، لازم __dashReady (اتحط بعد ما الأرقام ترسم). */
   var _dash=(function(){try{return String(window.__lastRoute||'')==='overview'||String(window.__lastRoute||'')===''||String(window.__lastRoute||'')==='dashboard'}catch(e){return false}})();
-  if((now-start>900&&busy<=0&&now-quiet>700&&(!_dash||window.__dashReady))||now-start>10000)close();
+  /* v1719: البوابة كانت بتقفل عند 10 ثوانى ساكتة والـtimeout بقى 45، فالمستخدم كان يشوف داشبورد
+     نصّه «بيتحمّل». بتقفل دلوقتى على أى من: الأرقام رُسمت، أو الحالة error، أو 15 ثانية. */
+  if((now-start>900&&busy<=0&&now-quiet>700&&(!_dash||window.__dashReady))||(window.__dashState==='error')||now-start>15000)close();
  },40);
 })();
 </script>
@@ -6610,7 +6612,7 @@ window.__dashLoad=async function(kind){
   if(key===__dashKey&&(nowT-__dashAt)<5000)return;
   __dashBusy=true;__dashKey=key;__dashAt=nowT;
   var _t0=Date.now();
-  try{ window.__dashRunning=true }catch(_){}
+  try{ window.__dashRunning=true; window.__dashState='loading' }catch(_){}
   try{ window.__dashStatePaint('loading') }catch(_){}
   /* v1718: مؤشر تقدّم — لو الرد اتأخر أكتر من 4 ثواني بنقول للمستخدم إن القاعدة بطيئة، مش بنسيبه قدام «بيتم التحميل…» */
   var _slowT=setTimeout(function(){ try{
@@ -6624,8 +6626,10 @@ window.__dashLoad=async function(kind){
   segSync();
   /* v1262: كل نداء ليه timeout، والـbusy بيتفكّ فى finally دايماً — قبل كده أى نداء فاشل كان يقفل الشاشة للأبد */
   /* v1718: سقف الانتظار 9 ثواني كان بيحوّل «بطيء» لـ«فشل». بقى 25 ثانية. */
-  var TW=function(pr,ms){ try{ pr.catch(function(e){try{window.__swallow&&window.__swallow('silent',e)}catch(_){}}) }catch(e){}; return Promise.race([Promise.resolve(pr).catch(function(e){ return {__fail:1,__err:e} }),new Promise(function(res){setTimeout(function(){res({__timeout:1})},ms||25000)})]) };
-  var qq=function(n,bb){ return TW(q(n,bb),25000).then(function(x){ if(x&&x.__fail){ x.rpc=String(n) } return x }) };
+  /* v1719: قِسنا القاعدة وهى بطيئة: rpc_dashboard_all = 41.5 ثانية و rpc_dashboard_summary = 30.0 ثانية.
+     سقف 25 ثانية كان بيحوّل نداءً ناجحًا إلى «فشل». بقى 45 ثانية. */
+  var TW=function(pr,ms){ try{ pr.catch(function(e){try{window.__swallow&&window.__swallow('silent',e)}catch(_){}}) }catch(e){}; return Promise.race([Promise.resolve(pr).catch(function(e){ return {__fail:1,__err:e} }),new Promise(function(res){setTimeout(function(){res({__timeout:1})},ms||45000)})]) };
+  var qq=function(n,bb){ return TW(q(n,bb),45000).then(function(x){ if(x&&x.__fail){ x.rpc=String(n) } return x }) };
   /* v1485: allSettled — لو نداء واحد فشل، لوحة التحكم تترسم باللى وصل بدل ما تقع كلها */
   /* v1704 (أداء): السبعة بلوكات كانت بتتنادى منفصلة عند البووت قبل أي تنقّل، فاعتراض fetch
      مكانش بيلحقها. هنا بنندى rpc_dashboard_all مرة واحدة، وأي بلوك ناقص بيرجع لندائه المفرد. */
@@ -59418,16 +59422,23 @@ $('#zOut').onclick=()=>setZoom(zi-1,true);$('#zIn').onclick=()=>setZoom(zi+1,tru
   return el;
  }
  function setShiftBar(txt,title){ try{ var el=ensureShiftBar(); if(!el)return; el.textContent=txt; el.title=title||''; window.__posShiftTxt=txt; }catch(e){} }
- try{
-  if(window.SB&&typeof SB.rpc==='function'){
-   SB.rpc('rpc_shift_current',{}).then(function(r){
+ function loadShiftBar(tries){
+  setShiftBar('وردية …','بنقرا الوردية من القاعدة');
+  SB.rpc('rpc_shift_current',{}).then(function(r){
     var q=Array.isArray(r)?r[0]:(r||{});
     if(!q||q.open!==true){ setShiftBar('مفيش وردية مفتوحة','افتح وردية قبل البيع'); return; }
     var no=String(q.shiftNo||q.shift_no||'');
     var cn=String(q.cashierName||q.cashier_name||CONFIG.cashier||'');
     setShiftBar((no?('وردية '+no):'وردية')+(cn?(' · '+cn):''),(q.treasuryName?('الخزنة: '+q.treasuryName):''));
-   }).catch(function(e){ setShiftBar('تعذّر قراءة الوردية','rpc_shift_current فشل: '+String((e&&(e.message||e.details))||e)) });
-  }else{ setShiftBar('مفيش اتصال بالداتابيز',''); }
+   }).catch(function(e){
+    /* v1719: قاعدة بطيئة أو نداء ساقط — بنعيد مرة واحدة بعد 6 ثواني قبل ما نعلن الفشل */
+    if((tries||0)<1){ setTimeout(function(){ try{ loadShiftBar((tries||0)+1) }catch(_){} },6000); return; }
+    setShiftBar('تعذّر قراءة الوردية','rpc_shift_current فشل: '+String((e&&(e.message||e.details))||e));
+   });
+ }
+ try{
+  if(window.SB&&typeof SB.rpc==='function'){ loadShiftBar(0); }
+  else{ setShiftBar('مفيش اتصال بالداتابيز',''); }
  }catch(e){}
  let iv;const tick=()=>{if(!host.isConnected){clearInterval(iv);return}$('#clock').textContent=when(new Date());
  try{
@@ -61235,6 +61246,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 <script id="v1716mark">window.__v1716m='1716';</script>
 <script id="v1717mark">window.__v1717m='1717';</script>
 <script id="v1718mark">window.__v1718m='1718';</script>
+<script id="v1719mark">window.__v1719m='1719';</script>
 
 
 
