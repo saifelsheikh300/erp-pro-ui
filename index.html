@@ -6632,6 +6632,14 @@ window.__dashLoad=async function(kind){
   if(__dashBusy)return;
   if(key===__dashKey&&(nowT-__dashAt)<5000)return;
   __dashBusy=true;__dashKey=key;__dashAt=nowT;
+  /* v1721: سقف عام للتحميل كله 90 ثانية. بعده مفيش ريتري ومفيش محاولة خامسة. */
+  try{ if(!window.__dashCycleT0)window.__dashCycleT0=Date.now(); }catch(_){}
+  var _cyc=0; try{ _cyc=Date.now()-(window.__dashCycleT0||Date.now()) }catch(_){}
+  if(_cyc>90000){
+    window.__dashBusy=false; window.__dashState='error';
+    try{ window.__dashStatePaint('error') }catch(_){}
+    return;
+  }
   var _t0=Date.now();
   try{ window.__dashRunning=true; window.__dashState='loading' }catch(_){}
   try{ window.__dashStatePaint('loading') }catch(_){}
@@ -6659,15 +6667,18 @@ window.__dashLoad=async function(kind){
     var _a=await qq('rpc_dashboard_all',{p_from:r.p_from,p_to:r.p_to,p_warehouse_id:null});
     if(_a&&!_a.__fail&&typeof _a==='object')_blk=_a;
   }catch(_e){}
+  /* v1721: سقف المحاولة 45 ثانية مش 45 لكل نداء — البلوكات بتاخد المتبقى بس */
+  var _rem=Math.max(8000,45000-(Date.now()-_t0));
+  var qq2=function(n,bb){ return TW(q(n,bb),_rem).then(function(x){ if(x&&x.__fail){ x.rpc=String(n) } return x }) };
   var _one=function(k,fn){ return (_blk[k]!==undefined&&_blk[k]!==null)?_blk[k]:fn() };
   var _settled=await Promise.all([
-    _one('summary',function(){ return qq('rpc_dashboard_summary',{p_from:r.p_from,p_to:r.p_to,p_warehouse_id:null}) }),
-    _one('counts_range',function(){ return qq('rpc_dashboard_counts_range',{p_from:r.p_from,p_to:r.p_to}) }),
-    _one('aging',function(){ return qq('rpc_aging_report',{p_as_of:r.p_to||null}) }),
-    _one('cash_accounts',function(){ return qq('rpc_cash_accounts',{p_search:null,p_page:1,p_size:100}) }),
-    _one('inventory_valuation',function(){ return qq('rpc_inventory_valuation',{p_as_of:r.p_to||null}) }),
-    _one('sales_orders',function(){ return qq('rpc_sales_orders_list',{p_status:null,p_limit:50,p_offset:0}) }),
-    _one('purchase_orders',function(){ return qq('rpc_purchase_orders_list',{p_search:null,p_supplier_id:null,p_doc_status:null,p_from:r.p_from||null,p_to:r.p_to||null,p_page:1,p_size:50}) })
+    _one('summary',function(){ return qq2('rpc_dashboard_summary',{p_from:r.p_from,p_to:r.p_to,p_warehouse_id:null}) }),
+    _one('counts_range',function(){ return qq2('rpc_dashboard_counts_range',{p_from:r.p_from,p_to:r.p_to}) }),
+    _one('aging',function(){ return qq2('rpc_aging_report',{p_as_of:r.p_to||null}) }),
+    _one('cash_accounts',function(){ return qq2('rpc_cash_accounts',{p_search:null,p_page:1,p_size:100}) }),
+    _one('inventory_valuation',function(){ return qq2('rpc_inventory_valuation',{p_as_of:r.p_to||null}) }),
+    _one('sales_orders',function(){ return qq2('rpc_sales_orders_list',{p_status:null,p_limit:50,p_offset:0}) }),
+    _one('purchase_orders',function(){ return qq2('rpc_purchase_orders_list',{p_search:null,p_supplier_id:null,p_doc_status:null,p_from:r.p_from||null,p_to:r.p_to||null,p_page:1,p_size:50}) })
   ]);
   /* v1715: v1704 حوّل allSettled لـPromise.all (قيم مش كائنات settled) وساب الخريطة القديمة،
      فكل بلوك كان بيتقرا {__fail:true} والداشبورد يفضل «جارى التحميل» للأبد. */
@@ -6696,13 +6707,15 @@ window.__dashLoad=async function(kind){
     if(_bad){
       window.__dashFailAt=Date.now();
       var _n=Number(window.__dashRetryN||0);
-      if(_n<3){
+      var _cyc2=Date.now()-(window.__dashCycleT0||Date.now());
+      if(_n<3&&_cyc2<90000){
         window.__dashRetryN=_n+1;
         var _delay=[2000,5000,10000][_n];
         setTimeout(function(){ try{ __dashKey=''; __dashAt=0; window.__dashLoad(window.__dashKind) }catch(_){} },_delay);
       }
     }else{
       window.__dashRetryN=0;
+      try{ window.__dashCycleT0=0 }catch(_){}
       try{ localStorage.setItem('erp.dash.lastOk',String(Date.now())) }catch(_){}
     }
   }catch(_){}
@@ -61283,6 +61296,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 <script id="v1718mark">window.__v1718m='1718';</script>
 <script id="v1719mark">window.__v1719m='1719';</script>
 <script id="v1720mark">window.__v1720m='1720';</script>
+<script id="v1721mark">window.__v1721m='1721';</script>
 
 
 
