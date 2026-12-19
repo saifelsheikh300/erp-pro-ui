@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>مستند مشترك</title>
+<!-- v1675 -->
 <style>
   :root{--ink:#0f172a;--mut:#64748b;--line:#e2e8f0;--bg:#f1f5f9;--card:#ffffff;--brand:#1d4ed8;--ok:#15803d;--red:#b91c1c}
   *{box-sizing:border-box}
@@ -114,7 +115,10 @@
         '<td class="num">'+money(l.balance)+'</td></tr>';
     }).join('');
     if(!rows)rows='<tr><td colspan="6" style="text-align:center;padding:18px" class="mut">مفيش حركات في الفترة دي</td></tr>';
-    app.innerHTML=companyBlock(s.company)+
+    /* v1675: rpc_public_statement مبترجعش بيانات الشركة (مفيش دالة anon بترجعها)،
+       فبنشيل كارت الشركة بدل ما نعرض شرطة فاضية. الفواتير/أوامر الشراء عندها company من rpc_share_view. */
+    var co=(s.company&&(s.company.name||s.company.nameAr))?companyBlock(s.company):'';
+    app.innerHTML=co+
       '<div class="card"><div class="co"><div><h2>كشف حساب</h2><div class="mut">'+esc(s.customer_name||'')+(s.phone?(' · '+esc(s.phone)):'')+'</div></div>'+
       '<div class="mut" style="text-align:left">الفترة: '+esc(day(s.from_date))+' → '+esc(day(s.to_date))+'</div></div>'+
       '<div class="grid">'+
