@@ -57444,7 +57444,7 @@ function dnPaint(){
    if(wasHidden){ h.hidden=false; try{console.log('[v1503] dashboard home ظهر بالقوة',tag)}catch(_){} }
    if(s&&!s.hidden)s.hidden=true;
    if(wasHidden){ try{
-    window.__dashManual=1;
+    /* v1725: force() تنقّل مش فعل صريح — بيرجع على قفل التابات زى البووت */
     /* v1720: ممنوع نعيد التحميل لو آخر محاولة فشلت خلال 30 ثانية */
     var _block=(window.__dashState==='error')&&(Date.now()-(window.__dashFailAt||0)<30000);
     if(_block){ try{ if(window.__dashStatePaint) window.__dashStatePaint('error') }catch(_){} }
@@ -61310,6 +61310,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 <script id="v1722mark">window.__v1722m='1722';</script>
 <script id="v1723mark">window.__v1723m='1723';</script>
 <script id="v1724mark">window.__v1724m='1724';</script>
+<script id="v1725mark">window.__v1725m='1725';</script>
 
 
 
