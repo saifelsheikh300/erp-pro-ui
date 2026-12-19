@@ -892,7 +892,7 @@ html.dark .setnav .setgrp{color:#94a1b8}
    إعادة تحميل واحدة برقم النسخة (وحماية من اللف في حلقة). */
 (function(){
  try{
-  var V='1696';
+  var V='1697';
   fetch('build.json?x='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(b){
    var live=b&&String(b.version||'');
    if(!live||live===V)return;
@@ -59090,13 +59090,33 @@ async function openReturn(){
 }
 
 /* ===== قفل الشاشة ===== */
-function lock(){
+let LOCKMODE='locked', LOCKSHIFT=null;
+function lock(mode){
  closeModal();R.querySelector('.app').inert=true;
+ LOCKMODE=(mode==='locking')?'locking':'locked';
  const d=document.createElement('div');d.className='lock';
- d.innerHTML=`<form>${icon('shield',34)}<b>شاشة البيع مقفلة للاستراحة</b><span>${CONFIG.cashier}</span><span style="color:var(--mut)">أدخل كلمة مرور تسجيل الدخول لاستئناف ورديتك.</span><input class="ctl" type="password" placeholder="كلمة المرور" aria-label="كلمة المرور"><button class="b p">استئناف البيع</button></form>`;
- R.append(d);d.querySelector('input').focus();
- d.querySelector('form').onsubmit=async e=>{e.preventDefault();if(await API.unlock(d.querySelector('input').value)){d.remove();R.querySelector('.app').inert=false}else toast('كلمة المرور غير صحيحة',1)};
+ const title=LOCKMODE==='locking'?'قفل شاشة البيع':'شاشة البيع مقفلة';
+ const hint=LOCKMODE==='locking'?'أدخل كلمة مرورك لتأكيد القفل.':'أدخل كلمة مرور تسجيل الدخول لاستئناف ورديتك.';
+ const btn=LOCKMODE==='locking'?'قفل الشاشة':'استئناف البيع';
+ d.innerHTML=`<form>${icon('shield',34)}<b>${title}</b><span>${CONFIG.cashier}</span><span style="color:var(--mut)">${hint}</span><input class="ctl" type="password" placeholder="كلمة المرور" aria-label="كلمة المرور"><button class="b p" data-testid="pos-unlock">${btn}</button><div data-lockerr style="color:#b91c1c;font-size:12px;min-height:16px"></div></form>`;
+ R.append(d);const inp=d.querySelector('input');inp.focus();
+ const errEl=d.querySelector('[data-lockerr]');
+ d.querySelector('form').onsubmit=async e=>{
+  e.preventDefault();errEl.textContent='';
+  const pw=inp.value||'';
+  if(LOCKMODE==='locking'){
+   try{ await API.lockPos(pw); d.remove(); lock('locked'); }
+   catch(err){ errEl.textContent=String((err&&(err.message||err.details))||err||'مقدرناش نقفل الشاشة'); }
+  }else{
+   try{ await API.unlockPos(pw,LOCKSHIFT); d.remove(); R.querySelector('.app').inert=false; }
+   catch(err){ errEl.textContent=String((err&&(err.message||err.details))||err||'كلمة المرور غير صحيحة'); }
+  }
+ };
 }
+try{ window.__posxLock=lock;
+ /* v1697: الحالة بتتقرا من القاعدة عند التحميل — لو الوردية مقفولة، الشاشة تتقفل قبل ما تتعرض الأصناف */
+ window.__posxApplyLockState=function(st){ try{ if(st&&(st.locked===true)){ LOCKSHIFT=st.shiftId||st.shift_id||null; lock('locked'); return true } }catch(e){} return false };
+}catch(e){}
 
 /* ===== إغلاق الوردية ===== */
 function showPos(){$('#close').hidden=true;$('#pos').hidden=false;$('#bar').hidden=false;setCrumb('شاشة البيع')}
@@ -59144,7 +59164,7 @@ R.addEventListener('click',async e=>{
     اللي بترمي «لسه مش موصولة» — فالكاشير كان بيدوس ومالوش حاجة بتحصل. الشاشة الحقيقية
     pos-return موجودة ومربوطة بـrpc_record_return، فالزرار بقى يودي عليها. */
  else if(c('#retBtn')){if(CART.length)return toast('علّق السلة الحالية أو أنهها أولاً',1);window.openRoute('pos-return')}
- else if(c('#lockBtn'))lock();
+ else if(c('#lockBtn'))lock('locking');
  /* v1689 (عيوب ٨٢/٨٣/٨٤): لوحة الإقفال اللي جوه شاشة البيع كانت بتعرض قيد افتتاح ثابت
     (POS-OPE-2026-00002) وعدد فواتير 0 وطريقة اسمها «نقدي» بدل «كاش». الشاشة الحقيقية
     pos-closing-new بتقرا rpc_shift_current وبتقفل بـrpc_shift_close — الزرار بقى يودي عليها. */
@@ -59379,6 +59399,17 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
       }catch(e){ return false; }
     };
 
+    /* v1697 (عيب ٨٨): القفل بقى على السيرفر — الحالة تتقرا من القاعدة والفتح والقفل بالـRPC.
+       مفيش أي حالة قفل في localStorage خلاص. */
+    A.lockState=async function(){
+      var o=await rpc('rpc_pos_lock_state',{}); return one(o)||{};
+    };
+    A.lockPos=async function(pw){
+      return rpc('rpc_pos_lock',{p_password:String(pw||''),p_idempotency_key:(function(){try{return (window.crypto&&crypto.randomUUID)?crypto.randomUUID():('lock-'+Date.now())}catch(e){return 'lock-'+Date.now()}})()});
+    };
+    A.unlockPos=async function(pw,shiftId){
+      return rpc('rpc_pos_unlock',{p_shift_id:shiftId||null,p_password:String(pw||''),p_idempotency_key:(function(){try{return (window.crypto&&crypto.randomUUID)?crypto.randomUUID():('unlock-'+Date.now())}catch(e){return 'unlock-'+Date.now()}})()});
+    };
     A.getShiftSummary=async function(){
       var o=await rpc('rpc_shift_current',{}); var s=one(o);
       var opening=num(s.openingBalance!=null?s.openingBalance:s.opening_balance);
@@ -59436,6 +59467,15 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
           if(res[3]&&res[3].length&&window.POSX.setMethods)window.POSX.setMethods(res[3]);
         }
         window.__posxTiming={products:res[0]?res[0].length:0,customers:res[1]?res[1].length:0,ms:Math.round(((window.performance&&performance.now)?performance.now():Date.now())-t0)};
+        /* v1697 (عيب ٨٨): قفل الشاشة بقى من القاعدة. لو النداء نفسه فشل منقفلش الشاشة غلط —
+           بنسجّل تحذير بس، عشان مفيش كاشير يتقفل بره شغله بسبب عطل شبكة. */
+        try{
+          if(window.POSX&&window.POSX.API&&window.POSX.API.lockState){
+            window.POSX.API.lockState().then(function(st){
+              try{ if(window.__posxApplyLockState) window.__posxApplyLockState(st) }catch(e){}
+            }).catch(function(e){ try{ console.warn('[lock] state',(e&&(e.message||e.details))||e) }catch(_){} });
+          }
+        }catch(e){}
       }catch(e){}
       return res;
     });
@@ -60960,6 +61000,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 <script id="v1694mark">window.__v1694m='1694';</script>
 <script id="v1695mark">window.__v1695m='1695';</script>
 <script id="v1696mark">window.__v1696m='1696';</script>
+<script id="v1697mark">window.__v1697m='1697';</script>
 
 
 
