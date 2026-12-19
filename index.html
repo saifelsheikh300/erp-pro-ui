@@ -11863,7 +11863,7 @@ ov.addEventListener('click',function(ev){
 var b=ev.target.closest&&ev.target.closest('[data-ok]');if(!b)return;ev.preventDefault();ev.stopPropagation();
 var g=function(id){var e=document.getElementById(id);return e?String(e.value||'').trim():''};
 if(!g('clName')){document.getElementById('clErr').textContent='اكتب الاسم';return}
-call('rpc_crm_lead_save',{p_id:null,p_person_name:g('clName'),p_organization_name:g('clOrg')||null,p_email:g('clEmail')||null,p_phone:g('clPhone')||null,p_lead_type:g('clType')||'عميل',p_status:g('clStatus')||'جديد',p_source:g('clSource')||null,p_notes:g('clNotes')||null})
+call('rpc_crm_lead_save',{p_id:(window.__clId||null),p_person_name:g('clName'),p_organization_name:g('clOrg')||null,p_email:g('clEmail')||null,p_phone:g('clPhone')||null,p_lead_type:g('clType')||'عميل',p_status:g('clStatus')||'جديد',p_source:g('clSource')||null,p_notes:g('clNotes')||null})
 .then(function(r){try{closeModal()}catch(e){try{window.__swallow&&window.__swallow('L9464',e)}catch(_){}};say('اتحفظ العميل المحتمل '+((r&&r.number)||''));crmLoad()})
 .catch(function(e){var b2=document.getElementById('clErr');if(b2)b2.textContent='مقدرناش نحفظ: '+errText(e)});
 },true);
@@ -43234,8 +43234,9 @@ window.__rpcErr=window.__rpcErr||function(where,e){
     return;
    }
    var cols=c.cols.slice();
-   var h='<div style="display:block;border:1px solid #e5e7eb;border-radius:10px;overflow:auto;background:#fff;margin-top:8px"><table style="width:100%;border-collapse:collapse;font-size:12.5px;color:#111827;background:#fff;display:table">'
-    +'<thead><tr>'+cols.map(function(x){return '<th style="text-align:right;padding:9px 10px;border-bottom:1px solid #e5e7eb;background:#f9fafb;font-weight:600;white-space:nowrap">'+E(x)+'</th>'}).join('')+'</tr></thead><tbody>';
+   /* v1672: ألوان جدول الأصول من متغيرات الثيم — كانت ثابتة (#111827 على #fff) فبتبقى أسود على أسود في الوضع الغامق */
+    var h='<div style="display:block;border:1px solid var(--line,#e5e7eb);border-radius:10px;overflow:auto;background:var(--card,#fff);margin-top:8px"><table style="width:100%;border-collapse:collapse;font-size:12.5px;color:var(--ink,#111827);background:transparent;display:table">'
+    +'<thead><tr>'+cols.map(function(x){return '<th style="text-align:right;padding:9px 10px;border-bottom:1px solid var(--line,#e5e7eb);background:var(--on,#f9fafb);color:var(--ink,#111827);font-weight:600;white-space:nowrap">'+E(x)+'</th>'}).join('')+'</tr></thead><tbody>';
    for(var i=0;i<rows.length;i++){
     var r0=rows[i]||{};
     h+='<tr>'+c.row(r0).map(function(v){return '<td style="padding:8px 10px;border-bottom:1px solid #f3f4f6;vertical-align:middle">'+v+'</td>'}).join('');
@@ -60439,7 +60440,9 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
    var box=document.createElement('div'); box.setAttribute('data-v1670new','1');
    box.style.cssText='display:none;margin-top:8px;padding:8px;border:1px dashed #cbd5e1;border-radius:8px';
    box.innerHTML='<div class="field2" style="margin-bottom:6px"><label style="font-size:11.5px">اسم التصنيف *</label><input class="ctl" data-v1670name></div>'
-    +'<div class="field2" style="margin-bottom:6px"><label style="font-size:11.5px">العمر الإنتاجي (بالشهور)</label><input class="ctl" data-v1670life inputmode="numeric" placeholder="60"></div>'
+    +'<div class="field2" style="margin-bottom:6px"><label style="font-size:11.5px">العمر الإنتاجي (بالشهور) *</label><input class="ctl" data-v1670life inputmode="numeric" placeholder="60"></div>'
+    +'<div class="field2" style="margin-bottom:6px"><label style="font-size:11.5px">طريقة الإهلاك *</label><select class="ctl" data-v1670method>'
+    +'<option value="straight_line">قسط ثابت</option><option value="declining">متناقص</option><option value="units">وحدات إنتاج</option></select></div>'
     +'<div style="display:flex;gap:8px"><button type="button" class="b p" data-v1670save style="font-size:12px">حفظ التصنيف</button>'
     +'<button type="button" class="b g" data-v1670cancel style="font-size:12px">إلغاء</button></div>'
     +'<div data-v1670err style="color:#b91c1c;font-size:12px;margin-top:6px;min-height:14px"></div>';
@@ -60457,10 +60460,12 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
     ev.preventDefault();
     var nm=String((box.querySelector('[data-v1670name]')||{}).value||'').trim();
     var life=String((box.querySelector('[data-v1670life]')||{}).value||'').trim();
+    var meth=String((box.querySelector('[data-v1670method]')||{}).value||'').trim();
     if(!nm){ say2('اسم التصنيف مطلوب'); return }
+    if(!life||!isFinite(Number(life))||Number(life)<=0){ say2('العمر الإنتاجي بالشهور مطلوب (رقم أكبر من صفر)'); return }
     var b=this; b.disabled=true; b.textContent='بيتحفظ…'; say2('');
     rpc('rpc_asset_category_save',{p_id:null,p_code:null,p_name:nm,
-      p_useful_life_months:(life?Number(life):null),p_depreciation_method:null,p_notes:null,
+      p_useful_life_months:Number(life),p_depreciation_method:(meth||'straight_line'),p_notes:null,
       p_asset_account:null,p_accumulated_account:null,p_depreciation_expense_account:null})
     .then(function(r){
      var o=(Array.isArray(r)?r[0]:r)||{};
@@ -60513,7 +60518,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
  setInterval(function(){ assetFix(); whWarn() },1600);
 })();
 </script>
-<script id="v1671mark">window.__v1671m='1671';</script>
+<script id="v1672mark">window.__v1672m='1672';</script>
 
 
 
