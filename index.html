@@ -6583,7 +6583,7 @@ L.appendChild(d)});
 function screens(q){
 var out=[];
 try{Object.keys(PAGES).forEach(function(k){var p=PAGES[k];if(!p||!p.t)return;if(k.indexOf('imp-')===0)return;
-if(!q||p.t.indexOf(q)>=0||k.indexOf(q)>=0)out.push({title:p.t,sub:k,kind:'شاشة',go:function(){nav(k)}})})}catch(e){try{window.__swallow&&window.__swallow('L4930',e)}catch(_){}}
+var hay=(String(p.t||'')+' '+String(k||''));var okw=!q||String(q).split(/\s+/).filter(Boolean).every(function(w){return hay.indexOf(w)>=0});if(okw)out.push({title:p.t,sub:k,kind:'شاشة',go:function(){nav(k)}})})}catch(e){try{window.__swallow&&window.__swallow('L4930',e)}catch(_){}}
 return out}
 function keys(ev){
 var L=document.getElementById('spalList');
@@ -6604,6 +6604,17 @@ var w=el('div');w.id='spalWrap';
 var box=el('div');box.id='spal';
 var inp=document.createElement('input');inp.id='spalIn';inp.placeholder='ابحث في الشاشات والأصناف والعملاء والفواتير…';inp.setAttribute('aria-label','بحث');
 try{ window.__spalOpen=open }catch(e){}
+try{
+ document.addEventListener('click',function(e){
+  var t=e.target;
+  if(!t||!t.closest)return;
+  if(t.closest('#spalWrap'))return;
+  var box=t.closest('.field.search');
+  if(!box)return;
+  e.preventDefault(); e.stopPropagation();
+  try{ window.__spalOpen&&window.__spalOpen() }catch(x){}
+ },true);
+}catch(e){}
 var list=el('div');list.id='spalList';
 box.appendChild(inp);box.appendChild(list);w.appendChild(box);document.body.appendChild(w);
 render(screens(''));
@@ -17292,6 +17303,14 @@ document.addEventListener('click',function(e){
     var open=b.getAttribute('aria-expanded')!=='true';
     document.querySelectorAll('#nav .item[aria-expanded]').forEach(function(x){x.setAttribute('aria-expanded','false')});
     b.setAttribute('aria-expanded',open?'true':'false');
+    /* v1658: فتح القسم مكنش بينقل لأى شاشة — بعد التوسيع بنفتح أول عنصر فرعى ليه مسار. */
+    if(open){
+     try{
+      var _sub=b.nextElementSibling;
+      var _f=_sub&&_sub.querySelector?_sub.querySelector('button[data-r]'):null;
+      if(_f){ var _r=_f.getAttribute('data-r'); if(_r) window.openRoute(_r); setTimeout(mark,60) }
+     }catch(err){ try{window.__swallow&&window.__swallow('L14836b',err)}catch(_){} }
+    }
     return;
   }
   var r=b.getAttribute('data-r');
@@ -59953,7 +59972,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
  },true);
 })();
 </script>
-<script id="v1657mark">window.__v1657m='1657';</script>
+<script id="v1658mark">window.__v1658m='1658';</script>
 
 
 
