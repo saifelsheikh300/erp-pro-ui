@@ -6611,6 +6611,9 @@ window.__dashLoad=async function(kind){
   /* v1724: المحاولة اليدوية (الزرار / تغيير الفترة / force) بتعدّى القفل والحواجز خالص.
      الحاجز بيحمى من التكرار التلقائي، مش يمنع الإنسان. */
   var _man=false; try{ _man=!!window.__dashManual; window.__dashManual=0 }catch(_){}
+  /* v1728: فحص الانشغال قبل قفل التابات — كل نداء فاضى كان بياخد القفل ويسيبه،
+     10 نداءات عند الإقلاع × 4 تابات = 40 عملية قفل زايدة بتحبس التاب الحقيقى فى الطابور. */
+  if(__dashBusy&&!_man){ _tr('skip-busy-pre'); return; }
   if(_man){ try{ window.__dashCycleT0=0; window.__dashRetryN=0 }catch(_){} }
   /* v1720: قفل مشترك بين التابات — 4 تابات كانت بتضرب القاعدة بـ4 أضعاف الحمل في نفس اللحظة */
   try{
@@ -6636,7 +6639,7 @@ window.__dashLoad=async function(kind){
   }catch(_){}
   var r=rng(window.__dashKind);window.__lastRange=r;
   var key=(r.p_from||'')+'|'+(r.p_to||''),nowT=Date.now();
-  if(__dashBusy){ _tr('skip-busy'); return; }
+  if(__dashBusy&&!_man){ _tr('skip-busy'); return; }
   /* v1723: حاجز الـ5 ثوانى كان بيبلع دوسة «إعادة المحاولة» بعد فشل — مش بيحمى، بيقفل الباب */
   if(!_man&&key===__dashKey&&(nowT-__dashAt)<5000&&window.__dashState!=='error'){ _tr('skip-key'); return; }
   __dashBusy=true;window.__dashBusy=true;__dashKey=key;__dashAt=nowT; _tr('start');
@@ -61319,6 +61322,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 <script id="v1725mark">window.__v1725m='1725';</script>
 <script id="v1726mark">window.__v1726m='1726';</script>
 <script id="v1727mark">window.__v1727m='1727';</script>
+<script id="v1728mark">window.__v1728m='1728';</script>
 
 
 
