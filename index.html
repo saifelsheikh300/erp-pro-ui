@@ -59852,6 +59852,54 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 })();
 </script>
 <script id="v1649mark">window.__v1649m='1649';</script>
+<script id="v1650settings">
+/* v1650: مفتاح `settings` بقى مركز إعدادات بيعرض الشاشات الموجودة فعلًا بأسمائها الصح.
+   شاشة إعدادات المبيعات القديمة اتنقلت لمفتاح `settings-sales` (ومالهاش أى تغيير). */
+(function(){
+ if(window.__v1650)return; window.__v1650=1;
+ var CANDS=['settings-sales','users','roles','branches','sales-channels','buy-config','pos-config',
+            'acc-settings','backup-settings','secret-settings','ai-settings','fx-settings',
+            'fleet-config','prj-settings','report-tax','company-settings'];
+ function reg(){
+  var P=window.PAGES; if(!P) return false;
+  if(P['settings']&&P['settings'].__v1650) return true;
+  var OLD=P['settings'];
+  if(OLD&&!OLD.__v1650&&!P['settings-sales']){ try{ P['settings-sales']=OLD }catch(e){} }
+  var items=[];
+  CANDS.forEach(function(k){
+   var p=P[k]; if(!p||!p.t||k==='settings') return;
+   items.push({k:k,t:String(p.t)});
+  });
+  try{
+   P['settings']={__v1650:1,t:'الإعدادات',sec:'الإعدادات',up:'overview',
+    html:function(){
+     var cards=items.map(function(x){
+      return '<button type="button" class="b" data-setgo="'+x.k+'" style="justify-content:flex-start;height:auto;padding:12px 14px;text-align:start;width:100%">'
+        +'<span style="display:flex;flex-direction:column;gap:3px"><b style="font-size:13px">'+x.t+'</b>'
+        +'<small class="mut" style="font-size:11px" dir="ltr">'+x.k+'</small></span></button>';
+     }).join('');
+     return '<div class="phead"><div class="ptitle"><div><h2>الإعدادات</h2>'
+      +'<small>الشاشات الإعدادية الموجودة في البرنامج — كل واحدة باسمها</small></div></div><div class="acts"></div></div>'
+      +'<div class="card sec"><div class="cols" style="--n:3;gap:10px">'+cards+'</div></div>';
+    }};
+  }catch(e){ console.warn('[v1650] register',e); return false }
+  return true;
+ }
+ var n=0;
+ (function boot(){ if(reg())return; if(++n>80)return; setTimeout(boot,400) })();
+ document.addEventListener('click',function(e){
+  var t=e.target;
+  if(!t||!t.closest)return;
+  var b=t.closest('[data-setgo]');
+  if(!b)return;
+  e.preventDefault(); e.stopPropagation();
+  var r=String(b.getAttribute('data-setgo')||'');
+  try{ if(r&&typeof window.openRoute==='function') window.openRoute(r) }catch(x){}
+ },true);
+})();
+</script>
+<script id="v1650mark">window.__v1650m='1650';</script>
+
 
 
 
