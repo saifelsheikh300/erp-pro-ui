@@ -915,7 +915,7 @@ html.dark .setnav .setgrp{color:#94a1b8}
    إعادة تحميل واحدة برقم النسخة (وحماية من اللف في حلقة). */
 (function(){
  try{
-  var V='1707';
+  var V='1708';
   fetch('build.json?x='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(b){
    var live=b&&String(b.version||'');
    if(!live||live===V)return;
@@ -30898,6 +30898,9 @@ window.fillProjectCode=fillProjectCode; /* v1483: النسخة الحقيقية 
    var m=url.match(/\/rest\/v1\/rpc\/([A-Za-z0-9_]+)/);
    var name=m?m[1]:'';
    if(name!=='rpc_pos_sale')return of.apply(this,arguments);
+   /* v1708 (عيب ١٠١): لو البيعة جاية من شاشة البيع، إيصالها هو اللي يظهر — مش معاينة تانية.
+      أي مصدر تاني (الشاشة القديمة) بيفضل ياخد المعاينة زي ما هو. */
+   try{ if(window.__posxOwnReceipt&&(Date.now()-window.__posxOwnReceipt)<30000)return of.apply(this,arguments) }catch(e){}
    var body={};
    try{ body=(o&&o.body&&typeof o.body==='string')?JSON.parse(o.body):{} }catch(e){console.warn('[v675] body',e)}
    try{['posReceiptOverlay','v675rcpt'].forEach(function(id){var o=document.getElementById(id);if(o)o.remove()});LAST=null}catch(e){console.warn('[v706] clear receipt before sale',e)}
@@ -59427,6 +59430,9 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
        }
        params.p_idempotency_key=window.__posIdem;
       }catch(e){}
+      /* v1708 (عيب ١٠١): شاشة البيع بترسم إيصالها بنفسها. العلامة دي بتمنع هيكل v675
+         من إنه يعرض معاينة تانية لنفس البيعة — كان الكاشير يشوف إيصالين. */
+      try{ window.__posxOwnReceipt=Date.now() }catch(e){}
       var o=await rpc('rpc_pos_sale',params);
       try{ window.__posIdem=null }catch(e){}
       var r=one(o);
@@ -61068,6 +61074,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 <script id="v1705mark">window.__v1705m='1705';</script>
 <script id="v1706mark">window.__v1706m='1706';</script>
 <script id="v1707mark">window.__v1707m='1707';</script>
+<script id="v1708mark">window.__v1708m='1708';</script>
 
 
 
