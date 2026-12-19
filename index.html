@@ -6639,7 +6639,7 @@ window.__dashLoad=async function(kind){
   if(__dashBusy){ _tr('skip-busy'); return; }
   /* v1723: حاجز الـ5 ثوانى كان بيبلع دوسة «إعادة المحاولة» بعد فشل — مش بيحمى، بيقفل الباب */
   if(!_man&&key===__dashKey&&(nowT-__dashAt)<5000&&window.__dashState!=='error'){ _tr('skip-key'); return; }
-  __dashBusy=true;__dashKey=key;__dashAt=nowT; _tr('start man='+(window.__dashManDbg?'1':'0'));
+  __dashBusy=true;window.__dashBusy=true;__dashKey=key;__dashAt=nowT; _tr('start');
   /* v1721: سقف عام للتحميل كله 90 ثانية. بعده مفيش ريتري ومفيش محاولة خامسة. */
   try{ if(!window.__dashCycleT0)window.__dashCycleT0=Date.now(); }catch(_){}
   var _cyc=0; try{ _cyc=Date.now()-(window.__dashCycleT0||Date.now()) }catch(_){}
@@ -6649,7 +6649,9 @@ window.__dashLoad=async function(kind){
        الحدود بتحمى من الحلقة، مش بتسدّ الباب: بنصفّر العدّاد قبل ما نرجع. */
     try{ window.__dashCycleT0=0 }catch(_){}
     _tr('cap-90s');
-    window.__dashBusy=false; window.__dashState='error';
+    /* v1727: __dashBusy متغيّر داخل الـclosure (اسم عريان) — window.__dashBusy حاجة تانية خالص.
+       كان بيتصفّر على window وبيفضل true جوه، فكل __dashLoad بعد السقف بيرجع من skip-busy للأبد. */
+    __dashBusy=false; window.__dashBusy=false; window.__dashState='error';
     try{ window.__dashStatePaint('error') }catch(_){}
     return;
   }
@@ -6708,7 +6710,7 @@ window.__dashLoad=async function(kind){
     /* v1714 (D2/D3): إشارة الجاهزية الحقيقية — الأرقام رُسمت فعلًا. بوابة الإقلاع بتستناها. */
     try{ window.__dashReady=true }catch(_){}
   }catch(e){ try{console.warn('[v1262] fill',e)}catch(_){} }
-  finally{ __dashBusy=false; try{clearTimeout(_slowT)}catch(_){}; try{ window.__dashRunning=false }catch(_){} }
+  finally{ __dashBusy=false; window.__dashBusy=false; try{clearTimeout(_slowT)}catch(_){}; try{ window.__dashRunning=false }catch(_){} }
   try{
     var _sm=res[0];
     var _bad=(!_sm||_sm.__fail||_sm.__timeout||(typeof _sm!=='object'));
@@ -61316,6 +61318,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 <script id="v1724mark">window.__v1724m='1724';</script>
 <script id="v1725mark">window.__v1725m='1725';</script>
 <script id="v1726mark">window.__v1726m='1726';</script>
+<script id="v1727mark">window.__v1727m='1727';</script>
 
 
 
