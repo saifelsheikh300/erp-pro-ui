@@ -17372,7 +17372,15 @@ function itemsAll(){return [].slice.call(document.querySelectorAll('#nav .sub bu
 
 function buildNav(){
   var nav=document.getElementById('nav');if(!nav)return;
-  if(nav.getAttribute('data-v315')==='1')return;
+  /* v1679: القايمة بتتعاد رسمها بـinnerHTML بعد الدخول/التنقل، والعلم data-v315 بيفضل '1'
+     فـbuildNav كانت بتخرج بدري والقايمة تفضل خام: موديولات من غير بنود متوصلة (زرار ميت).
+     بنتأكد إن فيه بنود متوصلة فعلًا، وإلا نعيد البناء. */
+  if(nav.getAttribute('data-v315')==='1'){
+    var _wired=false;
+    try{ _wired = !!nav.querySelector('.sub button[data-r]'); }catch(e){ _wired=false }
+    if(_wired) return;
+    nav.removeAttribute('data-v315');
+  }
   var groups=[],cur=null;
   [].slice.call(nav.children).forEach(function(el){
     if(el.tagName==='BUTTON'&&el.hasAttribute('data-home'))return;
@@ -17486,13 +17494,20 @@ document.addEventListener('click',function(e){
       var _sub=b.nextElementSibling;
       var _f=_sub&&_sub.querySelector?_sub.querySelector('button[data-r]'):null;
       if(_f){ var _r=_f.getAttribute('data-r'); if(_r) window.openRoute(_r); setTimeout(mark,60) }
+      else { navNoScreen(b); }   /* v1679: مفيش شاشة تفتح — نقولها صريح بدل السكوت */
      }catch(err){ try{window.__swallow&&window.__swallow('L14836b',err)}catch(_){} }
     }
     return;
   }
   var r=b.getAttribute('data-r');
   if(r){e.preventDefault();e.stopPropagation();try{window.openRoute(r)}catch(err){try{window.__swallow&&window.__swallow('L14836',err)}catch(_){}};setTimeout(mark,60)}
+  else { e.preventDefault();e.stopPropagation();navNoScreen(b); }  /* v1679: موديول من غير مسار */
 },true);
+/* v1679: زرار قايمة مالوش شاشة = رسالة صريحة، مش زرار ميت */
+function navNoScreen(b){
+  var nm='';try{ nm=norm(b.textContent) }catch(e){ nm='' }
+  try{ if(typeof window.toast==='function') window.toast('«'+(nm||'القسم ده')+'» لسه مفيش فيه شاشة مبنية'); }catch(e){}
+}
 var _o=window.openRoute;
 if(typeof _o==='function'&&!_o.__v315){
   window.openRoute=function(){var ret=_o.apply(this,arguments);setTimeout(function(){try{buildNav();normalize();fixTitle();mark()}catch(e){try{window.__swallow&&window.__swallow('L14840',e)}catch(_){}}},80);setTimeout(function(){try{fixTitle();mark()}catch(e){try{window.__swallow&&window.__swallow('L14840',e)}catch(_){}}},420);return ret};
@@ -60680,6 +60695,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 <script id="v1676mark">window.__v1676m='1676';</script>
 <script id="v1677mark">window.__v1677m='1677';</script>
 <script id="v1678mark">window.__v1678m='1678';</script>
+<script id="v1679mark">window.__v1679m='1679';</script>
 
 
 
