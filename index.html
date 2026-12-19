@@ -922,7 +922,7 @@ html.dark .setnav .setgrp{color:#94a1b8}
    إعادة تحميل واحدة برقم النسخة (وحماية من اللف في حلقة). */
 (function(){
  try{
-  var V='1715';
+  var V='1716';
   fetch('build.json?x='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(b){
    var live=b&&String(b.version||'');
    if(!live||live===V)return;
@@ -59035,7 +59035,13 @@ const icon=(n,s=15)=>`<svg class="i" width="${s}" height="${s}" viewBox="0 0 24 
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const r2=n=>Math.round((n+Number.EPSILON)*100)/100;
 const money=n=>`<bdi>${(r2(n)||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})} ج.م.</bdi>`;
-const when=d=>{try{var x=(d instanceof Date)?d:new Date(d);if(isNaN(x.getTime()))return String(d);return x.toLocaleString('ar-EG-u-nu-latn',{dateStyle:'short',timeStyle:'short',timeZone:'Africa/Cairo'})}catch(e){return String(d)}};
+/* v1716 (عيب ١٠٥): ar-EG كانت بتطلع «م» في الصباح. التنسيق بقى صريح: 12 ساعة + ص/م. */
+const when=d=>{try{
+ var x=(d instanceof Date)?d:new Date(d);if(isNaN(x.getTime()))return String(d);
+ var P={};new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(x).forEach(function(z){P[z.type]=z.value});
+ var hh=Number(P.hour)%24,h12=hh%12;if(h12===0)h12=12;
+ return P.day+'/'+P.month+'/'+P.year+', '+h12+':'+P.minute+' '+(hh<12?'ص':'م');
+}catch(e){return String(d)}};
 function toast(msg,err){const t=document.createElement('div');t.className='toast'+(err?' err':'');t.innerHTML=icon(err?'circle-alert':'circle-check',18)+`<span>${esc(msg)}</span>`;$('#toasts').append(t);setTimeout(()=>t.remove(),2600)}
 
 const setCrumb=t=>{const h=document.querySelector('header h1');if(h)h.innerHTML='<span class="crumb" data-crumb="pos-screen">نقاط البيع</span> <span class="mut">‹</span> <span>'+t+'</span>'};
@@ -59366,6 +59372,25 @@ $('#zOut').onclick=()=>setZoom(zi-1,true);$('#zIn').onclick=()=>setZoom(zi+1,tru
  if(store.get('pos.cartw'))posEl.style.setProperty('--cartw',store.get('pos.cartw')+'px');
  R.querySelectorAll('[data-ic]').forEach(el=>el.insertAdjacentHTML('afterbegin',icon(el.dataset.ic)));
  $('#profile').textContent=CONFIG.profile;
+ /* v1716 (عيب ١٠٦): شريط الوردية كان من غير اسم الكاشير ورقم الوردية */
+ try{
+  if(!document.getElementById('posShiftBar')){
+   var _sb=document.createElement('span');
+   _sb.id='posShiftBar'; _sb.className='badge';
+   _sb.style.cssText='margin-inline-start:8px';
+   var _pr=document.getElementById('profile');
+   if(_pr&&_pr.parentNode)_pr.parentNode.insertBefore(_sb,_pr.nextSibling);
+  }
+  if(window.SB&&typeof SB.rpc==='function'){
+   SB.rpc('rpc_shift_current',{}).then(function(r){
+    var q=Array.isArray(r)?r[0]:(r||{}); if(!q||!(q.id||q.shiftId||q.shift_id))return;
+    var el=document.getElementById('posShiftBar'); if(!el)return;
+    var no=String(q.shiftNo||q.shift_no||''); var cn=String(q.cashierName||q.cashier_name||CONFIG.cashier||'');
+    el.textContent=(no?('وردية '+no):'')+(cn?(' · '+cn):'');
+    el.setAttribute('data-testid','pos-shift-bar');
+   }).catch(function(){});
+  }
+ }catch(e){}
  let iv;const tick=()=>{if(!host.isConnected){clearInterval(iv);return}$('#clock').textContent=when(new Date())};tick();iv=setInterval(tick,15000);
  [products,customers]=[await API.getProducts(),await API.getCustomers()];
  drawCart();drawProducts(true);
@@ -61159,6 +61184,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 <script id="v1713mark">window.__v1713m='1713';</script>
 <script id="v1714mark">window.__v1714m='1714';</script>
 <script id="v1715mark">window.__v1715m='1715';</script>
+<script id="v1716mark">window.__v1716m='1716';</script>
 
 
 
