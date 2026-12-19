@@ -892,7 +892,7 @@ html.dark .setnav .setgrp{color:#94a1b8}
    إعادة تحميل واحدة برقم النسخة (وحماية من اللف في حلقة). */
 (function(){
  try{
-  var V='1695';
+  var V='1696';
   fetch('build.json?x='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(b){
    var live=b&&String(b.version||'');
    if(!live||live===V)return;
@@ -11112,6 +11112,71 @@ st2();
 /* v1541: شاشة البيع القديمة اتشالت — المسار بقى يعرض ملف سيف (شوف v1540pos) */
 
 /* v1638: عيب 30 — الشاشة كانت بتنادي wire(..., INVOICES) وINVOICES غير معرّفة أصلاً، فمفيش أي طلب للفواتير. */
+/* v1696 (عيب ٩٢): نفس عيب 30 بالحرف — الشاشة كانت بتنادي wire(..., CLOSINGS) وTERMINALS
+   وكلاهما غير معرّف في الملف، فالكود يرمى ReferenceError والقائمة تفضل فاضية للأبد.
+   الدالة هنا بتحمّل الإقفالات من rpc_shift_closings_list مباشرة. */
+window.__posClosingsLoad = function(){
+  var host=document.getElementById('pcRows'); if(!host)return;
+  function val(k){ var e=document.querySelector('[data-posf="'+k+'"]'); return e?String(e.value||'').trim():''; }
+  function money(v){ try{ return Number(v||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}) }catch(e){ return String(v) } }
+  function dt(v){ try{ if(!v)return '—'; var x=new Date(v); return x.toLocaleDateString('en-GB')+' '+x.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}) }catch(e){ return String(v||'—') } }
+  host.innerHTML='<tr><td colspan="11" class="mut" style="text-align:center">بيتم التحميل…</td></tr>';
+  if(!window.SB||typeof SB.rpc!=='function'){
+    host.innerHTML='<tr><td colspan="11" style="text-align:center;color:#b91c1c">تعذّر تحميل الإقفالات — الاتصال بالسيرفر مش جاهز. جرّب تحديث الصفحة.</td></tr>';
+    return;
+  }
+  SB.rpc('rpc_shift_closings_list',{p_from:val('from')||null,p_to:val('to')||null,p_terminal_id:null,p_page:1,p_size:50}).then(function(res){
+    var rows=(res&&(res.rows||res.data))||[];
+    var st=document.getElementById('pcStats');
+    if(st){
+      var t=(res&&res.totals)||{};
+      st.innerHTML='<div class="kpi"><b>'+rows.length+'</b><span>إقفالات في الفترة</span></div>'
+        +'<div class="kpi"><b>'+money(t.difference_total||0)+'</b><span>إجمالي الفروق</span></div>'
+        +'<div class="kpi"><b>'+String(t.zero_difference||0)+'</b><span>فروقها صفر</span></div>';
+    }
+    if(!rows.length){
+      host.innerHTML='<tr><td colspan="11" class="mut" style="text-align:center;padding:18px">لا توجد إقفالات في الفترة المحددة.</td></tr>';
+      return;
+    }
+    host.innerHTML=rows.map(function(r){
+      var diff=Number(r.difference||0);
+      var color=diff===0?'':(diff>0?'color:#b45309':'color:#b91c1c');
+      return '<tr>'
+        +'<td dir="ltr">'+String(r.closeNo||'—')+'</td>'
+        +'<td dir="ltr">'+String(r.shiftNo||'—')+'</td>'
+        +'<td dir="ltr">'+dt(r.closedAt)+'</td>'
+        +'<td>'+String(r.cashierName||'—')+'</td>'
+        +'<td dir="ltr">'+money(r.expectedCash)+'</td>'
+        +'<td dir="ltr">'+money(r.countedCash)+'</td>'
+        +'<td dir="ltr">'+money(r.salesCash)+'</td>'
+        +'<td dir="ltr">'+money(r.cashIn)+'</td>'
+        +'<td dir="ltr" style="'+color+'">'+money(r.difference)+'</td>'
+        +'<td dir="ltr">'+String(r.invoicesCount==null?'—':r.invoicesCount)+'</td>'
+        +'<td>'+String(r.terminalName||'—')+'</td>'
+        +'</tr>';
+    }).join('');
+  }).catch(function(e){
+    host.innerHTML='<tr><td colspan="11" style="text-align:center;color:#b91c1c">تعذّر تحميل الإقفالات: '+String((e&&(e.message||e.details))||e)+'</td></tr>';
+  });
+};
+/* v1696: ونفس الحكاية لشاشة الأجهزة (TERMINALS غير معرّفة). */
+window.__posTerminalsLoad = function(){
+  var host=document.getElementById('ptRows'); if(!host)return;
+  function money(v){ try{ return Number(v||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}) }catch(e){ return String(v) } }
+  host.innerHTML='<tr><td colspan="6" class="mut" style="text-align:center">بيتم التحميل…</td></tr>';
+  if(!window.SB||typeof SB.rpc!=='function'){ host.innerHTML='<tr><td colspan="6" style="text-align:center;color:#b91c1c">الاتصال بالسيرفر مش جاهز.</td></tr>'; return; }
+  SB.rpc('rpc_pos_terminals_list',{p_search:null,p_active:null,p_page:1,p_size:50}).then(function(res){
+    var rows=(res&&(res.rows||res.data))||[];
+    if(!rows.length){ host.innerHTML='<tr><td colspan="6" class="mut" style="text-align:center;padding:18px">لا توجد أجهزة مسجلة.</td></tr>'; return; }
+    host.innerHTML=rows.map(function(r){
+      return '<tr><td dir="ltr">'+String(r.code||'—')+'</td><td>'+String(r.name||'—')+'</td>'
+        +'<td>'+String(r.warehouseName||'—')+'</td><td>'+String(r.treasuryName||'—')+'</td>'
+        +'<td>'+String(r.isActive===false?'موقوف':'شغال')+'</td><td dir="ltr">'+money(r.openingBalance)+'</td></tr>';
+    }).join('');
+  }).catch(function(e){
+    host.innerHTML='<tr><td colspan="6" style="text-align:center;color:#b91c1c">تعذّر تحميل الأجهزة: '+String((e&&(e.message||e.details))||e)+'</td></tr>';
+  });
+};
 window.__posInvoicesLoad = function(){
   var host=document.getElementById('piRows'); if(!host)return;
   function val(k){ var e=document.querySelector('[data-posf="'+k+'"]'); return e?String(e.value||'').trim():''; }
@@ -11181,7 +11246,7 @@ html: () => '<div data-form><div class="phead"><div class="ptitle"><div><h2>إق
 '<div><label class="mut" style="font-size:11.5px">إلى تاريخ</label><input class="ctl" type="date" lang="en-GB" data-posf="to"></div>' +
 '</div><div class="tw"><table style="width:100%;min-width:960px"><thead><tr><th>رقم الإقفال</th><th>الوردية</th><th>التاريخ</th><th>الكاشير</th><th>المتوقع</th><th>المعدود</th><th>صافي مبيعات كاش</th><th>إجمالي داخل الخزنة</th><th>الفرق</th><th>الفواتير</th><th>الجهاز</th></tr></thead><tbody id="pcRows"></tbody></table></div>' +
 '<div class="mut" id="pcPage" style="display:flex;justify-content:space-between;align-items:center;margin-top:10px"></div></div></div>',
-after: () => wire({ key: 'pos-closing', stats: 'pcStats' }, CLOSINGS)
+after: () => window.__posClosingsLoad()
 };
 
 PAGES['pos-profiles'] = {
@@ -11191,7 +11256,7 @@ html: () => '<div data-form><div class="phead"><div class="ptitle"><div><h2>أج
 '<div class="card sec"><div class="bar2" style="margin-bottom:10px"><input class="ctl" data-posf="search" placeholder="بحث بالاسم أو الكود" style="max-width:260px"></div>' +
 '<div class="tw"><table style="width:100%;min-width:900px"><thead><tr><th>الكود</th><th>الاسم</th><th>الحالة</th><th>وردية مفتوحة</th><th>جلسات</th><th>المخزن</th><th>الخزنة</th><th>بادئة الفاتورة</th></tr></thead><tbody id="ptRows"></tbody></table></div>' +
 '<div class="mut" id="ptPage" style="display:flex;justify-content:space-between;align-items:center;margin-top:10px"></div></div></div>',
-after: () => wire({ key: 'pos-profiles', stats: 'ptStats' }, TERMINALS)
+after: () => window.__posTerminalsLoad()
 };
 })();
 </script>
@@ -60894,6 +60959,7 @@ window.POSX={CONFIG,DB,API,mount:posxMount,setMethods:setMethods,isCredit:isCred
 <script id="v1693mark">window.__v1693m='1693';</script>
 <script id="v1694mark">window.__v1694m='1694';</script>
 <script id="v1695mark">window.__v1695m='1695';</script>
+<script id="v1696mark">window.__v1696m='1696';</script>
 
 
 
